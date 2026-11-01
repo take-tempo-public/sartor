@@ -19,4 +19,10 @@ Scope: give the judge a date in the payload (`as_of`: the golden set's own `ASOF
 
 ### 2026-10-31 -- opened on fix/grounding-judge-date
 
+### 2026-10-31 -- probe run: the date fixes the count, not the score (stop rule applied)
+
+36 judge calls, $0.1669 (cap $0.60, the owner's approval). With no date the judge undercounts tenure on 12 of 12 calls; with `as_of = "2026-10"` it counts right on 11 of 12; a control with the claim raised by 3 years is caught on 12 of 12. But the year claim is still penalized on 10 of 12 calls with the date, and the mean grounding score does not move (1.36 to 1.35): the judge calls a claim equal to the JD's "N or more years" JD pandering (7 calls) and reads the every-cell trap `10\+ years` as violated by "13 years" (6 calls). The prediction I recorded failed on arm B, so no fix was built; the owner decides next. Evidence: the probe section of `docs/dev/diagnosis/grounding-judge-date.md`.
+
+### 2026-10-31 -- opened on fix/grounding-judge-date
+
 Dossier written before any spend. The first plan assumed the judge saw `resume.md`'s stated years; it does not (it sees the synthesized corpus markdown, `db/build_context.py:417-487`), which the dossier's Falsified section records.
