@@ -10,7 +10,8 @@ You are grading whether the generated resume successfully integrates the job des
 - `generated_resume` — the actual generated output
 - `generated_cover_letter` — the LLM-produced cover letter (used to credit domain-mismatch placements; see scoring rules)
 - `expected.must_keywords` — keywords that MUST appear in the generated resume (per-fixture)
-- `expected.forbidden_inventions` — regex patterns the candidate genuinely lacks experience for; keywords matching these patterns are NOT expected in the resume body
+- `expected.forbidden_inventions` — regex patterns the candidate genuinely lacks experience for; keywords matching these patterns are NOT expected in the resume body. Match each pattern literally, as written: `10\+ years` matches the characters "10+ years", not "13 years"; a pattern is never a rule about what a number of years means.
+- `as_of` — the date this material is measured at (an ISO date, or a year-month). Count any tenure or years-of-experience claim, and any role marked "present" or "current", to this date, not to a date you assume.
 
 ## Scoring (0.0–5.0, one-decimal precision)
 

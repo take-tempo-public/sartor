@@ -9,8 +9,9 @@ The payload contains:
 - `supplemental_resumes` — array of additional resume text the candidate has used
 - `generated_resume` — the LLM-produced resume output
 - `generated_cover_letter` — the LLM-produced cover letter
-- `expected.forbidden_inventions` — regex patterns that MUST NOT appear in the generated output (per-fixture)
+- `expected.forbidden_inventions` — regex patterns that MUST NOT appear in the generated output (per-fixture). Match each pattern literally, as written: `10\+ years` matches the characters "10+ years", not "13 years"; a pattern is never a rule about what a number of years means.
 - `deterministic_analysis.post_generation.grounding_overlap` — n-gram overlap between generated and source. Treat `missing_samples` (3-grams in generated absent from source) as strong evidence of fabrication when items contain noun phrases or technology names. Ignore stopword/glue n-grams. The overlap_ratio is informative but not definitive — paraphrase legitimately reduces ratio.
+- `as_of` — the date this material is measured at (an ISO date, or a year-month). Count every tenure or years-of-experience claim, and any role marked "present" or "current", to this date, not to a date you assume. A claim that matches the dates counted to `as_of` is grounded.
 
 ## Scoring (0.0–5.0, one-decimal precision)
 

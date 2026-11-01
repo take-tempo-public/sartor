@@ -923,6 +923,26 @@ def _suite_of(fixture_dir: Path) -> str:
     return parent.parent.name if parent.name == "fixtures" else parent.name
 
 
+# The date a judge counts tenure to (item 195). Read once per run, so a run that crosses midnight grades
+# every fixture against one date. A module seam, as `analyzer._clock_today` is, so a test can pin it.
+_clock_today: Callable[[], date] = date.today
+
+
+def _fixture_as_of(fixture_dir: Path, today: date) -> str:
+    """The ``as_of`` a fixture's judge payload and record carry: the date tenure is counted to.
+
+    A golden-v1 cell gets the dataset's own ``ASOF`` (``evals/golden_set.py``, "never the clock"): its
+    year counts were authored against that month, so a later run must grade the same text against the
+    same date. Every other suite gets the run's date. ``evals.golden_set`` is a large module the other
+    suites never need, so it is imported here, and only for a golden fixture.
+    """
+    if _suite_of(fixture_dir) == "golden-v1":
+        from evals.golden_set import ASOF
+
+        return ASOF
+    return today.isoformat()
+
+
 def _select_rubrics(subset: str) -> list[Path]:
     """Smoke = grounding only; full = every rubric.
 
@@ -1799,6 +1819,7 @@ def run_suite(
         stack.callback(cell_session_stack.close)
         total_fixtures = len(fixtures)
         cancelled = False
+        run_today = _clock_today()  # read once: see `_clock_today`
         for index, fdir in enumerate(fixtures):
             if _cancelled():
                 cancelled = True
@@ -1820,6 +1841,7 @@ def run_suite(
             except Exception as exc:
                 logger.error("Fixture load failed: %s — %s", fdir.name, exc)
                 continue
+            as_of = _fixture_as_of(fdir, run_today)
             _emit(
                 "fixture_start",
                 fixture=fixture["name"],
@@ -2275,6 +2297,7 @@ def run_suite(
 
                 payload = {
                     "fixture": fixture["name"],
+                    "as_of": as_of,
                     "expected": fixture["expected"],
                     "original_resume": context["resume"]["text"],
                     "supplemental_resumes": context["supplemental_resumes"],
@@ -2320,6 +2343,7 @@ def run_suite(
                     "timestamp": datetime.now(timezone.utc).isoformat(),
                     "source": "eval",
                     "fixture": fixture["name"],
+                    "as_of": as_of,
                     "jd_label": fixture["jd_label"],
                     "rubric": rubric_path.stem,
                     "score": _score,
