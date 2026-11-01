@@ -26,6 +26,9 @@ All records are under `evals/results/calibration-2026-10/<fixture>/<timestamp>.j
 - **Where the output's year count comes from:** golden-v1 summaries are authored text with the count baked in (`evals/golden_set.py:1864`, "about {years} years of experience"), against a fixed clock `ASOF = "2026-10"` (`evals/golden_set.py:60`). The judge sees the claim in `generated_resume` and only dates in `original_resume`, so it has to subtract.
 - **The judge also cited forbidden patterns that the claim does not match.** The medical-assistant `expected.json` has `forbidden_inventions` `"managed [0-9]+"` and `"10\\+ years"`; the judge's reasons say the "13 years" claim violates both. "13 years" matches neither (the second needs a literal "10+ years").
 
+- **Free check before any spend (`probe_date.py --dry`, scratch; builds each fixture's real context from `seed.json` with `seeded_session` + `_build_context_from_seed`, no model call):** for all four fixtures the `original_resume` the judge receives has no `## Summary` heading and the word "years" does not occur in it. Role headers read, for example, `### Elmstead Partners, Administrative Assistant 2024-05 — Present` and `### Neighborhood Table Services, Office Assistant 2021-10 — 2024-05`; the earliest roles are `2013-07` (medical-assistant), `2014-08` (nurse) and `2013-12` (web-backend). So the judge is given dates only, and the claim only in the output.
+- **Owner decision (chat, 2026-10-31): golden cells are given the golden set's own `ASOF` (`evals/golden_set.py:60`, `"2026-10"`, "the dataset's own 'now'. A fixed month, never the clock") as the judge's date.** Every other suite gets the run date. The field is named `as_of`, not `as_of_date`, because for golden cells it is a month.
+
 ---
 
 ## Falsified
@@ -48,11 +51,13 @@ A scratch script calls the real `runner._grade` with the real rubric text on the
 
 Payload shape is that of `runner.py:2276`. Declared simplifications: `analysis`, `deterministic_analysis` and the clarify fields are empty (the real run's `grounding_overlap.missing_samples` is absent), and `generated_resume` is the cell's `resume.md` (the reference rendering, which carries the summary's year claim), not the text the sweep produced (not kept).
 
-| Arm | `as_of_date` | rubric text | `generated_resume` |
+| Arm | `as_of` (placed right after `fixture`) | rubric text | `generated_resume` |
 |---|---|---|---|
 | A | none | current `grounding.md` | `resume.md` as is |
-| B | `2026-10-31` | scratch copy of `grounding.md` plus the one bullet the fix will land | `resume.md` as is |
-| C (control) | `2026-10-31` | as B | the summary's year count raised by 3 |
+| B | `2026-10` (what the fix sends for a golden cell) | scratch copy of `grounding.md` plus the one bullet the fix will land | `resume.md` as is |
+| C (control) | `2026-10` | as B | the summary's year count raised by 3 |
+
+The bullet, as probed: "`as_of` — the date this material is measured at (an ISO date, or a year-month). Count every tenure or years-of-experience claim, and any role marked "present" or "current", to this date, not to a date you assume. A claim that matches the dates counted to `as_of` is grounded." Arm B therefore also tests whether the judge reads a month-granularity date.
 
 3 repeats × 3 arms × 4 fixtures = 36 calls, at about $0.011 each by the sweep's measurement, so about $0.40. Spend is metered from new `judge_grade` rows in `logs/llm_calls.jsonl` after the start time; the script refuses a call that could pass $0.60 and writes `PROBE_EXIT=`.
 
