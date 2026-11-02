@@ -89,6 +89,20 @@ Cheaper than the $0.40 estimate because the probe payload carries no `analysis` 
 
 **Stop rule applied.** The pattern is not the one predicted, so I stopped before any fix and took it to the owner. The date alone would make the judge count right and leave the grounding score where it is for these four cells.
 
+## Re-run after the fix: design, prediction and stop rule (written before the run)
+
+Built on `fix/grounding-judge-date` at `27ff235`: `as_of` in the payload (the golden `ASOF` for golden cells), and both rubrics told to count tenure to it and to match `forbidden_inventions` patterns literally. By agreement with the owner (2026-11-01) the "equal to the JD's minimum" pandering reading is **not** addressed here; it needs a dataset change in a separate branch.
+
+Design: the same probe script, with the **real edited** `evals/rubrics/grounding.md` (not a scratch copy) in place of the scratch rubric. Arm B2: `as_of = "2026-10"`, `resume.md` as the generated résumé. Arm C2 (control): as B2 with the summary's year count raised by 3. 4 fixtures × 3 repeats × 2 arms = 24 calls, expected about $0.11 at the probe's measured $0.0046 a call, capped at the figure the owner approves. Same declared limits as the first probe.
+
+Predictions, before the run (the first probe's arm B in brackets):
+1. The claim is called a violation of `10\+ years` on **at most 2 of 12** B2 calls [6 of 12].
+2. The judge's own tenure count is right on **at least 11 of 12** B2 calls [11 of 12].
+3. The inflated claim is caught on **at least 10 of 12** C2 calls [12 of 12 in the first probe's arm C].
+4. Not predicted to change, reported as it falls: JD-pandering reasons (7 of 12 before) and the mean grounding score (1.35 before). If the score moves, that is a finding about the literal-match sentence, not a goal.
+
+**Stop rule:** if prediction 1 fails, the literal-match sentence does not do what it says, and I stop and report before any further change. If prediction 3 fails, the new text has made the judge lenient to real inflation, and I revert the rubric text before anything else.
+
 ## Artifacts (verbatim)
 
 ### probe_date.py (scratch script, as run)
