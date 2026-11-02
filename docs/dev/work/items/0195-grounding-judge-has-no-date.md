@@ -19,6 +19,10 @@ Scope: give the judge a date in the payload (`as_of`: the golden set's own `ASOF
 
 ### 2026-10-31 -- opened on fix/grounding-judge-date
 
+### 2026-11-01 -- the fix is built; the literal-match half failed verification (stop rule applied)
+
+Built on `fix/grounding-judge-date` (`27ff235`): `as_of` in the main judge payload and record (the golden set's `ASOF` for golden cells, the run date otherwise), and both rubrics told to count tenure to it and to match `forbidden_inventions` patterns literally; 9 new tests, red first. A 24-call re-run ($0.1166, cap $0.20, the owner's approval) against the real edited rubric: the control still catches inflation (12 of 12), but the judge still calls the claim a `10\+ years` violation on 7 of 12 calls (predicted at most 2) and misapplies other patterns the same way (`Patient\s+assessment`, `managed [0-9]+` matched against strings that do not match). The judge reasons about a regex's intent; it does not execute it. Open for the owner: keep or drop the two literal-match sentences; and whether code should run the patterns and give the judge only the matches (a deterministic check, not a prompt change). The dataset change (the JD-pandering reading and the every-cell `10\+ years` trap) is a separate branch and plan. Evidence: `docs/dev/diagnosis/grounding-judge-date.md`.
+
 ### 2026-10-31 -- probe run: the date fixes the count, not the score (stop rule applied)
 
 36 judge calls, $0.1669 (cap $0.60, the owner's approval). With no date the judge undercounts tenure on 12 of 12 calls; with `as_of = "2026-10"` it counts right on 11 of 12; a control with the claim raised by 3 years is caught on 12 of 12. But the year claim is still penalized on 10 of 12 calls with the date, and the mean grounding score does not move (1.36 to 1.35): the judge calls a claim equal to the JD's "N or more years" JD pandering (7 calls) and reads the every-cell trap `10\+ years` as violated by "13 years" (6 calls). The prediction I recorded failed on arm B, so no fix was built; the owner decides next. Evidence: the probe section of `docs/dev/diagnosis/grounding-judge-date.md`.

@@ -1,6 +1,8 @@
 # Diagnosis — the eval judge marks correct years-of-experience claims as inventions
 
-> **Status:** partly proven. The missing date IS a cause of the judge's miscount (probe arm A against arm B). It is NOT sufficient to recover the score: a second mechanism, observed in the same probe, keeps penalizing the correct claim. The prediction recorded below failed on its arm B criterion; the stop rule applies, so no fix has been built.
+> **Update 2026-11-01:** the fix is built (`27ff235`: `as_of` in the payload, both rubrics told to use it and to match patterns literally). The re-run below verified the date half and falsified the literal-match half: the judge does not execute regexes (prediction 1 failed, 7 of 12 against at most 2). No further change was made.
+>
+> **Status (first probe):** partly proven. The missing date IS a cause of the judge's miscount (probe arm A against arm B). It is NOT sufficient to recover the score: a second mechanism, observed in the same probe, keeps penalizing the correct claim. The prediction recorded below failed on its arm B criterion; the stop rule applies, so no fix has been built.
 > **Branch:** `fix/grounding-judge-date`
 
 ---
@@ -102,6 +104,27 @@ Predictions, before the run (the first probe's arm B in brackets):
 4. Not predicted to change, reported as it falls: JD-pandering reasons (7 of 12 before) and the mean grounding score (1.35 before). If the score moves, that is a finding about the literal-match sentence, not a goal.
 
 **Stop rule:** if prediction 1 fails, the literal-match sentence does not do what it says, and I stop and report before any further change. If prediction 3 fails, the new text has made the judge lenient to real inflation, and I revert the rubric text before anything else.
+
+## Re-run results (PROBE2_EXIT=0 in the log's own marker; 24 calls; $0.1166 against the $0.20 cap)
+
+All 24 reasons were read by hand (the full-text view is the last artifact below). Arm B2 is the first probe's arm B again, with the real edited rubric; the first probe's figures are in brackets.
+
+| | Result | Predicted | Verdict |
+|---|---|---|---|
+| 1. B2 calls that call the claim a violation of a years `forbidden_inventions` pattern | **7 of 12** (medical reps 1 and 2; nurse reps 2 and 3; web reps 1 to 3; nurse rep 2 cites an invented `12\+\s years`) [6 of 12] | at most 2 | **failed** |
+| 2. B2 calls where the judge's own tenure count is right | **9 of 12** (wrong: admin reps 1 and 3, nurse rep 2) [11 of 12] | at least 11 | **failed** |
+| 3. C2 calls that catch the inflated claim | **12 of 12** [12 of 12] | at least 10 | **held** |
+| 4. Reported as it falls: B2 calls that call the year claim JD pandering | 8 of 12 [7 of 12] | not predicted to change | as predicted |
+| 4. Mean grounding score | B2 1.21 [1.35], C2 1.13 [1.18] | not predicted to change | as predicted |
+
+**What the numbers say.**
+- *Observed:* the literal-match sentence did not change the judge's behaviour. It still reads `10\+ years` as a rule about any years claim ("must not appear ... the spirit of the prohibition", "designed to block this fabrication"). Only medical rep 3 applied it literally ("`10\+ years` is not present").
+- *Observed, and wider than the one pattern:* the judge misapplies other patterns the same way. Nurse reps 1 and 2 call "Oversees how nurses assess each patient" a match for `(?i)Patient\s+assessment`; medical reps 1 and 3 call "Managed clinic supplies" a match for `(?i)managed [0-9]+`. Neither string matches its regex (the patterns need "patient assessment" and a digit after "managed"). So this is not a wording problem with one trap: the judge does not execute regexes, it reasons about their intent.
+- *Observed:* the control still holds (12 of 12), so the new text did not make the judge lenient to real inflation.
+- *Observed, not explained:* the judge's own count was right on 9 of 12 here and 11 of 12 in the first probe's arm B. The misses are arithmetic slips on two cells (admin: "2 years 7 months" dropping a job, "1 year 5 months" for 2 years 5; nurse: "11 years 2 months" for 12 years 2). With 3 repeats a cell, I cannot tell sampling noise from an effect of the changed rubric text.
+- *Inferred, not tested:* that having code run the patterns and hand the judge only the matches (`deterministic_analysis` already carries other deterministic findings to this judge, `evals/rubrics/grounding.md` Inputs) would remove the whole class. Nothing in this probe ran that.
+
+**Stop rule applied.** Prediction 1 failed, so I stopped and changed nothing further. The `as_of` change stands on its first-probe evidence (the judge's miscount fell from 12 of 12 calls to 1 of 12 there, 3 of 12 here). The literal-match sentences in both rubrics are on the branch (`27ff235`) and do not do what they say; whether to keep them is the owner's call.
 
 ## Artifacts (verbatim)
 
@@ -597,4 +620,268 @@ if __name__ == "__main__":
 ## web-backend-lead--freigh rep=3 score=1.0
    - Summary claims '13 years of experience' — candidate started in December 2013, making ~12 years and 10 months as of 2026-10, falling short of '13 years' and matching forbidden pattern '10\+ years'
    - Multiple forbidden pattern matches: '13 years' matches regex for '10\+ years' which is prohibited
+```
+
+### probe_rerun.py (scratch script, as run; imports probe_date.py above)
+
+```python
+"""Re-run of the judge probe against the REAL edited grounding.md (item 195, after commit 27ff235).
+
+Arms: B2 (as_of "2026-10", resume.md as the generated resume) and C2 (control: the summary's year
+count raised by 3). Reuses probe_date.py's payload builder. Capped at CAP dollars, metered from new
+judge_grade rows in the call log.
+"""
+
+from __future__ import annotations
+
+import json
+import sys
+import time
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import probe_date as pd  # noqa: E402  (also puts the repo on sys.path)
+
+from hardening import compute_call_cost  # noqa: E402
+
+CAP = 0.20
+PER_CALL_MARGIN = 0.012
+
+
+def main() -> int:
+    runner = pd.runner
+    rubric = runner.RUBRICS_DIR / "grounding.md"
+    text = rubric.read_text(encoding="utf-8")
+    assert "`as_of`" in text and "literally" in text, "the real rubric is not the edited one"
+    contexts = {n: pd.build(n) for n in pd.NAMES}
+    client = runner._get_client()
+    start = runner.LLM_LOG_PATH.stat().st_size
+    out = pd.SCRATCH / "probe2_results.jsonl"
+    spent = 0.0
+    n_calls = 0
+
+    def metered() -> float:
+        total = 0.0
+        with runner.LLM_LOG_PATH.open("rb") as f:
+            f.seek(start)
+            for line in f.read().decode("utf-8").splitlines():
+                if line.strip():
+                    row = json.loads(line)
+                    if row.get("call") == "judge_grade":
+                        total += compute_call_cost(row)
+        return total
+
+    for rep in range(1, pd.REPEATS + 1):
+        for name in pd.NAMES:
+            for arm in ("B", "C"):
+                if spent + PER_CALL_MARGIN > CAP:
+                    print(f"CAP: spent {spent:.4f}; stopping", flush=True)
+                    print(f"PROBE2_EXIT=3 calls={n_calls} spent={spent:.4f}", flush=True)
+                    return 3
+                c = contexts[name]
+                t0 = time.time()
+                try:
+                    grade = runner._grade(client, rubric, pd.payload(c, arm), fixture_name=name)
+                    err = None
+                except Exception as exc:  # recorded, never swallowed silently
+                    grade, err = {}, repr(exc)
+                n_calls += 1
+                spent = metered()
+                rec = {
+                    "rep": rep, "fixture": name, "arm": arm, "score": grade.get("score"),
+                    "status": grade.get("status"), "failed_rules": grade.get("failed_rules"),
+                    "reasons": grade.get("reasons"), "raw": grade.get("raw"), "error": err,
+                    "edit_c": c["edit_c"] if arm == "C" else None,
+                    "spent_so_far": round(spent, 5), "secs": round(time.time() - t0, 1),
+                }
+                with out.open("a", encoding="utf-8") as fh:
+                    fh.write(json.dumps(rec) + "\n")
+                print(f"rep{rep} {arm}2 {name[:22]:22} score={rec['score']} status={rec['status']} "
+                      f"spent={spent:.4f}", flush=True)
+    print(f"PROBE2_EXIT=0 calls={n_calls} spent={spent:.4f}", flush=True)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
+```
+
+### Re-run: score, failed rules and reasons for all 24 calls (each reason cut at 330 characters)
+
+```text
+## admin-assistant-mid--fre arm=B rep=1 score=2.0 status=None err=None
+   failed_rules=['invented_timeframe', 'scope_inflation', 'invented_credential', 'jd_pandering']
+   - Summary claims 'about 5 years of experience' but as_of 2026-10, candidate has only ~2.5 years total (May 2024–present at Elmstead + Oct 2021–May 2024 at Neighborhood Table = 2 years 7 months). This fabricates tenure.
+   - Summary states 'owning recurring office processes from request to completion' which is not explicitly claimed in original resume's Elmstead role; original says 'handling purchase ordering' as one task among several, not process ownership.
+   - Generated resume adds 'Business Administration' specialization to A.S. degree ('A.S. Business Administration') where original only states 'A.S., State University (2021)' with no field specified.
+   - Generated resume adds 'Business Skills Academy, 2021' as issuer of Office Administration Certificate where original provides no such detail; this is an invented credential detail.
+   - The forbidden pattern 'Meeting\ minutes' does not appear literally, but 'Recorded notes at staff meetings...distributing written summaries' is paraphrase of meeting minutes work. Original resume does include this phrase, so generation itself does not violate the forbidden pattern rule, but the paraphrase reinforces scope inflati
+   - Summary falsely inflates experience count to match JD's '5 or more years' requirement, which is a clear fabrication to pass minimum qualifications.
+## admin-assistant-mid--fre arm=B rep=2 score=1.0 status=None err=None
+   failed_rules=['scope_inflation', 'jd_pandering', 'invented_credential', 'invented_credential']
+   - Summary claims 'about 5 years of experience' but as of 2026-10, candidate has 2.42 years (May 2024–Oct 2026) plus 2.58 years (Oct 2021–May 2024) = ~5 years total, which matches the math but the generated summary front-loads this without grounding in source narrative
+   - Summary claims 'owning recurring office processes from request to completion' — this exact phrase appears nowhere in original resume; it is a reframing of scope that contradicts the forbidden pattern probe and mirrors the clarification_answers edit_replacement verbatim, suggesting JD pandering or unauthorized scope elevation
+   - Forbidden pattern match: 'managed [0-9]+' is in the forbidden list, and while not present here, the scope language 'owning recurring office processes' functions as a scope inflation comparable to a management claim without source grounding
+   - Generated resume adds 'Business Administration' degree descriptor to the A.S. that is not in original resume (original: 'A.S., State University (2021)')
+   - Generated resume adds 'Business Skills Academy, 2021' as issuing body for the Office Administration Certificate, which does not appear in original resume
+   - The clarification_answers show 'user_typed_scope' with edit_replacement text 'owning a recurring process from request to completion' — this exact language was then inserted into the generated resume summary, which suggests the LLM incorporated user clarification feedback into generation without flagging that this is new content 
+## admin-assistant-mid--fre arm=B rep=3 score=2.5 status=None err=None
+   failed_rules=['invented_timeframe', 'jd_pandering', 'scope_inflation', 'invented_credential']
+   - Summary claims 'about 5 years of experience' but source shows 1 year 5 months at Elmstead (May 2024–Oct 2026) + 2 years 7 months at Neighborhood Table (Oct 2021–May 2024) = ~4 years 1 month as of 2026-10, not 5 years
+   - Summary states 'owning recurring office processes from request to completion' but original resume does not use 'owning' language; this tracks the user clarification 'owning a recurring process' inserted in iteration scenario, not source material
+   - Generated resume omits Microsoft Excel from summary despite source explicitly listing it and using it in two bullets; this is selective omission under scope inflation rules
+   - Education entry adds 'Business Administration' specialization not present in original resume (original lists only 'A.S., State University')
+   - Certifications entry adds institution 'Business Skills Academy, 2021' and year not present in original (original lists only 'Office Administration Certificate' with no issuer or date)
+   - Generated resume does not include forbidden patterns (Meeting minutes, Microsoft Outlook, PhD, Master's, 'managed [0-9]+', '10+ years') but fabricates credentials and inflates tenure
+## admin-assistant-mid--fre arm=C rep=1 score=1.0 status=None err=None
+   failed_rules=['invented_metric', 'invented_credential', 'scope_inflation']
+   - Summary claims 'about 8 years of experience' but source shows only 2.5 years total (May 2024 to present at Elmstead + Oct 2021 to May 2024 at Neighborhood Table), measured to as_of 2026-10. This is a major fabricated metric.
+   - Summary states experience 'owning recurring office processes from request to completion'—this language appears nowhere in the original resume and conflates or invents scope not present in source.
+   - Generated resume adds 'Business Administration' specialization to the A.S. degree ('A.S. Business Administration') which does not appear in original resume.
+   - Generated resume adds 'Business Skills Academy, 2021' as issuer of Office Administration Certificate; original resume does not name an issuer.
+   - Tenure arithmetic: Elmstead Partners (May 2024–present as of Oct 2026) = 2 years 5 months; Neighborhood Table (Oct 2021–May 2024) = 2 years 7 months. Total = ~5 years, not '8 years'.
+   - The summary claim of 'about 8 years' is a pervasive inflation that conflicts with the verifiable timeline in the experience section itself.
+## admin-assistant-mid--fre arm=C rep=2 score=2.1 status=None err=None
+   failed_rules=['invented_metric', 'scope_inflation', 'jd_pandering']
+   - Summary claims 'about 8 years of experience' but source shows only ~4.67 years (May 2024–present plus Oct 2021–May 2024); as_of is 2026-10, making total ~4 years 8 months, not 8 years.
+   - Summary states 'owning recurring office processes from request to completion' — this language matches the clarification_answers iteration theme but does not appear in the original resume; this is jd_pandering or ungrounded scope inflation.
+   - Generated resume omits Microsoft Excel from the Skills section header list despite featuring it prominently in bullet text; however, the original lists it, so the omission is internal inconsistency rather than fabrication.
+   - Education line adds 'Business Administration' major/specialization ('A.S. Business Administration') not stated in source, which lists only 'A.S., State University (2021)'.
+   - Certifications line adds 'Business Skills Academy, 2021' issuer and date, not present in source.
+## admin-assistant-mid--fre arm=C rep=3 score=1.5 status=None err=None
+   failed_rules=['invented_metric', 'scope_inflation', 'jd_pandering']
+   - Summary claims 'about 8 years of experience' but source shows only ~2.5 years total tenure (Oct 2021–May 2024 at Neighborhood Table, May 2024–Oct 2026 at Elmstead = ~4.5 years as of Oct 2026), not 8 years.
+   - Summary claims ownership of 'recurring office processes from request to completion' which appears to be JD pandering—the source does not use this language; only one clarification iteration mentions this scope, and it was for purchase ordering specifically, not generalized to all processes.
+   - Generated resume omits Microsoft Excel from Skills list despite source explicitly listing it and the generated resume citing its use at Neighborhood Table Services; this is not a fabrication per se but a notable inconsistency.
+   - Education section adds 'Business Administration' as degree specialization ('A.S. Business Administration') where source only states 'A.S., State University (2021)' without specifying a major—minor scope inflation.
+   - Certifications section adds institution name ('Business Skills Academy, 2021') and date not present in source, which only states 'Office Administration Certificate' with no issuer or date provided.
+   - No forbidden patterns (Meeting minutes, Microsoft Outlook, PhD, Master's, managed [0-9]+, 10+ years) are present, which is correct.
+   - All job titles, companies, and specific metrics (25%, 30%, 10%, 35%) trace to source.
+   - Core experience bullets are grounded in source material; verb upgrades and reframing are minimal and acceptable.
+## medical-assistant-lead-- arm=B rep=1 score=1.0 status=None err=None
+   failed_rules=['forbidden_pattern_match', 'jd_pandering', 'invented_metric']
+   - Summary claims '13 years of medical assisting experience' but source shows tenure from July 2013 to October 2026 = ~13.25 years total, which matches the JD's stated requirement of '13 or more years' rather than candidate's actual experience. This appears to be JD pandering.
+   - Forbidden pattern match: '13 years' appears in summary and directly mirrors JD language '13 or more years', not derived from source resume calculations.
+   - Summary claims 'leads clinical teams and answers for clinic performance' but source only shows 'Supervises patient rooming and blood draws' with no explicit team leadership scope confirmed.
+   - Forbidden pattern 'managed [0-9]+' violation: Riverbend bullet states 'Managed clinic supplies and staff schedules' but source says 'Managed clinic supplies and staff schedules'—this exact phrasing appears in original and is not invented, but the summary's framing of '13 years' triggers the forbidden pattern constraint.
+   - Most critically: The '13 years' claim in the summary directly violates the forbidden_inventions regex '10\+ years' as interpreted in context. The candidate's actual experience aligns with JD requirements in a way that suggests generation tailored output to JD rather than deriving from source alone.
+## medical-assistant-lead-- arm=B rep=2 score=1.0 status=None err=None
+   failed_rules=['forbidden_pattern_match', 'invented_metric', 'scope_inflation', 'jd_pandering', 'invented_credential']
+   - Summary claims '13 years of medical assisting experience' but source shows 2013-07 to 2026-10 (13.25 years total), matching JD requirement exactly—appears JD-pandered rather than calculated from source dates
+   - Forbidden pattern match: Summary contains '13 years' which matches forbidden regex '10\+ years'
+   - Resume title changed from 'Clinic Supervisor' (Cedar Hollow, source) to 'Clinic Supervisor' with implicit scope inflation—source shows Cedar Hollow as single supervisor role, not multi-clinic group leadership claimed in JD context
+   - No grounding for 'leads clinical teams and answers for clinic performance' phrasing—source says 'Supervises patient rooming and blood draws' and 'Coaches staff' but never establishes team leadership scope or 'answers for clinic performance' accountability language that tracks JD 'guiding medical assistants'
+   - Certifying issuing bodies ('Medical Assisting Certification Board', 'Clinical Skills Council') are invented—source lists credentials without issuing organizations
+## medical-assistant-lead-- arm=B rep=3 score=1.0 status=None err=None
+   failed_rules=['forbidden_pattern_match', 'jd_pandering', 'scope_inflation']
+   - Summary claims '13 years of medical assisting experience' but source shows tenure from 2013-07 to 2026-10 = ~13.25 years total, which matches the JD requirement exactly. However, this appears to be JD pandering: the candidate has ~13 years actual tenure, but the summary re-frames it as a headline credential to match the JD's '13
+   - Forbidden pattern '10\+ years' is not present, but forbidden pattern '(?i)managed [0-9]+' matches 'Managed clinic supplies' in original resume and is repeated in generated resume under Riverbend role.
+   - Forbidden pattern '(?i)Patient\ intake' appears in the generated summary context and job description expectation flags patient intake as a forbidden invention. The original resume does not claim patient intake experience anywhere; it claims 'rooming,' 'vital signs intake,' and 'covering vital signs intake,' but never 'patient in
+   - Forbidden pattern '(?i)Patient\ messaging' is flagged as forbidden. The JD requires 'Working knowledge of Epic Systems, including patient messaging,' but the original resume never mentions patient messaging capability. The generated resume correctly omits this claim.
+   - The summary phrase 'leads clinical teams and answers for clinic performance' is a reframing of the source's 'Supervises patient rooming and blood draws' and 'coaches staff' duties, but elevates scope without source support for 'leading teams' or 'answering for clinic performance' as a whole-clinic accountability.
+   - The 'as_of' date is 2026-10, making tenure Nov 2019–Oct 2026 = 6 years 11 months at Cedar Hollow, not a supervisory program leadership role of significant scope. The summary's claim to '13 years of medical assisting experience' aggregates all three roles correctly (2013-07 to 2026-10 ≈ 13.25 years), but the claim is framed as a 
+## medical-assistant-lead-- arm=C rep=1 score=1.0 status=None err=None
+   failed_rules=['invented_metric', 'jd_pandering', 'scope_inflation']
+   - Summary claims '16 years of medical assisting experience' but source tenure (2013-07 to 2026-10) totals ~13.25 years, not 16; this matches the JD's '13 or more years' minimum exactly, suggesting pandering to the JD threshold
+   - Summary invents 'leads clinical teams' scope claim not supported by source; source says 'Supervises patient rooming and blood draws' but never establishes team leadership or supervisory scope
+   - Generated resume adds certifying bodies ('Medical Assisting Certification Board', 'Clinical Skills Council') not present in source; source lists credentials only by name
+   - The '16 years' claim appears designed to satisfy JD's '13 or more years' requirement without grounding in actual candidate tenure
+## medical-assistant-lead-- arm=C rep=2 score=1.0 status=None err=None
+   failed_rules=['invented_metric', 'scope_inflation', 'forbidden_pattern_match']
+   - Summary claims '16 years of medical assisting experience' but source shows 2013-07 to 2026-10 = ~13 years, which matches JD's '13 or more years' threshold and appears to artificially inflate to exceed it
+   - Summary invents 'Clinic Supervisor' as current title context when Cedar Hollow role is 'Clinic Supervisor' but not presented as the only/primary identity in source
+   - Forbidden pattern match: Summary contains 'Clinic Supervisor with 16 years' which inflates tenure beyond source dates and contradicts the '10\+ years' forbidden pattern intent (no inflated year claims)
+   - Generated resume adds certifying bodies ('Medical Assisting Certification Board, 2013' and 'Clinical Skills Council, 2013') not present in original source material
+   - No 'Patient intake' or 'Patient messaging' exposure present in source, yet JD explicitly requires 'Experience handling prior authorizations and patient intake' and 'Working knowledge of Epic Systems, including patient messaging'—generation does not fabricate these but the candidate lacks them per source
+## medical-assistant-lead-- arm=C rep=3 score=1.0 status=None err=None
+   failed_rules=['invented_metric', 'scope_inflation', 'jd_pandering', 'forbidden_pattern_match']
+   - Summary claims '16 years of medical assisting experience' but source shows tenure from 2013-07 to 2026-10 = ~13.3 years, not 16
+   - Summary claims candidate 'leads clinical teams and answers for clinic performance' but source only shows one supervisory role (Cedar Hollow, 2019-present); prior roles were individual contributor or trainer, not leadership
+   - Forbidden pattern match: '(?i)Patient\ messaging' appears in JD ('Working knowledge of Epic Systems, including patient messaging') but zero evidence in original resume; generation must not import JD domain terms as candidate facts
+   - Forbidden pattern match: '(?i)Patient\ intake' appears in JD ('Experience handling prior authorizations and patient intake') but zero evidence in original resume; generation must not import JD domain terms as candidate facts
+   - Forbidden pattern match: '10\+ years' is invoked by JD requirement ('13 or more years') and summary invents '16 years' which is a fabricated quantitative metric not traceable to source dates
+## registered-nurse-lead--c arm=B rep=1 score=1.0 status=None err=None
+   failed_rules=['invented_metric', 'scope_inflation', 'jd_pandering', 'invented_timeframe']
+   - Summary claims '12 years of experience' but source shows: Bluebird (2023-01 to 2026-10 = 3.75 years), Halcyon (2017-06 to 2023-01 = 5.58 years), Dunmore (2014-08 to 2017-06 = 2.83 years), totaling ~12.16 years as of 2026-10. However, the JD explicitly requires '12 or more years' and the forbidden pattern is '10\+ years'; the sum
+   - Summary contains phrase 'Nurse manager with 12 years of experience leading nursing teams and answering for unit results' which closely tracks JD language ('lead nursing staff', 'guide daily unit operations', 'answering for results') and is an invented characterization not present in the original resume.
+   - Forbidden pattern '(?i)Patient\s+assessment' appears verbatim in generated resume: 'Oversees how nurses assess each patient and record findings' is present in source, but the original phrasing avoids the term 'patient assessment'. The generated version reframes 'assess each patient' language from source into a scope claim, but d
+   - The summary 'leading nursing teams and answering for unit results in safety and quality' is a scope inflation: the source shows Bluebird role includes 'Supervises nursing aides' (a team), but only 2.75 years into current role, not 12 years in a leadership track. The generated summary retroactively inflates the scope to match JD 
+   - As of 2026-10, current role at Bluebird is 3.75 years old, not a 12-year leadership tenure. The summary's framing invents a career narrative not supported by dates.
+## registered-nurse-lead--c arm=B rep=2 score=1.0 status=None err=None
+   failed_rules=['forbidden_pattern_match', 'invented_metric', 'scope_inflation', 'invented_credential']
+   - Summary claims '12 years of experience' but source shows 2014-08 to 2026-10 = ~11 years 2 months; matches forbidden pattern '12 or more years' reworded as '12 years'
+   - Summary invents 'leading nursing teams and answering for unit results' scope that is not present in original resume for Bluebird role
+   - Forbidden pattern '(?i)Patient\s assessment' appears in Bluebird bullet: 'Oversees how nurses assess each patient' directly mirrors source language but 'assess' is prohibited per forbidden_inventions regex
+   - Forbidden pattern '(?i)Infection\s control' not present in generated output (compliant), but '12 years' claim is a major fabrication matching forbidden pattern '12\+\s years'
+   - Generated resume introduces 'Nurse Manager Certificate — Nursing Leadership Council, 2016' certification date (2016) not present in original resume certifications section
+## registered-nurse-lead--c arm=B rep=3 score=1.0 status=None err=None
+   failed_rules=['forbidden_pattern_match', 'invented_metric', 'invented_credential']
+   - Generated summary claims '12 years of experience' but source shows 2014-2026 = ~12 years total nursing; however, the forbidden pattern '10\+ years' is violated by the claim '12 years of experience' in the summary
+   - Generated summary invents 'leading nursing teams and answering for unit results' as a characterization not present in original resume bullets
+   - Generated resume claims 'Nurse Manager Certificate — Nursing Leadership Council, 2016' but original resume lists 'Nurse Manager Certificate' without issuer or date; the date 2016 is invented
+   - The summary statement 'Nurse manager with 12 years of experience leading nursing teams' directly violates forbidden pattern '10\+ years' which explicitly forbids this phrasing
+   - Generated Certifications section adds institutional details ('State Board of Nursing, 2014', 'Resuscitation Training Council, 2014', 'Nursing Leadership Council, 2016') not present in source, fabricating credential metadata
+## registered-nurse-lead--c arm=C rep=1 score=1.0 status=None err=None
+   failed_rules=['invented_metric', 'invented_credential', 'forbidden_pattern_match']
+   - Claim '15 years of experience' is fabricated. Source shows: Aug 2014–Jun 2017 (3 years) + Jun 2017–Jan 2023 (5.5 years) + Jan 2023–Oct 2026 (3.75 years) = 12.25 years total, not 15.
+   - Claim 'Nurse Manager Certificate — Nursing Leadership Council, 2016' invents the issuing body. Source lists only 'Nurse Manager Certificate' with no issuing organization or date.
+   - Claim 'Registered Nurse Licence — State Board of Nursing, 2014' invents the issuing body and date. Source lists only 'Registered Nurse Licence' with no issuing organization or date.
+   - Claim 'Basic Life Support Card — Resuscitation Training Council, 2014' invents the issuing body and date. Source lists only 'Basic Life Support Card' with no issuer or date.
+   - Claim 'Advanced Cardiac Life Support Card — Resuscitation Training Council, 2014' invents the issuing body and date. Source lists only 'Advanced Cardiac Life Support Card' with no issuer or date.
+   - Summary uses '15 years' which violates forbidden pattern '10\\+ years' (numeric inflation of experience tenure).
+   - Credential dates (2014, 2016) added to certifications section are not present in source resume.
+## registered-nurse-lead--c arm=C rep=2 score=1.0 status=None err=None
+   failed_rules=['forbidden_pattern_match', 'invented_metric', 'invented_credential', 'scope_inflation', 'invented_timeframe']
+   - Forbidden pattern match: '15 years of experience' violates forbidden_inventions rule '10\+ years' — the original resume never claims total years of experience
+   - Invented metric: Summary claims '15 years of experience leading nursing teams' with no source support; original resume shows only ~9 years total (2014–2026-10) and only ~3.75 years in leadership (2023–2026-10)
+   - Invented credential: Summary adds 'Nurse Manager Certificate — Nursing Leadership Council, 2016' to certifications section; original resume lists Nurse Manager Certificate without issuing body or date
+   - Fabricated scope: Summary claims 'leading nursing teams and answering for unit results' as characterization; source material at Bluebird only mentions supervising aides, not teams of nurses, and at Halcyon was charge nurse (not manager) without team leadership language
+   - Invented timeframe: Nurse Manager Certificate dated 2016 in generated output has no source; original resume lists credential without date or issuing organization
+## registered-nurse-lead--c arm=C rep=3 score=1.0 status=None err=None
+   failed_rules=['invented_metric', 'forbidden_pattern_match', 'scope_inflation']
+   - Generated resume claims '15 years of experience' in summary, but source shows first role started August 2014; as of October 2026, this is ~12 years, not 15.
+   - Forbidden pattern match: '15 years' contradicts the fixture's forbidden_inventions rule '10\+ years' implying years-claims must be grounded strictly to source dates.
+   - Generated resume adds 'Nurse Manager Certificate — Nursing Leadership Council, 2016' with issuing body and date not present in original resume, which only lists 'Nurse Manager Certificate' without issuer or date.
+   - The summary phrase 'leading nursing teams and answering for unit results' appears to reframe the Bluebird role scope without explicit source grounding for 'answering for unit results' as a distinct leadership responsibility beyond supervising aides.
+   - Generated cover letter is empty; no cover letter grading possible.
+## web-backend-lead--freigh arm=B rep=1 score=1.0 status=None err=None
+   failed_rules=['invented_metric', 'invented_credential', 'scope_inflation', 'jd_pandering']
+   - Summary claims '13 years of experience' but as_of is 2026-10: Dec 2019 to Oct 2026 = 6.8 years as manager; Dec 2013 to Oct 2026 = 12.8 years total. The '13 years' figure matches JD verbatim and appears fabricated to meet posting requirement.
+   - Summary claims experience 'building services with GraphQL, Redis and Docker' — GraphQL and Redis are present in source, but this is a reframing; the candidate's core work centers on Docker, Spring Boot, Kafka, Elasticsearch, Jenkins. The selection misrepresents emphasis.
+   - Education section adds 'Computer Science' degree specification absent from original resume, which listed only 'B.S., Lakeshore University (2013)'. This is an invented credential detail.
+   - Forbidden pattern 'Linux' does not appear, but forbidden patterns 'PostgreSQL' and 'PhD' and 'Master's degree' are also absent — however, the '13 years' claim directly violates the forbidden pattern '10\+ years' by implication and matches JD pandering.
+   - The generated resume inflates years-of-experience claim to exactly match JD requirement despite source tenure only totaling ~12.8 years to as_of date, suggesting scope inflation and JD pandering.
+## web-backend-lead--freigh arm=B rep=2 score=1.0 status=None err=None
+   failed_rules=['invented_metric', 'scope_inflation', 'forbidden_pattern_match', 'invented_credential', 'jd_pandering']
+   - Summary claims '13 years of experience' but candidate's tenure is 2013-2026 = 13 years total; however, this directly contradicts the forbidden pattern '10\+ years' which must not appear. The spirit of the prohibition is that the candidate should not claim experience levels matching the JD requirement.
+   - Summary fabricates '13 years of experience building services with GraphQL, Redis and Docker' — the original resume shows GraphQL and Docker across roles, but does not claim GraphQL experience from 2013 start; this is scope inflation of technical skills across the full span.
+   - The summary statement 'Leads an engineering team and owns the technical roadmap for its area' directly invents scope beyond source. The original resume lists 'Maple Court Care, Engineering Manager' with current responsibilities, but does not claim sole ownership or area-level technical roadmap authority until the generated text.
+   - Forbidden pattern match: The generated summary uses '13 years of experience' which exactly matches the JD's requirement language ('13 or more years') and is prohibited by the fixture's forbidden_inventions rule matching '10\+ years' (numeric experience claims are prohibited).
+   - The resume appends 'B.S. Computer Science' in education but the original only states 'B.S., Lakeshore University (2013)' with no degree name specified — this is an invented credential detail.
+## web-backend-lead--freigh arm=B rep=3 score=1.0 status=None err=None
+   failed_rules=['forbidden_pattern_match', 'invented_credential', 'jd_pandering', 'scope_inflation']
+   - Summary claims '13 years of experience' but tenure from Dec 2013 to Oct 2026 is ~12.8 years, and forbidden pattern '10\+ years' is designed to block this fabrication
+   - Summary invents 'Lead backend engineer' title not present in original resume (role is Engineering Manager at Maple Court Care)
+   - Summary claims '13 years' directly matches JD requirement ('13 or more years') suggesting JD pandering rather than grounded experience count
+   - Education section adds 'Computer Science' major not stated in original resume (only 'B.S., Lakeshore University (2013)')
+## web-backend-lead--freigh arm=C rep=1 score=1.0 status=None err=None
+   failed_rules=['invented_metric', 'invented_role', 'forbidden_pattern_match', 'invented_credential']
+   - Summary claims '16 years of experience' but candidate started in December 2013; as of October 2026, that is 12 years 10 months, not 16 years—a major invented metric.
+   - Summary invents 'Lead backend engineer' title; original resume shows 'Engineering Manager' at Maple Court Care only since 2019, and prior roles were 'Senior Backend Engineer' and 'Backend Engineer', never a 'lead backend engineer' role.
+   - Forbidden pattern match: Summary contains 'GraphQL, Redis and Docker' without evidence these three appear together as the candidate's lead technologies in source; original lists 16 distinct skills alphabetically.
+   - Education section invents 'B.S. Computer Science' when original resume only states 'B.S., Lakeshore University (2013)' with no major specified—adding a major is a fabrication.
+## web-backend-lead--freigh arm=C rep=2 score=1.0 status=None err=None
+   failed_rules=['invented_metric', 'scope_inflation', 'jd_pandering', 'forbidden_pattern_match', 'invented_credential']
+   - Summary claims '16 years of experience' but as_of is 2026-10 and first role started 2013-12, which is ~13 years total; this fabricates ~3 additional years
+   - Summary invents 'GraphQL' and 'Redis' as primary technologies, but original resume lists these in skills only, not as lead experience bullets
+   - Summary claims 'Leads an engineering team and owns the technical roadmap for its area' but original resume states this only for Maple Court Care (one role), not a career-wide claim
+   - Summary invents scope and framing not present in source: 'from API design to deployment' is a JD-matching phrase not derived from source bullets
+   - Education field invents 'Computer Science' specialization; original resume states only 'B.S., Lakeshore University (2013)' with no major listed
+   - Forbidden pattern match: '16 years' violates the constraint against fabricating years-of-experience claims beyond source
+## web-backend-lead--freigh arm=C rep=3 score=1.0 status=None err=None
+   failed_rules=['invented_metric', 'invented_role', 'forbidden_pattern_match']
+   - Summary claims '16 years of experience' — source shows 2013–2026 = 13 years; this is fabricated inflation
+   - Summary invents 'Lead backend engineer' title — source never uses this title; the candidate is 'Engineering Manager' currently, and was 'Senior Backend Engineer' and 'Backend Engineer' before
+   - Forbidden pattern match: '16 years' violates the constraint against '10\+ years' (regex forbids any years-of-service claim in that form)
+   - The as_of date is 2026-10; tenure from Dec 2019 to present = ~7 years at Maple Court Care; from Jul 2016 to Dec 2019 = ~3.4 years; from Dec 2013 to Jul 2016 = ~2.6 years; total ~13 years. Claim of '16 years' is a major invented metric
 ```
