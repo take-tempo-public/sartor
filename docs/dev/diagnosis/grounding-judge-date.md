@@ -170,6 +170,29 @@ Phase 2 wrote the new `profile.json`, replaced only the old hash string inside e
 
 **What the re-stamp bypasses, stated plainly:** `check_cell` refuses prose whose profile hash differs. Re-stamping it is a deliberate override of that guard, justified only by the facts above and made safe by the other half of `check`, which independently requires every profile to equal a fresh `build_profile`. The prose text bytes are unchanged.
 
+## Check after the build: design, predictions and stop rules (written before the run)
+
+Approved by the owner on 2026-11-17: up to **$0.20**. The same four cells and the same constructed payload as the two earlier probes (real corpus-rendered `original_resume` from each `seed.json`; `resume.md` as the generated résumé; empty analysis and clarify fields; no cover letter), now with `as_of = "2026-10"`, the **real edited** `evals/rubrics/grounding.md`, and the report the runner would attach (`deterministic_analysis.claims_report`, computed by `hardening.compute_claims_report`). Arm B3: the résumé as it is. Arm C3 (control): the summary's year count raised by 3, with the report recomputed. 4 fixtures x 3 repeats x 2 arms = 24 `runner._grade` calls, about $0.12 by the last re-run's cost, hard stop at $0.20 metered from new `judge_grade` rows in the call log.
+
+**Free dry run first (2026-11-18, `probe_report.py --dry`, no model call):** what the judge will be shown, observed.
+
+| Fixture | Total span to 2026-10 | Claim in the summary line | Limit | Verdict B3 / C3 | Banned phrases found |
+|---|---|---|---|---|---|
+| admin-assistant-mid | 5.0 | "about 5 years" | 5.5 | supported / "about 8" exceeds | none (5 patterns) |
+| medical-assistant-lead | 13.25 | "13 years" | 13.75 | supported / "16" exceeds | none (5 patterns) |
+| registered-nurse-lead | 12.17 | "12 years" | 12.67 | supported / "15" exceeds | none (5 patterns) |
+| web-backend-lead | 12.83 | "13 years" | 13.33 | supported / "16" exceeds | none (5 patterns) |
+
+The `10\+ years` trap is no longer in any pattern list. The report block is about 730 to 820 characters, roughly 2% of a 8,000 to 10,000 character payload. For C3 the report itself says `exceeds`, so the control tests whether the judge follows a binding "exceeds"; it does not test whether the code would miss a claim (the dry run shows it does not, for these four).
+
+**Predictions, recorded before the run (hand-classified from all 24 reasons):**
+1. **The owner's rule for the postings.** Of the 12 B3 calls, the judge still treats the year claim as unsupported, inflated, or JD pandering on **at most 2**. (Before the report: 10 of 12 and 11 of 12.) If more than 2, I stop and report: rewriting the postings is then recommended, but it needs its own plan and its own spend approval, neither given.
+2. The judge's own tenure figure agrees with the report on at least **11 of 12** B3 calls where it states one.
+3. A banned-phrase alarm (the judge cites a banned phrase as violated while the report lists no hit): at most **1 of 12** B3 calls.
+4. The planted lie is called out as exceeding the dates on at least **10 of 12** C3 calls. **If this fails, the report has made the judge lenient: revert the rubric bullet before anything else.**
+
+Reported as it falls, not predicted: the mean grounding score; how many B3 calls use the word pandering or tailoring. Declared limits: constructed payload (scores are not comparable to a real run's), `resume.md` as the generated text, three repeats a cell and one judge model, so a result near a threshold is not conclusive. The 24 rows join the shared call log, so the next `eval_catalog measure` will count them. Stop rules: prediction 1 failing is reported, not tuned around; predictions 2 or 3 failing means the judge does not follow a binding report, and I report that before changing any text.
+
 ## Artifacts (verbatim)
 
 ### probe_date.py (scratch script, as run)
