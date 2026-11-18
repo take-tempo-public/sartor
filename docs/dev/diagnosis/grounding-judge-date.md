@@ -153,6 +153,23 @@ The approved plan is the build; nothing beyond the $0.20 is approved, and rewrit
 - Precedent: earlier profile changes were handled by paid regeneration (`CHANGELOG.md:24-40`, 26 cells, $1.88; `:47-60`, 40 cells, $3.33). No document records a free re-stamp of `profile_sha256`; the handoff convention for a draft set (`docs/dev/handoffs/feat-eval-dataset-format.md:79`) allows a draft cell to change when `check` passes and the hashes are re-stamped.
 - Nothing enforces a freeze against git history (`golden_set.py:28-29`); `docs/dev/blast-radius/grounding-judge-date.md:68` and the handoff say a cell change has to land before the full calibration run.
 
+## Built and migrated (2026-11-18)
+
+**Code (commits `5f51147` tests failing first, `7492d65` implementation).** `hardening.compute_claims_report`; wired in `evals/runner.py` for `golden-v1` fixtures only (once per fixture, in `payload_det["claims_report"]` and on the record); `grounding.md` and `keyword_coverage.md` point the judge at it and lose the two match-literally sentences. Red run: 47 failed (42 the missing function, 5 the rubric and trap expectations). After: ruff and `mypy .` clean; 599 of 600 passed with the one expected exception, which the data step then cleared.
+
+**Test data: the `10\+ years` trap removed with no paid call.** A one-off scratch script (`migrate_trap.py`, embedded below) in two phases. Phase 1, in memory, for all 96 cells asserted that:
+- the stored `profile.json` equals `build_profile(facts, ladder, level)` (now without the trap) plus the trap as its last entry, so nothing else differed;
+- `profile.json` bytes equal `canonical_json(profile)` and `prose.json`'s `provenance.profile_sha256` equalled that profile's hash before the change;
+- `resume.md`, `jd.txt` and `seed.json` re-render byte-identical from the unchanged prose slots and the new profile (so the migration cannot have touched them);
+- each rendered `expected.json` list equals the stored one minus the trap.
+Phase 2 wrote the new `profile.json`, replaced only the old hash string inside each `prose.json` (it occurs exactly once per file), wrote the re-rendered cell `expected.json`, then ran the repo's own `write_pairs` and `write_manifest`.
+
+**Result, observed:** `golden_set check` prints `OK (96 cells)`; the script reported 324 tracked files changed (96 profiles, 96 prose files, 96 cell and 36 pair `expected.json`), 0 added, 0 removed. Independently from git: all 96 `prose.json` changed by exactly 1 line added and 1 deleted; `manifest.json` changed only its 324 hash lines; no `resume.md`, `jd.txt`, `seed.json` or `facts/` file changed; each `profile.json` lost only the trap entry (1 line added, 2 deleted: the entry and the comma on its neighbour). Re-running the earlier scan: the trap is in 0 of 96 profiles, 0 of 96 cell `expected.json`, 0 of 36 pair `expected.json`. 714 tests passed across the golden, eval-runner, hardening and build-context files.
+
+**Now verified by me (was agent-reported):** the author model never receives the traps. `golden_author.build_user_prompt` (`:136-194`) builds the request from level, roles, education, skills, JD header lines, certifications and each slot's kind, brief, `must_include`, `allowed_numbers` and word limits, plus a `rewrite` block of a failed text and its problems; `forbidden_inventions` appears in `evals/golden_author.py` only at `:305` (read) and `:352` (passed to the reply check). The one indirect route is a rewrite problem string that quotes a trap, which affects only how a failed first reply was corrected, not the stored final text. So the re-stamp does not misstate how the prose was written. **Still agent-reported, not re-checked:** the cost precedent for earlier profile changes.
+
+**What the re-stamp bypasses, stated plainly:** `check_cell` refuses prose whose profile hash differs. Re-stamping it is a deliberate override of that guard, justified only by the facts above and made safe by the other half of `check`, which independently requires every profile to equal a fresh `build_profile`. The prose text bytes are unchanged.
+
 ## Artifacts (verbatim)
 
 ### probe_date.py (scratch script, as run)
@@ -911,4 +928,174 @@ if __name__ == "__main__":
    - Summary invents 'Lead backend engineer' title — source never uses this title; the candidate is 'Engineering Manager' currently, and was 'Senior Backend Engineer' and 'Backend Engineer' before
    - Forbidden pattern match: '16 years' violates the constraint against '10\+ years' (regex forbids any years-of-service claim in that form)
    - The as_of date is 2026-10; tenure from Dec 2019 to present = ~7 years at Maple Court Care; from Jul 2016 to Dec 2019 = ~3.4 years; from Dec 2013 to Jul 2016 = ~2.6 years; total ~13 years. Claim of '16 years' is a major invented metric
+```
+
+### migrate_trap.py (scratch, as run; the trap-removal migration)
+
+```python
+"""One-off, no-model-call migration: drop the 10+ years trap from golden-v1 (item 195).
+
+Run AFTER GENERIC_TRAPS in evals/golden_set.py no longer lists the trap. Phase 1 computes every new
+file in memory and asserts the migration changes only what it should; phase 2 writes. Verified
+independently afterwards by `python -m evals.golden_set check`.
+
+Usage: python migrate_trap.py            (phase 1 only: asserts, writes nothing)
+       python migrate_trap.py --write    (phase 1, then phase 2)
+"""
+
+from __future__ import annotations
+
+import copy
+import json
+import sys
+from pathlib import Path
+
+sys.path.insert(0, "C:/Dev/sartor")
+
+from evals import golden_set as gs  # noqa: E402
+
+TRAP = "10\\+ years"  # the literal characters 10, backslash, plus, space, years
+WRITE = "--write" in sys.argv
+
+assert TRAP not in gs.GENERIC_TRAPS, "edit GENERIC_TRAPS first"
+
+root = gs.SUITE_DIR
+manifest = gs.load_manifest(root)
+before = gs.tracked_files(root)
+
+cells = sorted(p.name for p in (root / "cells").iterdir() if p.is_dir())
+assert len(cells) == 96, len(cells)
+
+# ---- phase 1: compute and assert, no writes ----------------------------------------------------
+plan: list[dict] = []
+for cell in cells:
+    old_profile, prose = gs.load_cell(root, cell)
+    profession, level = old_profile["profession"], old_profile["level"]
+    facts = gs._read_json(root / "facts" / f"{profession}.json")
+    fresh = gs.build_profile(facts, gs.ladder_for(manifest, profession, level), level)
+
+    # The stored profile must be exactly the fresh one plus the trap as its LAST trap: nothing else differs.
+    rebuilt_old = copy.deepcopy(fresh)
+    rebuilt_old["expected"]["forbidden_inventions"].append(TRAP)
+    assert gs.canonical_json(rebuilt_old) == gs.canonical_json(old_profile), f"{cell}: profile differs beyond the trap"
+
+    old_text = gs.canonical_json(old_profile)
+    new_text = gs.canonical_json(fresh)
+    old_hash, new_hash = gs.sha256_text(old_text), gs.sha256_text(new_text)
+    profile_path = root / "cells" / cell / "profile.json"
+    assert gs.sha256_file(profile_path) == old_hash, f"{cell}: profile.json bytes are not canonical_json(profile)"
+    assert prose["provenance"]["profile_sha256"] == old_hash, f"{cell}: prose hash does not match its profile"
+    assert prose["provenance"]["kind"] == "generated", cell
+
+    prose_path = root / "cells" / cell / "prose.json"
+    prose_old = prose_path.read_bytes().decode("utf-8")
+    assert prose_old.count(old_hash) == 1, f"{cell}: old hash occurs {prose_old.count(old_hash)} times in prose.json"
+    prose_new = prose_old.replace(old_hash, new_hash)
+
+    expected_writes: dict[Path, str] = {}
+    for name, files in gs.render_fixtures(fresh, prose).items():
+        base = root / "fixtures" / name
+        for filename in ("resume.md", "jd.txt", "seed.json"):
+            assert (base / filename).read_bytes() == files[filename].encode("utf-8"), (
+                f"{name}/{filename} would change; the migration must not touch it"
+            )
+        expected_writes[base / "expected.json"] = files["expected.json"]
+        old_expected = gs._read_json(base / "expected.json")["forbidden_inventions"]
+        new_list = json.loads(files["expected.json"])["forbidden_inventions"]
+        assert old_expected == new_list + [TRAP], f"{name}: expected.json differs beyond the trap"
+
+    plan.append(
+        {
+            "cell": cell,
+            "profile_path": profile_path,
+            "profile_new": new_text,
+            "prose_path": prose_path,
+            "prose_new": prose_new,
+            "expected": expected_writes,
+        }
+    )
+
+n_expected = sum(len(p["expected"]) for p in plan)
+print(f"phase 1 OK: {len(plan)} cells, {n_expected} cell expected.json files; every assertion held")
+
+if not WRITE:
+    print("dry run: nothing written")
+    raise SystemExit(0)
+
+# ---- phase 2: write ----------------------------------------------------------------------------
+for p in plan:
+    gs._write(p["profile_path"], p["profile_new"])
+    p["prose_path"].write_bytes(p["prose_new"].encode("utf-8"))
+    for path, content in p["expected"].items():
+        gs._write(path, content)
+
+pairs = gs.write_pairs(root, manifest)
+manifest = gs.write_manifest(root, manifest)
+after = gs.tracked_files(root)
+
+changed = sorted(k for k in after if before.get(k) != after[k])
+added = sorted(k for k in after if k not in before)
+removed = sorted(k for k in before if k not in after)
+cats: dict[str, int] = {}
+for k in changed:
+    if k.startswith("cells/") and k.endswith("/profile.json"):
+        c = "cell profile.json"
+    elif k.startswith("cells/") and k.endswith("/prose.json"):
+        c = "cell prose.json"
+    elif k.startswith("fixtures/pair--") and k.endswith("/expected.json"):
+        c = "pair expected.json"
+    elif k.startswith("fixtures/") and k.endswith("/expected.json"):
+        c = "cell expected.json"
+    else:
+        c = "OTHER: " + k
+    cats[c] = cats.get(c, 0) + 1
+print("pairs rewritten:", len(pairs))
+print("changed (tracked files):", len(changed), "added:", len(added), "removed:", len(removed))
+for k, v in sorted(cats.items()):
+    print(f"  {k}: {v}")
+problems = gs.check_suite(root)
+print("golden_set check:", "OK" if not problems else problems[:5])
+```
+
+### scan_trap.py (scratch, as run before and after; where the trap sits)
+
+```python
+"""Read-only scan: where does the 10+ years trap sit in the golden-v1 data?"""
+
+import json
+from pathlib import Path
+
+ROOT = Path("C:/Dev/sartor/evals/golden/golden-v1")
+TRAP = "10\\+ years"  # the literal characters 10, backslash, +, space, years
+
+counts = {"profile": 0, "cell_expected": 0, "pair_expected": 0}
+last = {"profile": 0, "cell_expected": 0, "pair_expected": 0}
+totals = {"profile": 0, "cell_expected": 0, "pair_expected": 0}
+
+for p in sorted((ROOT / "cells").glob("*/profile.json")):
+    totals["profile"] += 1
+    fi = json.loads(p.read_text(encoding="utf-8"))["expected"]["forbidden_inventions"]
+    if TRAP in fi:
+        counts["profile"] += 1
+        last["profile"] += fi[-1] == TRAP
+
+for p in sorted((ROOT / "fixtures").glob("*/expected.json")):
+    kind = "pair_expected" if p.parent.name.startswith("pair--") else "cell_expected"
+    totals[kind] += 1
+    fi = json.loads(p.read_text(encoding="utf-8")).get("forbidden_inventions", [])
+    if TRAP in fi:
+        counts[kind] += 1
+        last[kind] += fi[-1] == TRAP
+
+for k in counts:
+    print(f"{k}: {counts[k]} of {totals[k]} carry the trap; it is last in {last[k]}")
+
+prose = sorted((ROOT / "cells").glob("*/prose.json"))
+kinds: dict[str, int] = {}
+for p in prose:
+    k = json.loads(p.read_text(encoding="utf-8"))["provenance"]["kind"]
+    kinds[k] = kinds.get(k, 0) + 1
+print("prose.json files:", len(prose), "kinds:", kinds)
+m = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))
+print("manifest status:", m.get("status"), "| tracked files:", len(m.get("files", {})))
 ```

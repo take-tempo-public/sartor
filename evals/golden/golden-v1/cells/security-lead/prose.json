@@ -5,7 +5,7 @@
     "effort": "medium",
     "kind": "generated",
     "model": "claude-opus-5-5",
-    "profile_sha256": "sha256:0769dae320f5fa8fafe20e1e9c0666786bf1cc9b29b16e679f142034edabc289",
+    "profile_sha256": "sha256:9739f8658b56daba28fe5c77a016a5b3dc601dc0bc2e8e3bf538ed73db549d1d",
     "prompt_sha256": "sha256:816b0dbdf73a32652437d825452335654d7489db71be00c039ccde30fe795da0",
     "prompt_version": "golden-author-2",
     "request_ids": [
