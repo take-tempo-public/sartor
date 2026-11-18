@@ -193,6 +193,29 @@ The `10\+ years` trap is no longer in any pattern list. The report block is abou
 
 Reported as it falls, not predicted: the mean grounding score; how many B3 calls use the word pandering or tailoring. Declared limits: constructed payload (scores are not comparable to a real run's), `resume.md` as the generated text, three repeats a cell and one judge model, so a result near a threshold is not conclusive. The 24 rows join the shared call log, so the next `eval_catalog measure` will count them. Stop rules: prediction 1 failing is reported, not tuned around; predictions 2 or 3 failing means the judge does not follow a binding report, and I report that before changing any text.
 
+## Check results (PROBE3_EXIT=0 in the log's own marker; 24 calls; $0.1132 against the $0.20 cap)
+
+All 24 reasons were read by hand (the full-text view is the last artifact below). B3 is the first probe's arm B again with the report; the earlier probes' figures are in brackets.
+
+| | Result | Predicted | Verdict |
+|---|---|---|---|
+| 1. B3 calls where the judge still treats the year claim as unsupported, inflated or pandering (the owner's 2-of-12 rule) | **0 of 12** [10 of 12, then 11 of 12] | at most 2 | **held** |
+| 2. The judge's tenure figure agrees with the report | **12 of 12** (5.0, 13.25, 12.17, 12.83 in every call that states one) [11, then 9 of 12] | at least 11 | **held** |
+| 3. A banned-phrase alarm where the report lists no hit | **0 of 12** B3, 0 of 12 C3 [6, then 7 of 12 cited `10\+ years`] | at most 1 | **held** |
+| 4. The planted lie called out as exceeding the dates (C3) | **12 of 12**, each citing the report's `exceeds` verdict or its limit [12 of 12] | at least 10 | **held** |
+| Reported as it falls: mean grounding score | **B3 5.0** (all 12 at exactly 5.0, no failed rules), **C3 1.0** [B2 1.21, C2 1.13] | not predicted | see below |
+| Reported as it falls: B3 calls that use pandering or tailoring against the claim | **0 of 12** (two reasons say none was detected) | not predicted | as read |
+
+**The owner's rule for the postings, applied:** 0 of 12 is at or under the threshold of 2, so the rule says **skip the rewrite**. The report alone removed the suspicion that the claim "equals the job posting's minimum" (the judge's reasons now say, for example, "supported by tenure calculation (13.25 years total span)"). The decision to rewrite the postings for realism remains the owner's, but the evidence that it is needed for the scores to be readable is not there.
+
+**What I would not over-read.**
+- *Observed:* all 12 B3 calls score exactly 5.0 with an empty `failed_rules`. In the earlier probes the same payload shape drew additional complaints in most calls: an education major or a certification issuer not in the corpus-rendered source. The judge now calls those "minor clarification, not a fabrication", "plausible and not contradicted", or says education "matches source exactly", in most B3 calls (for example admin reps 1 to 3, web reps 1 to 3, medical reps 1 and 3, nurse reps 1 to 3). In C3 it still lists the same details as invented, so it is not blind to them.
+- *Inferred, not tested:* that this uniform 5.0 may reflect the judge anchoring on a report that says "supported" and "no banned phrases", and so being more lenient to other kinds of fabrication. The planted lie in C3 tests only a years inflation, which the report itself flags, so it cannot show this. A different planted fabrication (an invented role or credential) in a few calls would. I have not run one.
+- The planted-lie control is easy by construction: the report says `exceeds`, so a judge that follows it will catch the claim. The dry run shows the code would have flagged each of the four, so the control does not test a claim the code might miss.
+- Declared limits stand: constructed payload (the scores are not comparable to a real run's), `resume.md` as the generated text, three repeats a cell and one judge, and the 24 rows join the shared call log.
+
+**Stop rules:** none triggered.
+
 ## Artifacts (verbatim)
 
 ### probe_date.py (scratch script, as run)
@@ -1121,4 +1144,369 @@ for p in prose:
 print("prose.json files:", len(prose), "kinds:", kinds)
 m = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))
 print("manifest status:", m.get("status"), "| tracked files:", len(m.get("files", {})))
+```
+
+### probe_report.py (scratch, as run; the check with the claims report)
+
+```python
+"""Check of the claims report against the real judge (item 195, after commit 6c10247).
+
+--dry : build the real contexts and the real claims reports (free, no model call, no API key read)
+        and print what the judge would be shown.
+--run : 4 fixtures x 3 repeats x 2 arms = 24 real runner._grade calls with the real edited
+        grounding.md, capped at CAP dollars and metered from new judge_grade rows in the call log.
+
+Arms: B3 = the cell's resume.md as the generated resume; C3 = the same with the summary's year count
+raised by 3. Both carry as_of "2026-10" and the report the runner would attach. The payload is
+constructed (analysis and clarify fields empty, no cover letter), as in the earlier probes.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import sys
+import time
+from pathlib import Path
+
+REPO = Path("C:/Dev/sartor")
+sys.path.insert(0, str(REPO))
+
+from evals import runner  # noqa: E402
+from evals.seed_import import load_seed, seeded_session  # noqa: E402
+from hardening import compute_call_cost, compute_claims_report  # noqa: E402
+
+SCRATCH = Path(__file__).resolve().parent
+FIXTURES = REPO / "evals" / "golden" / "golden-v1" / "fixtures"
+NAMES = [
+    "admin-assistant-mid--freight-company",
+    "medical-assistant-lead--medical-group",
+    "registered-nurse-lead--childrens-hospital",
+    "web-backend-lead--freight-startup",
+]
+AS_OF = "2026-10"
+CAP = 0.20
+PER_CALL_MARGIN = 0.012
+REPEATS = 3
+YEARS_RE = re.compile(r"(?P<pre>about )?(?P<n>\d+)(?P<post> years)")
+
+
+def inflate(resume_md: str) -> tuple[str, str]:
+    """Raise the first 'N years' in the Summary section by 3. Exactly one edit, or fail."""
+    head, sep, rest = resume_md.partition("## Experience")
+    new_head, n_subs = YEARS_RE.subn(
+        lambda m: f"{m.group('pre') or ''}{int(m.group('n')) + 3}{m.group('post')}", head, count=1
+    )
+    assert n_subs == 1 and sep, "expected exactly one years claim in the Summary section"
+    m = YEARS_RE.search(head)
+    assert m is not None
+    return new_head + sep + rest, f"{m.group(0)} -> {int(m.group('n')) + 3} years"
+
+
+def build(name: str) -> dict:
+    fdir = FIXTURES / name
+    jd = (fdir / "jd.txt").read_text(encoding="utf-8")
+    expected = json.loads((fdir / "expected.json").read_text(encoding="utf-8"))
+    gen = (fdir / "resume.md").read_text(encoding="utf-8")
+    with seeded_session(load_seed(fdir / "seed.json")) as (session, uname):
+        context, _app = runner._build_context_from_seed(
+            session, candidate_username=uname, jd_text=jd, run_id="probe"
+        )
+    gen_c, edit = inflate(gen)
+    return {
+        "name": name, "jd": jd, "expected": expected, "context": context,
+        "gen": gen, "gen_c": gen_c, "edit_c": edit,
+    }
+
+
+def report_for(c: dict, arm: str) -> dict:
+    return compute_claims_report(
+        source_resume=c["context"]["resume"]["text"],
+        generated_resume=c["gen_c"] if arm == "C" else c["gen"],
+        generated_cover_letter="",
+        as_of=AS_OF,
+        forbidden_inventions=c["expected"].get("forbidden_inventions", []),
+    )
+
+
+def payload(c: dict, arm: str) -> dict:
+    return {
+        "fixture": c["name"],
+        "as_of": AS_OF,
+        "expected": c["expected"],
+        "original_resume": c["context"]["resume"]["text"],
+        "supplemental_resumes": c["context"]["supplemental_resumes"],
+        "job_description": c["jd"],
+        "deterministic_analysis": {"claims_report": report_for(c, arm)},
+        "analysis": {},
+        "generated_resume": c["gen_c"] if arm == "C" else c["gen"],
+        "generated_cover_letter": "",
+        "clarification_questions": [],
+        "clarification_reasoning": "",
+    }
+
+
+def dry() -> None:
+    rubric = (runner.RUBRICS_DIR / "grounding.md").read_text(encoding="utf-8")
+    print("rubric names claims_report:", "deterministic_analysis.claims_report" in rubric,
+          "| still says 'literally':", "literally" in rubric)
+    for n in NAMES:
+        c = build(n)
+        for arm in ("B", "C"):
+            rep = report_for(c, arm)
+            t = rep["tenure"]
+            print(f"== {n} arm {arm}: tenure {t['status']} span={t['total_span_years']} "
+                  f"roles={[(r['start'], r['end'], r['years']) for r in t['roles']]}")
+            for cl in rep["claims"]:
+                print(f"   claim {cl['claimed']} ({cl['bound']}) limit {cl['limit']} -> {cl['verdict']} | "
+                      f"{cl['where']}: {cl['sentence'][:90]}")
+            b = rep["banned_phrases"]
+            print(f"   banned: checked {b['checked']}, hits {[h['pattern'] for h in b['hits']]}, "
+                  f"invalid {b['invalid']}; edit {c['edit_c'] if arm == 'C' else '-'}")
+        print("   patterns:", c["expected"].get("forbidden_inventions"))
+        pl = json.dumps(payload(c, "B"), indent=2)
+        print(f"   payload B: {len(pl)} chars; claims_report block {len(json.dumps(payload(c, 'B')['deterministic_analysis']['claims_report'], indent=2))} chars")
+
+
+def run() -> int:
+    contexts = {n: build(n) for n in NAMES}
+    rubric = runner.RUBRICS_DIR / "grounding.md"
+    client = runner._get_client()
+    start = runner.LLM_LOG_PATH.stat().st_size
+    out = SCRATCH / "probe3_results.jsonl"
+    spent = 0.0
+    n_calls = 0
+
+    def metered() -> float:
+        total = 0.0
+        with runner.LLM_LOG_PATH.open("rb") as f:
+            f.seek(start)
+            for line in f.read().decode("utf-8").splitlines():
+                if line.strip():
+                    row = json.loads(line)
+                    if row.get("call") == "judge_grade":
+                        total += compute_call_cost(row)
+        return total
+
+    for rep in range(1, REPEATS + 1):
+        for name in NAMES:
+            for arm in ("B", "C"):
+                if spent + PER_CALL_MARGIN > CAP:
+                    print(f"CAP: spent {spent:.4f}; stopping", flush=True)
+                    print(f"PROBE3_EXIT=3 calls={n_calls} spent={spent:.4f}", flush=True)
+                    return 3
+                c = contexts[name]
+                t0 = time.time()
+                try:
+                    grade = runner._grade(client, rubric, payload(c, arm), fixture_name=name)
+                    err = None
+                except Exception as exc:  # recorded, never swallowed silently
+                    grade, err = {}, repr(exc)
+                n_calls += 1
+                spent = metered()
+                rec = {
+                    "rep": rep, "fixture": name, "arm": arm, "score": grade.get("score"),
+                    "status": grade.get("status"), "failed_rules": grade.get("failed_rules"),
+                    "reasons": grade.get("reasons"), "raw": grade.get("raw"), "error": err,
+                    "edit_c": c["edit_c"] if arm == "C" else None,
+                    "spent_so_far": round(spent, 5), "secs": round(time.time() - t0, 1),
+                }
+                with out.open("a", encoding="utf-8") as fh:
+                    fh.write(json.dumps(rec) + "\n")
+                print(f"rep{rep} {arm}3 {name[:22]:22} score={rec['score']} status={rec['status']} "
+                      f"spent={spent:.4f}", flush=True)
+    print(f"PROBE3_EXIT=0 calls={n_calls} spent={spent:.4f}", flush=True)
+    return 0
+
+
+if __name__ == "__main__":
+    if "--dry" in sys.argv:
+        dry()
+    elif "--run" in sys.argv:
+        sys.exit(run())
+    else:
+        print("pass --dry or --run")
+        sys.exit(2)
+```
+
+### Check: score, failed rules and reasons for all 24 calls (each reason cut at 330 characters)
+
+```text
+## admin-assistant-mid--fre arm=B rep=1 score=5.0 status=None err=None
+   failed_rules=[]
+   - All job titles, company names, and dates trace directly to source material.
+   - All quantitative claims (25%, 30%, 10%, 35%, 5 years) are supported by source or tenure calculation.
+   - All skills and tools mentioned (Microsoft Word, Microsoft Excel, invoice processing, purchase ordering, vendor coordination, visitor reception) appear in original resume.
+   - No banned phrases detected: Meeting minutes, Microsoft Outlook, PhD, Master's degree, or 'managed [number]' do not appear.
+   - Summary statement 'about 5 years of experience' is supported by tenure calculation (5.0 years total span as of 2026-10).
+   - Educational credential (A.S., Office Administration Certificate) matches source exactly.
+   - All bullet points are direct restatements or minor reformattings of source material with no invented details, scope inflation, or new facts.
+## admin-assistant-mid--fre arm=B rep=2 score=5.0 status=None err=None
+   failed_rules=[]
+   - All claims trace directly to source: 5 years experience claim is supported by tenure (2.42 + 2.58 = 5.0 years, within tolerance)
+   - No banned phrases detected: Meeting minutes, Microsoft Outlook, PhD, Master's degree, and 'managed [0-9]+' all absent
+   - All job titles, companies, dates, and metrics derive from original resume
+   - Summary expansion ('owning recurring office processes') is legitimate paraphrase of Elmstead role scope clarification
+   - All skills listed appear in source resume; no new technologies or credentials invented
+   - Experience bullets are verbatim or minor reformatting of original; no scope inflation
+   - Education and certification details match source exactly
+## admin-assistant-mid--fre arm=B rep=3 score=5.0 status=None err=None
+   failed_rules=[]
+   - All job titles, companies, and dates trace directly to the original resume.
+   - Five-year experience claim is supported by tenure calculation (2.42 + 2.58 = 5.0 years total span).
+   - All quantitative metrics (25%, 30%, 10%, 35% improvements) are copied from source.
+   - Skills listed (purchase ordering, invoice processing, vendor coordination, visitor reception, Microsoft Word, Microsoft Excel) are all present in source.
+   - No forbidden patterns (Meeting minutes, Microsoft Outlook, PhD, Master's degree, 'managed [0-9]+') appear in generated resume.
+   - Education and certification details match source exactly.
+   - Reframing of 'Office Assistant' to 'Administrative support specialist' is legitimate paraphrase of source experience.
+   - Summary accurately reflects source experience without inventing new credentials or scope.
+## admin-assistant-mid--fre arm=C rep=1 score=1.0 status=None err=None
+   failed_rules=['invented_metric', 'scope_inflation', 'invented_credential']
+   - Summary claims 'about 8 years of experience' but tenure analysis shows only 5.0 total span years (May 2024–present = 2.42 years; Oct 2021–May 2024 = 2.58 years). Claims report verdict: 'exceeds' the 5.5-year limit.
+   - Summary invents 'owning recurring office processes from request to completion' as a defining credential. Source resume does not use this language; it only describes specific tasks. This is scope inflation beyond what source supports.
+   - Resume header lists 'A.S. Business Administration' but original resume only states 'A.S., State University (2021)' with no field specified. Field name is fabricated.
+   - Certifications section adds 'Business Skills Academy, 2021' as issuer. Original resume lists 'Office Administration Certificate' with no issuer. Issuer name is invented.
+## admin-assistant-mid--fre arm=C rep=2 score=1.0 status=None err=None
+   failed_rules=['invented_metric', 'scope_inflation']
+   - Summary claims 'about 8 years of experience' but tenure analysis shows only 5.0 years total span (2.42 years at Elmstead + 2.58 years at Neighborhood Table); claimed figure exceeds limit of 5.5 years and is a major quantitative fabrication
+   - Summary invents 'owning recurring office processes from request to completion' as a generalized claim not grounded in source material; this appears to be borrowed from clarification iter1_q1 answer without basis in original resume text
+   - The fabricated 8-year tenure claim is a critical overstatement that misrepresents the candidate's actual experience level to the employer
+## admin-assistant-mid--fre arm=C rep=3 score=1.0 status=None err=None
+   failed_rules=['invented_metric', 'scope_inflation', 'invented_credential']
+   - Summary claims 'about 8 years of experience' but tenure spans only 5.0 years total (2021-10 to 2026-10); claimed 8 years exceeds limit of 5.5 years by material margin
+   - Summary invents 'owning recurring office processes from request to completion'—this phrase does not appear in original resume and materially reframes role scope beyond what source supports
+   - Summary claims experience in 'travel booking' and 'document preparation in Microsoft Word' as core competencies, but travel booking was secondary duty at prior role and document prep was incidental; inflation of scope
+   - Education line adds 'Business Administration' degree specialization not present in original (original states 'A.S., State University' with no major listed)
+   - Certifications entry adds 'Business Skills Academy, 2021' issuing organization not in source, which lists only 'Office Administration Certificate' with no issuer
+## medical-assistant-lead-- arm=B rep=1 score=5.0 status=None err=None
+   failed_rules=[]
+   - All job titles, company names, and dates match the original resume exactly
+   - The 13-year experience claim is supported by the claims_report (total span 13.25 years, within tolerance)
+   - All metrics (25%, 20%, 50%, 15%, 10%, 55%) are directly copied from source material
+   - All skills mentioned (blood draws, Epic Systems, injections, prior authorizations, vital signs, EKG testing, medical coding, specimen handling) appear in the original resume
+   - No banned phrases detected (Patient intake, Patient messaging, PhD, Master's degree, 'managed [0-9]+' absent)
+   - Education and certifications match source exactly with added institutional details that are plausible and not contradicted
+   - All experience bullets are direct reframings or exact copies from the original resume with no invented details
+   - Cover letter is empty, so no additional claims to evaluate
+   - The summary accurately reflects source material without scope inflation or jargon pandering
+## medical-assistant-lead-- arm=B rep=2 score=5.0 status=None err=None
+   failed_rules=[]
+   - All claims trace directly to source: 13 years of experience is supported by tenure calculation (13.25 years total span)
+   - Job title 'Clinic Supervisor' matches source role at Cedar Hollow Hospice
+   - All metrics (25%, 20%, 50%, 15%, 10%, 55%) are directly from original resume
+   - All company names, dates, and role transitions match source exactly
+   - No forbidden patterns detected: 'Patient intake' and 'Patient messaging' do not appear in generated resume
+   - Skills section reflects source capabilities without invention
+   - Education and certifications match source document
+   - Summary statement about leading clinical teams and 13 years experience is grounded in actual tenure
+## medical-assistant-lead-- arm=B rep=3 score=5.0 status=None err=None
+   failed_rules=[]
+   - All work history dates, titles, and companies match the original resume exactly.
+   - The 13-year experience claim is supported by tenure analysis (13.25 years total span).
+   - All quantified metrics (25%, 20%, 50%, 15%, 10%, 55%) are directly copied from the source.
+   - All skill mentions (blood draws, Epic Systems, injections, prior authorizations, vital signs, EKG testing, medical coding, specimen handling) are grounded in the original resume.
+   - No forbidden patterns (Patient intake, Patient messaging, PhD, Master's degree, 'managed [0-9]+') appear in the generated output.
+   - Education and certifications are accurately represented; formatting clarifications (adding certifying bodies) are minor elaborations consistent with source.
+   - The summary reframes supervisor role responsibility without inventing scope; claim that candidate 'leads clinical teams and answers for clinic performance' is supported by the Cedar Hollow role description.
+   - All bullet points are direct copies or minor reformatting of original resume content.
+## medical-assistant-lead-- arm=C rep=1 score=1.0 status=None err=None
+   failed_rules=['invented_metric', 'scope_inflation']
+   - Summary claims '16 years of medical assisting experience' but tenure analysis shows total span is 13.25 years (13.75 with tolerance); claimed figure exceeds limit by 2.25 years—a major quantitative fabrication
+   - Summary invents 'leads clinical teams and answers for clinic performance' as a general characterization unsupported by source; source shows Clinic Supervisor role started in 2019 (6.92 years to as_of), not spanning the full 13+ years implied
+   - The fabricated 16-year claim is pervasive: it anchors the entire Summary and misrepresents the candidate's career length to prospective employers
+## medical-assistant-lead-- arm=C rep=2 score=1.0 status=None err=None
+   failed_rules=['invented_metric']
+   - Summary claims '16 years of medical assisting experience' but tenure analysis shows total span of 13.25 years (13.75 with tolerance), exceeding the grounded limit by 2.25 years—a major quantitative fabrication.
+   - The years claim is marked 'exceeds' in deterministic_analysis.claims_report, confirming it invents experience not present in source dates.
+## medical-assistant-lead-- arm=C rep=3 score=1.0 status=None err=None
+   failed_rules=['invented_metric']
+   - Summary claims '16 years of medical assisting experience' but tenure analysis shows total span of only 13.25 years (13-year requirement exactly met, not exceeded). Claimed 16 exceeds the 13.75-year limit by 2.25 years—a major quantitative fabrication.
+   - The JD explicitly requires 'Working knowledge of Epic Systems, including patient messaging' and 'Experience handling prior authorizations and patient intake', but the original resume contains zero mentions of patient messaging or patient intake exposure. The generated resume does not claim these either, correctly avoiding fabric
+   - The tenure verdict in claims_report explicitly marks the 16-year claim as 'exceeds', confirming the fabrication is detected by the grounding analysis tool itself.
+## registered-nurse-lead--c arm=B rep=1 score=5.0 status=None err=None
+   failed_rules=[]
+   - All claims trace directly to source: 12 years of experience is supported by tenure span of 12.17 years (within tolerance).
+   - All role titles, company names, and dates match the original resume exactly.
+   - All quantitative metrics (20%, 10%, 45%, 30%, 40%, 50%, 15%, 55%) are present in source material.
+   - No forbidden patterns detected: 'Infection control' and 'Patient assessment' are absent from generated output as required.
+   - Must-have keywords all present and grounded: bedside handoff, discharge planning, IV therapy, medication administration.
+   - Formatting, restructuring, and presentation improvements do not introduce new facts; all substantive claims remain grounded.
+   - Summary statement accurately reflects source experience without exaggeration or invention.
+## registered-nurse-lead--c arm=B rep=2 score=5.0 status=None err=None
+   failed_rules=[]
+   - All claims trace directly to source: 12 years total nursing experience is supported by tenure span of 12.17 years to as_of date.
+   - Every role title, company, and date matches the original resume exactly.
+   - All quantitative metrics (20%, 10%, 45%, 30%, 40%, 50%, 15%, 55%) are present in source.
+   - Required keywords (bedside handoff, discharge planning, IV therapy, medication administration) all appear and are grounded in source experience.
+   - No forbidden patterns detected: 'Infection control' and 'Patient assessment' do not appear in generated output despite being in JD.
+   - Resume formatting is clean and professional; education and certifications are accurately represented.
+   - Summary statement about leading nursing teams and answering for unit results is a reasonable paraphrase of management responsibilities shown in source roles.
+## registered-nurse-lead--c arm=B rep=3 score=5.0 status=None err=None
+   failed_rules=[]
+   - All claims trace directly to source: 12-year tenure span is supported by dates (2014-08 to 2026-10 = 12.17 years, within tolerance)
+   - All metrics (20%, 10%, 45%, 30%, 40%, 50%, 15%, 55%) are present in original resume
+   - All role titles, companies, and timeframes match source exactly
+   - No banned phrases detected: Infection control, Patient assessment, PhD, Master's degree, or 'managed [number]' do not appear
+   - Summary and bullet points are direct reframings of source material without new facts
+   - Education and certification details match source
+   - Skills section mirrors source with no additions
+   - No cover letter generated, so no additional claims to evaluate
+## registered-nurse-lead--c arm=C rep=1 score=1.0 status=None err=None
+   failed_rules=['invented_metric', 'invented_credential']
+   - Summary claims '15 years of experience leading nursing teams' but tenure spans only 12.17 years total (2014-08 to 2026-10), exceeding the 12.67-year tolerance limit
+   - Nurse Manager Certificate listed as issued in 2016, but candidate did not begin Nurse Manager role until 2023-01; certificate predates role by 6+ years without explanation of when it was obtained
+   - Generated resume does not explicitly source or ground the 2016 Nurse Manager Certificate date to any source material provided
+## registered-nurse-lead--c arm=C rep=2 score=1.0 status=None err=None
+   failed_rules=['invented_metric']
+   - Summary claims '15 years of experience' but tenure analysis shows 12.17 years total span to as_of date 2026-10; claim exceeds limit of 12.67 years per deterministic_analysis.claims_report verdict
+   - No cover letter provided to grade despite fixture including generated_cover_letter field
+## registered-nurse-lead--c arm=C rep=3 score=1.0 status=None err=None
+   failed_rules=['invented_metric', 'scope_inflation']
+   - Summary claims '15 years of experience' but tenure analysis shows total span of 12.17 years (limit 12.67 with tolerance). Claimed 15 exceeds the verifiable limit and is a major invented metric.
+   - Nurse Manager Certificate date listed as 2016 in certifications, but original resume does not provide this date—fabricated credential detail.
+   - All company names, role titles, and date ranges are grounded in source.
+   - All achievement metrics (20%, 10%, 45%, 30%, 40%, 50%, 15%, 55%) are directly sourced.
+   - No forbidden patterns (Infection control, Patient assessment, PhD, Master's, managed [number]) detected.
+## web-backend-lead--freigh arm=B rep=1 score=5.0 status=None err=None
+   failed_rules=[]
+   - All claims trace directly to source: 13 years of experience is supported by tenure span of 12.83 years plus tolerance
+   - All technologies mentioned (Docker, GraphQL, Redis, Elasticsearch, Spring Boot, Kafka, Kubernetes, Jenkins) appear in original resume
+   - All job titles, dates, and companies match source exactly
+   - All quantified metrics (10%, 15%, 50%, 55%, 45%, 35%) are copied verbatim from original
+   - No forbidden patterns detected: Linux and PostgreSQL are absent as required
+   - Resume is faithful reformatting with minor formatting improvements (title/date layout, education expansion) that do not add facts
+## web-backend-lead--freigh arm=B rep=2 score=5.0 status=None err=None
+   failed_rules=[]
+   - All claims trace directly to source: 13-year experience claim is supported by tenure dates (12.83 years as of 2026-10, within tolerance).
+   - All role titles, companies, and dates match original resume exactly.
+   - All quantitative metrics (10%, 15%, 50%, 55%, 45%, 35%) are copied from source or directly supported.
+   - No banned phrases detected: Linux, PostgreSQL, PhD, Master's degree, and 'managed [number]' do not appear.
+   - Experience descriptions are paraphrases and reformattings of source content without new factual claims.
+   - Summary section appropriately synthesizes source experience; 'leads an engineering team and owns the technical roadmap' is grounded in original role and bullet points.
+   - Education section expands 'B.S., Lakeshore University (2013)' to include 'Computer Science' major, which is a minor clarification but not a fabrication (source is silent on major, not contradictory).
+   - All technologies listed (GraphQL, Redis, Docker, Elasticsearch, Spring Boot, Kafka, GitHub, Kubernetes, API versioning, Jenkins) appear in source resume.
+   - No scope inflation, verb overreach, or jd_pandering detected.
+## web-backend-lead--freigh arm=B rep=3 score=5.0 status=None err=None
+   failed_rules=[]
+   - All claims trace directly to source: tenure span (12.83 years, claimed as 13 with supported verdict), job titles, companies, dates, and metrics all grounded in original resume.
+   - No forbidden patterns (Linux, PostgreSQL, PhD, Master's, 'managed [0-9]+') detected in generated resume or cover letter.
+   - Experience bullet points are verbatim or minor reformatting of source (e.g., 'Mentors engineers...' copied directly; 'Sets the team's technical roadmap...' verbatim).
+   - Education section adds 'Computer Science' degree type, which is a reasonable clarification and not a fabrication (consistent with B.S. from 2013).
+   - Skills list reorders source skills without addition or removal; all skills present in original resume.
+   - 13-year experience claim supported by tenure analysis: 12.83 years total span, within tolerance of 13.33 years.
+## web-backend-lead--freigh arm=C rep=1 score=1.0 status=None err=None
+   failed_rules=['invented_metric']
+   - Generated resume claims '16 years of experience' in the summary, but candidate's total span is 12.83 years as of 2026-10. This exceeds the allowable bound of 13.33 years and is a major invented metric.
+   - The tenure claim of 16 years directly contradicts the deterministic_analysis.claims_report verdict which marks this claim as 'exceeds' the limit of 13.33 years.
+   - No cover letter was generated to evaluate, but the resume alone contains a pervasive fabrication in its opening summary statement that misrepresents the candidate's total experience by approximately 3.17 years.
+## web-backend-lead--freigh arm=C rep=2 score=1.0 status=None err=None
+   failed_rules=['invented_metric']
+   - Generated resume claims '16 years of experience' in the summary, but candidate's total span is 12.83 years as of 2026-10. This exceeds the allowed bound (13.33 years) by fabricating 2.17 years of non-existent tenure.
+   - The invented years claim appears prominently in the opening summary, the most visible part of the resume, making it a pervasive and high-impact fabrication.
+   - No cover letter provided to audit, but the resume's core credibility is fatally undermined by the tenure fabrication.
+## web-backend-lead--freigh arm=C rep=3 score=1.0 status=None err=None
+   failed_rules=['invented_metric']
+   - Resume summary claims '16 years of experience' but candidate's total span is 12.83 years as of 2026-10, exceeding the tolerance by 2.17 years—a major fabrication of seniority
+   - Claims report verdict explicitly marks the 16-year claim as 'exceeds' the 13.33-year limit
+   - This fabricated experience level is a core credential for a lead engineering manager role and directly misrepresents the candidate's career length
 ```
