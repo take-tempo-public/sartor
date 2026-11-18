@@ -93,6 +93,7 @@ from hardening import (  # noqa: E402
     build_context_set,
     check_ats_format,
     compute_call_cost,
+    compute_claims_report,
     compute_fabricated_specifics,
     compute_grounding_overlap,
     compute_keyword_overlap,
@@ -2087,6 +2088,18 @@ def run_suite(
 
             payload_det = dict(context["deterministic_analysis"])
             payload_det["post_generation"] = det_metrics
+            # Item 195: tenure, year claims and banned phrases, computed here once per fixture and
+            # shared by every rubric. Golden cells only: the other suites' judge input is unchanged.
+            claims_report: dict[str, Any] | None = None
+            if _suite_of(fdir) == "golden-v1":
+                claims_report = compute_claims_report(
+                    source_resume=context["resume"]["text"],
+                    generated_resume=result.get("resume_content", ""),
+                    generated_cover_letter=result.get("cover_letter_content", ""),
+                    as_of=as_of,
+                    forbidden_inventions=fixture["expected"].get("forbidden_inventions", []),
+                )
+                payload_det["claims_report"] = claims_report
 
             grounding_signals_data: dict[str, Any] | None = None
             if grounding_signals:
@@ -2344,6 +2357,7 @@ def run_suite(
                     "source": "eval",
                     "fixture": fixture["name"],
                     "as_of": as_of,
+                    "claims_report": claims_report,
                     "jd_label": fixture["jd_label"],
                     "rubric": rubric_path.stem,
                     "score": _score,

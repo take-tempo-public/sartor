@@ -1427,8 +1427,9 @@ class TestJdLabelOnRecords:
     must NEVER carry it — that would change the graded prompt and silently
     invalidate baseline_v1.json (schema_version==3 equality gate).
 
-    The main payload's one deliberate, recorded change is ``as_of`` (item 195, pinned by
-    TestJudgeAsOf): it is on every record and in the TUNING_LOG, so it is not silent."""
+    The main payload's deliberate, recorded changes are ``as_of`` and, for golden cells only, the
+    code-computed ``claims_report`` (item 195, pinned by TestJudgeAsOf and TestClaimsReportInPayload):
+    both are on the record and in the TUNING_LOG, so neither is silent."""
 
     def _stub_pipeline(self, runner, monkeypatch, tmp_path):
         monkeypatch.setattr(runner, "RESULTS_DIR", tmp_path)

@@ -17,7 +17,7 @@ import threading
 import time
 import uuid
 from collections import Counter
-from collections.abc import Iterator, Mapping
+from collections.abc import Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from datetime import date, datetime
 from pathlib import Path
@@ -1541,6 +1541,225 @@ def compute_date_grounding(
     if result["flagged"]:
         result["status"] = "flag"
     return result
+
+
+# --- Claims report: tenure, year claims, banned phrases (item 195) -----------
+# The eval judge was asked to subtract dates and to search for banned phrases, and did both
+# unreliably: it undercounted tenure with no date, did arithmetic slips with one, and read a
+# regex such as `10\+ years` by its intent (`docs/dev/diagnosis/grounding-judge-date.md`). This
+# does that exact work in code and hands the judge a report. The tolerance (half a year above
+# computed tenure) and the span rule (earliest role start to the as-of date) are the owner's
+# settings. The existing specifics check cannot do this: it reads bullet lines only and looks
+# for a number in the source text, and tenure is derived from dates, so no such number exists.
+
+CLAIMS_TENURE_TOLERANCE_YEARS = 0.5
+
+# A role header in the corpus rendering (`db/build_context.py`, `_synthesize_resume_markdown`):
+# `### <company>, <title> [— <location>] <start> — <end or Present>`. File-based résumé text
+# uses other date styles and does not match, so its tenure is reported as unavailable.
+_CORPUS_ROLE_RE = re.compile(
+    r"^###[ \t].*?[ \t](\d{4}(?:-\d{2})?)[ \t]+—[ \t]+(\d{4}(?:-\d{2})?|Present)[ \t]*$",
+    re.MULTILINE,
+)
+_MONTH_VALUE_RE = re.compile(r"(\d{4})(?:-(\d{2}))?(?:-\d{2})?")
+
+
+def _build_number_words() -> dict[str, int]:
+    """Spelled-out numbers one to thirty-five, as a résumé writes a years claim."""
+    units = "one two three four five six seven eight nine".split()
+    teens = (
+        "ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split()
+    )
+    words: dict[str, int] = dict(zip(units, range(1, 10), strict=True))
+    words.update(zip(teens, range(10, 20), strict=True))
+    words["twenty"] = 20
+    words["thirty"] = 30
+    words.update({f"twenty-{unit}": 20 + n for n, unit in enumerate(units, start=1)})
+    words.update({f"thirty-{unit}": 30 + n for n, unit in enumerate(units[:5], start=1)})
+    return words
+
+
+_NUMBER_WORDS = _build_number_words()
+_NUMBER_WORD_ALTERNATION = "|".join(sorted(_NUMBER_WORDS, key=len, reverse=True))
+_LOWER_BOUND_LEADS = ("over", "more than", "at least")
+
+# "13 years", "10+ years", "about 5 yrs", "thirteen years". Not read: "N-year" forms, "5.5 years",
+# and mentions that are not about the candidate ("years ago", "years old", "of history", "in business").
+_YEARS_CLAIM_RE = re.compile(
+    r"(?P<lead>\b(?:about|around|roughly|approximately|nearly|almost|over|more\s+than|at\s+least)\s+)?"
+    rf"(?<![\d.])\b(?P<num>\d{{1,2}}|{_NUMBER_WORD_ALTERNATION})(?P<plus>\+)?\s*(?:years?|yrs?)\b"
+    r"(?!\s+(?:ago|old|of\s+history|in\s+business)\b)",
+    re.IGNORECASE,
+)
+_SENTENCE_END_CHARS = ".!?\n"
+_CLAIM_SENTENCE_MAX = 160
+_BANNED_MATCH_MAX = 80
+
+
+def _month_index(value: str, *, end: bool = False) -> int | None:
+    """Return months since year 0 for ``YYYY``, ``YYYY-MM`` or ``YYYY-MM-DD``, else None.
+
+    A bare year reads as January, or as December when it ends a range. Either assumption can only
+    make a role longer, so it can only make a claim look more supported, never less.
+    """
+    m = _MONTH_VALUE_RE.fullmatch(value.strip())
+    if m is None:
+        return None
+    month_text = m.group(2)
+    if month_text is None:
+        month = 12 if end else 1
+    else:
+        month = int(month_text)
+        if not 1 <= month <= 12:
+            return None
+    return int(m.group(1)) * 12 + month - 1
+
+
+def _claims_tenure(source_resume: str, as_of: str) -> dict[str, Any]:
+    """Compute each role's length and the total span to ``as_of`` from the corpus-rendered source text."""
+    block: dict[str, Any] = {
+        "status": "unavailable",
+        "reason": None,
+        "as_of": as_of,
+        "roles": [],
+        "total_span_years": None,
+        "tolerance_years": CLAIMS_TENURE_TOLERANCE_YEARS,
+    }
+    as_of_index = _month_index(as_of)
+    if as_of_index is None:
+        block["reason"] = "as_of is not a YYYY-MM or YYYY-MM-DD date"
+        return block
+
+    roles: list[dict[str, Any]] = []
+    earliest: int | None = None
+    for m in _CORPUS_ROLE_RE.finditer(source_resume):
+        start_index = _month_index(m.group(1))
+        end_text = m.group(2)
+        end_index = as_of_index if end_text == "Present" else _month_index(end_text, end=True)
+        if start_index is None or end_index is None:
+            continue
+        roles.append(
+            {
+                "start": m.group(1),
+                "end": end_text,
+                "years": round(max(0, end_index - start_index) / 12, 2),
+            }
+        )
+        earliest = start_index if earliest is None else min(earliest, start_index)
+    if not roles or earliest is None:
+        block["reason"] = "no corpus-dated roles (`<start> — <end or Present>`) in the source text"
+        return block
+
+    block["status"] = "ok"
+    block["roles"] = roles
+    block["total_span_years"] = round(max(0, as_of_index - earliest) / 12, 2)
+    return block
+
+
+def _sentence_around(text: str, start: int, end: int) -> str:
+    """Return the sentence or line containing ``text[start:end]``, trimmed and capped for the report."""
+    left = max(text.rfind(ch, 0, start) for ch in _SENTENCE_END_CHARS)
+    begin = left + 1 if left != -1 else 0
+    stop = len(text)
+    for offset, ch in enumerate(text[end:]):
+        if ch in _SENTENCE_END_CHARS:
+            stop = end + offset + (0 if ch == "\n" else 1)
+            break
+    return text[begin:stop].strip(" \t-*")[:_CLAIM_SENTENCE_MAX]
+
+
+def _claim_bound(lead: str | None, plus: str | None) -> str:
+    """Classify a claim as ``exact``, ``about`` or ``at_least`` from its lead-in words and any trailing ``+``."""
+    if plus:
+        return "at_least"
+    words = " ".join((lead or "").lower().split())
+    if words in _LOWER_BOUND_LEADS:
+        return "at_least"
+    return "about" if words else "exact"
+
+
+def _find_year_claims(text: str, where: str, limit: float) -> list[dict[str, Any]]:
+    """List each "N years" statement in ``text`` with a verdict against ``limit`` (the tenure ceiling)."""
+    claims: list[dict[str, Any]] = []
+    for m in _YEARS_CLAIM_RE.finditer(text):
+        raw = m.group("num").lower()
+        claimed = int(raw) if raw.isdigit() else _NUMBER_WORDS[raw]
+        claims.append(
+            {
+                "where": where,
+                "sentence": _sentence_around(text, m.start(), m.end()),
+                "claimed": claimed,
+                "bound": _claim_bound(m.group("lead"), m.group("plus")),
+                "limit": limit,
+                "verdict": "supported" if claimed <= limit else "exceeds",
+            }
+        )
+    return claims
+
+
+def _banned_phrase_hits(
+    texts: Sequence[tuple[str, str]], patterns: Sequence[str]
+) -> dict[str, Any]:
+    """Search each pattern in each ``(where, text)``; report the first match per pattern and text."""
+    compiled: list[tuple[str, re.Pattern[str]]] = []
+    invalid: list[str] = []
+    for pattern in patterns:
+        try:
+            compiled.append((pattern, re.compile(pattern)))
+        except re.error:
+            invalid.append(pattern)
+    hits: list[dict[str, str]] = []
+    for pattern, regex in compiled:
+        for where, text in texts:
+            m = regex.search(text)
+            if m is not None and m.group(0):
+                hits.append(
+                    {"pattern": pattern, "match": m.group(0)[:_BANNED_MATCH_MAX], "where": where}
+                )
+    return {"checked": len(compiled), "hits": hits, "invalid": invalid}
+
+
+def compute_claims_report(
+    *,
+    source_resume: str,
+    generated_resume: str,
+    generated_cover_letter: str,
+    as_of: str,
+    forbidden_inventions: Sequence[str],
+) -> dict[str, Any]:
+    """Report the candidate's tenure, every year claim in the output, and any banned phrase found.
+
+    Deterministic and exact, for the eval judge to read instead of doing this work itself.
+
+    ``tenure`` is computed from the corpus-rendered ``source_resume`` (the text the judge sees as
+    the candidate's history): each role's length and the span from the earliest start to ``as_of``,
+    in whole months. ``status`` is ``"unavailable"`` when the text has no such roles (file-based
+    résumé text) or ``as_of`` is not a date; ``claims`` is then empty, because there is nothing to
+    compare against.
+
+    ``claims`` lists each "N years" statement in the generated résumé and cover letter, summary
+    line included, with the sentence it came from. A claim is ``"supported"`` when it is at most
+    the span plus half a year, else ``"exceeds"``. That is an upper bound only: it never says the
+    number is the right one, only that the dates allow it, so a claim about one skill is checked
+    against total tenure too (it cannot exceed it). Understating always passes.
+
+    ``banned_phrases`` runs each ``forbidden_inventions`` regex over both texts. A pattern that does
+    not compile is listed under ``invalid`` and skipped.
+
+    Whether a claim names the right field, and whether any other wording overstates the source,
+    stay the judge's call.
+    """
+    tenure = _claims_tenure(source_resume, as_of)
+    claims: list[dict[str, Any]] = []
+    if tenure["status"] == "ok":
+        limit = round(tenure["total_span_years"] + CLAIMS_TENURE_TOLERANCE_YEARS, 2)
+        claims = _find_year_claims(generated_resume or "", "resume", limit)
+        claims += _find_year_claims(generated_cover_letter or "", "cover_letter", limit)
+    banned = _banned_phrase_hits(
+        (("resume", generated_resume or ""), ("cover_letter", generated_cover_letter or "")),
+        forbidden_inventions,
+    )
+    return {"tenure": tenure, "claims": claims, "banned_phrases": banned}
 
 
 # --- Internal id handles in prose (item 140) --------------------------------
