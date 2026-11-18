@@ -1138,6 +1138,220 @@ class TestComputeDateGrounding:
         assert out["checked"] == 2
 
 
+def _claims_source(start: str = "2013-07") -> str:
+    """A judge-visible source résumé in the corpus rendering (`db/build_context.py:457`).
+
+    Three roles ending at "Present"; `start` is the earliest role's start (`YYYY-MM` or `YYYY`).
+    """
+    return (
+        "# Jordan Mehta\n\njordan@example.com\n\n## Experience\n\n"
+        "### Cedar Hollow Hospice, Clinic Supervisor 2019-11 — Present\n- Supervises rooming.\n\n"
+        "### Riverbend Health Network, Senior Medical Assistant 2015-12 — 2019-11\n- Coached staff.\n\n"
+        f"### Harborview Community Clinic, Medical Assistant {start} — 2015-12\n- Took vitals.\n"
+    )
+
+
+class TestComputeClaimsReport:
+    """Item 195: code computes tenure, finds year claims and searches banned phrases for the judge.
+
+    The judge counted tenure wrongly and read regexes by intent, so the exact work moves here.
+    Tolerance is half a year above computed tenure (the owner's setting 5); the span runs from
+    the earliest role start (setting 6).
+    """
+
+    @staticmethod
+    def _report(**kw):
+        from hardening import compute_claims_report
+
+        args = {
+            "source_resume": _claims_source(),
+            "generated_resume": "",
+            "generated_cover_letter": "",
+            "as_of": "2026-10",
+            "forbidden_inventions": [],
+        }
+        args.update(kw)
+        return compute_claims_report(**args)
+
+    # --- tenure arithmetic --------------------------------------------------------------
+
+    def test_tenure_is_month_arithmetic_to_as_of(self):
+        t = self._report()["tenure"]
+        assert t["status"] == "ok"
+        assert t["as_of"] == "2026-10"
+        assert t["total_span_years"] == pytest.approx(13.25)  # 159 months
+        assert t["tolerance_years"] == 0.5
+        assert [r["start"] for r in t["roles"]] == ["2019-11", "2015-12", "2013-07"]
+        assert [r["years"] for r in t["roles"]] == pytest.approx([6.92, 3.92, 2.42])
+
+    def test_present_counts_to_as_of_and_a_day_is_ignored(self):
+        t = self._report(as_of="2026-10-31")["tenure"]
+        assert t["total_span_years"] == pytest.approx(13.25)
+        assert t["roles"][0]["end"] == "Present"
+
+    def test_a_later_as_of_lengthens_the_span(self):
+        assert self._report(as_of="2027-10")["tenure"]["total_span_years"] == pytest.approx(14.25)
+
+    def test_a_year_only_start_assumes_january(self):
+        # 2013-01 to 2026-10 is 165 months: the assumption can only make tenure longer, so it can only under-flag.
+        t = self._report(source_resume=_claims_source("2013"))["tenure"]
+        assert t["status"] == "ok"
+        assert t["total_span_years"] == pytest.approx(13.75)
+
+    @pytest.mark.parametrize(
+        "source",
+        [
+            "",
+            "# Jane\n\n## Experience\n\n### Acme, Lead\t2016 – 2018\n- Did a thing.\n",
+            "# Jane\n\n### Acme, Lead\n*November 2019 – present*\n- Did a thing.\n",
+        ],
+    )
+    def test_text_without_corpus_dated_roles_is_unavailable(self, source):
+        out = self._report(
+            source_resume=source, generated_resume="Lead with 13 years of experience."
+        )
+        assert out["tenure"]["status"] == "unavailable"
+        assert out["tenure"]["reason"]
+        assert out["tenure"]["total_span_years"] is None
+        assert out["claims"] == []  # nothing to compare against
+
+    def test_an_unreadable_as_of_is_unavailable(self):
+        assert self._report(as_of="soon")["tenure"]["status"] == "unavailable"
+
+    # --- finding year claims ------------------------------------------------------------
+
+    def test_the_summary_line_is_read(self):
+        # `compute_fabricated_specifics` reads bullet lines only, so this claim was invisible to it.
+        out = self._report(
+            generated_resume=(
+                "Clinic supervisor with 13 years of medical assisting experience who leads teams.\n\n"
+                "## Experience\n- Took vital signs for 40 patients a day\n"
+            )
+        )
+        (claim,) = out["claims"]
+        assert claim["where"] == "resume"
+        assert claim["claimed"] == 13
+        assert claim["bound"] == "exact"
+        assert claim["limit"] == pytest.approx(13.75)
+        assert claim["verdict"] == "supported"
+        assert "13 years of medical assisting" in claim["sentence"]
+
+    @pytest.mark.parametrize(
+        ("text", "claimed", "bound"),
+        [
+            ("About 5 years of experience.", 5, "about"),
+            ("Nearly 12 years leading clinics.", 12, "about"),
+            ("10+ years in clinical operations.", 10, "at_least"),
+            ("Over 9 years of coaching.", 9, "at_least"),
+            ("More than 7 years in the field.", 7, "at_least"),
+            ("Thirteen years of experience.", 13, "exact"),
+            ("13 yrs of experience.", 13, "exact"),
+        ],
+    )
+    def test_claim_forms(self, text, claimed, bound):
+        (claim,) = self._report(generated_resume=text)["claims"]
+        assert (claim["claimed"], claim["bound"]) == (claimed, bound)
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "She joined three years ago.",
+            "The clinic is 20 years old.",
+            "A practice with 20 years of history.",
+            "Employer with 15 years in business.",
+            "A 5-year contract.",
+            "No years claimed here.",
+        ],
+    )
+    def test_mentions_that_are_not_claims_about_the_candidate_are_skipped(self, text):
+        assert self._report(generated_resume=text)["claims"] == []
+
+    def test_the_cover_letter_is_read_too(self):
+        out = self._report(
+            generated_cover_letter="Dear team,\n\nI bring 13 years of clinic experience.\n\nSincerely,"
+        )
+        (claim,) = out["claims"]
+        assert claim["where"] == "cover_letter"
+
+    def test_claims_come_back_in_text_order(self):
+        out = self._report(
+            generated_resume="Lead with 13 years of experience.\n- 4 years of coaching.\n",
+            generated_cover_letter="Over 9 years of clinic work.",
+        )
+        assert [(c["where"], c["claimed"]) for c in out["claims"]] == [
+            ("resume", 13),
+            ("resume", 4),
+            ("cover_letter", 9),
+        ]
+
+    # --- the tolerance (half a year above computed) -------------------------------------
+
+    @pytest.mark.parametrize(
+        ("start", "text", "verdict"),
+        [
+            ("2013-12", "13 years of experience.", "supported"),  # 12.83 + 0.5 = 13.33
+            ("2014-08", "13 years of experience.", "exceeds"),  # 12.17 + 0.5 = 12.67
+            ("2014-08", "12 years of experience.", "supported"),
+            ("2013-07", "10 years of experience.", "supported"),  # understating always passes
+            ("2013-07", "10+ years of experience.", "supported"),
+            ("2013-07", "16 years of experience.", "exceeds"),
+            ("2013-07", "Over 14 years of experience.", "exceeds"),  # a lower bound above the limit
+            # A skill claim cannot legitimately exceed total tenure, so it is checked against it too.
+            ("2013-07", "8 years of Python.", "supported"),
+            ("2013-07", "15 years of Python.", "exceeds"),
+        ],
+    )
+    def test_the_half_year_rule(self, start, text, verdict):
+        out = self._report(source_resume=_claims_source(start), generated_resume=text)
+        assert out["claims"][0]["verdict"] == verdict
+
+    # --- banned phrases -----------------------------------------------------------------
+
+    def test_banned_phrases_are_searched_exactly(self):
+        out = self._report(
+            generated_resume=(
+                "Clinic supervisor with 13 years of experience.\n"
+                "- Managed clinic supplies and staff schedules\n"
+                "- Handles patient intake for the front desk\n"
+            ),
+            forbidden_inventions=[r"(?i)Patient\ intake", r"10\+ years", "managed [0-9]+"],
+        )
+        banned = out["banned_phrases"]
+        assert banned["checked"] == 3
+        assert banned["invalid"] == []
+        # "13 years" is not the literal "10+ years"; "Managed clinic" has no digit after "managed".
+        assert [h["pattern"] for h in banned["hits"]] == [r"(?i)Patient\ intake"]
+        assert banned["hits"][0]["match"] == "patient intake"
+        assert banned["hits"][0]["where"] == "resume"
+
+    def test_a_banned_phrase_in_the_cover_letter_is_found(self):
+        out = self._report(
+            generated_cover_letter="I hold a PhD in nursing.", forbidden_inventions=["PhD"]
+        )
+        assert out["banned_phrases"]["hits"][0]["where"] == "cover_letter"
+
+    def test_a_pattern_that_does_not_compile_is_listed_and_skipped(self):
+        out = self._report(generated_resume="PhD", forbidden_inventions=["(", "PhD"])
+        banned = out["banned_phrases"]
+        assert banned["invalid"] == ["("]
+        assert banned["checked"] == 1
+        assert [h["pattern"] for h in banned["hits"]] == ["PhD"]
+
+    def test_the_search_runs_when_tenure_is_unavailable(self):
+        out = self._report(
+            source_resume="",
+            generated_resume="Holds a PhD.",
+            forbidden_inventions=["PhD"],
+        )
+        assert out["tenure"]["status"] == "unavailable"
+        assert len(out["banned_phrases"]["hits"]) == 1
+
+    def test_no_patterns_and_no_text_is_an_empty_report(self):
+        out = self._report()
+        assert out["claims"] == []
+        assert out["banned_phrases"] == {"checked": 0, "hits": [], "invalid": []}
+
+
 class TestWriteContextAtomic:
     """The context file must never be observable half-written.
 
