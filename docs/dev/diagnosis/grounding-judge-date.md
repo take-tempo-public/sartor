@@ -126,6 +126,33 @@ All 24 reasons were read by hand (the full-text view is the last artifact below)
 
 **Stop rule applied.** Prediction 1 failed, so I stopped and changed nothing further. The `as_of` change stands on its first-probe evidence (the judge's miscount fell from 12 of 12 calls to 1 of 12 there, 3 of 12 here). The literal-match sentences in both rubrics are on the branch (`27ff235`) and do not do what they say; whether to keep them is the owner's call.
 
+## Build direction: the claims report (owner picks, read back from the artifact store 2026-11-17)
+
+The ten picks, identical to the list the owner pasted, stored by the review page (`https://claude.ai/artifact/44ryz7yskhCxgpXagwVmsc`, `picks` collection; one stale document `d3a` from an older page version is ignored):
+
+1. Build the claims report for **tenure and banned phrases**. 2. **Remove** the `10\+ years` phrase from the test data. 3. For the postings: **wait for the small test, then apply the 2-of-12 rule**. 4. **Fold the date fix into the report branch.** 5. Tolerance: **half a year** above computed tenure. 6. Years counted as the **span from the earliest role**. 7. The report is **binding for the arithmetic only**. 8. **Golden cases only** for now. 9. **Remove** the two match-exactly sentences. 10. **Approve up to $0.20** for the check after the build.
+
+The approved plan is the build; nothing beyond the $0.20 is approved, and rewriting the postings (about $7 to $8, an estimate) is not.
+
+## Facts verified while planning the report
+
+**Observed (run by me, nothing saved but this record).**
+- **2026-11-06, `python -c` over `hardening.compute_fabricated_specifics`**, source `"### Cedar Hollow Hospice, Clinic Supervisor 2019-11 - Present\n- Took vital signs for 40 patients a day\n### Harborview, Medical Assistant 2013-07 - 2015-12"`:
+  - generated text `"Clinic supervisor with 13 years of medical assisting experience who leads clinical teams.\n\n## Experience\n- Took vital signs for 40 patients a day\n"` gave `total_bullets 1, total_specifics 1, flagged 0`: the summary line is not read.
+  - the same claim raised to `16 years` and placed in a bullet gave `flagged 1`, sample `'16'`.
+  - a TRUE `13 years` placed in a bullet gave `total_bullets 1, total_specifics 1, flagged 1`, sample `'13'` (a false flag: the number is derived from dates, so it never appears in the source); the same claim in a summary line alone gave `total_bullets 0, total_specifics 0, flagged 0`.
+  - This is consistent with `fabricated_specifics` flagging 0 on all 28 calibration records. I cannot confirm it for those exact outputs, because their text was not kept.
+- **2026-11-18, scratch `scan_trap.py` over `evals/golden/golden-v1/`:** the trap `10\+ years` is in 96 of 96 `cells/*/profile.json`, 96 of 96 cell `expected.json` and 36 of 36 pair `expected.json`, and is the LAST element of the list in every one of the 228. All 96 `prose.json` have `provenance.kind == "generated"`. `manifest.json` has `status "draft"` and 744 tracked files. `python -m evals.golden_set check` printed `golden_set: OK (96 cells)` at `216cd34`.
+- **Grep receipts (2026-11-18):** `claims_report|compute_claims_report`: 0 hits outside `docs/`, so the name is free. `GENERIC_TRAPS`: defined at `evals/golden_set.py:171`, used only at `:1981`, asserted at `tests/test_golden_set.py:479`. The date format the report will parse is produced only at `db/build_context.py:457` (`f"{exp.start_date} — {exp.end_date or 'Present'}"`); other mentions are comments (`hardening.py:298,2277`) and tests that build that markdown (`tests/test_build_context_db.py:411-453`).
+
+**Reported by a read-only search agent, NOT yet verified by me (I verify each at the migration step, and `golden_set check` independently proves the profile and derived-file half):**
+- The author model never receives the traps: `golden_author.py:305` reads them only to check replies (`:351-353`, skipped for `jd` slots), `build_user_prompt` (`:136-194`) sends facts, slot kind, brief, `must_include`, `allowed_numbers` and word limits, and the slot briefs (`golden_set.py:1818-1964`) do not mention traps, so the authored prose does not depend on them. One indirect route: a rewrite request can quote a failing problem string, which can name a trap.
+- Each `prose.json` records `provenance.profile_sha256 = sha256(canonical_json(profile))` (`golden_author.py:388`), and `check_cell` (`golden_set.py:797-800`) refuses prose whose profile hash differs, so the trap list is part of the key even though the text is not.
+- No command re-renders an existing cell: `check`, `pairs` and `manifest` are the only subcommands; `golden_author` refuses to overwrite a cell (`:633-641`) and always makes a paid call; `pairs` (free) re-derives pair files from cell files; `manifest` re-hashes whatever is on disk.
+- `check_suite` requires each generated profile to equal a fresh `build_profile(facts, ladder, level)` (`:896-925`), each derived file to equal a fresh render (`:803-810`), and the manifest hashes to match (`:1227-1235`).
+- Precedent: earlier profile changes were handled by paid regeneration (`CHANGELOG.md:24-40`, 26 cells, $1.88; `:47-60`, 40 cells, $3.33). No document records a free re-stamp of `profile_sha256`; the handoff convention for a draft set (`docs/dev/handoffs/feat-eval-dataset-format.md:79`) allows a draft cell to change when `check` passes and the hashes are re-stamped.
+- Nothing enforces a freeze against git history (`golden_set.py:28-29`); `docs/dev/blast-radius/grounding-judge-date.md:68` and the handoff say a cell change has to land before the full calibration run.
+
 ## Artifacts (verbatim)
 
 ### probe_date.py (scratch script, as run)

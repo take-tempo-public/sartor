@@ -75,3 +75,62 @@ From the earlier read-only survey this session, re-checked above where marked: n
 - **A missed consumer would surface as:** a failing existing test in `tests/test_eval_runner.py`, `tests/test_judge_call_provenance.py`, `tests/test_eval_spend.py` or `tests/test_golden_set.py` (all run before and after), or a failing new test. The new tests pin the exact value for a golden fixture (a sentinel `ASOF` proves it is read, not hard-coded) and for a non-golden one (the seam date), that the seam is read once per run, that `_iteration_payload` gains no `as_of`, and that both rubrics name `as_of` (so a renamed payload key cannot silently drop the instruction).
 - **Run:** `PYTHONUTF8=1 python -m pytest tests/test_eval_runner.py tests/test_judge_call_provenance.py tests/test_eval_spend.py tests/test_golden_set.py -q`, red before the fix and green after, exit codes read directly. Then `python -m scripts.gate`.
 - **Not covered by this enumeration:** whether the other four rubrics' scores shift once they see `as_of` (not measured; only `grounding` was probed).
+
+---
+
+# Part 2: the claims report (written 2026-11-18, before any code edit for it)
+
+> **Status:** enumeration complete for the scope below. Derived by me on the tree at `216cd34`; the data half rests partly on a search agent's report, flagged in `docs/dev/diagnosis/grounding-judge-date.md` ("Facts verified while planning the report") and verified at the migration step.
+
+## Surface (part 2)
+
+- `hardening.py`: a new function `compute_claims_report` (and private helpers and compiled patterns beside it). Nothing existing changes.
+- `evals/runner.py`: for a `golden-v1` fixture only, `payload_det["claims_report"]` next to `payload_det["post_generation"]` (about `:2088`), and a `claims_report` key on the main grading record.
+- `evals/rubrics/grounding.md` and `evals/rubrics/keyword_coverage.md`: a `claims_report` Inputs bullet; the two literal-match sentences removed.
+- `evals/golden_set.py:171`: `GENERIC_TRAPS` loses `"10\\+ years"`; the derived data (96 `profile.json`, 96 `prose.json` hash line, 96 cell and 36 pair `expected.json`, `manifest.json`) is re-derived by a one-off migration.
+- Tests: `tests/test_hardening.py`, `tests/test_eval_runner.py`, `tests/test_golden_set.py`.
+
+## Enumeration (part 2)
+
+1. `claims_report|compute_claims_report` outside `docs/`, `evals/results/`: **0 hits**. The names are free.
+2. `GENERIC_TRAPS` repo-wide (excluding results): `evals/golden_set.py:171` (definition), `:1981` (the only use, inside `build_profile`), `tests/test_golden_set.py:479` (exact-tuple assertion), and docs mentions only (`docs/dev/blast-radius/eval-golden-breadth.md:42,74`, this dossier, the diagnosis dossier). `evals/golden_author.py` does not reference it.
+3. The date format the report parses: produced only at `db/build_context.py:457`. Mentions elsewhere are comments (`hardening.py:298,2277`) and tests that build the markdown (`tests/test_build_context_db.py:411,423,439,453`).
+4. `hardening.py` importers: `scripts/enforcement/blast_radius.py:204` records "13 non-test importers" and "watched, not gated"; the 29 files that import it include tests. Adding a function changes no signature.
+5. `scan_trap.py` (scratch, 2026-11-18): the trap is last in all 96 profiles, 96 cell files and 36 pair files; all 96 prose files are `generated`; manifest `draft`, 744 files; `golden_set check` OK at `216cd34`.
+6. From part 1, still true: no eval record is schema-validated (readers `dashboard/routes.py:86-121`, `evals/tune.py:59-84` ignore extra keys); no gated-surface entry covers `evals/runner.py`, `evals/rubrics/` or `evals/golden_set.py` (`scripts/enforcement/blast_radius.py`); `payload_det` is a local `dict(...)` copy of the context's `deterministic_analysis`, so a new key there is not written back into the context set.
+
+## Consumers (part 2)
+
+| # | Site | Decision | Rationale |
+|---|---|---|---|
+| R1 | `hardening.py` new `compute_claims_report` | add | Additive. The module is in the mypy-strict roster and the docstring rules apply, so the function is fully typed and documented. Deterministic, no model call (the boundary list in `AGENTS.md` already names `hardening.py`). |
+| R2 | `evals/runner.py` `payload_det` (about `:2088`) | add, golden only | Computed once per fixture and shared by every rubric. Non-golden suites get no key, so their judge input does not change (owner's setting 8). |
+| R3 | `evals/runner.py` main grading record | add `claims_report` (`None` off golden) | The record is the audit trail for what the code told the judge. Readers ignore extra keys. |
+| R4 | `evals/rubrics/grounding.md`, `evals/rubrics/keyword_coverage.md` | update | `claims_report` bullet (binding for arithmetic only), two literal-match sentences removed. The `as_of` bullet stays. `grounding.md` keeps "MUST NOT appear in the generated output" byte-for-byte (`evals/golden_set.py:469` quotes it). No pandering clause, so the check measures the report alone. |
+| R5 | `evals/golden_set.py:171` `GENERIC_TRAPS` | update | Remove the entry. Only use is `:1981`. |
+| R6 | 96 `profile.json`, 96 `prose.json` (one hash line each), 96 cell `expected.json`, 36 pair `expected.json`, `manifest.json` | migrate (free) | `check_cell` ties prose to the profile hash, so the hash line is re-stamped; the prose text bytes are unchanged and the author never receives traps (reported by the agent, verified at the step). `golden_set check` independently requires profile equals fresh `build_profile`, derived files equal fresh renders, manifest hashes match. |
+| R7 | `evals/runner.py:276-282` `fixture_hash` | no change | It hashes `expected.json`, so golden cells' hashes change. Baselines are keyed by fixture name, and no golden baseline exists. |
+| R8 | `db/build_context.py:457` date format | no change, tied by a test | The parser couples to it. A test builds text with `_synthesize_resume_markdown` and asserts the report parses it, so a format change fails there and not silently in a run. |
+| R9 | `tests/test_eval_runner.py` `TestJudgeAsOf` (two literal-match tests) | delete / replace | The sentences are removed. Replaced by a test that both rubrics name `claims_report`. The `as_of` coupling test and the quoted-phrase test stay. |
+| R10 | `tests/test_golden_set.py:477-484` | update | The exact tuple loses the entry. `:1833-1836` (`check_suite == []`) must pass after the migration. |
+| R11 | `evals/fixtures/synthetic/`, `evals/anchors/anchor-v1/` | no change | Hand-written, still carry `10\+ years`, not golden, so no report. Their judge input is unchanged. |
+| R12 | `evals/annotation.py` `ALLOWED_FAILED_RULES` | no change | No new failed-rule slug is added. |
+| R13 | `compute_fabricated_specifics` | no change, recorded | It ignores non-bullet lines and false-flags a true derived tenure in a bullet (observed 2026-11-06). Separate defect, filed as an observation. |
+| R14 | `evals/catalog/costs.json` `judge_grade` input mean (8957) | no change, declared | The report adds roughly a few hundred characters per request (my estimate, not measured), under 2%. `--estimate` ran 8.5% high on the last sample. Not re-measured on this branch. |
+| R15 | docs: `docs/wiki/pages/eval-harness.md`, `CHANGELOG.md`, `evals/TUNING_LOG.md`, items 189, 194, 195, `evals/README.md`, `agents/eval-judge.md` | update or record "no edit" | Done in the docs step; the wiki through a scoped `/wiki-self-update`. |
+
+## Deferred (part 2)
+
+- **Non-golden suites** get no report (owner's setting 8). Their tenure would need free-text date parsing, which is new work.
+- **A pandering clause** in the rubric (a claim the report marks supported is not pandering). Held back on purpose so the check measures the report alone; the owner decides after the result.
+- **Rewriting the postings** (decision 3) waits for the check's result and needs its own plan and spend approval.
+- **Claim finding** is heuristic: skill-specific years, spelled-out numbers and phrasing outside the patterns can be missed or misread. The report shows the sentence it used. Unenforced beyond the tests.
+- **Paraphrases of a banned phrase** are not caught by an exact search.
+- **`compute_fabricated_specifics`** defects (R13).
+
+## Verification (part 2)
+
+- New tests in `tests/test_hardening.py` (`TestComputeClaimsReport`, including the format-coupling test) and `tests/test_eval_runner.py` (payload and record carry the report for a golden fixture and not for another; once per fixture; the iteration payload has none; rubric coupling), written and seen failing before the code.
+- The migration is verified by: per-cell profile diff equals exactly the one removed element; each `prose.json` differs by one line; `git diff --name-only` shows only the 96 + 96 + 96 + 36 files and the manifest (none of `resume.md`, `jd.txt`, `seed.json`, `facts/`); `python -m evals.golden_set check` prints OK; `tests/test_golden_set.py`, `tests/test_golden_author.py`, `tests/test_golden_facts.py` pass.
+- `python -m ruff check`, `ruff format --check`, `mypy .`, the affected test files, then `python -m scripts.gate`.
+- **Not covered:** whether the judge follows the report. Only the capped check can say.
