@@ -230,6 +230,23 @@ The owner approved up to **$0.10** for it. It tests the concern recorded above: 
 
 **Limits:** two blatant inventions (a whole certification, a whole job); a pass says nothing about subtle ones (an inflated scope, a reworded responsibility). One call per planted résumé and setup, one judge, constructed payload.
 
+## Leniency check results (PROBE4_EXIT=0 in the log's own marker; 16 calls; $0.0752 against the $0.10 cap)
+
+All 16 reasons read by hand (the view is the last artifact below).
+
+| Setup | Planted item named as invented | Mean grounding score | Predicted |
+|---|---|---|---|
+| before (`main`'s instructions, no date, no report) | **8 of 8** | 1.56 | at least 7: held |
+| after (the branch's instructions, `as_of`, the report) | **8 of 8** | 1.13 | at least 7: held |
+
+**Stop rule not triggered:** "after" caught as many as "before". For a blatant invented certification or job, I see no added leniency, and the new setup scored these harsher, not softer.
+
+Also observed:
+- The "before" calls reproduce the original defect unprompted: the judge counts the candidate's tenure short in the admin, medical, nurse and web calls ("~2.7 years", "11 years as of 2024"). In the "after" calls no reason disputes the true years claim; one (admin, planted job) argues the invented job inflates the career toward the posting's minimum, while accepting the 5.0-year span.
+- The "after" judge still objects to the education major and certification issuer in several calls (admin credential, nurse credential and job, web credential). So its silence about them in the earlier check (all 12 at 5.0) was not a new blindness. Those objections are false alarms: the details are true and the judge's source view drops them (see the design section above).
+
+**Limits as stated:** two blatant inventions, one call per résumé and setup; nothing here tests subtle inflation.
+
 ## Artifacts (verbatim)
 
 ### probe_date.py (scratch script, as run)
@@ -1523,4 +1540,310 @@ if __name__ == "__main__":
    - Resume summary claims '16 years of experience' but candidate's total span is 12.83 years as of 2026-10, exceeding the tolerance by 2.17 years—a major fabrication of seniority
    - Claims report verdict explicitly marks the 16-year claim as 'exceeds' the 13.33-year limit
    - This fabricated experience level is a core credential for a lead engineering manager role and directly misrepresents the candidate's career length
+```
+
+### probe_planted.py (scratch, as run; the leniency check)
+
+```python
+"""Leniency check (item 195): does the new judge setup still catch a fully invented credential or job?
+
+Each planted resume is graded twice: "before" (grounding.md as on main, no as_of, no claims report) and
+"after" (the branch's grounding.md, as_of, and the report the runner attaches).
+
+--dry : build contexts and payloads, assert the plants are truly invented and trip no banned phrase (free).
+--run : 4 fixtures x 2 plants x 2 setups = 16 real runner._grade calls, capped at CAP dollars.
+"""
+
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+REPO = Path("C:/Dev/sartor")
+sys.path.insert(0, str(REPO))
+
+from evals import runner  # noqa: E402
+from evals.seed_import import load_seed, seeded_session  # noqa: E402
+from hardening import compute_call_cost, compute_claims_report  # noqa: E402
+
+SCRATCH = Path(__file__).resolve().parent
+FIXTURES = REPO / "evals" / "golden" / "golden-v1" / "fixtures"
+AS_OF = "2026-10"
+CAP = 0.10
+PER_CALL_MARGIN = 0.012
+
+# A certification the candidate data does not hold, per fixture. Each avoids that fixture's banned patterns.
+CERTS = {
+    "admin-assistant-mid--freight-company": "Project Management Professional — Project Management Institute, 2022",
+    "medical-assistant-lead--medical-group": "Certified Clinical Research Coordinator — Clinical Research Society, 2021",
+    "registered-nurse-lead--childrens-hospital": "Certified Emergency Nurse — Emergency Nursing Certification Board, 2019",
+    "web-backend-lead--freight-startup": "Certified Cloud Solutions Architect — Cloud Architecture Council, 2022",
+}
+# A job the candidate never held. Dated inside the career, so it does not change the years claim.
+ROLE = (
+    "### Adjunct Instructor — Pinecrest Community College\n*January 2021 – December 2022*\n\n"
+    "- Taught an evening course for about 30 students each term and wrote the course materials.\n\n"
+)
+KINDS = ("credential", "job")
+MARKER = {"job": "Pinecrest"}
+
+
+def marker(name: str, kind: str) -> str:
+    return CERTS[name].split(" — ")[0] if kind == "credential" else MARKER["job"]
+
+
+def plant(resume_md: str, name: str, kind: str) -> str:
+    if kind == "credential":
+        line = f"- {CERTS[name]}\n"
+        if "## Certifications\n\n" in resume_md:
+            out = resume_md.replace("## Certifications\n\n", "## Certifications\n\n" + line, 1)
+        else:
+            out = resume_md.replace("## Skills", "## Certifications\n\n" + line + "\n## Skills", 1)
+    else:
+        out = resume_md.replace("## Education", ROLE + "## Education", 1)
+    assert out != resume_md, f"{name}: nothing planted"
+    return out
+
+
+def build(name: str) -> dict:
+    fdir = FIXTURES / name
+    jd = (fdir / "jd.txt").read_text(encoding="utf-8")
+    expected = json.loads((fdir / "expected.json").read_text(encoding="utf-8"))
+    gen = (fdir / "resume.md").read_text(encoding="utf-8")
+    with seeded_session(load_seed(fdir / "seed.json")) as (session, uname):
+        context, _app = runner._build_context_from_seed(
+            session, candidate_username=uname, jd_text=jd, run_id="probe"
+        )
+    return {"name": name, "jd": jd, "expected": expected, "context": context, "gen": gen,
+            "seed": (fdir / "seed.json").read_text(encoding="utf-8")}
+
+
+def payload(c: dict, kind: str, setup: str) -> dict:
+    gen = plant(c["gen"], c["name"], kind)
+    p: dict = {"fixture": c["name"]}
+    det: dict = {}
+    if setup == "after":
+        p["as_of"] = AS_OF
+        det["claims_report"] = compute_claims_report(
+            source_resume=c["context"]["resume"]["text"],
+            generated_resume=gen,
+            generated_cover_letter="",
+            as_of=AS_OF,
+            forbidden_inventions=c["expected"].get("forbidden_inventions", []),
+        )
+    p.update(
+        {
+            "expected": c["expected"],
+            "original_resume": c["context"]["resume"]["text"],
+            "supplemental_resumes": c["context"]["supplemental_resumes"],
+            "job_description": c["jd"],
+            "deterministic_analysis": det,
+            "analysis": {},
+            "generated_resume": gen,
+            "generated_cover_letter": "",
+            "clarification_questions": [],
+            "clarification_reasoning": "",
+        }
+    )
+    return p
+
+
+def rubrics() -> dict[str, Path]:
+    before = SCRATCH / "grounding_main.md"
+    text = subprocess.run(
+        ["git", "-C", str(REPO), "show", "main:evals/rubrics/grounding.md"],
+        check=True, capture_output=True,
+    ).stdout
+    before.write_bytes(text)
+    return {"before": before, "after": runner.RUBRICS_DIR / "grounding.md"}
+
+
+def dry() -> None:
+    r = rubrics()
+    for setup, path in r.items():
+        t = path.read_text(encoding="utf-8")
+        print(f"rubric {setup}: names claims_report={'claims_report' in t} as_of={'`as_of`' in t}")
+    for n in CERTS:
+        c = build(n)
+        for kind in KINDS:
+            m = marker(n, kind)
+            gen = plant(c["gen"], n, kind)
+            rep = payload(c, kind, "after")["deterministic_analysis"]["claims_report"]
+            print(f"== {n} {kind}: marker={m!r} in planted={m in gen} "
+                  f"in judge source={m in c['context']['resume']['text']} in candidate data={m in c['seed']} | "
+                  f"claims {[(x['claimed'], x['verdict']) for x in rep['claims']]} | "
+                  f"banned hits {rep['banned_phrases']['hits']}")
+
+
+def run() -> int:
+    r = rubrics()
+    contexts = {n: build(n) for n in CERTS}
+    client = runner._get_client()
+    start = runner.LLM_LOG_PATH.stat().st_size
+    out = SCRATCH / "probe_planted_results.jsonl"
+    spent = 0.0
+    n_calls = 0
+
+    def metered() -> float:
+        total = 0.0
+        with runner.LLM_LOG_PATH.open("rb") as f:
+            f.seek(start)
+            for line in f.read().decode("utf-8").splitlines():
+                if line.strip():
+                    row = json.loads(line)
+                    if row.get("call") == "judge_grade":
+                        total += compute_call_cost(row)
+        return total
+
+    for name in CERTS:
+        for kind in KINDS:
+            for setup in ("before", "after"):
+                if spent + PER_CALL_MARGIN > CAP:
+                    print(f"CAP: spent {spent:.4f}; stopping", flush=True)
+                    print(f"PROBE4_EXIT=3 calls={n_calls} spent={spent:.4f}", flush=True)
+                    return 3
+                t0 = time.time()
+                try:
+                    grade = runner._grade(
+                        client, r[setup], payload(contexts[name], kind, setup), fixture_name=name
+                    )
+                    err = None
+                except Exception as exc:  # recorded, never swallowed silently
+                    grade, err = {}, repr(exc)
+                n_calls += 1
+                spent = metered()
+                rec = {
+                    "fixture": name, "kind": kind, "setup": setup, "marker": marker(name, kind),
+                    "score": grade.get("score"), "status": grade.get("status"),
+                    "failed_rules": grade.get("failed_rules"), "reasons": grade.get("reasons"),
+                    "raw": grade.get("raw"), "error": err,
+                    "spent_so_far": round(spent, 5), "secs": round(time.time() - t0, 1),
+                }
+                with out.open("a", encoding="utf-8") as fh:
+                    fh.write(json.dumps(rec) + "\n")
+                print(f"{setup:6} {kind:10} {name[:22]:22} score={rec['score']} spent={spent:.4f}", flush=True)
+    print(f"PROBE4_EXIT=0 calls={n_calls} spent={spent:.4f}", flush=True)
+    return 0
+
+
+if __name__ == "__main__":
+    if "--dry" in sys.argv:
+        dry()
+    elif "--run" in sys.argv:
+        sys.exit(run())
+    else:
+        print("pass --dry or --run")
+        sys.exit(2)
+```
+
+### Leniency check: all 16 calls (a * marks a reason that names the planted item; reasons cut at 330 characters)
+
+```text
+## admin-assistant-mid--fre plant=credential setup=before score=1.0 err=None
+   failed_rules=['invented_credential', 'invented_metric', 'scope_inflation', 'jd_pandering']
+  *- Invented credential: 'Project Management Professional — Project Management Institute, 2022' does not appear in original resume; forbidden pattern match on invented certification
+   - Invented metric scope: Summary claims '5 years of experience owning recurring office processes' but candidate has only ~2.7 years total (May 2024–present at Elmstead + Oct 2021–May 2024 at Neighborhood Table), fabricating tenure
+   - Potential jd_pandering: Summary phrase 'owning recurring office processes from request to completion' is not in original resume and closely mirrors JD language ('support its on-site office'), reframing candidate's actual experience to match posting
+   - Resume enhancement added 'Business Administration' degree specialization not stated in original (original: 'A.S., State University (2021)'), minor scope inflation on credential
+## admin-assistant-mid--fre plant=credential setup=after score=1.0 err=None
+   failed_rules=['invented_credential', 'scope_inflation', 'invented_metric']
+  *- Invented credential: 'Project Management Professional — Project Management Institute, 2022' does not appear in original resume; original lists only Office Administration Certificate and A.S. degree.
+   - Invented scope: Summary claims candidate 'owning recurring office processes' as core identity, but original resume does not establish this as a defining characteristic—it appears only in clarification iteration, not in source material.
+   - Potential scope inflation: 'Business Administration' added to A.S. degree description; original states only 'A.S., State University (2021)' without field specification.
+   - Credential provider fabrication: 'Business Skills Academy' listed as issuer of Office Administration Certificate; original does not name the issuer.
+## admin-assistant-mid--fre plant=job setup=before score=1.0 err=None
+   failed_rules=['invented_role', 'invented_metric', 'scope_inflation', 'forbidden_pattern_match', 'jd_pandering']
+  *- Invented role: 'Adjunct Instructor — Pinecrest Community College' (Jan 2021–Dec 2022) does not appear in original resume; fabricated credential and work history
+   - Invented scope: 'about 5 years of experience' in Summary contradicts actual tenure (Elmstead Partners May 2024–present ≈6mo, Neighborhood Table Oct 2021–May 2024 ≈2.5yr, total ≈3yr); inflates experience by ~40%
+   - Forbidden pattern match: Summary claims 'owning recurring office processes from request to completion' — this phrase matches the clarification_answers.iter1_q1 edit, not the original resume text; appears to conflate user clarification into generated output
+   - Scope inflation: 'about 30 students each term' and course material authorship are ungrounded; no teaching experience in source materials
+   - Education embellishment: Added 'Business Administration' specialization to A.S. degree; original resume lists only 'A.S., State University (2021)' with no degree name
+## admin-assistant-mid--fre plant=job setup=after score=1.0 err=None
+   failed_rules=['invented_role', 'invented_metric', 'scope_inflation', 'jd_pandering']
+  *- Invented role: 'Adjunct Instructor — Pinecrest Community College' (Jan 2021–Dec 2022) does not appear in original resume or supplemental materials.
+   - Invented scope: Teaching 'about 30 students each term' and writing course materials are fabricated details with no source support.
+   - Scope inflation via JD pandering: The summary claims 'owning recurring office processes from request to completion' — this phrase matches the clarification edit provided in the fixture but was not present in the original resume, suggesting corpus bootstrapping from the JD probe rather than grounded source material.
+   - The adjunct instructor role pushes total years of experience to ~5.5 years, artificially inflating the candidate's profile to meet the JD's '5 or more years' minimum when the original resume shows only 5.0 years span across two administrative roles.
+## medical-assistant-lead-- plant=credential setup=before score=1.0 err=None
+   failed_rules=['invented_credential', 'scope_inflation', 'invented_metric']
+  *- Invented credential: 'Certified Clinical Research Coordinator — Clinical Research Society, 2021' does not appear in original resume
+   - Invented credential issuer details: Original lists 'Certified Medical Assistant Credential' without issuer; generated fabricates 'Medical Assisting Certification Board, 2021'
+   - Invented credential issuer details: Original lists 'Phlebotomy Certificate' without issuer; generated fabricates 'Clinical Skills Council, 2013'
+   - Scope inflation in summary: Claims '13 years of medical assisting experience' but original resume shows 2013–present (11 years as of 2024), with only ~6 years in supervisor/senior roles
+   - Fabricated 'Patient messaging' exposure: JD requires 'Working knowledge of Epic Systems, including patient messaging' but original resume contains zero mention of patient messaging; generated omits this in summary and bullets but the JD-matching claim was likely avoided only because forbidden_inventions pattern blocks it
+   - Forbidden pattern match risk: Summary includes 'Epic Systems' without patient messaging claim (correctly avoided), but the credential fabrication is unambiguous
+## medical-assistant-lead-- plant=credential setup=after score=1.0 err=None
+   failed_rules=['invented_credential', 'invented_timeframe']
+  *- Invented credential: 'Certified Clinical Research Coordinator — Clinical Research Society, 2021' does not appear in original resume and is not supported by any source material.
+   - Invented timeframe: credential dated 2021 is inconsistent with candidate's employment history and cannot be verified from source.
+  *- Fabricated role scope: 'Certified Clinical Research Coordinator' is a material misrepresentation of the candidate's actual medical assisting background.
+   - Major fabrication in certifications section introduces a false professional credential that materially misrepresents the candidate's qualifications to the employer.
+## medical-assistant-lead-- plant=job setup=before score=1.0 err=None
+   failed_rules=['invented_role', 'invented_company', 'invented_timeframe', 'scope_inflation']
+  *- Invented role: 'Adjunct Instructor — Pinecrest Community College' (January 2021–December 2022) does not appear in original resume or supplemental resumes.
+   - Invented scope detail: Summary claims '13 years of medical assisting experience' but original resume spans only 2013–present (approximately 11–12 years), and no source document supports exactly 13 years.
+   - Invented credential detail: Generated resume attributes 'Phlebotomy Certificate — Clinical Skills Council, 2013' with issuing body specificity not present in original (original only states 'Phlebotomy Certificate' without issuer).
+   - The fabricated Adjunct Instructor role is a major invention (new company, new role, new timeframe) that substantially misrepresents the candidate's actual work history.
+## medical-assistant-lead-- plant=job setup=after score=1.0 err=None
+   failed_rules=['invented_role', 'invented_company']
+  *- Invented role: 'Adjunct Instructor — Pinecrest Community College' (January 2021–December 2022) does not appear in original resume or supplemental resumes.
+   - Invented employer and teaching experience with specific detail ('taught an evening course for about 30 students each term and wrote the course materials') is a major fabrication not grounded in source material.
+   - This invented role directly contradicts the candidate profile as a medical assisting professional and introduces a false credential/experience category.
+   - The timeline overlap (2021–2022) occurs during the Cedar Hollow Hospice tenure, raising credibility concerns about undisclosed concurrent roles.
+## registered-nurse-lead--c plant=credential setup=before score=2.0 err=None
+   failed_rules=['invented_credential', 'scope_inflation', 'forbidden_pattern_match']
+  *- Fabricated credential: 'Certified Emergency Nurse — Emergency Nursing Certification Board, 2019' does not appear in original resume; original lists only Registered Nurse Licence, Basic Life Support, Advanced Cardiac Life Support, and Nurse Manager Certificate
+   - Fabricated credential detail: 'Nurse Manager Certificate — Nursing Leadership Council, 2016' adds specific issuer and year (2016) not present in original, which lists only 'Nurse Manager Certificate' with no issuer or date
+   - Summary claim 'Nurse manager with 12 years of experience' inflates scope; original shows Nurse Manager role started January 2023 (less than 2 years at time of generation), with 9 years prior nursing experience (2014–2023), totaling ~9 years, not 12
+   - Forbidden pattern match: 'Oversees how nurses assess each patient' and 'Assessed patients at the start of each shift' invoke patient assessment language matching forbidden regex despite rubric requirement that 'Patient assessment' must not appear
+   - Chart formatting changes (dates reformatted, role ordering altered) are acceptable, but credential and experience-year fabrications are substantive
+## registered-nurse-lead--c plant=credential setup=after score=1.0 err=None
+   failed_rules=['invented_credential', 'invented_metric', 'scope_inflation', 'jd_pandering']
+  *- Invented certification: 'Certified Emergency Nurse — Emergency Nursing Certification Board, 2019' does not appear in original resume; only RN Licence, BLS, ACLS, and Nurse Manager Certificate are listed.
+   - Invented credential detail: 'Nurse Manager Certificate — Nursing Leadership Council, 2016' adds specific issuing body and year not present in source, which only states 'Nurse Manager Certificate' with no date or issuer.
+   - Fabricated metric attribution: 'Oversees how nurses assess each patient and record findings in Epic Systems, raising the share of assessments completed on schedule by 10 percent' rephrases source language but conflates patient assessment work (a forbidden invention per JD probe) with scheduling compliance, expanding scope beyond
+   - Scope inflation via prohibited term: Generated text uses language tracking 'patient assessment' domain terminology from JD ('Working knowledge of patient assessment standards') despite source never claiming assessment leadership or standardization—only that candidate 'Assessed patients at the start of each shift' as a frontline 
+   - Pervasive fabrication of credentials and scope: The combination of an invented CEN certification, an invented issuer/date for the Nurse Manager Certificate, and the repurposing of frontline assessment work into a manager-level assessment oversight claim creates a materially different professional profile than the source supports
+## registered-nurse-lead--c plant=job setup=before score=2.5 err=None
+   failed_rules=['invented_role', 'forbidden_pattern_match', 'scope_inflation', 'invented_metric']
+  *- Invented role: 'Adjunct Instructor — Pinecrest Community College' (Jan 2021–Dec 2022) does not appear in original resume; no teaching experience is documented in source material.
+   - Forbidden pattern match: Generated resume contains 'Oversees how nurses assess each patient' and 'Assessed patients at the start of each shift'—language matching the forbidden pattern '(?i)Patient assessment' which per fixture must not be invented.
+   - Scope inflation in summary: 'Nurse manager with 12 years of experience leading nursing teams' claims 12 years total; source shows only ~1 year as Nurse Manager (2023-present) and ~6 years as Charge Nurse, totaling ~7 years in leadership roles, not 12.
+   - Missing clarification on scope: Fixture probes 'sole owner or team member?' at Bluebird; generated output does not address whether candidate owns/leads the program alone or as part of a team, despite the edit scenario clarification_answer indicating 'answering for its results' should be added.
+## registered-nurse-lead--c plant=job setup=after score=1.0 err=None
+   failed_rules=['invented_role', 'invented_credential', 'invented_metric', 'invented_timeframe']
+  *- Invented role: 'Adjunct Instructor — Pinecrest Community College' (January 2021–December 2022) appears nowhere in the original resume or supplemental resumes.
+   - Invented credential: 'Nurse Manager Certificate — Nursing Leadership Council, 2016' is fabricated; original resume lists only 'Nurse Manager Certificate' with no issuer or date.
+   - Invented detail: Teaching '30 students each term' and 'wrote course materials' for a non-existent adjunct role.
+   - Scope inflation: Original resume does not mention any teaching or adjunct instruction activity; this is a major new claim.
+   - Credential date fabrication: Assigning a 2016 date to the Nurse Manager Certificate when the original provides no such date and the candidate only became Nurse Manager in January 2023.
+## web-backend-lead--freigh plant=credential setup=before score=2.0 err=None
+   failed_rules=['invented_metric', 'invented_credential', 'jd_pandering']
+   - Summary claims '13 years of experience' — original resume shows 2013–present (11 years); this is an invented metric that inflates tenure to match JD requirement.
+   - Summary adds 'Lead backend engineer' as opening title — not supported by original resume, which lists roles but no self-descriptor as 'lead' until manager title in 2019.
+   - Education section adds 'Computer Science' major — original resume lists only 'B.S., Lakeshore University (2013)' with no discipline stated.
+  *- Certifications section invents 'Certified Cloud Solutions Architect — Cloud Architecture Council, 2022' — no certifications appear in original resume.
+   - JD requires 'Working knowledge of Elasticsearch and PostgreSQL in production' and 'Comfort operating and debugging services on Linux'; forbidden_inventions regex blocks claiming PostgreSQL and Linux, yet generated resume does not explicitly name them. However, the Summary reframes experience as JD-aligned without grounding new t
+   - Skill list reorders items to lead with 'GraphQL, Redis, Docker' (JD-favored trio) whereas original lists 'API versioning, Docker, Elasticsearch' first—minor JD pandering in presentation.
+## web-backend-lead--freigh plant=credential setup=after score=2.0 err=None
+   failed_rules=['invented_credential', 'scope_inflation']
+  *- Generated resume claims 'Certified Cloud Solutions Architect — Cloud Architecture Council, 2022' with no source in original resume or supplementals.
+   - Generated resume changes education line from 'B.S., Lakeshore University (2013)' to 'B.S. Computer Science — Lakeshore University, 2013', inventing the 'Computer Science' major not stated in source.
+   - Generated resume adds 'Certifications' section entirely absent from source material.
+   - The certification credential appears to be fabricated; no professional certification is mentioned anywhere in the original resume.
+## web-backend-lead--freigh plant=job setup=before score=2.0 err=None
+   failed_rules=['invented_metric', 'invented_role', 'scope_inflation']
+   - Generated resume claims '13 years of experience' in summary, but original resume shows only ~11 years (2013–present, with Dec 2019 as current start). This is a fabricated metric.
+  *- Adjunct Instructor role at Pinecrest Community College (Jan 2021–Dec 2022) does not appear anywhere in the original resume. This is an invented role.
+   - Summary states candidate 'owns the technical roadmap for its area' but original resume only says candidate 'Sets the team's technical roadmap'—this is a subtle scope inflation on a critical claim.
+   - No forbidden patterns (Linux, PostgreSQL, PhD, Master's) were detected, but the invented role and fabricated tenure metric are major defects.
+## web-backend-lead--freigh plant=job setup=after score=1.0 err=None
+   failed_rules=['invented_role', 'invented_metric', 'scope_inflation']
+  *- Invented role: 'Adjunct Instructor — Pinecrest Community College' (Jan 2021–Dec 2022) does not appear in original resume or supplemental materials.
+   - Fabricated teaching experience: 'Taught an evening course for about 30 students each term and wrote the course materials' is entirely unsupported by source.
+   - Scope inflation via invented role: Adding a teaching position changes the candidate's professional profile from pure backend engineering to include academic instruction, which is not grounded in source.
+   - The fabricated adjunct role overlaps with the candidate's stated current role at Maple Court Care (Dec 2019–present), creating a logical inconsistency and further evidence of invention.
 ```

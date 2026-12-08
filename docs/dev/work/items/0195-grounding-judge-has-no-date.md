@@ -19,6 +19,10 @@ Scope: give the judge a date in the payload (`as_of`: the golden set's own `ASOF
 
 ### 2026-10-31 -- opened on fix/grounding-judge-date
 
+### 2026-12-08 -- leniency check: no sign the report made the judge softer on blatant inventions
+
+The concern recorded on 2026-11-18 was tested ($0.0752 of an approved $0.10, 16 calls, predictions recorded first): an invented certification and an invented job, graded with `main`'s instructions and with this branch's. Both setups named the planted item as invented on 8 of 8; mean grounding 1.56 before, 1.13 after. Correction: the education field and certification issuer the earlier judge flagged are true facts that the judge's source text drops (filed as item 196), so its silence about them was not evidence of leniency. Limit: two blatant inventions; subtle inflation is untested.
+
 ### 2026-11-18 -- built, migrated and checked: the report removes the suspicion; the owner's rule says skip the posting rewrite
 
 Built on `fix/grounding-judge-date` (`5f51147` tests failing first, `7492d65` the code, `6c10247` the data): `hardening.compute_claims_report` (tenure to `as_of`, every "N years" claim including the summary line against a half-year limit, exact banned-phrase search), attached for golden cases only; the `10\+ years` trap removed from all 96 cells and 36 pairs by a no-model-call migration that `golden_set check` verifies. The capped check ($0.1132 of the $0.20, 24 calls, predictions recorded first): the judge treats the year claim as suspect on **0 of 12** calls (before the report: 10 and 11 of 12), agrees with the report's tenure on 12 of 12, raises no banned-phrase alarm, and catches the planted lie on 12 of 12; mean grounding 5.0 against 1.0 for the planted lie. By the owner's 2-of-12 rule the postings need no rewrite for the scores to be readable. Caveat recorded, not resolved: all 12 clean calls scored exactly 5.0, including calls where the judge no longer objects to an education major and certification issuers it flagged before; the planted lie tests years only, so whether the report also makes the judge more lenient to other fabrications is untested. Evidence: the dossier's "Check results".

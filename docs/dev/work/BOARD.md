@@ -2,7 +2,7 @@
 
 Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-edited. Regenerate with `python -m scripts.work_items board --write`.
 
-**Open 28 / 10 ceiling -- OVER** | Blocked 4 | Deferred 9 | Watching 46 | Epics 7 | Closed 96
+**Open 29 / 10 ceiling -- OVER** | Blocked 4 | Deferred 9 | Watching 46 | Epics 7 | Closed 96
 
 ## Open
 
@@ -160,6 +160,8 @@ Build the eval redesign (design doc section 9): steps 1-10 are items 181-190, st
 - **193** -- Eval redesign step 3b-i: golden-set breadth (per-family ladders, setting, certifications, mismatched pairs) (`agent`) -- Step 3b-i, no paid call: format changes so the golden set spans many fields, settings and mismatched pairs (3b-ii: 191). [depends on: 183]
 - **194** -- Eval redesign step 3b-iii: fix the certification requirement, calibrate, size the tiers, retire synthetic, freeze golden-v1 (`agent`) -- Step 3b-iii: the cert-requirement fix (37 cells), calibration run, tier sizes, retire synthetic/, freeze golden-v1. [depends on: 191]
 - **195** -- The eval judge is given no current date, so it counts tenure to its own sense of now (`agent`) -- Judge payload has no date; 4 of 28 correct years claims were scored as inventions. Cause inferred.
+- **196** -- The judge's source résumé drops the study field and the certification issuer, so true details read as invented (`user`) -- The judge's source text omits study field and cert issuer; it flags true ones as invented.
+- **197** -- The fabricated-specifics check skips non-bullet lines and false-flags a true derived tenure in a bullet (`agent`) -- compute_fabricated_specifics reads bullets only, and flags a true years figure derived from dates.
 
 ## Closed (96)
 
