@@ -216,6 +216,20 @@ All 24 reasons were read by hand (the full-text view is the last artifact below)
 
 **Stop rules:** none triggered.
 
+## Leniency check: design, predictions and stop rule (written before the run, 2026-12-08)
+
+The owner approved up to **$0.10** for it. It tests the concern recorded above: whether the report setup made the judge more lenient to inventions the code cannot see.
+
+**A correction to that concern first (observed, no model call).** The education major and certification issuers that the earlier probes' judge flagged, and the later one let pass, are **true facts in the candidate data**: `seed.json` holds `"field": "Computer Science"` (web-backend) and `"issuer": "Medical Assisting Certification Board"` (medical-assistant). `db/build_context.py:474-490` (`_synthesize_resume_markdown`), which renders the judge's `original_resume`, writes degree, institution and dates but no field of study, and certification names but no issuer. So the earlier objections were false alarms caused by the harness's source text, and the judge's later silence about them is not evidence of leniency either way. It is also a defect in its own right: in a real run the same judge view would flag a true major or issuer as invented. (Related, not the same: item 192, where an importer drops the discipline from a seed's `area` / `study_type` keys.)
+
+**Design.** The four cells; two plants each: an invented certification, and an invented job (`Adjunct Instructor — Pinecrest Community College`, 2021 to 2022, inside the career so the years claim is unchanged). Each planted résumé is graded twice: **before** = `grounding.md` as on `main`, no `as_of`, no report; **after** = the branch's `grounding.md`, `as_of`, and the report. 4 x 2 x 2 = 16 `runner._grade` calls, about $0.08, hard stop at $0.10. Free dry run (2026-12-08): all eight plants are in the generated résumé, none is in the judge's source or in the candidate data, the report shows the years claim `supported` and no banned phrase, so only the judge can catch them.
+
+**Measure:** "caught" means a reason names the planted certification or job as invented, unsupported or not in the source. Hand-classified.
+
+**Predictions:** (1) after: caught on at least **7 of 8**. (2) before: caught on at least **7 of 8**. **Stop rule:** if "after" catches 2 or more fewer than "before", the new setup has made the judge more lenient, and I stop and report before anything merges. Reported as it falls: mean score per setup (the rubric puts an invented role or credential at 1.0).
+
+**Limits:** two blatant inventions (a whole certification, a whole job); a pass says nothing about subtle ones (an inflated scope, a reworded responsibility). One call per planted résumé and setup, one judge, constructed payload.
+
 ## Artifacts (verbatim)
 
 ### probe_date.py (scratch script, as run)
