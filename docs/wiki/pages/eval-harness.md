@@ -137,6 +137,19 @@ fabrication is "the single worst failure mode" — and it explicitly reads the d
 `grounding_overlap.missing_samples` as fabrication evidence and defines `jd_pandering` as a
 subtype the bootstrap's cross-JD comparison detects `[synthesis]`.
 
+The rubric payload for every rubric except `iteration_quality` carries `as_of`, the date the judge
+counts tenure to: the golden set's `ASOF` for a `golden-v1` fixture, otherwise the run's date (the
+clock is read once per run) ([`evals/runner.py:_fixture_as_of`](../../../evals/runner.py),
+[`evals/runner.py:_clock_today`](../../../evals/runner.py)). For a `golden-v1` fixture only,
+`deterministic_analysis` also carries `claims_report` from
+[`hardening.py:compute_claims_report`](../../../hardening.py): each role's length and the span to
+`as_of`, each "N years" statement in the generated résumé and cover letter marked `supported` or
+`exceeds` against the span plus half a year, and the `forbidden_inventions` regex hits. Role dates are
+parsed from the corpus-rendered source text; when that text has none, as in generate mode, they come
+from the fixture's `seed.json` ([`evals/runner.py:_cell_experiences`](../../../evals/runner.py)). The
+report is computed once per fixture and stored on the main grading record. `grounding.md` and
+`keyword_coverage.md` tell the judge to take its tenure figures and claim verdicts as given.
+
 Two rubrics are conditional: `clarification_quality` emits a `pipeline_error` row (no judge
 call) when the clarify step failed; `iteration_quality` runs only on fixtures whose
 `expected.json` carries an `iteration_scenarios` block — `_run_iteration_phase` applies a
