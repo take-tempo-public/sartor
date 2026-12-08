@@ -8,7 +8,7 @@ decision_owner = "agent"
 epic = 180
 branches = ["fix/grounding-judge-date"]
 refs = ["docs/dev/diagnosis/grounding-judge-date.md", "docs/dev/work/items/0189-eval-judge-calibration.md", "docs/dev/work/items/0194-eval-dataset-v1-finish.md"]
-summary = "Judge payload has no date; 4 of 28 correct years claims were scored as inventions. Cause inferred."
+summary = "Built: as_of + a code claims report for golden cases; true claim suspected 0 of 12. Open until landed."
 ```
 
 Found by item 194's scope 3 subset (`feat/eval-calibration-subset`, PR #209). The judge payload built at `evals/runner.py:2276-2288` carries no date, and the judge is shown the corpus rendering of the résumé (dates only, no stated years) beside a generated résumé whose summary states a year count. On four outputs it counted the dates to a point about two years before the run and marked a right count as tenure inflation.

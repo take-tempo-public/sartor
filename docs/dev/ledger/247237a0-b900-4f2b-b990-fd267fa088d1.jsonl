@@ -1,1 +1,3 @@
 {"event": "consumed", "doc": "docs/dev/handoffs/eval-calibration-subset.md", "session": "247237a0-b900-4f2b-b990-fd267fa088d1", "branch": "main", "commit": "43172b7", "actor": "amodal1", "agent": "anthropic/claude-sonnet-5-5", "ts": "2026-11-01T05:39:27Z", "fingerprint": "8288b53812e4"}
+{"event": "compacted", "session": "247237a0-b900-4f2b-b990-fd267fa088d1", "branch": "fix/grounding-judge-date", "trigger": "auto", "ts": "2026-12-08T19:42:07Z"}
+{"event": "generated", "doc": "docs/dev/handoffs/grounding-judge-date.md", "session": "247237a0-b900-4f2b-b990-fd267fa088d1", "branch": "fix/grounding-judge-date", "commit": "05b046e", "actor": "amodal1", "agent": "anthropic/claude-sonnet-5-5", "ts": "2026-12-08T19:59:41Z", "fingerprint": "f7ebd6f981dd"}
