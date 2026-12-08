@@ -87,4 +87,4 @@ Asked, after the hand-read found the certification-requirement defect: raise the
 
 - **The golden data changed once more, before the calibration run:** the `10\+ years` trap left all 96 cells and 36 pairs (no model call; `resume.md`, `jd.txt`, `seed.json` byte-identical; `fixture_hash` changed). The 28-subset's costs still stand as costs; its grounding scores on years claims are not comparable.
 - **The postings were not rewritten:** the owner's rule (rewrite only if more than 2 of 12 calls still suspect the claim) gave 0 of 12.
-- **Before the full run, still to settle:** the run's mode (the new tenure report works in assemble mode only), item 196 (true study field and certification issuer read as invented), and the `scenario_misaligned` question above.
+- **Before the full run, still to settle:** the run's mode (the tenure report computes the same in both; the judge's behaviour with it was tested in assemble mode only), item 196 (true study field and certification issuer read as invented), and the `scenario_misaligned` question above.

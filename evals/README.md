@@ -537,8 +537,9 @@ tier sizes, retiring `evals/fixtures/synthetic/` and the freeze belong to the fo
   `deterministic_analysis.claims_report`, computed by `hardening.compute_claims_report`: tenure from the roles'
   dates to the set's fixed `ASOF`, every "N years" statement with a supported or exceeds verdict (half a year of
   tolerance), and an exact search of the fixture's `forbidden_inventions`. `grounding.md` and
-  `keyword_coverage.md` tell the judge to take those results as given. Tenure is read from the corpus-rendered
-  source text, so a run in generate mode, which reads `resume.md`, reports tenure `unavailable`.
+  `keyword_coverage.md` tell the judge to take those results as given. Role dates are read from the corpus-rendered
+  source text; in generate mode, which shows the judge `resume.md`, they come from the fixture's `seed.json`
+  (the block is then marked `basis: "candidate_data"`).
 - **A ladder per family.** The four tiers (`entry`, `mid`, `senior`, `lead`) are what results pool on. Each
   profession belongs to a **family** in the manifest (`families.<name>.levels.<tier>`), and the family gives
   every tier its own `label` (apprentice, journeyman, master, foreman), scope text and career length in `years`.

@@ -1218,6 +1218,54 @@ class TestComputeClaimsReport:
     def test_an_unreadable_as_of_is_unavailable(self):
         assert self._report(as_of="soon")["tenure"]["status"] == "unavailable"
 
+    # --- tenure from the candidate data, when the text has no corpus-dated roles ----------
+
+    _EXPERIENCES: ClassVar[list[dict]] = [
+        {"company": "Cedar Hollow", "start_date": "2019-11", "end_date": None, "is_active": True},
+        {"company": "Harborview", "start_date": "2013-07", "end_date": "2015-12"},
+    ]
+    # What generate mode shows the judge: `resume.md`, whose date style the text parser does not read.
+    _FILE_TEXT = (
+        "# Jordan\n\n## Experience\n\n### Supervisor — Cedar Hollow\n*November 2019 – present*\n"
+    )
+
+    def test_candidate_dates_are_used_when_the_text_has_none(self):
+        out = self._report(
+            source_resume=self._FILE_TEXT,
+            experiences=self._EXPERIENCES,
+            generated_resume="Lead with 13 years of experience.",
+        )
+        t = out["tenure"]
+        assert t["status"] == "ok"
+        assert t["basis"] == "candidate_data"
+        assert t["total_span_years"] == pytest.approx(13.25)
+        assert [(r["start"], r["end"]) for r in t["roles"]] == [
+            ("2019-11", "Present"),
+            ("2013-07", "2015-12"),
+        ]
+        assert out["claims"][0]["verdict"] == "supported"
+
+    def test_dates_in_the_judges_text_take_precedence(self):
+        other = [{"company": "Other", "start_date": "1990-01", "end_date": None}]
+        t = self._report(experiences=other)["tenure"]
+        assert t["total_span_years"] == pytest.approx(13.25)  # from the text, not from `other`
+        assert "basis" not in t  # the assemble-mode report is unchanged
+
+    def test_an_inactive_role_does_not_count(self):
+        rows = [
+            *self._EXPERIENCES,
+            {"company": "Old", "start_date": "2001-01", "end_date": "2002-01", "is_active": False},
+        ]
+        t = self._report(source_resume=self._FILE_TEXT, experiences=rows)["tenure"]
+        assert t["total_span_years"] == pytest.approx(13.25)
+
+    def test_candidate_rows_without_dates_leave_tenure_unavailable(self):
+        t = self._report(
+            source_resume=self._FILE_TEXT,
+            experiences=[{"company": "X", "start_date": None, "end_date": None}],
+        )["tenure"]
+        assert t["status"] == "unavailable"
+
     # --- finding year claims ------------------------------------------------------------
 
     def test_the_summary_line_is_read(self):

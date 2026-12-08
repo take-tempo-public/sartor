@@ -19,6 +19,10 @@ Scope: give the judge a date in the payload (`as_of`: the golden set's own `ASOF
 
 ### 2026-10-31 -- opened on fix/grounding-judge-date
 
+### 2026-12-08 -- generate-mode gap fixed on the same branch (owner: yes)
+
+Role dates now fall back to the fixture's `seed.json` when the judge-visible text has none. Free check: identical tenure in both modes on all 132 golden fixtures. Not tested with a paid call: the judge's behaviour in generate mode.
+
 ### 2026-12-08 -- gap found at close-out: no computed tenure in generate mode
 
 All 132 golden fixtures report tenure `unavailable` through the file-based path generate mode uses (`resume.md` dates are not in the format the report parses); assemble mode, which every check used, is complete. Reading role dates from each fixture's `seed.json` would cover both. Owner's call before the branch lands: fix here, or accept and run the calibration in assemble mode only.

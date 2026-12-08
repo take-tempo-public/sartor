@@ -253,6 +253,10 @@ Also observed:
 
 So in `--mode generate` a golden fixture gets `as_of` and the banned-phrase search, but no computed tenure and no claim verdicts: the judge counts years itself again, which with a date alone still penalized the true claim on 10 and 11 of 12 calls in the earlier probes. In `--mode assemble` (what every check above used) the report is complete. The approved plan assumed golden cells always reach the judge as the corpus rendering and did not consider generate mode; the owner's setting was "golden cases only", not "assemble mode only". Each golden fixture carries a `seed.json` with structured role dates, so reading them from there would cover both modes (not built).
 
+### Fixed (owner's "yes", 2026-12-08)
+
+`compute_claims_report` takes an optional `experiences` argument, used only when the source text has no corpus-dated roles; the runner passes the golden fixture's own `seed.json` rows when its context is file-based. Text-parsed roles keep precedence, so the assemble-mode report is unchanged; the fallback block is marked `basis: "candidate_data"`. Tests failed first (9: the argument did not exist and generate mode returned `unavailable`), then 597 passed; ruff and `mypy .` clean. **Free check over all 132 golden fixtures (`compare_modes.py`, scratch): generate status `ok` on 132, assemble status `ok` on 132, and status, span and role dates identical on 132, differing on 0.** Not checked with a paid call: how the judge behaves with the report in generate mode, where its source text is `resume.md`.
+
 ## Artifacts (verbatim)
 
 ### probe_date.py (scratch script, as run)

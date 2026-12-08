@@ -1771,6 +1771,61 @@ class TestClaimsReportInPayload:
         )
         assert records["pm-senior"]["claims_report"] == report
 
+    def test_a_golden_cell_in_generate_mode_gets_tenure_from_its_own_data(
+        self, tmp_path, monkeypatch
+    ):
+        """Generate mode shows the judge ``resume.md``, so tenure comes from the cell's ``seed.json``."""
+        import shutil
+
+        cell = "medical-assistant-lead--medical-group"
+        golden = tmp_path / "golden-v1" / "fixtures" / cell
+        shutil.copytree(Path("evals/golden/golden-v1/fixtures") / cell, golden)
+        payloads, _, _ = self._run(monkeypatch, tmp_path, [golden])
+
+        tenure = payloads[cell][0]["deterministic_analysis"]["claims_report"]["tenure"]
+        assert tenure["status"] == "ok"
+        assert tenure["basis"] == "candidate_data"
+        assert tenure["total_span_years"] == pytest.approx(13.25)  # 2013-07 to the set's ASOF
+
+    @pytest.mark.parametrize(
+        "cell",
+        [
+            "admin-assistant-mid--freight-company",
+            "medical-assistant-lead--medical-group",
+            "registered-nurse-lead--childrens-hospital",
+            "web-backend-lead--freight-startup",
+        ],
+    )
+    def test_both_modes_compute_the_same_tenure(self, cell):
+        """The corpus rendering (assemble) and the cell's ``seed.json`` (generate) must agree."""
+        from evals import runner
+        from evals.golden_set import ASOF
+        from evals.seed_import import load_seed, seeded_session
+        from hardening import compute_claims_report
+
+        fdir = runner.GOLDEN_DIR / cell
+        seed = load_seed(fdir / "seed.json")
+        with seeded_session(seed) as (session, username):
+            context, _ = runner._build_context_from_seed(
+                session, candidate_username=username, jd_text="x", run_id="t"
+            )
+        common = {
+            "generated_resume": "",
+            "generated_cover_letter": "",
+            "as_of": ASOF,
+            "forbidden_inventions": [],
+        }
+        assembled = compute_claims_report(source_resume=context["resume"]["text"], **common)
+        generated = compute_claims_report(
+            source_resume="", experiences=seed["experiences"], **common
+        )
+
+        for key in ("status", "total_span_years"):
+            assert generated["tenure"][key] == assembled["tenure"][key]
+        assert sorted((r["start"], r["end"]) for r in generated["tenure"]["roles"]) == sorted(
+            (r["start"], r["end"]) for r in assembled["tenure"]["roles"]
+        )
+
     def test_another_suite_gets_no_report(self, tmp_path, monkeypatch):
         synthetic = Path("evals/fixtures/synthetic/sre-mid-level")
         payloads, records, calls = self._run(monkeypatch, tmp_path, [synthetic])

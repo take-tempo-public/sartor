@@ -134,3 +134,19 @@ From the earlier read-only survey this session, re-checked above where marked: n
 - The migration is verified by: per-cell profile diff equals exactly the one removed element; each `prose.json` differs by one line; `git diff --name-only` shows only the 96 + 96 + 96 + 36 files and the manifest (none of `resume.md`, `jd.txt`, `seed.json`, `facts/`); `python -m evals.golden_set check` prints OK; `tests/test_golden_set.py`, `tests/test_golden_author.py`, `tests/test_golden_facts.py` pass.
 - `python -m ruff check`, `ruff format --check`, `mypy .`, the affected test files, then `python -m scripts.gate`.
 - **Not covered:** whether the judge follows the report. Only the capped check can say.
+
+---
+
+# Part 3: tenure in generate mode (written 2026-12-08, before the production edit)
+
+**Surface.** `hardening.compute_claims_report` gains an optional `experiences` argument (rows with `start_date`, `end_date`, `is_active`), used only when the source text has no corpus-dated roles; `evals/runner.py` passes a golden fixture's own `seed.json` experiences when its context is file-based (generate mode).
+
+**Enumeration.** `compute_claims_report` in `*.py`: `evals/runner.py:2095` (the one production call), `tests/test_hardening.py:1174`, `tests/test_build_context_db.py:467`, `tests/test_eval_runner.py:1735-1745` (a counting wrapper that forwards `**kw`), and a comment at `evals/golden_set.py:172`.
+
+| # | Site | Decision | Rationale |
+|---|---|---|---|
+| G1 | `hardening.compute_claims_report` | add an optional argument | Backward compatible. Text-parsed roles keep precedence, so the assemble-mode report that the checks ran against is byte-identical. The tenure block carries `basis: "candidate_data"` only when the fallback was used. |
+| G2 | `evals/runner.py` call site | pass `experiences` only when `seed_source == "none"` | The file is read only when it is needed. A missing or invalid `seed.json` is logged and leaves tenure unavailable: this runs after the paid generate call, so it must not abort the run. |
+| G3 | the three test callers | no change | They pass keywords; the new one is optional. |
+
+**Deferred.** The judge's behaviour with the report in generate mode is not checked with a paid call: the numbers are the same, but the judge's source text there is `resume.md`, not the corpus rendering.

@@ -929,6 +929,20 @@ def _suite_of(fixture_dir: Path) -> str:
 _clock_today: Callable[[], date] = date.today
 
 
+def _cell_experiences(fixture_dir: Path) -> list[dict[str, Any]]:
+    """The role rows of a golden fixture's own ``seed.json``, or none if it cannot be read.
+
+    Logged and skipped, never raised: this runs after the paid pipeline calls, and a report without
+    tenure is better than a lost run.
+    """
+    try:
+        experiences: list[dict[str, Any]] = load_seed(fixture_dir / "seed.json")["experiences"]
+    except (OSError, ValueError, KeyError) as exc:
+        logger.warning("No role dates for %s (%s): tenure unavailable", fixture_dir.name, exc)
+        return []
+    return experiences
+
+
 def _fixture_as_of(fixture_dir: Path, today: date) -> str:
     """The ``as_of`` a fixture's judge payload and record carry: the date tenure is counted to.
 
@@ -2098,6 +2112,9 @@ def run_suite(
                     generated_cover_letter=result.get("cover_letter_content", ""),
                     as_of=as_of,
                     forbidden_inventions=fixture["expected"].get("forbidden_inventions", []),
+                    # A file-based context (generate mode) shows the judge `resume.md`, whose dates
+                    # the report cannot read, so the cell's own data supplies them.
+                    experiences=_cell_experiences(fdir) if seed_source == "none" else (),
                 )
                 payload_det["claims_report"] = claims_report
 

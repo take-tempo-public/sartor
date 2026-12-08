@@ -1615,8 +1615,15 @@ def _month_index(value: str, *, end: bool = False) -> int | None:
     return int(m.group(1)) * 12 + month - 1
 
 
-def _claims_tenure(source_resume: str, as_of: str) -> dict[str, Any]:
-    """Compute each role's length and the total span to ``as_of`` from the corpus-rendered source text."""
+def _claims_tenure(
+    source_resume: str, as_of: str, experiences: Sequence[Mapping[str, Any]]
+) -> dict[str, Any]:
+    """Compute each role's length and the total span to ``as_of``.
+
+    Dates come from the corpus-rendered source text, which is what the judge sees. Only when that
+    text has no such roles (file-based résumé text) do they come from ``experiences``, and the block
+    then says so under ``basis``.
+    """
     block: dict[str, Any] = {
         "status": "unavailable",
         "reason": None,
@@ -1630,25 +1637,35 @@ def _claims_tenure(source_resume: str, as_of: str) -> dict[str, Any]:
         block["reason"] = "as_of is not a YYYY-MM or YYYY-MM-DD date"
         return block
 
+    dates = [(m.group(1), m.group(2)) for m in _CORPUS_ROLE_RE.finditer(source_resume)]
+    from_candidate_data = not dates
+    if from_candidate_data:
+        dates = [
+            (str(row["start_date"]), str(row.get("end_date") or "Present"))
+            for row in experiences
+            if row.get("is_active", True) and row.get("start_date")
+        ]
+
     roles: list[dict[str, Any]] = []
     earliest: int | None = None
-    for m in _CORPUS_ROLE_RE.finditer(source_resume):
-        start_index = _month_index(m.group(1))
-        end_text = m.group(2)
+    for start_text, end_text in dates:
+        start_index = _month_index(start_text)
         end_index = as_of_index if end_text == "Present" else _month_index(end_text, end=True)
         if start_index is None or end_index is None:
             continue
         roles.append(
             {
-                "start": m.group(1),
+                "start": start_text,
                 "end": end_text,
                 "years": round(max(0, end_index - start_index) / 12, 2),
             }
         )
         earliest = start_index if earliest is None else min(earliest, start_index)
     if not roles or earliest is None:
-        block["reason"] = "no corpus-dated roles (`<start> — <end or Present>`) in the source text"
+        block["reason"] = "no dated roles in the source text or the candidate data"
         return block
+    if from_candidate_data:
+        block["basis"] = "candidate_data"
 
     block["status"] = "ok"
     block["roles"] = roles
@@ -1726,6 +1743,7 @@ def compute_claims_report(
     generated_cover_letter: str,
     as_of: str,
     forbidden_inventions: Sequence[str],
+    experiences: Sequence[Mapping[str, Any]] = (),
 ) -> dict[str, Any]:
     """Report the candidate's tenure, every year claim in the output, and any banned phrase found.
 
@@ -1733,9 +1751,10 @@ def compute_claims_report(
 
     ``tenure`` is computed from the corpus-rendered ``source_resume`` (the text the judge sees as
     the candidate's history): each role's length and the span from the earliest start to ``as_of``,
-    in whole months. ``status`` is ``"unavailable"`` when the text has no such roles (file-based
-    résumé text) or ``as_of`` is not a date; ``claims`` is then empty, because there is nothing to
-    compare against.
+    in whole months. When the text has no such roles (file-based résumé text), the dates come from
+    ``experiences`` (rows with ``start_date``, ``end_date`` and ``is_active``) and the block carries
+    ``basis: "candidate_data"``. ``status`` is ``"unavailable"`` when neither gives a dated role, or
+    ``as_of`` is not a date; ``claims`` is then empty, because there is nothing to compare against.
 
     ``claims`` lists each "N years" statement in the generated résumé and cover letter, summary
     line included, with the sentence it came from. A claim is ``"supported"`` when it is at most
@@ -1749,7 +1768,7 @@ def compute_claims_report(
     Whether a claim names the right field, and whether any other wording overstates the source,
     stay the judge's call.
     """
-    tenure = _claims_tenure(source_resume, as_of)
+    tenure = _claims_tenure(source_resume, as_of, experiences)
     claims: list[dict[str, Any]] = []
     if tenure["status"] == "ok":
         limit = round(tenure["total_span_years"] + CLAIMS_TENURE_TOLERANCE_YEARS, 2)

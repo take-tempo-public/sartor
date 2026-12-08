@@ -20,7 +20,7 @@ Owner decisions 3 and 5: the judge model is chosen here with data, and there is 
 
 ### 2026-12-08 -- the tenure defect below is fixed (item 195); what else the work showed about this judge
 
-- **Fixed:** the payload carries `as_of`, and golden cases carry a code-computed claims report (assemble mode only for tenure). The judge-input change makes earlier grounding scores not comparable on years claims.
+- **Fixed:** the payload carries `as_of`, and golden cases carry a code-computed claims report (both run modes; judge behaviour tested in assemble mode only). The judge-input change makes earlier grounding scores not comparable on years claims.
 - **For judge choice:** Haiku 4.5 reasoned about a regex's intent instead of executing it (it read `10\+ years` as banning any years claim, and matched `Patient\s+assessment` against "assess each patient"); an instruction to match literally did not change it. It also made arithmetic slips with the date given (9 to 11 of 12 correct). A candidate judge can be tested on the same cases.
 - **A source of false alarms that is not the judge's fault:** its source résumé drops the study field and certification issuer (item 196).
 - Evidence: `docs/dev/diagnosis/grounding-judge-date.md`.
