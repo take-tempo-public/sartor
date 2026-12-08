@@ -19,6 +19,10 @@ Scope: give the judge a date in the payload (`as_of`: the golden set's own `ASOF
 
 ### 2026-10-31 -- opened on fix/grounding-judge-date
 
+### 2026-12-08 -- gap found at close-out: no computed tenure in generate mode
+
+All 132 golden fixtures report tenure `unavailable` through the file-based path generate mode uses (`resume.md` dates are not in the format the report parses); assemble mode, which every check used, is complete. Reading role dates from each fixture's `seed.json` would cover both. Owner's call before the branch lands: fix here, or accept and run the calibration in assemble mode only.
+
 ### 2026-12-08 -- leniency check: no sign the report made the judge softer on blatant inventions
 
 The concern recorded on 2026-11-18 was tested ($0.0752 of an approved $0.10, 16 calls, predictions recorded first): an invented certification and an invented job, graded with `main`'s instructions and with this branch's. Both setups named the planted item as invented on 8 of 8; mean grounding 1.56 before, 1.13 after. Correction: the education field and certification issuer the earlier judge flagged are true facts that the judge's source text drops (filed as item 196), so its silence about them was not evidence of leniency. Limit: two blatant inventions; subtle inflation is untested.

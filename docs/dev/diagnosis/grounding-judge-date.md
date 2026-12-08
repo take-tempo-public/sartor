@@ -247,6 +247,12 @@ Also observed:
 
 **Limits as stated:** two blatant inventions, one call per résumé and setup; nothing here tests subtle inflation.
 
+## A gap in the build: no tenure in generate mode (observed 2026-12-08, no model call)
+
+`check_generate_mode.py` (scratch) loaded all 132 golden fixtures through the file-based path generate mode uses (`runner._load_fixture`, `runner._build_context`) and ran `compute_claims_report` on that context's résumé text: **tenure status `unavailable` on 132 of 132**. The report parses the corpus rendering's role lines (`<start> — <end>`), and generate mode's source is `resume.md`, whose dates read like `*November 2019 – present*`.
+
+So in `--mode generate` a golden fixture gets `as_of` and the banned-phrase search, but no computed tenure and no claim verdicts: the judge counts years itself again, which with a date alone still penalized the true claim on 10 and 11 of 12 calls in the earlier probes. In `--mode assemble` (what every check above used) the report is complete. The approved plan assumed golden cells always reach the judge as the corpus rendering and did not consider generate mode; the owner's setting was "golden cases only", not "assemble mode only". Each golden fixture carries a `seed.json` with structured role dates, so reading them from there would cover both modes (not built).
+
 ## Artifacts (verbatim)
 
 ### probe_date.py (scratch script, as run)
