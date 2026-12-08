@@ -279,7 +279,7 @@ import time
 from datetime import date
 from pathlib import Path
 
-REPO = Path("C:/Dev/sartor")
+REPO = Path.cwd()  # run from the repo root (the machine path was removed before publishing)
 sys.path.insert(0, str(REPO))
 
 from evals import runner  # noqa: E402
@@ -1037,7 +1037,7 @@ import json
 import sys
 from pathlib import Path
 
-sys.path.insert(0, "C:/Dev/sartor")
+sys.path.insert(0, ".")  # repo root
 
 from evals import golden_set as gs  # noqa: E402
 
@@ -1152,7 +1152,7 @@ print("golden_set check:", "OK" if not problems else problems[:5])
 import json
 from pathlib import Path
 
-ROOT = Path("C:/Dev/sartor/evals/golden/golden-v1")
+ROOT = Path("evals/golden/golden-v1")  # relative to the repo root
 TRAP = "10\\+ years"  # the literal characters 10, backslash, +, space, years
 
 counts = {"profile": 0, "cell_expected": 0, "pair_expected": 0}
@@ -1210,7 +1210,7 @@ import sys
 import time
 from pathlib import Path
 
-REPO = Path("C:/Dev/sartor")
+REPO = Path.cwd()  # run from the repo root (the machine path was removed before publishing)
 sys.path.insert(0, str(REPO))
 
 from evals import runner  # noqa: E402
@@ -1572,7 +1572,7 @@ import sys
 import time
 from pathlib import Path
 
-REPO = Path("C:/Dev/sartor")
+REPO = Path.cwd()  # run from the repo root (the machine path was removed before publishing)
 sys.path.insert(0, str(REPO))
 
 from evals import runner  # noqa: E402
