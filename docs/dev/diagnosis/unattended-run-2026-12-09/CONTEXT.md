@@ -143,6 +143,43 @@ was fixed, mark it settled and say how.
    the branch. The orchestrator's lean, before the review is in: the prose-line half is a clear
    gain; the years half should land only with the narrower rule.
 
+**After the review (reviewer's report, at `c96128d`; uncommitted note, commit with the next step):**
+
+- Concern 1 is **confirmed**: `compute_claims_report` has one caller (`evals/runner.py` about
+  2109, golden-v1 only) and is not a metric; `compute_fabricated_specifics` runs for every suite
+  (`runner.py` about 419) and in `evals/corpus_drafting_probe.py`; no product or dashboard code
+  calls it. A direct call showed an inflated "15 years" going from flagged to unflagged.
+- New from the review: the skip also dropped non-tenure durations ("5 years of data"); the
+  implementer's "0 before, 0 after" was two effects cancelling (99 of 132 fixtures flag with the
+  skip off); prose false scans on address lines and numbered lists; prose misses on a summary with
+  no final stop and on a wrapped paragraph's first line; the dashboard drops the prose results;
+  five of nine red tests failed on a missing key, not on behaviour.
+- **Ruling sent as fix round 1** (the principle: only remove false alarms and add separate signal;
+  no blind spot; existing keys keep their meaning): (A) skip a years figure only when
+  `hardening._claims_tenure` returns `ok` and the claim is within it, with `as_of` an optional
+  keyword threaded from the runner and a default that means the old behaviour; (B) the old
+  top-level keys stay bullet-only and prose results live only in the new keys, so the existing
+  metric and trend stay comparable; (C) small prose fixes only, the rest written down as declared
+  limits; (D) the dashboard tells the truth about what it shows; (E) a measurement that can show
+  something. If any part is not small, the implementer stops that part and keeps the old
+  behaviour. After the reply: one narrow re-review, at most one more fix round.
+- Still for the owner: concern 3 (the narrow rule is a behaviour choice about a shared check;
+  it is being built safe-by-default, but the owner may prefer to hold the years half), concern 4's
+  remaining limits, concern 6 (land before the calibration run or not).
+
+**Fix round 1 came back (implementer's report, not yet independently checked):** dossier
+`43e2ab3`, red `0784b89` (16 failed), fix `fa74348`, docs and report `e69ef17`. Rule A built as
+specified, sharing one helper with the claims report (`CLAIMS_TENURE_TOLERANCE_YEARS`); `as_of`
+passed for every suite but tenure is readable only for seeded and golden fixtures; bullet keys
+pinned by `test_top_level_keys_equal_the_pre_branch_result`; bullet keys identical on 132/132
+golden fixtures, 125 summary years claims verified and skipped, prose 264 paragraphs and 0 flags.
+Declared limits: "5 years of data" within tenure is skipped; full-stop addresses are read; a
+summary with no final stop is missed; job-ad facts in a letter can flag. ruff, format, mypy, 661
+tests exit 0. Wiki and help-text wording proposed in `p3-implementer.md`. **A Sonnet re-review
+of `c96128d..e69ef17` is running.** Next: rule on it (one more fix round at most), then the wiki
+check (the wiki page `generation-and-grounding.md:120` says bullets only: needs a scoped
+scribe-and-auditor pass), run log, commit, then P4.
+
 ## Facts with no permanent home yet
 
 - PR #216's red py3.13 check went green on attempt 2 of run `48255618096` (in the handoffs).
