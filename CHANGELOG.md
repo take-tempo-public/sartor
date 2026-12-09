@@ -13,6 +13,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed: the fabricated-specifics check reads summary and other prose lines, and no longer flags a true years-of-experience claim (`fix/specifics-check-nonbullet-lines`, item 197)
+
+`hardening.compute_fabricated_specifics`, the eval's rule-based check for invented numbers and tool names, read bullet lines only, so an invented figure in a summary, a role's intro sentence or a cover-letter paragraph was never seen. It also flagged a true "13 years" claim, because the years are worked out from role dates and the number never appears in the source. It now reads prose lines too (lines that end in a full stop, `!` or `?` and have at least four words; headings, role headers, date lines and contact lines are left out), and it skips the number in an "N years" claim, which the claims report checks against the dates instead.
+
+**What this changes:** the check's counts and rate, and the groundedness score built from it, from this commit on; earlier figures are not comparable (`evals/TUNING_LOG.md`). The result gains `total_prose_lines`, `per_prose_line` and `years_claims_skipped`; `total_bullets` still counts bullets only. The dashboard's flagged-specifics tile says how many other lines were read. **Measured:** no change in any flag over the 132 golden fixtures (their text is written to be grounded). **Not measured:** the effect on generated cover letters. An inflated years claim is no longer flagged by this check; outside the golden set nothing else flags it.
+
 ### Fixed: the corpus seed importer refuses an education key it does not read; the synthetic seed's discipline is no longer dropped (`fix/seed-import-unknown-keys`, item 192)
 
 `evals/fixtures/synthetic/corpus/role-summary-drafting/seed.json` wrote an education's field of study as `area` (and an empty `study_type`); `evals/seed_import.py` reads `field`, so importing the seed left `Education.field` empty and the discipline ("Computer Science") never reached the context, with no warning. `validate_seed` now refuses an education entry carrying a key the importer does not read and names the keys; the seed's `area` is renamed `field` and the empty `study_type` removed (it held `null`, and `Education` has no such column).

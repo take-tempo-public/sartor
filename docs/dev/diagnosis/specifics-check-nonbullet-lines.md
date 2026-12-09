@@ -98,7 +98,30 @@ flagged; a heading, a role header with dates, a date line and a contact line are
 
 ## The fix
 
-See the commit and `## Fix as built` below once written.
+**Red (at `2ff8211`, before the fix):** `PYTHONUTF8=1 python -m pytest tests/test_hardening.py tests/test_dashboard_routes.py -q -k "FabricatedSpecifics or LatestGroundednessDetail"` exit 1,
+`10 failed, 12 passed`. The two observations failed on their assertions (`AssertionError: assert '75%' in []`;
+`AssertionError: ['13']`); the cover-letter test on `assert [] == ['12']`; the guard tests and the dashboard test on
+`KeyError` for the new keys only (their substantive assertions would hold on the old code).
+
+**Fix (`3e61777`).** `compute_fabricated_specifics` scores bullets and prose lines in document order (`_prose_lines`, one
+linear walk over the lines and the sorted bullet spans). A numeric specific overlapping the `num` group of a
+`_YEARS_CLAIM_RE` match is skipped and counted in `years_claims_skipped`. Additive keys `total_prose_lines`,
+`per_prose_line`, `years_claims_skipped`; `total_bullets` and `per_bullet` unchanged in meaning. Bullet-only input gives
+the same output as before plus the three new keys. The dashboard detail passes `total_prose_lines` and the tile reads
+"in M bullets and P other lines" when P > 0.
+
+One test changed after the red commit: the cover-letter test's number moved from 12 to 25, because the source's
+`2015-12` yields a numeric 12 that grounds it (seen on the first green run: `assert [] == ['12']`). On the old code it is
+still red (the letter's prose was not read).
+
+**Green:** the same five targeted files, `629 passed`, exit 0; `tests/test_data_root.py` 23 passed. The reproduction
+script after the fix: `summary_fabricated_75` now `flagged 1, ['75%']`; `bullet_13` now `flagged 0, years_claims_skipped 1`;
+`bullet_fabricated_75` still `flagged 1, ['75']`; `bullet_16` now `flagged 0` (the stated trade: years claims belong to
+the claims report).
+
+**Measured over the golden set** (scratch `measure_197.py`, no model call; numbers in `evals/TUNING_LOG.md`): 0 of 132
+fixtures change flags or rate; 264 prose lines read (Summary and Skills, one each per fixture); 125 years claims skipped,
+all in Summary lines.
 
 ---
 

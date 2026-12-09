@@ -196,6 +196,37 @@ prevent re-running them.
 
 ---
 
+## 2026-12-09 — fix/specifics-check-nonbullet-lines (item 197): the L0 fabricated-specifics check reads prose lines and skips years claims (metric change; NO `PROMPT_VERSION` bump)
+
+**What changed.** `hardening.compute_fabricated_specifics` now scores prose lines as well as bullets: a line that is not
+a heading, ends in `.`, `!` or `?`, and has at least four words (a summary, a role's intro sentence, a cover-letter
+paragraph, a skills line ending in a full stop). A number inside an "N years" claim, as `compute_claims_report`'s
+`_YEARS_CLAIM_RE` reads one, is no longer checked (not counted, not flagged): tenure is derived from dates and never
+written in the source, so a true claim was flagged. Additive keys `total_prose_lines`, `per_prose_line`,
+`years_claims_skipped`; `total_bullets` and `per_bullet` still count bullets only.
+
+**Comparability.** `fabricated_specifics` (`total_specifics`, `flagged`, `fabricated_specifics_rate`, `flagged_samples`)
+and the `groundedness` composite built from it **change from this commit**, so figures from earlier runs are **not
+comparable**: the eval runner passes résumé plus cover letter, and both now have more lines read. The judge also sees
+the changed block in `deterministic_analysis.post_generation`; no rubric or prompt text changed.
+
+**Measured (no model call).** Old (`652875d`) vs new over all 132 `golden-v1` fixtures, paired as the runner pairs them in
+assemble mode (`resume.md` as the generated text, empty letter, source = `assemble_source_union` of the context
+`runner._build_context_from_seed` builds from `seed.json`): **0 fixtures change** `flagged` or the rate (0 flags old,
+0 flags new). `total_specifics` 905 → 1019; `total_bullets` 1398 → 1398; 264 prose lines read (one Summary and one Skills
+line per fixture), 85 of them holding a specific; 125 years claims skipped, all in Summary lines (0 in bullets, so none was
+flagged before either). This text is authored to be grounded, so the run shows no new false flag on 264 clean prose
+lines; it cannot show recall, and no generated cover letter is committed, so the letter's effect is **not measured**. On
+the item's own inputs: a fabricated `75%` in a summary line was not flagged and now is; a true `13 years` in a bullet was
+flagged and now is not.
+
+**Known limits.** A summary without a closing full stop is not read. A letter's remarks about the employer (taken from the
+JD, which is not in the source union) can now flag. An inflated years claim is no longer flagged by this check; the
+claims report catches it, but the runner attaches that report to `golden-v1` fixtures only, so on other suites an inflated
+claim goes unflagged. Evidence: `docs/dev/diagnosis/specifics-check-nonbullet-lines.md`.
+
+---
+
 ## 2026-12-09 — fix/judge-source-field-issuer (item 196): the corpus rendering carries the study field and the certification issuer and date (judge input change; NO `PROMPT_VERSION` bump)
 
 **What changed.** `db/build_context.py:_synthesize_resume_markdown` writes each education line as
