@@ -13,6 +13,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed: a manual run of the release workflow can no longer publish to PyPI; a TestPyPI rehearsal path; the runbook rewritten (`chore/release-rehearsal-path`, items 3 and 99)
+
+**Neither workflow has ever run, and none was run for this change.** What follows is pinned by `tests/test_release_workflows.py`, which reads the workflow files; their first real execution is still unverified.
+
+- **`release.yml`:** the PyPI job runs only for a pushed `v*` tag. It had no condition, so any manual run would have published to the real index with the version check skipped. A manual run can now pick `target = testpypi` to publish the same build to TestPyPI, or leave the default and only build. The D-7 version check runs on every trigger.
+- **`docker.yml`:** the image is pushed only for a tag (a manual run is a build-only rehearsal), and `latest` is applied only to a final release, never to a pre-release tag.
+- **[`docs/dev/releasing.md`](docs/dev/releasing.md):** no longer describes a removed `GATE` step; tells the maintainer to push one tag by name (pushing every tag at once makes GitHub create no workflow event when there are more than three); adds the TestPyPI rehearsal and the owner's console steps (two pending publishers, two environments, a required reviewer on `pypi`).
+
 ### Fixed: the installable wheel can set up its database, ships the cover-letter shell, and no longer carries a requirement PyPI rejects (`fix/wheel-install`, item 198)
 
 **No dependency was added and no prompt changed.** Nothing is published yet (item 99); this was found by building the wheel from `main`. Evidence: [`docs/dev/diagnosis/wheel-install.md`](docs/dev/diagnosis/wheel-install.md).

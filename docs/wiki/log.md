@@ -3630,3 +3630,11 @@ unfixed certification-requirement defect (item 194).
 **Pages changed:** `machine-capability-preflight` (the `sartor --setup` bullets: the index step is skipped outside a source checkout) and `non-dependency-downloads` (item 8 and table row 8: the MiniCheck pin now lives in `evals/requirements-minicheck.txt`, not in the `eval-grounding` extra). A grep of `docs/wiki/pages` for `alembic.ini`, `script_location`, `cover_letter_shell` and `package-data` found no other page made false; `non-dependency-downloads` line 27 ("ships no end-user PyPI wheel") is still true.
 
 **Catches, kept apart:** cite check 0. Auditor: page 1, 6 SUPPORTED, 0 DRIFTED, 0 UNSUPPORTED; page 2, the edited passage 4 SUPPORTED, plus two sentences elsewhere on the page (the header's re-verification note and the provenance footnote) that still named `pyproject.toml` alone as the source for the pin. Both corrected by the orchestrator. **Not verified:** those two corrections were not sent back to an auditor; the rest of both pages was not re-audited.
+
+## 2026-12-08 — scoped close-out check, `chore/release-rehearsal-path` (verified no-edit)
+
+**Trigger:** branch close-out wiki obligation, scoped to this branch's own diff; mode **diff, scoped**. **`.last_ingest_sha` not advanced.** No scribe or auditor ran.
+
+**Wiki-relevant path (per `scripts/wiki_relevance.py`, `is_wiki_relevant()`):** `docs/dev/releasing.md`. The two workflow files, the test and the item updates are not wiki-relevant.
+
+**Pages read, verified no-edit:** a grep of `docs/wiki/pages` for `releasing.md`, `release.yml`, `docker.yml`, "Trusted Publish", `GHCR`, `git tag` and `pypi` found no page that describes the publish flow. `code-module-map` (the `scripts/release_version.py` row) and `prompt-version-discipline` mention D-7 versioning, which did not change. **Not verified:** a read for contradiction, not a grounding audit.

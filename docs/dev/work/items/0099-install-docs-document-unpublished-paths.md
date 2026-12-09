@@ -87,3 +87,11 @@ A wheel built from `main` at `14b3352` could not set up its database and would h
 PyPI (item 198). So "push a tag and both workflows go green" would not have produced a working
 install. Re-verified the same day: `git ls-remote --tags origin` returns 0 lines and `gh release list`
 is empty. This item's state is unchanged.
+
+### 2026-12-08 — the runbook was wrong in two ways; rewritten (`chore/release-rehearsal-path`)
+
+`docs/dev/releasing.md` still told the maintainer to delete a `GATE` step that `release.yml` no
+longer has, and to push every tag at once, which with ten older local tags makes GitHub create no
+workflow event at all. It now describes a TestPyPI rehearsal first and a single named tag.
+`release.yml` could also have published to PyPI from any manual run; it can't now
+(`tests/test_release_workflows.py`). Neither workflow has been executed, so this item stays open.
