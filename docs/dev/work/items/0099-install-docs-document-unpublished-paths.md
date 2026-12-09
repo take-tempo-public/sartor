@@ -80,3 +80,10 @@ installer never needs it. The install guide's pre-release warnings stay, and the
 there. Re-verified the same day: `git ls-remote --tags origin` returns 0 lines,
 `gh release list` is empty, and `gh run list --workflow=release.yml` shows no runs. The
 item's state is unchanged.
+
+### 2026-12-08 — the wheel itself was broken; fixed on `fix/wheel-install` (item 198)
+
+A wheel built from `main` at `14b3352` could not set up its database and would have been refused by
+PyPI (item 198). So "push a tag and both workflows go green" would not have produced a working
+install. Re-verified the same day: `git ls-remote --tags origin` returns 0 lines and `gh release list`
+is empty. This item's state is unchanged.

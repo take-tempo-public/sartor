@@ -55,11 +55,17 @@ jobs:
           python -m pip install --quiet packaging
           python -m scripts.release_version --tag "${GITHUB_REF_NAME}"
 
-      - name: Console-script smoke (import + entry point resolve)
+      # Item 198: `sartor --help` alone passed on a wheel that could not set up its database.
+      # The second command runs the real install checks (database setup, cover-letter shell,
+      # `/` and `/healthz`, no direct-URL requirement) from OUTSIDE the checkout; the same
+      # script runs on every PR in ci.yml's "Wheel build + install smoke" job.
+      - name: Install smoke (entry point resolves; the installed app sets up and serves)
         run: |
           python -m venv /tmp/smoke
           /tmp/smoke/bin/pip install dist/*.whl
           /tmp/smoke/bin/sartor --help
+          cd /tmp
+          /tmp/smoke/bin/python -m scripts.wheel_smoke --installed
 
       # Signed-Releases (OpenSSF Scorecard): sign the built sdist + wheel with a
       # Sigstore-backed provenance attestation, so a consumer can verify these

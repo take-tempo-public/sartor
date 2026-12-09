@@ -1,0 +1,8 @@
+# MiniCheck, pinned to a known-good commit (item 198; the reason for the pin is in
+# pyproject.toml above the `eval-grounding` extra and in CONTRIBUTING.md).
+#
+# It lives here, not in the `eval-grounding` extra, because PyPI rejects a package whose
+# metadata has a requirement with a direct URL. Install the extra and this file together:
+#
+#   pip install -e ".[eval-grounding]" -r evals/requirements-minicheck.txt
+minicheck @ git+https://github.com/Liyan06/MiniCheck.git@b58b9fa69acbd1015ec970fa65dd752413a053d2

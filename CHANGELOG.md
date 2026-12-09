@@ -13,6 +13,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed: the installable wheel can set up its database, ships the cover-letter shell, and no longer carries a requirement PyPI rejects (`fix/wheel-install`, item 198)
+
+**No dependency was added and no prompt changed.** Nothing is published yet (item 99); this was found by building the wheel from `main`. Evidence: [`docs/dev/diagnosis/wheel-install.md`](docs/dev/diagnosis/wheel-install.md).
+
+- **`db/session.py`:** `init_db` gives Alembic the migrations directory as an absolute path beside the module and treats `alembic.ini` as optional. A wheel does not ship the ini, so setup failed with "No 'script_location' key found".
+- **`pyproject.toml`:** `personas/cover_letter.html` and `db/migrations/script.py.mako` ship as package data. `personas` is listed by exact name with one glob, so nothing else in that folder can ship.
+- **`eval-grounding` extra:** the pinned MiniCheck requirement moved to `evals/requirements-minicheck.txt`, because PyPI's upload server rejects any requirement with a direct URL. Install both with `pip install -e ".[eval-grounding]" -r evals/requirements-minicheck.txt`; the install hints in the diagnostics console and the eval runner say so.
+- **`sartor --setup`:** outside a source checkout the semantic-recall index step is skipped with a note. It is built from `git ls-files`, so on an installed package it could only fail.
+- **New check:** `scripts/wheel_smoke.py` builds the wheel, unpacks it and, from outside the source tree, sets up the database, looks for the cover-letter shell and serves `/` and `/healthz`. `tests/test_wheel_install.py` runs it; a new CI job ("Wheel build + install smoke") installs the wheel into a fresh environment and runs it on every pull request, and `release.yml` runs it before publishing. The CI job is not a required check until it is added to branch protection.
+- **Not verified:** PyPI's refusal is read from its server source, not from an upload. The cover-letter preview and PDF were not run from a wheel (the file's presence is checked). The assistant's git-grep tier does nothing from a wheel and is unchanged.
+
 ### Fixed: the eval judge no longer marks a true years-of-experience claim as invented; code computes tenure and searches banned phrases for it (`fix/grounding-judge-date`, item 195)
 
 **The paid calls were 100 judge calls (36, 24, 24 and 16) across four capped checks ($0.4719 from the call log, each under a cap the owner approved), no product prompt changed (no `PROMPT_VERSION` bump), and no dependency was added.**

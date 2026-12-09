@@ -171,8 +171,11 @@ pip install torch --index-url https://download.pytorch.org/whl/cu121
 **Step 2 — install the eval-grounding extras**
 
 ```bash
-pip install -e ".[eval-grounding]"
+pip install -e ".[eval-grounding]" -r evals/requirements-minicheck.txt
 ```
+
+The second argument installs MiniCheck from its pinned commit. It is a separate file because
+PyPI rejects a package whose metadata lists a requirement by URL, so the extra cannot carry it.
 
 **Step 3 — first run (triggers model downloads)**
 
@@ -185,7 +188,7 @@ The first run also auto-downloads NLTK's `punkt_tab` sentence-tokenizer data (a
 few MB) that MiniCheck needs — no manual step required.
 
 > **Note — pinned dependencies (window-8.5 EV-1, 2026-06-23).** `minicheck` is
-> pinned to a specific commit in `pyproject.toml` rather than tracking the
+> pinned to a specific commit in `evals/requirements-minicheck.txt` rather than tracking the
 > upstream default branch, which drifted to a vLLM/`Bespoke-7B` rewrite that
 > dropped the CPU `flan-t5-large` path's `device` kwarg. The extra also installs
 > `accelerate` (required by `transformers>=5` for the `device_map="auto"` the

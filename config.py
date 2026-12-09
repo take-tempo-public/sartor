@@ -186,8 +186,8 @@ class Config:
         (`docs/dev/blast-radius/data-root.md` O7).
 
         An EXPLICITLY overridden `base_dir` keeps `personas_dir / "cover_letter.html"`: the tests
-        materialise a copy there. The default `base_dir` resolves from the code root. A wheel does
-        not yet ship this file (it sits outside every package; branch 2 of item 145).
+        materialise a copy there. The default `base_dir` resolves from the code root. A wheel ships
+        this file there as package data of `personas` (item 198).
         """
         if self.base_dir == _default_base_dir():
             return sartor_home.code_root() / "personas" / "cover_letter.html"

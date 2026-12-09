@@ -36,3 +36,15 @@ the wheel into a fresh environment and runs the same smoke; no URL requirement i
 ## Updates
 
 ### 2026-12-08 — filed during fix/wheel-install
+
+### 2026-12-08 — fix built on fix/wheel-install; open until it lands and the CI job has run
+
+`init_db` no longer needs `alembic.ini`; the cover-letter shell and the Alembic revision template
+ship as package data; the MiniCheck pin moved to `evals/requirements-minicheck.txt`; `--setup` skips
+the index step outside a checkout. `tests/test_wheel_install.py` failed before the fix on the two
+observed errors and passes after it. A CI job installs the wheel into a fresh environment and runs
+`scripts/wheel_smoke.py --installed`.
+
+**Not verified:** an upload to PyPI or TestPyPI; the cover-letter preview and PDF from a wheel; the
+assistant's git-grep tier from a wheel (does nothing there; unchanged). **Owner:** the new CI job is
+not a required check until its name ("Wheel build + install smoke") is added to branch protection.

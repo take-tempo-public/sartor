@@ -658,7 +658,7 @@ def annotation_score_grounding(username: str, slug: str) -> ResponseReturnValue:
                     "error",
                     {
                         "error": "Grounding extras not installed.",
-                        "detail": "Install with: pip install -e '.[eval-grounding]' (see CONTRIBUTING.md).",
+                        "detail": "Install with: pip install -e '.[eval-grounding]' -r evals/requirements-minicheck.txt (see CONTRIBUTING.md).",
                         "http_status": 400,
                     },
                 )
@@ -966,7 +966,7 @@ def annotation_bootstrap_stream() -> ResponseReturnValue:
                 grounding_note = (
                     "Grounding unavailable — bootstrap saved without scores (see the server "
                     "log for detail; if the extras are missing, install with "
-                    "pip install -e '.[eval-grounding]' — see CONTRIBUTING.md)."
+                    "pip install -e '.[eval-grounding]' -r evals/requirements-minicheck.txt — see CONTRIBUTING.md)."
                 )
             fixture_dir.mkdir(parents=True, exist_ok=True)
             # Item 11: never overwrite a prior run's clusters — every run gets its
