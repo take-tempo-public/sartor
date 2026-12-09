@@ -1433,3 +1433,58 @@ class TestParetoLabelsCandidates:
         assert [ds["label"] for ds in out["scatter_datasets"]] == [CAND_PV]
         assert out["timeline_dataset"]["data"] == []
         assert out["summary"] is None
+
+
+class TestGeneratedTextSidecarsAreInvisible:
+    """`feat/eval-keep-generated-text` (item 194 preparation): a run now leaves a
+    `<timestamp>.texts/` directory of sidecar files beside its JSONL, and its records carry new
+    path keys. The dashboard must read both without error and render exactly what it did before."""
+
+    _RECORD: ClassVar[dict] = {
+        "schema_version": 3,
+        "source": "eval",
+        "fixture": "pm-senior",
+        "rubric": "grounding",
+        "score": 4.5,
+        "status": "ok",
+        "prompt_version": "2026-06-06.1",
+        "run_id": "r1",
+        "timestamp": "2026-06-06T12:00:00Z",
+        "failed_rules": [],
+        "jd_label": {"title": "Senior PM", "company": "Acme"},
+    }
+    _NEW_KEYS: ClassVar[dict] = {
+        "generated_resume_path": "20260606_120000Z.texts/t/pm-senior.resume.md",
+        "generated_cover_letter_path": None,
+        "sidecar_errors": {"cover_letter": "OSError: disk full"},
+        "judge_raw_reply_path": "20260606_120000Z.texts/t/pm-senior.judge.grounding.txt",
+        "distinctiveness_raw_reply_path": None,
+    }
+
+    def _render(self, client) -> str:
+        resp = client.get("/dashboard/", headers={"Host": "127.0.0.1"})
+        assert resp.status_code == 200
+        return resp.get_data(as_text=True)
+
+    def test_new_keys_and_sidecar_directory_change_nothing(self, dash_client):
+        from dashboard import routes as dashboard_routes
+
+        client, results_dir = dash_client
+        results_dir.mkdir()
+        run = results_dir / "20260606_120000Z.jsonl"
+        run.write_text(json.dumps(self._RECORD) + "\n", encoding="utf-8")
+        before_records = dashboard_routes._read_eval_results()
+        before_body = self._render(client)
+
+        run.write_text(json.dumps({**self._RECORD, **self._NEW_KEYS}) + "\n", encoding="utf-8")
+        texts = results_dir / "20260606_120000Z.texts" / "t"
+        texts.mkdir(parents=True)
+        (texts / "pm-senior.resume.md").write_text("- Led a launch\n", encoding="utf-8")
+        (texts / "pm-senior.judge.grounding.txt").write_text("not json", encoding="utf-8")
+        after_records = dashboard_routes._read_eval_results()
+        after_body = self._render(client)
+
+        assert len(after_records) == len(before_records) == 1
+        stripped = {k: v for k, v in after_records[0].items() if k not in self._NEW_KEYS}
+        assert stripped == before_records[0]
+        assert after_body == before_body
