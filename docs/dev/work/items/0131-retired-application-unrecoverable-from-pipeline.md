@@ -3,15 +3,22 @@ schema = 1
 id = 131
 kind = "item"
 title = "A retired application cannot be found again: the Retire dialog points at a \"Show retired\" toggle Pipeline doesn't have"
-status = "open"
+status = "closed"
 decision_owner = "agent"
-branches = ["feat/user-docs"]
+branches = ["feat/user-docs", "fix/retired-applications-findable"]
 refs = [
   "static/app.js:6300-6330",
   "templates/index.html:950-975",
   "blueprints/users.py:308-318",
+  "docs/dev/diagnosis/retired-applications-findable.md",
 ]
-summary = "Retire dialog cites a \"Show retired\" toggle Pipeline lacks; its query drops retired apps."
+summary = "Fixed (PR #218): Pipeline has the Show retired toggle the Retire dialog names; retired apps can be restored."
+resolution = "Built and merged as PR #218 (b7e74ad, with 9decfdf); closed on the owner's decision of 2026-12-09 (chat). Evidence: the three roster route tests in tests/test_users_routes.py::TestCandidateRoster (one failed before the change with KeyError: 'is_active') and the browser test tests/ux/regression/test_20261208_pipeline_show_retired.py, all passing on main's tree (re-run 2026-12-09; the UX test ran, it did not skip). Not covered: the retire/restore flow beyond the Pipeline board and the detail window was not exercised."
+verified_by = [
+  "tests/test_users_routes.py::TestCandidateRoster (test_include_retired_returns_them_marked, test_include_retired_leaves_the_candidate_summary_live_only, test_include_retired_costs_no_extra_query; red first at 9e86e2d)",
+  "tests/ux/regression/test_20261208_pipeline_show_retired.py::test_show_retired_reveals_a_retired_application_and_it_can_be_restored",
+  "PR #218 merge b7e74ad",
+]
 ```
 
 **Observed in code (2026-09-29):**
@@ -32,6 +39,10 @@ applications. The dialog copy was probably carried over from it (inference).
 can only undo it before closing that window". The docs link here.
 
 ## Updates
+
+### 2026-12-09 — closed on the owner's decision (chat), on `chore/board-closes`
+
+The toggle merged as PR #218 (`b7e74ad`, with the test fix `9decfdf`). On this tree `python -m pytest tests/test_users_routes.py::TestCandidateRoster -q` gave 8 passed (exit 0), and `python -m pytest tests/ux/regression/test_20261208_pipeline_show_retired.py -q -m ux -rs` gave 1 passed (exit 0; Chromium was present, nothing skipped). **Not covered, stated:** only the Pipeline board and the detail window's existing Restore were exercised; no other surface that lists applications was checked for retired rows.
 
 ### 2026-12-08 — the toggle built on `fix/retired-applications-findable` (not merged)
 

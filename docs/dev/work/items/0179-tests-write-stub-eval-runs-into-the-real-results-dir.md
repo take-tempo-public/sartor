@@ -3,7 +3,7 @@ schema = 1
 id = 179
 kind = "item"
 title = "A test writes stub eval runs into the real evals/results/: 337 of 425 files, so the regression baseline and the dashboard read test output"
-status = "open"
+status = "closed"
 decision_owner = "agent"
 branches = ["fix/eval-results-test-leak"]
 refs = [
@@ -17,7 +17,13 @@ refs = [
   "docs/dev/diagnosis/eval-results-test-leak.md",
   "docs/dev/diagnosis/llm-handle-leak-and-letter-date.md",
 ]
-summary = "run_suite's out_dir default binds RESULTS_DIR at def time, so a test's patch misses it; 337 stub files in the real dir."
+summary = "Fixed (PR #192): run_suite resolves out_dir at call time; pytest fails if the real results dir gains a file."
+resolution = "Built and merged as PR #192 (26e4f56); closed on the owner's decision of 2026-12-09 (chat). Evidence: the regression test tests/test_eval_runner.py::TestRunSuite::test_run_suite_default_out_dir_follows_patched_results_dir passes on main's tree (re-run 2026-12-09), and pytest_sessionfinish in tests/conftest.py fails the session when the real evals/results/ gains a file. Not covered: that this test was the writer of all 337 stub files (all share its signature; a second writer would too); the session check compares file names, so a real eval run in another terminal during pytest trips it (C-0 limit). The session check itself was not re-proved this session."
+verified_by = [
+  "tests/test_eval_runner.py::TestRunSuite::test_run_suite_default_out_dir_follows_patched_results_dir",
+  "tests/conftest.py::pytest_sessionfinish (fails pytest when the real evals/results/ gains a file)",
+  "PR #192 merge 26e4f56",
+]
 ```
 
 **Found 2026-10-19** while scoping item 137's candidate A/B: the real `evals/results/` is mostly test output. Evidence and
@@ -30,6 +36,10 @@ A one-off stray file in this directory was already seen on 2026-10-17 and record
 the next one, so the plan adds a session sentinel that fails closed.
 
 ## Updates
+
+### 2026-12-09 — closed on the owner's decision (chat), on `chore/board-closes`
+
+The fix merged as PR #192 (`26e4f56`). On this tree `python -m pytest "tests/test_eval_runner.py::TestRunSuite::test_run_suite_default_out_dir_follows_patched_results_dir" -q` gave 1 passed (exit 0); `pytest_sessionfinish` exists at `tests/conftest.py:98` and was not re-proved against the old runner this session. **Not covered, stated:** the 2026-10-19 limits stand (the test as the writer of all 337 files is not established; the session check compares names).
 
 ### 2026-10-19 — filed on `fix/eval-results-test-leak`
 

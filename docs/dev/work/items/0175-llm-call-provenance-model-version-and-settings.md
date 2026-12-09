@@ -3,7 +3,7 @@ schema = 1
 id = 175
 kind = "item"
 title = "Record, for every product and eval-judge LLM call, the model version that answered and the exact settings sent, so any decision traces to its model"
-status = "open"
+status = "closed"
 decision_owner = "agent"
 branches = ["fix/model-pricing-rates", "fix/llm-call-provenance"]
 refs = [
@@ -21,7 +21,14 @@ refs = [
   "docs/dev/work/items/0173-evaluate-claude-5-5-generation-models.md",
   "docs/dev/diagnosis/model-pricing-rates.md",
 ]
-summary = "Built (fix/llm-call-provenance): rows record answering model, request id, settings; judge calls logged. Owner closes."
+summary = "Fixed (PR #188): rows record answering model, request id, settings; judge calls logged. Gap 8 and D-2, D-4 out."
+resolution = "Built and merged as PR #188 (855b551); closed on the owner's decision of 2026-12-09 (chat), as the 2026-10-19 note anticipated. Evidence: tests/test_call_provenance.py and tests/test_judge_call_provenance.py (the fail-closed pair, mutation-checked when built) plus tests/test_refinement_scope.py (the retry keeps max_tokens), 41 passed on main's tree (re-run 2026-12-09). Not covered: gap 8 (saved context files and the database carry no model; out of scope by the owner's 2026-10-17 decision); a judge row from a live call (fakes only); thinking_tokens on a call that thinks (null on both probed calls); whether any response header names a model version (not investigated); the follow-ons D-2 (corpus_drafting_probe.py:221 records plain PROMPT_VERSION and no model) and D-4 (_parse_or_retry_streaming has no max_tokens parameter) in docs/dev/blast-radius/llm-call-provenance.md are NOT filed as items."
+verified_by = [
+  "tests/test_call_provenance.py",
+  "tests/test_judge_call_provenance.py",
+  "tests/test_refinement_scope.py (test_retry_keeps_the_callers_max_tokens_cap)",
+  "PR #188 merge 855b551",
+]
 ```
 
 **Filed 2026-10-17 on `fix/model-pricing-rates` from the owner's instruction, given when they chose item 174:** *"be sure that
@@ -103,6 +110,10 @@ running a call and reading the row**, so the branch's first commit is that obser
   prerequisite the owner asked for before any model swap.
 
 ## Updates
+
+### 2026-12-09 - closed on the owner's decision (chat), on chore/board-closes
+
+The branch merged as PR #188 (`855b551`). On this tree `python -m pytest tests/test_call_provenance.py tests/test_judge_call_provenance.py tests/test_refinement_scope.py -q` gave 41 passed (exit 0). **Not covered, stated:** the unobserved parts listed under 2026-10-19 (a live judge row, `thinking_tokens` on a thinking call, any version-naming response header) are not filed as their own watch item; gap 8 stays out; and the follow-ons **D-2** and **D-4** in the `## Deferred` list of `docs/dev/blast-radius/llm-call-provenance.md` are **not filed** as work items, so they have no tracked home beyond that dossier.
 
 ### 2026-10-17 - filed during fix/model-pricing-rates
 

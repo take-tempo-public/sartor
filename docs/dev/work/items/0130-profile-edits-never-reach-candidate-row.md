@@ -3,17 +3,24 @@ schema = 1
 id = 130
 kind = "item"
 title = "Profile edits (Notes, identity fields) likely never reach the AI after the candidate row exists"
-status = "open"
+status = "closed"
 decision_owner = "agent"
-branches = ["feat/user-docs"]
+branches = ["feat/user-docs", "fix/profile-edits-reach-ai"]
 refs = [
   "onboarding/corpus_import.py:175-196",
   "web_infra/provisioning.py:35-47",
   "db/build_context.py:205-220",
   "blueprints/users.py:183-194",
   "analyzer.py:661",
+  "docs/dev/diagnosis/profile-edits-reach-ai.md",
+  "docs/dev/work/items/0201-repair-profile-rows-stale-before-item-130.md",
 ]
-summary = "Settings saves to the config file, but prompts read Candidate.notes, filled only on creation or when empty."
+summary = "Fixed (PR #217): a Settings save now reaches the candidate row the AI reads. Stale rows: item 201."
+resolution = "Built and merged as PR #217 (a9b1921); closed on the owner's decision of 2026-12-09 (chat). Evidence: tests/test_profile_edits_reach_context.py failed 7 of 9 at its first commit (ad3cfbb) and all 9 pass on main's tree (re-run 2026-12-09). Not covered: no repair for profile rows already stale before the fix (filed as item 201); the held Notes user doc was not written; no live analyze or generate was run (a paid call)."
+verified_by = [
+  "tests/test_profile_edits_reach_context.py (committed failing first at ad3cfbb, 7 of 9 red; 9 passed on 2026-12-09 on chore/board-closes cut from main 7f9fc66)",
+  "PR #217 merge a9b1921",
+]
 ```
 
 **Status of the evidence: code-read, NOT observed live.** Treat the mechanism below as a
@@ -41,6 +48,10 @@ documented. The owner held that documentation on `feat/user-docs` (2026-09-29) u
 verified or fixed, so the user docs don't describe a control that may do nothing.
 
 ## Updates
+
+### 2026-12-09 — closed on the owner's decision (chat), on `chore/board-closes`
+
+The fix merged as PR #217 (`a9b1921`). On this tree `python -m pytest tests/test_profile_edits_reach_context.py -q -p no:randomly` gave 9 passed (exit 0). **Not covered, stated:** (1) a profile row that went stale before the fix is repaired only when the user saves Settings again; the one-time repair is not built and is filed as item 201 (decision owner: user), not designed here; (2) the Notes user documentation the owner held on `feat/user-docs` was not written; (3) no live analyze or generate was run, so that the AI's output reflects an edited Notes box is shown at the context-builder level only.
 
 ### 2026-12-08 — reproduced, then fixed on `fix/profile-edits-reach-ai` (not merged)
 
