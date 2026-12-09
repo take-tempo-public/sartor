@@ -140,8 +140,9 @@ role-summary-drafting seed must leave `Education.field == "Computer Science"`.
   key silently is confirmed; the fix may be built.
 - If it passed on HEAD, the defect would not exist and the branch would stop.
 
-Observed on HEAD (`fb25024`), `python -m pytest tests/test_seed_import.py -q -k UnknownEducationKeys`,
-exit 1, four failed:
+Observed with the new tests (committed afterwards as `71b7e5a`) run against the unfixed importer, the
+tree being `fb25024` plus that test file, `python -m pytest tests/test_seed_import.py -q -k
+UnknownEducationKeys`, exit 1, four failed:
 
 ```text
 E   Failed: DID NOT RAISE ValueError            (test_validate_names_every_unknown_education_key)
@@ -163,13 +164,53 @@ E   AssertionError: assert [('BS', None)] == [('BS', 'Computer Science')]   (tes
   except the synthetic seed's skills, which carry five unread keys that are real `Skill` columns.
 - The set is hand-maintained beside the importer's reads, not derived from them (deriving it would
   mean re-plumbing every `ed.get(...)` call, a refactor beyond this item). The cost is possible
-  drift; `test_the_known_keys_are_exactly_what_the_exporter_writes` pins it equal to the exporter's
-  `_education_row`, and the export-import-export round trip proves every exported key is read.
+  drift. What was proven in the first version of this fix: the set equals the exporter's
+  `_education_row` keys (`test_the_known_keys_are_exactly_what_the_exporter_writes`), and the
+  export-import-export round trip passes. That did NOT prove the importer reads every allowed key:
+  every fixture holds the importer's own default for `notes` (`None`) and `display_order` (`0`), so a
+  reviewer removed the `notes` read from a scratch copy of the importer and no test failed. What is
+  proven now (fix round 1): `test_every_allowed_key_lands_on_the_row_with_a_non_default_value` imports
+  an education with a distinct non-default value in EVERY allowed key and asserts each comes back
+  key by key, and it also asserts the sent keys equal `EDUCATION_SEED_KEYS` so a new allowed key cannot
+  be added without a value. Run against scratch copies of the importer with one read removed
+  (`notes`, `display_order`, `field`) it failed each time (see the report). Still not proven: that
+  the importer reads no key OUTSIDE the set (a new `ed.get("x")` without an allowed-set entry would
+  make a seed using `x` refuse, which is loud, not silent).
 - `evals/fixtures/synthetic/corpus/role-summary-drafting/seed.json`: `area` renamed `field`
   (value "Computer Science"); `study_type` (`null`) removed. Mapping reason in `## Inferred`.
 - `tests/test_golden_set.py::TestSeed::test_a_key_the_importer_does_not_read_would_be_caught`
   (a consumer found in the enumeration) now asserts the refusal instead of a differing round trip.
+  The old assertion also proved the round-trip comparator notices a dropped key; fix round 1 restores
+  that in `test_the_round_trip_comparison_still_notices_a_dropped_key`, which uses a skill `source`
+  key (ignored by importer and exporter) and `tests/_controls.py::control` for its drive steps.
   `evals/golden_set.py` module docstring updated to match. No file under `evals/golden/` changed.
+- **Decision: `candidate_id` is refused.** `Education.candidate_id` is a column the importer sets
+  itself (`evals/seed_import.py`, `candidate_id=candidate.id`) and never reads from the seed. It is not
+  in `EDUCATION_SEED_KEYS`, so a hand-made seed carrying it, which used to import without loss
+  (the value was ignored), is now refused. Kept deliberately: it is a key the importer does not read,
+  and silently ignoring a foreign key a seed author set would be the same class of drop. The error
+  message lists the allowed keys so the author can see what to remove
+  (`test_the_refusal_lists_the_allowed_keys_and_candidate_id_is_not_one`). The exporter never writes it.
+
+### Declared limit: non-list `educations` and non-dict entries are not checked
+
+The new check skips an `educations` value that is not a list and any entry that is not a dict.
+Nothing else in `validate_seed` refuses those shapes: it checks only that the top-level key is present
+(`evals/seed_import.py:57-75` before this branch). `import_seed` does not refuse them either, but it
+fails on them with a raw `TypeError`, so nothing is dropped silently. Observed (scratch script
+`obs_shapes.py`, exit 0):
+
+```text
+educations=None          | validate_seed: accepted | import_seed: TypeError: 'NoneType' object is not iterable
+educations={} (dict)     | validate_seed: accepted | import_seed: TypeError: string indices must be integers, not 'str'
+educations='abc'         | validate_seed: accepted | import_seed: TypeError: string indices must be integers, not 'str'
+educations=[None]        | validate_seed: accepted | import_seed: TypeError: 'NoneType' object is not subscriptable
+educations=['abc']       | validate_seed: accepted | import_seed: TypeError: string indices must be integers, not 'str'
+educations=[[1]]         | validate_seed: accepted | import_seed: TypeError: list indices must be integers or slices, not str
+```
+
+Not widened on this branch (a shape check for every collection is a separate change). A caller that
+only calls `validate_seed` / `load_seed` and never imports sees these shapes accepted.
 
 ---
 

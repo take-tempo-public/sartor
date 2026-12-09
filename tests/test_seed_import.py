@@ -461,6 +461,52 @@ class TestUnknownEducationKeys:
         seed = export_seed(db_session, candidate_username="alex")
         assert set(seed["educations"][0]) == EDUCATION_SEED_KEYS
 
+    def test_every_allowed_key_lands_on_the_row_with_a_non_default_value(self, db_session) -> None:
+        """The allowed set is only honest while the importer reads every key in it.
+        Each value below differs from the importer's own default (None, 0 and 1), so
+        an importer that stopped reading any one key leaves the row at that default
+        and the key-by-key comparison names it. (Before this test, removing the
+        `notes` read from the importer failed nothing: every fixture holds the default.)"""
+        _seed_candidate(db_session)
+        seed = export_seed(db_session, candidate_username="alex")
+        sent = {
+            "id": 4242,
+            "institution": "Northfield Polytechnic",
+            "degree": "MSc",
+            "field": "Applied Physics",
+            "start_date": "2001-09",
+            "end_date": "2005-06",
+            "display_order": 7,
+            "is_active": False,
+            "notes": "graduated with honours",
+        }
+        assert set(sent) == EDUCATION_SEED_KEYS, "give every allowed key a distinct value"
+        seed["educations"] = [sent]
+        with seeded_session(seed) as (fresh, username):
+            (back,) = export_seed(fresh, candidate_username=username)["educations"]
+        for key, value in sent.items():
+            assert back[key] == value, f"the importer did not read education key {key!r}"
+
+    def test_the_refusal_lists_the_allowed_keys_and_candidate_id_is_not_one(self) -> None:
+        """`candidate_id` is an Education column the importer sets itself, so a hand-made
+        seed carrying it is refused (decision recorded in the item 192 dossier); the
+        message tells the author which keys are allowed."""
+        seed = {
+            "seed_schema_version": 1,
+            "candidate_username": "x",
+            "candidate": {},
+            "tags": [],
+            "experiences": [],
+            "summary_items": [],
+            "skills": [],
+            "educations": [{"id": 1, "institution": "U", "candidate_id": 9}],
+            "certifications": [],
+        }
+        with pytest.raises(ValueError, match="candidate_id") as err:
+            validate_seed(seed)
+        for allowed in EDUCATION_SEED_KEYS:
+            assert allowed in str(err.value)
+
     def test_the_committed_corpus_seed_keeps_its_education_discipline(self) -> None:
         """The seed the corpus drafting probe loads: its education discipline must
         survive an import (it was dropped before item 192)."""

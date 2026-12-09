@@ -53,7 +53,7 @@ and `Education` has no such column, so nothing is lost. Not verified: who wrote 
 
 ## Red and green
 
-Red, on `fb25024` (`pytest tests/test_seed_import.py -q -k UnknownEducationKeys`), exit 1:
+Red, new tests (committed afterwards as `71b7e5a`) against the unfixed importer, tree `fb25024` plus the test file (`pytest tests/test_seed_import.py -q -k UnknownEducationKeys`), exit 1:
 
 ```text
 Failed: DID NOT RAISE ValueError  (validate / import / load_seed: three tests)
@@ -101,3 +101,52 @@ module docstring was adjusted to say so. No file under `evals/golden/` changed.
   verified whether they carry only exporter keys; they are exporter output, so that is expected.
 - No `PROMPT_VERSION` bump, no prompt or model change, no paid call, no `.api_key`.
 - Item 192 not closed; status unchanged.
+
+## Fix round 1
+
+Reviewer's five points plus the skills sentence. Each claim was checked before acting; all were correct.
+
+1. **Drift test did not prove the importer reads each allowed key. Confirmed.** Before this round
+   the set was compared only with the exporter's keys. Added
+   `tests/test_seed_import.py::TestUnknownEducationKeys::test_every_allowed_key_lands_on_the_row_with_a_non_default_value`:
+   an education with a distinct non-default value in every allowed key, imported, exported back,
+   compared key by key (it also asserts the sent keys equal `EDUCATION_SEED_KEYS`). Mutation check,
+   not committed: scratch copies of `evals/seed_import.py` (in the session scratchpad, loaded over
+   `evals.seed_import` by a pytest plugin) with one education read removed, running
+   `tests/test_seed_import.py`:
+
+   | Mutant | Result |
+   |---|---|
+   | no `notes` read | exit 1, 1 failed (the new test: `the importer did not read education key 'notes'`), 22 passed |
+   | no `display_order` read | exit 1, 1 failed (the new test: `assert 0 == 7`), 22 passed |
+   | no `field` read | exit 1, existing round-trip tests also fail |
+
+   So the new test catches the mutation the reviewer reported, and before it nothing did. The
+   dossier sentence "the round trip proves every exported key is read" was replaced with what was
+   proven before and what is proven now.
+2. **Control arm lost. Confirmed.** Kept the refusal assertion; added
+   `tests/test_golden_set.py::TestSeed::test_the_round_trip_comparison_still_notices_a_dropped_key`.
+   It uses a skill `source` key (ignored by importer and exporter), with the drive steps as
+   `control(...)` from `tests/_controls.py` (an untouched seed must round-trip unchanged; the only
+   change is the one extra key), then a plain `assert` that the comparison differs. It is not an
+   `xfail`, so `tests/test_xfail_controls_gate.py` (run, passes) has no marker to check; the
+   convention is followed anyway. Fragility stated in the test: if a later branch makes the importer
+   read skill `source`, the arm fails and needs another still-ignored key.
+3. **`candidate_id` refused. Confirmed, kept as a stated decision.** The importer sets
+   `candidate_id=candidate.id` itself (`evals/seed_import.py:277`) and never reads it from the seed. The
+   message already lists the allowed keys; added
+   `test_the_refusal_lists_the_allowed_keys_and_candidate_id_is_not_one` to pin both, and wrote the
+   decision into the dossier. No code change.
+4. **Non-list `educations` / non-dict entries. Nothing else refuses them.** Observed: `validate_seed`
+   accepts all six odd shapes; `import_seed` raises a raw `TypeError` (loud, nothing dropped
+   silently). Not widened; recorded under "Declared limit" in the dossier and in the item 192 update.
+5. **Red-run label. Confirmed wrong.** Now says the tests, committed afterwards as `71b7e5a`, ran
+   against the unfixed importer on tree `fb25024` plus the test file. The same correction is made in the
+   Red and green section above.
+
+Also added to the item 192 update: the skills keys, marked not addressed and not filed.
+
+Checks after this round, each by its own exit code: `ruff check .` 0; `ruff format --check .` 0;
+`mypy .` 0; `pytest` on `test_seed_import`, `test_golden_set`, `test_eval_runner`,
+`test_xfail_controls_gate`, `test_export_corpus_seed`, `test_eval_golden_runner`, `test_bootstrap`: 0
+(446 passed); `work_items check` 0.
