@@ -96,6 +96,17 @@ A unit test that must fail on HEAD: build a corpus with one education row with
 - If it fails on HEAD: confirmed (expected from the direct call above).
 - If it passes on HEAD: the observation above is wrong; stop.
 
+**Result:** failed on `62e84e4` (before the fix), as predicted:
+
+```text
+E   AssertionError: assert '- B.S. Computer Science, Lakeshore University (2013)' in '# Riley Field\n\n## Experience\n\n### Northwind, Backend Engineer 2015-03 — Present\n- Ran the billing service.\n\n## Education\n- B.S., Lakeshore University (2013)\n\n## Certifications\n- Phlebotomy Certificate\n- Bare Credential'
+FAILED tests/test_build_context_db.py::TestStudyFieldAndIssuerRendered::test_field_and_issuer_reach_the_resume_text
+1 failed, 1 passed, 59 deselected
+```
+
+Passes on `51464e5` (with the fix): `7 passed, 54 deselected` for the new class plus
+`TestSynthesizeResumeMarkdown`.
+
 ---
 
 ## The fix

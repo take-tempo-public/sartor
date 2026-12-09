@@ -196,6 +196,29 @@ prevent re-running them.
 
 ---
 
+## 2026-12-09 — fix/judge-source-field-issuer (item 196): the corpus rendering carries the study field and the certification issuer and date (product and judge input change; NO `PROMPT_VERSION` bump)
+
+**What changed.** `db/build_context.py:_synthesize_resume_markdown` writes each education line as
+`- <degree> <field>, <institution> (<dates>)` and each certification as `- <name> — <issuer>, <issued>`
+(each part only when the row holds it). Before: `- B.S., Lakeshore University (2013)` and `- Phlebotomy Certificate`.
+
+**Who sees it.** This text is the product's corpus-mode `context_set["resume"]["text"]` and the judge's
+`original_resume`. So **the product's corpus-mode prompt input changes for every candidate with a field of study or a
+certification issuer or date**, and so do the judge's source text, `resume_keywords` / `keyword_overlap`, and the
+grounding source union (`hardening.assemble_source_union`).
+
+**Why no `PROMPT_VERSION` bump.** The rule (AGENTS.md "LLM prompts") binds a change to a prompt or a per-call prompt
+template. No template, system prompt or prompt builder changed; the change is to the input data the unchanged template
+receives. This was checked against the rule's text, not assumed.
+
+**Comparability.** Grounding scores (judge and deterministic: `grounding_overlap`, `fabricated_specifics`) from before
+this commit are **not comparable** with scores after it on any cell with a field of study or a certification issuer or
+date: the judge's quoted false alarms on true majors and issuers (`docs/dev/diagnosis/grounding-judge-date.md`) came from
+the old text. **Not measured:** no judge or model call was made for this change, so the size of the score shift is unknown.
+Evidence: `docs/dev/diagnosis/judge-source-field-issuer.md`.
+
+---
+
 ## 2026-12-08 — fix/grounding-judge-date (item 195): the judge is given a date and a code-computed claims report (judge input changes; NO `PROMPT_VERSION` bump, no product prompt touched)
 
 **What changed.**

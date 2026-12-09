@@ -6,7 +6,7 @@ title = "The judge's source résumé drops the study field and the certification
 status = "open"
 decision_owner = "user"
 epic = 180
-branches = ["fix/grounding-judge-date"]
+branches = ["fix/grounding-judge-date", "fix/judge-source-field-issuer"]
 refs = ["db/build_context.py", "docs/dev/diagnosis/grounding-judge-date.md", "docs/dev/work/items/0189-eval-judge-calibration.md"]
 summary = "The judge's source text omits study field and cert issuer; it flags true ones as invented."
 ```
@@ -26,3 +26,12 @@ Related, not the same: item 192 (an importer drops the discipline from a seed's 
 ## Updates
 
 ### 2026-12-08 -- filed on fix/grounding-judge-date
+
+### 2026-12-09 -- fixed on fix/judge-source-field-issuer (owner's decision: fix the shared rendering)
+
+- `_synthesize_resume_markdown` now writes `- <degree> <field>, <institution> (<dates>)` and `- <name> — <issuer>, <issued>` (parts only when present). The renderer takes the `Certification` rows; `context_set["candidate"]["certifications"]` keeps its list of names.
+- Red then green: `tests/test_build_context_db.py::TestStudyFieldAndIssuerRendered::test_field_and_issuer_reach_the_resume_text` failed on `62e84e4` and passes on `51464e5`. A second test pins that the claims report's role pattern reads no education or certification line.
+- End to end with a stubbed client: the judge payload's `original_resume` equals the built text and carries `Certificate Medical Assisting, Lakeshore Career College` and `Phlebotomy Certificate — Clinical Skills Council, 2013` for the medical-assistant-lead seed.
+- Product corpus-mode prompt input changes; no template changed, no `PROMPT_VERSION` bump; grounding scores before and after are not comparable (`evals/TUNING_LOG.md`, 2026-12-09).
+- Not verified: the effect on judge scores (no model call). Not rendered: `Certification.expires`. Dossiers: `docs/dev/diagnosis/judge-source-field-issuer.md`, `docs/dev/blast-radius/judge-source-field-issuer.md`.
+- Left open for the owner to close.
