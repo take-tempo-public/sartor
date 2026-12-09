@@ -248,6 +248,63 @@ class TestCandidateRoster:
         assert c["latest_application"] is None
         assert body["applications"] == []
 
+    def test_include_retired_returns_them_marked(self, roster_app):
+        """Item 131: Pipeline's "Show retired" asks for retired applications too, and
+        each row says which it is. Without the parameter the answer is unchanged."""
+        _write_roster_config(roster_app.configs_dir, "alice")
+        cid = _seed_roster_candidate("alice")
+        live = _seed_roster_application(cid, title="Live", jd_text="jd-live")
+        gone = _seed_roster_application(cid, title="Gone", status="rejected", jd_text="jd-gone")
+        _set_application_column(gone, is_active=0)
+
+        client = roster_app.app.test_client()
+        default = client.get("/api/candidates/roster").get_json()
+        assert [(a["id"], a["is_active"]) for a in default["applications"]] == [(live, True)]
+
+        body = client.get("/api/candidates/roster?include_retired=1").get_json()
+        assert {a["id"]: a["is_active"] for a in body["applications"]} == {live: True, gone: False}
+
+    def test_include_retired_leaves_the_candidate_summary_live_only(self, roster_app):
+        """The roster picker's counts and "latest" describe live applications whatever
+        the Pipeline checkbox says: a retired application is not the candidate's latest."""
+        _write_roster_config(roster_app.configs_dir, "alice")
+        cid = _seed_roster_candidate("alice")
+        live = _seed_roster_application(cid, title="Live", jd_text="jd-live")
+        gone = _seed_roster_application(cid, title="Gone", status="rejected", jd_text="jd-gone")
+        _set_application_column(live, updated_at="2026-01-01T00:00:00+00:00")
+        _set_application_column(gone, is_active=0, updated_at="2026-06-01T00:00:00+00:00")
+
+        body = roster_app.app.test_client().get("/api/candidates/roster?include_retired=1")
+        c = body.get_json()["candidates"][0]
+        assert c["total_applications"] == 1
+        assert c["status_counts"] == {**_ALL_STATUS_COUNTS_ZERO, "draft": 1}
+        assert c["latest_application"]["id"] == live
+
+    def test_include_retired_costs_no_extra_query(self, roster_app):
+        from sqlalchemy import event
+
+        from db.session import get_engine
+
+        _write_roster_config(roster_app.configs_dir, "alice")
+        cid = _seed_roster_candidate("alice")
+        gone = _seed_roster_application(cid)
+        _set_application_column(gone, is_active=0)
+
+        engine = get_engine()
+        counts = []
+
+        def _count(*_args, **_kwargs):
+            counts[-1] += 1
+
+        event.listen(engine, "after_cursor_execute", _count)
+        try:
+            for url in ("/api/candidates/roster", "/api/candidates/roster?include_retired=1"):
+                counts.append(0)
+                assert roster_app.app.test_client().get(url).status_code == 200
+        finally:
+            event.remove(engine, "after_cursor_execute", _count)
+        assert counts[0] == counts[1], counts
+
     def test_avoids_n_plus_1_query_growth(self, roster_app):
         """N+1 regression guard: the SQL query count must be CONSTANT in the
         number of candidates/applications (one Candidate IN-query + one
