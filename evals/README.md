@@ -30,6 +30,7 @@ Five things compose an eval run:
 | **Runner** | `evals/runner.py` | Orchestrator. Loads fixtures, runs pipeline, dispatches grading, writes results. |
 | **Judge** | Claude Haiku 4.5, called from `runner.py` or via `eval-judge` subagent | Reads rubric + payload, emits JSON verdict. |
 | **Result** | `evals/results/{timestamp}.jsonl` | One line per `(fixture × rubric)`, structured for the dashboard. |
+| **Generated text** | `evals/results/{timestamp}.texts/{trace_id}/` | Per fixture, the exact résumé and cover letter the run graded, and any judge reply that failed to parse. Each record points at its files. See [Generated text and raw judge replies](#generated-text-and-raw-judge-replies). |
 
 ---
 
@@ -211,7 +212,7 @@ Key implementation details:
 | `--suite synthetic\|real\|all\|anchor\|exploration\|golden-v1` | Which fixture directories to read. Default `synthetic`. `all` is `synthetic` plus `real`; it does not include `golden-v1`, which is up to 96 fixtures and is asked for by name. See [The golden set](#the-golden-set---suite-golden-v1). |
 | `--subset smoke\|full` | `smoke` runs only the `grounding` rubric (cheapest, most important signal); `full` runs all four. Default `full`. |
 | `--fixture NAME` | Override `--suite` to run a single named fixture. Looks in `synthetic/` first, then `real/`, then the `golden-v1` fixtures. |
-| `--out-dir PATH` | Override the default `evals/results/` output location. |
+| `--out-dir PATH` | Override the default `evals/results/` output location. The run's JSONL and its `{timestamp}.texts/` directory both go there. |
 | `--prompt-overrides PATH` | Inject a candidate system prompt for this run only (A/B a prompt without editing `analyzer.py`). See [Candidate prompt overrides](#candidate-prompt-overrides---prompt-overrides) below. |
 | `--seed PATH` | Build each fixture's context from a corpus `seed.json` via `build_context_set_from_db` (in-memory SQLite import) instead of the fixture's resume file. The fixture's `jd.txt` + `expected.json` still drive grading. Omit for the byte-identical file-based path. See [Corpus-backed runs](#corpus-backed-runs---seed) below. |
 | `--mode generate\|assemble` | `generate` (default) is the historical `analyzer.generate()` LLM path, byte-identical to before. `assemble` scores the deterministically-ASSEMBLED résumé body instead — REQUIRES `--seed`, or a `seed.json` in every selected fixture (the `golden-v1` suite). See [Assembled runs](#assembled-runs---mode-assemble-f-11) below. |
@@ -1062,6 +1063,18 @@ Each line in `evals/results/{timestamp}.jsonl` (schema_version 3):
 | `baseline_comparison` | `null` for `assemble` mode or when no prior baseline exists; otherwise `{prev_score, delta, is_regression, is_improvement}` against `baseline_v1.json`. |
 | `phase_latencies_ms` | Per-phase wall-clock breakdown (`analyze`/`clarify`/`generate`/…) of `pipeline_latency_ms`. |
 | `grounding_signals` | `null` unless the run used `--grounding-signals`; otherwise the MiniCheck/NLI scorer output for this fixture. |
+| `generated_resume_path`, `generated_cover_letter_path` | On every record written after the fixture's generation succeeded: the path, relative to the output directory, of the file holding the exact text graded. `null` when the file could not be written. Older records lack them. See below. |
+| `judge_raw_reply_path`, `distinctiveness_raw_reply_path` | Present only when that judge's reply failed to parse (`status: judge_error` for a rubric): the path of the file holding the reply. `null` when it could not be written. |
+| `sidecar_errors` | `{}`, or `{name: "<error type>: <message>"}` for each of those files that could not be written (`resume`, `cover_letter`, `judge_raw`, `distinctiveness_raw`). |
+
+### Generated text and raw judge replies
+
+A run writes, beside `{timestamp}.jsonl`, a directory `{timestamp}.texts/{trace_id}/` holding per fixture:
+
+- `{name}.resume.md` and `{name}.cover_letter.md`: the exact text the fixture generated (what the rubric judges get as `generated_resume` and `generated_cover_letter`; the distinctiveness judge sees the first 3,000 characters, the iteration judge an edited copy), written once, byte-for-byte (UTF-8, no newline translation). Two files, not one with separators, so no separator can be mistaken for content.
+- `{name}.judge.{rubric}.txt` (and `{name}.distinctiveness-judge.txt`): only when that judge's reply failed to parse; the reply as the runner received it, after surrounding whitespace and a Markdown code fence are removed. A reply that parsed is not kept: the record already holds the parsed verdict, and the call log row (`judge_request_id`) identifies the call.
+
+`{name}` is the fixture name reduced to letters, digits, `.`, `_` and `-`, with `-2`, `-3`, … added if two fixtures in one run would otherwise share a name. Two runs that start in the same second append to one JSONL but get separate `{trace_id}` directories; the record's `trace_id` says which. Nothing is overwritten: a file that already exists is an error recorded in `sidecar_errors`, and a failed write never fails the fixture. To read a record's résumé: open `<output directory>/<generated_resume_path>`. The baseline loader and the dashboard read `*.jsonl` only, so the directory changes nothing they show. `evals/results/` is gitignored, so nothing here is committed.
 
 The dashboard at `/_dashboard` reads `evals/results/*.jsonl`, normalizes legacy records, and renders four aggregations described in [How to read the dashboard](#how-to-read-the-dashboard) below.
 
