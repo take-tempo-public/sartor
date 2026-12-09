@@ -14,11 +14,12 @@ Re-read it after any compaction, then this file, then `git log --oneline -8`, `g
 ## State
 
 - **Package:** P0 `chore/board-closes`, cut from `main` `7f9fc66`.
-- **Last completed step:** implementer committed `1c99e3a` (seven items closed on tests it ran, item
-  201 filed, board Open 26 / Closed 103; report `p0-implementer.md`). Reviewer (Sonnet, read-only)
-  dispatched to refute the closes.
-- **Next action:** rule on the reviewer's findings; fixes go back to the implementer. Then gate,
-  handoff, push, PR, `ci_wait`.
+- **Last completed step:** implementer `1c99e3a` (seven closes, item 201, board Open 26 / Closed
+  103); reviewer re-ran the evidence tests (all passed) and found three text errors; fix round 1
+  `6e9b69b` corrected them (item 191's stale "not covered" text, which came from the orchestrator's
+  own brief; item 198's "installs" wording; item 184's `blocked_on`). Review closed, no open findings.
+- **Next action:** wiki-relevance check on the branch diff, full gate (log marker `GATE_EXIT=`),
+  then the handoff (Sonnet, script-assembled), push, PR, `ci_wait`. Then cut P1 from this tip.
 - **Stack so far:** none pushed. **PRs:** none. **Gates:** none run.
 
 ## End of session (owner, chat, 2026-12-09)
