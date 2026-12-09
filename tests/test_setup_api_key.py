@@ -32,6 +32,7 @@ import pytest
 
 import app as app_module
 import preflight
+import sartor_home
 
 #: Deliberately NOT key-shaped -- see the module docstring.
 _FAKE_KEY = "placeholder-credential-value"
@@ -256,6 +257,28 @@ class TestSetupFailureSummary:
         monkeypatch.setattr(subprocess, "run", _fake_run)
         assert app_module._run_setup(tmp_path) == 1
         assert "Degraded: PDF export." in capsys.readouterr().err
+
+    def test_outside_a_checkout_the_index_step_is_skipped_not_failed(
+        self, monkeypatch, tmp_path, capsys
+    ):
+        """Item 198: the index is built from `git ls-files`, so an installed wheel can never
+        build it. Setup used to run the step anyway and report "semantic recall" as degraded
+        on every wheel install. It now skips the step and says why."""
+        monkeypatch.setattr(app_module, "_prompt_for_api_key", lambda *a, **k: None)
+        monkeypatch.setattr(sartor_home, "is_dev_checkout", lambda: False)
+        ran: list[str] = []
+
+        def _fake_run(cmd, *a, **k):
+            ran.append(" ".join(cmd))
+            return subprocess.CompletedProcess(cmd, 0)
+
+        monkeypatch.setattr(subprocess, "run", _fake_run)
+        assert app_module._run_setup(tmp_path) == 0
+        assert not any("build_vector_index" in c for c in ran), ran
+        assert any("playwright" in c for c in ran), ran
+        out = capsys.readouterr().out
+        assert "source checkout" in out
+        assert "Setup complete" in out
 
     def test_the_key_prompt_runs_before_any_download(self, monkeypatch, tmp_path):
         """A user with no key should learn that in the first second, not after ~180 MB."""

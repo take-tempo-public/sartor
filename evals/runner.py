@@ -2644,7 +2644,7 @@ def main(argv: list[str] | None = None) -> int:
         default=False,
         help=(
             "Run DeBERTa NLI + MiniCheck-FT5 offline grounding scorers per bullet. "
-            "Requires: pip install -e '.[eval-grounding]' (see CONTRIBUTING.md). "
+            "Requires: pip install -e '.[eval-grounding]' -r evals/requirements-minicheck.txt (see CONTRIBUTING.md). "
             "First run downloads ~3.2 GB of model weights to the HuggingFace cache."
         ),
     )

@@ -125,3 +125,13 @@ reads `SARTOR_HOME` (enumeration in the dossier above).
 linux/sartor.sh + sartor.desktop}`, each three steps (find Python 3.11+, `pip install --user sartor`
 only if `import sartor_cli` fails, then `python -m sartor_cli up`); `.gitattributes` EOL rules and the
 exec bit in the index; static plus stub-Python tests; the Gatekeeper and Mark-of-the-Web caveats documented.
+
+### 2026-12-08 — H3 and H4 observed and fixed on `fix/wheel-install` (item 198)
+
+Branch 2's planned first-commit instrument ("does a built wheel ship `alembic.ini` (H3) and
+`personas/cover_letter.html` (H4)?") was run for a different reason: neither shipped, and `init_db`
+failed from the wheel. Item 198 fixes both without the launcher: the migrations directory is passed
+as an absolute path (the ini stays unshipped), and the shell ships as package data of `personas`.
+`tests/test_wheel_install.py` and a CI job now build and install the wheel. Still open for branch 2:
+the `[app]` extra, the stdlib-only launcher, and H2 (the index is checkout-only; `--setup` now skips
+it outside a checkout instead of reporting a failure).

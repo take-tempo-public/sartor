@@ -26,6 +26,7 @@ from flask import Flask
 
 import instance
 import preflight
+import sartor_home
 from blueprints import (
     analysis_bp,
     applications_bp,
@@ -307,6 +308,17 @@ def _run_setup(base_dir: Path | None = None) -> int:
             [sys.executable, "-m", "scripts.build_vector_index"],
         ),
     ]
+    if not sartor_home.is_dev_checkout():
+        # Item 198: the index is built from `git ls-files` over the source tree
+        # (`scripts/build_vector_index.py`), which an installed wheel does not have. Running
+        # the step there can only fail, and it reported "semantic recall" as degraded on
+        # every wheel install. Skip it and say so; the assistant still answers from the
+        # shipped wiki.
+        steps = [s for s in steps if s[1] != "semantic recall"]
+        print(
+            "  Skipping the semantic-recall index: it is built from a source checkout, "
+            "and this is an installed package. The assistant still works without it."
+        )
     # Item 102: this used to be a single `ok` boolean, so the summary named BOTH
     # features whenever EITHER step failed — observed 2026-09-02 on macOS 12.7.4,
     # where Chromium failed, the index succeeded, and the user still had to be told

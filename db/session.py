@@ -22,11 +22,13 @@ from sqlalchemy.orm import Session, sessionmaker
 
 import sartor_home
 
-# `_REPO_ROOT` is where the CODE lives: `alembic.ini` is read from it (`init_db`). The DB is
+# `_REPO_ROOT` is where the CODE lives: `alembic.ini` is read from it when present (`init_db`;
+# a wheel does not ship it, and the migrations are found beside this module). The DB is
 # user data and follows the data root (item 145) -- the repo root in a checkout, so `python
 # app.py` and `pytest` still see the same DB, and `SARTOR_HOME` (the container's `/data`)
 # anywhere else.
 _REPO_ROOT = Path(__file__).resolve().parent.parent
+_MIGRATIONS_DIR = Path(__file__).resolve().parent / "migrations"
 DEFAULT_DB_PATH = sartor_home.data_path("db", "resume.sqlite")
 
 
@@ -155,7 +157,13 @@ def init_db(db_path: Path | str | None = None) -> bool:
         was_fresh = not resolved.exists()
         resolved.parent.mkdir(parents=True, exist_ok=True)
 
-        cfg = Config(str(_REPO_ROOT / "alembic.ini"))
+        # `alembic.ini` exists in a checkout and is NOT shipped in a wheel (item 198), and its
+        # `script_location = db/migrations` is relative to the working directory either way. So
+        # the ini is optional (it only adds the logging setup) and the migrations directory is
+        # always given as an absolute path beside this module.
+        ini = _REPO_ROOT / "alembic.ini"
+        cfg = Config(str(ini)) if ini.is_file() else Config()
+        cfg.set_main_option("script_location", str(_MIGRATIONS_DIR))
         cfg.set_main_option("sqlalchemy.url", _db_url(resolved))
         command.upgrade(cfg, "head")
         _initialized_paths.add(resolved)

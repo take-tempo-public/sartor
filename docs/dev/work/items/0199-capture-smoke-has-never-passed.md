@@ -1,0 +1,44 @@
+```toml
+schema = 1
+id = 199
+kind = "item"
+title = "The monthly capture-smoke workflow has never passed: it needs an Anthropic API key and the repo has none"
+status = "open"
+decision_owner = "user"
+refs = [
+  ".github/workflows/capture-smoke.yml",
+  "scripts/capture_screenshots.py:209-241",
+  "onboarding/corpus_import.py:453-457",
+  "docs/dev/work/items/0171-*.md",
+  "docs/dev/work/items/0139-*.md",
+]
+summary = "capture-smoke failed all 5 scheduled runs: no ANTHROPIC_API_KEY secret. Add a key, or build a key-free demo import?"
+```
+
+**Observed 2026-12-08** (item 171 noted three failures and did not examine the cause).
+
+- `gh run list --workflow capture-smoke.yml` shows five runs, all failed: `30690692877` (2026-08-01),
+  `33498064751` (09-01), `36858103525` (10-01), `41304815116` (11-01), `46779502468` (12-02). There
+  has never been a passing run.
+- The log of run `46779502468` ends with `RuntimeError: corpus_import reported errors: ['No Anthropic
+  API key found. Set ANTHROPIC_API_KEY, pass --api-key, or place key in .api_key at repo root.']`. The
+  October and November logs show the same error; the two older logs have expired.
+- `gh secret list` shows `SFTP_HOST`, `SFTP_KEY`, `SFTP_REMOTE_PATH` and `SFTP_USER` only. Whether an
+  organization-level secret exists was not visible.
+- The script calls `run_import(DEMO_USER, with_llm=True)` in its own process
+  (`scripts/capture_screenshots.py:239`) before the `--smoke` stop, and it has no key-free mode. The
+  test suite's `install_llm_stubs` is a pytest helper, not something the script can use.
+
+**The owner's choice (2026-12-08: file it, decide later):**
+
+1. Add an `ANTHROPIC_API_KEY` repository secret and accept a small monthly spend (one import with
+   Haiku plus whatever the smoke step calls). Not measured.
+2. Build a key-free path: seed the demo corpus from a committed fixture, so the smoke needs no model
+   call. Real design work; size unknown.
+3. Remove the monthly schedule and keep manual runs, so it stops failing unseen.
+
+Nothing in the workflow was changed when this was filed.
+
+## Updates
+
+### 2026-12-08 — filed during fix/wheel-install

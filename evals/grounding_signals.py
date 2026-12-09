@@ -133,7 +133,7 @@ def _load_minicheck_scorer() -> Any:
     (~/.cache/huggingface/ on Linux/Mac, %USERPROFILE%\\.cache\\huggingface\\ on Windows).
 
     Note: ``flan-t5-large`` is a non-vLLM checkpoint, so the pinned minicheck
-    (see pyproject ``eval-grounding``) routes it through the transformers
+    (see ``evals/requirements-minicheck.txt``) routes it through the transformers
     ``Inferencer`` path and selects the device internally — the constructor no
     longer accepts a ``device`` kwarg (it is vLLM-only on the LLM checkpoints).
     The load is wrapped in ``_hardened_device_placement`` so it degrades
