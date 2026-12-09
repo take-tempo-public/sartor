@@ -124,3 +124,25 @@ report is under `docs/dev/diagnosis/unattended-run-2026-12-09/`. The orchestrato
   passed; ruff, format, mypy exit 0. No second review (small, test-only round).
 - Wiki: three wiki-relevant paths; one page mentions the fixture directory only;
   `python -m scripts.wiki_cites` exit 0. Logged as verified no-edit.
+
+## One gate at the stack tip, covering packages 1 and 2
+
+- **Gate at `0704747` (`fix/seed-import-unknown-keys`): passed, first attempt** (2.71 GB free by
+  the gate's preflight). `gate: all steps passed.`, `GATE_EXIT=0`; `pytest -m "not ux" -n auto`
+  4419 passed, 9 skipped; `pytest -m ux` 190 passed, 2 xpassed; 0 `RERUN` lines; `gate --result`
+  PASSED on this tree, HEAD `0704747`. Package 1 is **not** gated at its own tip; this tree holds
+  every one of its commits, and its handoff says so.
+- Handoffs (Sonnet, script-assembled, each validated last): package 1 `0fa1f6b` on its own branch
+  (`generated`, fingerprint `407f65c0008d`), merged forward docs-only as `43d8b83`; package 2
+  `ba5588c` (`generated`, fingerprint `60beb3c5b6ff`). The handoff agent took the list of
+  `resume.text` readers from `CONTEXT.md`, and worded package 2's control-arm recurrence from the
+  commit and the report.
+- Pushed both. **PR #223** (`fix/judge-source-field-issuer`), **PR #224**
+  (`fix/seed-import-unknown-keys`). `ci_wait` started for each.
+- **A context compaction** is in the ledger at 2026-12-09T22:17:25Z (`trigger: auto`). State was
+  re-read from `git log`, `git status`, `gh pr list` and `CONTEXT.md` before going on; they agreed.
+  `CONTEXT.md` was then rewritten in compact form.
+
+## Package 3 — `fix/specifics-check-nonbullet-lines` (item 197)
+
+- Branch cut from package 2's tip `ba5588c`.
