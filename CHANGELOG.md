@@ -13,6 +13,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed: the eval judge no longer marks a true years-of-experience claim as invented; code computes tenure and searches banned phrases for it (`fix/grounding-judge-date`, item 195)
+
+**The paid calls were 100 judge calls (36, 24, 24 and 16) across four capped checks ($0.4719 from the call log, each under a cap the owner approved), no product prompt changed (no `PROMPT_VERSION` bump), and no dependency was added.**
+
+- **`hardening.compute_claims_report`** (new, deterministic): each role's length and the span from the earliest role to an as-of date, every "N years" statement in the generated résumé and cover letter (the summary line included) with a `supported` / `exceeds` verdict against the span plus half a year, and an exact search of each `forbidden_inventions` regex.
+- **`evals/runner.py`:** every main judge payload and record carries `as_of` (the golden set's fixed `ASOF` for golden-v1, the run date otherwise). Golden-v1 fixtures also carry `claims_report`; other suites get none.
+- **`evals/rubrics/grounding.md`, `keyword_coverage.md`:** read the report as binding for tenure arithmetic and banned-phrase hits; the judge still judges field, title and wording.
+- **`evals/golden/golden-v1/`:** the `10\+ years` trap is gone from all 96 cells and 36 pairs (it was wrong for senior and lead candidates). No model call: 96 `profile.json`, 96 `prose.json` hash lines, 132 `expected.json` and the manifest re-derived; every `resume.md`, `jd.txt` and `seed.json` is byte-identical; `golden_set check` prints `OK (96 cells)`.
+- **Measured, and limited:** on four cells the judge called the true claim suspect on 0 of 12 calls (10 and 11 of 12 before), still caught a planted years lie on 12 of 12, and named an invented certification or job on 8 of 8. The payloads were constructed, not a real run; subtle inflation is untested. Judge scores recorded before this are not comparable on years claims.
+- **Both run modes.** Generate mode shows the judge `resume.md`, whose dates the report cannot read, so there the role dates come from the fixture's own `seed.json`. Checked free over all 132 golden fixtures: both modes compute identical tenure on 132. The judge's behaviour with the report was tested in assemble mode only.
+- **Filed, not fixed:** item 196 (the judge's source résumé drops the study field and certification issuer, so true details read as invented) and item 197 (`compute_fabricated_specifics` skips non-bullet lines and false-flags a true derived tenure).
+
 ### Measured: a 28-fixture calibration subset of golden-v1, and the judge kinds are now priced in `--estimate` (`feat/eval-calibration-subset`, item 194, scope 3)
 
 **The paid calls were 424 across 28 eval runs in assemble mode (24 cells, 4 pairs; $4.4414 from the call log by trace id, under the owner's $10.00 cap), and no dependency was added.** No golden cell, facts file or prompt changed; `golden_set check` still prints `OK (96 cells)`. Item 194 stays `open` for the full run, tier sizes, retiring `evals/fixtures/synthetic/` and the freeze; judge-to-judge agreement moved to item 189.

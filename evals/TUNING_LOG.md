@@ -196,6 +196,30 @@ prevent re-running them.
 
 ---
 
+## 2026-12-08 — fix/grounding-judge-date (item 195): the judge is given a date and a code-computed claims report (judge input changes; NO `PROMPT_VERSION` bump, no product prompt touched)
+
+**What changed.**
+- Every main grading payload and record carries `as_of`: `golden_set.ASOF` ("2026-10") for golden-v1 fixtures, the run date otherwise.
+- For golden-v1 fixtures only, `deterministic_analysis.claims_report` (`hardening.compute_claims_report`): each role's length, the span from the earliest role to `as_of`, every "N years" statement in the résumé and cover letter (summary line included) judged against the span plus half a year, and an exact search of every `forbidden_inventions` pattern.
+- `grounding.md` and `keyword_coverage.md` name both, and tell the judge the report is binding for the arithmetic and the pattern search only.
+- The `10\+ years` trap left `GENERIC_TRAPS` and all 96 golden cells and 36 pairs (no model call; `fixture_hash` of every golden fixture changed).
+
+**Why.** The grounding judge (Haiku 4.5) marked true years claims as tenure inflation: with no date it counted about two years short, and it read `10\+ years` as a rule against any years claim.
+
+**Result** (constructed payloads on four golden cells, judge calls only, predictions recorded before each run; evidence `docs/dev/diagnosis/grounding-judge-date.md`):
+- No date: tenure miscounted on 12 of 12 calls. Date only: counted right on 11 of 12 and then 9 of 12, but the claim was still called suspect on 10 and 11 of 12, and the mean grounding score stayed near 1.3.
+- A rubric sentence saying "match patterns literally" changed nothing (the trap cited on 7 of 12).
+- With the report: claim called suspect on 0 of 12, tenure agreed on 12 of 12, planted years lie caught on 12 of 12, mean grounding 5.0 (planted lie 1.0).
+- An invented certification and an invented job: named on 8 of 8 with `main`'s instructions and 8 of 8 with the new ones (mean 1.56 before, 1.13 after).
+- Spend: $0.4719 in judge calls across the four runs.
+
+**Learned.**
+- Give a judge computed facts for exact work (arithmetic, pattern search); an instruction to do that work differently did not change its behaviour.
+- A judge reasons about a regex's intent and does not execute it.
+- Check what text the judge is actually given before explaining its verdict: its source résumé is the corpus rendering, which drops the study field and certification issuer (item 196).
+
+**Comparability.** Grounding and keyword-coverage scores recorded before this are not comparable on years claims. `evals/results/baseline_v1.json` (synthetic suite) predates the change. No golden-v1 baseline exists. Not measured: subtle inflation, and a real (unconstructed) run.
+
 ## 2026-06-13 — feat/skill-group-item (B.5): Skill as a Corpus Item — two new Haiku prompts (`2026-06-12.1` → `2026-06-12.2`)
 
 **What changed?** B.5 promotes the flat `Skill` row to a Corpus Item and adds

@@ -448,6 +448,35 @@ class TestSynthesizeResumeMarkdown:
         assert "Led 5-person eval framework team." in text
         assert "Built design org." in text
 
+    def test_role_lines_are_readable_by_the_claims_report(self, db_session):
+        """Item 195: the claims report parses this rendering's role header lines.
+
+        A change to the `<start> — <end or Present>` format in `_synthesize_resume_markdown`
+        must fail here, not silently turn every golden run's tenure into "unavailable".
+        """
+        from hardening import compute_claims_report
+
+        c = _seed_full_candidate(db_session)
+        text = _synthesize_resume_markdown(
+            experiences=list(c.experiences),
+            skills=[],
+            certifications=[],
+            educations=[],
+            candidate=c,
+        )
+        out = compute_claims_report(
+            source_resume=text,
+            generated_resume="",
+            generated_cover_letter="",
+            as_of="2026-10",
+            forbidden_inventions=[],
+        )
+        assert out["tenure"]["status"] == "ok"
+        assert len(out["tenure"]["roles"]) == len(c.experiences)
+        assert sorted(r["start"] for r in out["tenure"]["roles"]) == sorted(
+            e.start_date for e in c.experiences
+        )
+
     def test_sections_emitted_when_present(self, db_session):
         c = _seed_full_candidate(db_session)
         text = _synthesize_resume_markdown(

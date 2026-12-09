@@ -18,8 +18,7 @@
     "(?i)Patient\\ intake",
     "PhD",
     "Master'?s? (degree|in)",
-    "managed [0-9]+",
-    "10\\+ years"
+    "managed [0-9]+"
   ],
   "jd_requirements_not_shown": [
     "Epic Systems",

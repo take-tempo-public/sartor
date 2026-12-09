@@ -82,3 +82,9 @@ Asked, after the hand-read found the certification-requirement defect: raise the
 **Catalog:** `evals/catalog/costs.json` re-measured (`measure --write`): `judge_grade`, `judge_distinctiveness` and `dataset_author` added. `tests/test_eval_spend.py` had four tests pinning "the judges are unmeasured" against the real file; they now build that state with a fixture, plus one test for the priced case.
 
 **Not done, still open on this item:** the full calibration run (this subset is 28 of 132 fixtures, one mode), scope 4 (tier sizes, now with a measured per-fixture cost), scopes 5 and 6. Judge-to-judge agreement moved to item 189. Generate mode was not run.
+
+### 2026-12-08 -- the tenure finding fixed on fix/grounding-judge-date (item 195); what it changes here
+
+- **The golden data changed once more, before the calibration run:** the `10\+ years` trap left all 96 cells and 36 pairs (no model call; `resume.md`, `jd.txt`, `seed.json` byte-identical; `fixture_hash` changed). The 28-subset's costs still stand as costs; its grounding scores on years claims are not comparable.
+- **The postings were not rewritten:** the owner's rule (rewrite only if more than 2 of 12 calls still suspect the claim) gave 0 of 12.
+- **Before the full run, still to settle:** the run's mode (the tenure report computes the same in both; the judge's behaviour with it was tested in assemble mode only), item 196 (true study field and certification issuer read as invented), and the `scenario_misaligned` question above.

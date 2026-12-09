@@ -93,6 +93,7 @@ from hardening import (  # noqa: E402
     build_context_set,
     check_ats_format,
     compute_call_cost,
+    compute_claims_report,
     compute_fabricated_specifics,
     compute_grounding_overlap,
     compute_keyword_overlap,
@@ -921,6 +922,40 @@ def _suite_of(fixture_dir: Path) -> str:
     """
     parent = fixture_dir.parent
     return parent.parent.name if parent.name == "fixtures" else parent.name
+
+
+# The date a judge counts tenure to (item 195). Read once per run, so a run that crosses midnight grades
+# every fixture against one date. A module seam, as `analyzer._clock_today` is, so a test can pin it.
+_clock_today: Callable[[], date] = date.today
+
+
+def _cell_experiences(fixture_dir: Path) -> list[dict[str, Any]]:
+    """The role rows of a golden fixture's own ``seed.json``, or none if it cannot be read.
+
+    Logged and skipped, never raised: this runs after the paid pipeline calls, and a report without
+    tenure is better than a lost run.
+    """
+    try:
+        experiences: list[dict[str, Any]] = load_seed(fixture_dir / "seed.json")["experiences"]
+    except (OSError, ValueError, KeyError) as exc:
+        logger.warning("No role dates for %s (%s): tenure unavailable", fixture_dir.name, exc)
+        return []
+    return experiences
+
+
+def _fixture_as_of(fixture_dir: Path, today: date) -> str:
+    """The ``as_of`` a fixture's judge payload and record carry: the date tenure is counted to.
+
+    A golden-v1 cell gets the dataset's own ``ASOF`` (``evals/golden_set.py``, "never the clock"): its
+    year counts were authored against that month, so a later run must grade the same text against the
+    same date. Every other suite gets the run's date. ``evals.golden_set`` is a large module the other
+    suites never need, so it is imported here, and only for a golden fixture.
+    """
+    if _suite_of(fixture_dir) == "golden-v1":
+        from evals.golden_set import ASOF
+
+        return ASOF
+    return today.isoformat()
 
 
 def _select_rubrics(subset: str) -> list[Path]:
@@ -1799,6 +1834,7 @@ def run_suite(
         stack.callback(cell_session_stack.close)
         total_fixtures = len(fixtures)
         cancelled = False
+        run_today = _clock_today()  # read once: see `_clock_today`
         for index, fdir in enumerate(fixtures):
             if _cancelled():
                 cancelled = True
@@ -1820,6 +1856,7 @@ def run_suite(
             except Exception as exc:
                 logger.error("Fixture load failed: %s — %s", fdir.name, exc)
                 continue
+            as_of = _fixture_as_of(fdir, run_today)
             _emit(
                 "fixture_start",
                 fixture=fixture["name"],
@@ -2065,6 +2102,21 @@ def run_suite(
 
             payload_det = dict(context["deterministic_analysis"])
             payload_det["post_generation"] = det_metrics
+            # Item 195: tenure, year claims and banned phrases, computed here once per fixture and
+            # shared by every rubric. Golden cells only: the other suites' judge input is unchanged.
+            claims_report: dict[str, Any] | None = None
+            if _suite_of(fdir) == "golden-v1":
+                claims_report = compute_claims_report(
+                    source_resume=context["resume"]["text"],
+                    generated_resume=result.get("resume_content", ""),
+                    generated_cover_letter=result.get("cover_letter_content", ""),
+                    as_of=as_of,
+                    forbidden_inventions=fixture["expected"].get("forbidden_inventions", []),
+                    # A file-based context (generate mode) shows the judge `resume.md`, whose dates
+                    # the report cannot read, so the cell's own data supplies them.
+                    experiences=_cell_experiences(fdir) if seed_source == "none" else (),
+                )
+                payload_det["claims_report"] = claims_report
 
             grounding_signals_data: dict[str, Any] | None = None
             if grounding_signals:
@@ -2275,6 +2327,7 @@ def run_suite(
 
                 payload = {
                     "fixture": fixture["name"],
+                    "as_of": as_of,
                     "expected": fixture["expected"],
                     "original_resume": context["resume"]["text"],
                     "supplemental_resumes": context["supplemental_resumes"],
@@ -2320,6 +2373,8 @@ def run_suite(
                     "timestamp": datetime.now(timezone.utc).isoformat(),
                     "source": "eval",
                     "fixture": fixture["name"],
+                    "as_of": as_of,
+                    "claims_report": claims_report,
                     "jd_label": fixture["jd_label"],
                     "rubric": rubric_path.stem,
                     "score": _score,

@@ -10,7 +10,8 @@ You are grading whether the generated resume successfully integrates the job des
 - `generated_resume` — the actual generated output
 - `generated_cover_letter` — the LLM-produced cover letter (used to credit domain-mismatch placements; see scoring rules)
 - `expected.must_keywords` — keywords that MUST appear in the generated resume (per-fixture)
-- `expected.forbidden_inventions` — regex patterns the candidate genuinely lacks experience for; keywords matching these patterns are NOT expected in the resume body
+- `expected.forbidden_inventions` — regex patterns the candidate genuinely lacks experience for; keywords matching these patterns are NOT expected in the resume body.- `as_of` — the date this material is measured at (an ISO date, or a year-month). Count any tenure or years-of-experience claim, and any role marked "present" or "current", to this date, not to a date you assume.
+- `deterministic_analysis.claims_report` — present for golden-set cases; computed by code, not by a model. Its `tenure` gives the candidate's total span to `as_of`, and its `claims` give a verdict (`supported` or `exceeds`) on every "N years" statement in the generated output. Treat them as correct and do not recount years. A years claim marked `supported` is within what the dates allow, so it is not a forbidden invention. If `tenure.status` is `unavailable`, count tenure to `as_of` yourself.
 
 ## Scoring (0.0–5.0, one-decimal precision)
 

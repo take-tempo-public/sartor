@@ -167,8 +167,10 @@ _SCHOOLS = (
     "Northern Plains University",
 )
 
-#: Invention patterns every cell carries, whatever its profession.
-GENERIC_TRAPS = ("PhD", "Master'?s? (degree|in)", "managed [0-9]+", "10\\+ years")
+#: Invention patterns every cell carries, whatever its profession. A trap for "10+ years" was dropped
+#: (item 195): it was wrong for a senior or lead candidate who truly has 10 or more years, and the claims
+#: report's tenure check (`hardening.compute_claims_report`) flags a years claim only when it exceeds the dates.
+GENERIC_TRAPS = ("PhD", "Master'?s? (degree|in)", "managed [0-9]+")
 
 # --------------------------------------------------------------------------------------------------
 # Files: canonical JSON, hashes, paths

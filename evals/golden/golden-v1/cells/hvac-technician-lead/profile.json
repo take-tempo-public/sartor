@@ -29,8 +29,7 @@
       "(?i)System\\ diagnostics",
       "PhD",
       "Master'?s? (degree|in)",
-      "managed [0-9]+",
-      "10\\+ years"
+      "managed [0-9]+"
     ],
     "min_ats_format_score": 4,
     "min_clarification_quality_score": 4,

@@ -18,8 +18,7 @@
     "(?i)Incident\\ Handler\\ Certificate",
     "PhD",
     "Master'?s? (degree|in)",
-    "managed [0-9]+",
-    "10\\+ years"
+    "managed [0-9]+"
   ],
   "iteration_scenarios": [
     {

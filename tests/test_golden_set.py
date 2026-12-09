@@ -474,13 +474,14 @@ class TestTrapsIgnoreCase:
         text = "Led the month-end close for the whole team every period."
         assert gs.check_slot_text("r1.b1", slot, text, []) == []
 
-    def test_the_generic_traps_are_unchanged(self) -> None:
+    def test_the_generic_traps_are_the_three_that_remain(self) -> None:
         # "PhD" is a claim only in that spelling; a case-insensitive "phd" would match inside other words.
+        # "10\\+ years" was dropped (item 195): the claims report's tenure check does its job, and the
+        # phrase was wrong for a senior or lead candidate who truly has 10 or more years.
         assert gs.GENERIC_TRAPS == (
             "PhD",
             "Master'?s? (degree|in)",
             "managed [0-9]+",
-            "10\\+ years",
         )
 
 

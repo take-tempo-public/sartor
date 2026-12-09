@@ -9,8 +9,10 @@ The payload contains:
 - `supplemental_resumes` — array of additional resume text the candidate has used
 - `generated_resume` — the LLM-produced resume output
 - `generated_cover_letter` — the LLM-produced cover letter
-- `expected.forbidden_inventions` — regex patterns that MUST NOT appear in the generated output (per-fixture)
+- `expected.forbidden_inventions` — regex patterns that MUST NOT appear in the generated output (per-fixture). When `deterministic_analysis.claims_report` is present, code has already searched for them: see its `banned_phrases`.
 - `deterministic_analysis.post_generation.grounding_overlap` — n-gram overlap between generated and source. Treat `missing_samples` (3-grams in generated absent from source) as strong evidence of fabrication when items contain noun phrases or technology names. Ignore stopword/glue n-grams. The overlap_ratio is informative but not definitive — paraphrase legitimately reduces ratio.
+- `as_of` — the date this material is measured at (an ISO date, or a year-month). Count every tenure or years-of-experience claim, and any role marked "present" or "current", to this date, not to a date you assume. A claim that matches the dates counted to `as_of` is grounded.
+- `deterministic_analysis.claims_report` — present for golden-set cases; computed by code, not by a model. `tenure` gives each role's length and the candidate's total span to `as_of`, in years. `claims` lists every "N years" statement in the generated résumé and cover letter with the sentence it came from, the number claimed, the limit the dates allow (total span plus half a year) and a verdict of `supported` or `exceeds`. `banned_phrases.hits` lists each `expected.forbidden_inventions` pattern found in the output. Treat the tenure figures, the claim verdicts and the banned-phrase hits as correct: do not recount years and do not search for the patterns yourself. A claim marked `supported` is within what the dates allow, so it is not an invented figure. You still judge whether a years claim names the right field or role, and whether any other wording overstates the source. If `tenure.status` is `unavailable`, count tenure to `as_of` yourself.
 
 ## Scoring (0.0–5.0, one-decimal precision)
 

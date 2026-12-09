@@ -1425,7 +1425,11 @@ class TestJdLabelOnRecords:
     fixture in _load_fixture and reused — never re-derived per rubric. The
     two judge-INPUT payloads (_iteration_payload, the main grading payload)
     must NEVER carry it — that would change the graded prompt and silently
-    invalidate baseline_v1.json (schema_version==3 equality gate)."""
+    invalidate baseline_v1.json (schema_version==3 equality gate).
+
+    The main payload's deliberate, recorded changes are ``as_of`` and, for golden cells only, the
+    code-computed ``claims_report`` (item 195, pinned by TestJudgeAsOf and TestClaimsReportInPayload):
+    both are on the record and in the TUNING_LOG, so neither is silent."""
 
     def _stub_pipeline(self, runner, monkeypatch, tmp_path):
         monkeypatch.setattr(runner, "RESULTS_DIR", tmp_path)
@@ -1570,6 +1574,274 @@ class TestJdLabelOnRecords:
         h.update((fixture_dir / "resume.md").read_bytes())
         h.update((fixture_dir / "expected.json").read_bytes())
         assert loaded["hash"] == h.hexdigest()
+
+
+class TestJudgeAsOf:
+    """Item 195: the main grading payload carries ``as_of``, the date the judge counts tenure to.
+
+    A fixture in the ``golden-v1`` suite is given the golden set's own ``ASOF`` (its year counts were
+    authored against it, and it is never the clock); every other fixture is given the run's date, read
+    once per run from ``runner._clock_today``. Only the main payload gets it: the iteration payload is
+    a different judge input. Offline: every LLM hop is stubbed, as in TestJdLabelOnRecords.
+    """
+
+    _stub_pipeline = TestJdLabelOnRecords._stub_pipeline
+    _records = TestJdLabelOnRecords._records
+
+    def _golden_copy(self, tmp_path) -> Path:
+        """A copy of a committed fixture placed where ``_suite_of`` names it ``golden-v1``."""
+        import shutil
+
+        dest = tmp_path / "golden-v1" / "fixtures" / "pm-senior"
+        shutil.copytree(Path("evals/fixtures/synthetic/pm-senior"), dest)
+        return dest
+
+    def _run(self, monkeypatch, tmp_path, dirs, today):
+        """Run grounding-only over ``dirs``; return (payloads by fixture, records, clock reads)."""
+        import evals.runner as runner
+        from evals.runner import run_suite
+
+        self._stub_pipeline(runner, monkeypatch, tmp_path)
+        monkeypatch.setattr(runner, "_select_fixtures", lambda *a, **k: list(dirs))
+        reads: list[int] = []
+
+        def clock():
+            reads.append(1)
+            return today
+
+        monkeypatch.setattr(runner, "_clock_today", clock)
+        payloads: dict[str, dict] = {}
+
+        def spying_grade(client, rubric_path, payload, **k):
+            payloads[payload["fixture"]] = payload
+            return {"score": 4.5, "reasons": [], "failed_rules": [], "status": "ok"}
+
+        monkeypatch.setattr(runner, "_grade", spying_grade)
+        result = run_suite(suite="synthetic", subset="smoke", out_dir=tmp_path, client=MagicMock())
+        # The grounding record per fixture: the run also writes a derived ``eval_composite`` record for each
+        # fixture, which would otherwise overwrite it here.
+        records = {
+            r["fixture"]: r for r in self._records(result.out_path) if r["rubric"] == "grounding"
+        }
+        return payloads, records, reads
+
+    def test_golden_fixture_is_given_the_sets_asof_not_the_clock(self, tmp_path, monkeypatch):
+        from datetime import date
+
+        import evals.golden_set as gs
+
+        # A sentinel: proves the value is READ from golden_set, not hard-coded to today's ASOF.
+        monkeypatch.setattr(gs, "ASOF", "2031-02")
+        golden = self._golden_copy(tmp_path)
+        payloads, records, _ = self._run(monkeypatch, tmp_path, [golden], date(2026, 11, 3))
+
+        payload = payloads["pm-senior"]
+        assert payload["as_of"] == "2031-02"
+        # Placed right after "fixture": the position the probe measured (item 195's dossier).
+        assert list(payload)[:2] == ["fixture", "as_of"]
+        assert records["pm-senior"]["as_of"] == "2031-02"
+
+    def test_other_fixture_is_given_the_run_date(self, tmp_path, monkeypatch):
+        from datetime import date
+
+        synthetic = Path("evals/fixtures/synthetic/sre-mid-level")
+        payloads, records, _ = self._run(monkeypatch, tmp_path, [synthetic], date(2026, 11, 3))
+
+        assert payloads["sre-mid-level"]["as_of"] == "2026-11-03"
+        assert records["sre-mid-level"]["as_of"] == "2026-11-03"
+
+    def test_mixed_run_gives_each_fixture_its_own_date_and_reads_the_clock_once(
+        self, tmp_path, monkeypatch
+    ):
+        from datetime import date
+
+        import evals.golden_set as gs
+
+        monkeypatch.setattr(gs, "ASOF", "2031-02")
+        golden = self._golden_copy(tmp_path)
+        synthetic = Path("evals/fixtures/synthetic/sre-mid-level")
+        payloads, records, reads = self._run(
+            monkeypatch, tmp_path, [golden, synthetic], date(2026, 11, 3)
+        )
+
+        assert payloads["pm-senior"]["as_of"] == "2031-02"
+        assert payloads["sre-mid-level"]["as_of"] == "2026-11-03"
+        assert records["pm-senior"]["as_of"] == "2031-02"
+        assert records["sre-mid-level"]["as_of"] == "2026-11-03"
+        # Once per run: a run that crosses midnight must grade every fixture against one date.
+        assert len(reads) == 1
+
+    def test_iteration_payload_is_not_given_as_of(self):
+        from typing import Any, cast
+
+        from evals.runner import _iteration_payload
+
+        payload = _iteration_payload(
+            {"name": "x", "expected": {}},
+            cast("Any", {"resume": {"text": "r"}}),
+            {},
+            [],
+            "",
+            "",
+            "",
+            "",
+            {},
+            [],
+        )
+        assert "as_of" not in payload
+        assert "claims_report" not in payload
+
+    @pytest.mark.parametrize("rubric", ["grounding", "keyword_coverage"])
+    def test_the_rubrics_that_count_years_name_as_of(self, rubric):
+        """Coupling: a renamed payload key must fail here, not silently drop the instruction."""
+        text = (Path("evals/rubrics") / f"{rubric}.md").read_text(encoding="utf-8")
+        inputs = text.split("## Inputs", 1)[1].split("## Scoring", 1)[0]
+        assert "`as_of`" in inputs
+
+    @pytest.mark.parametrize("rubric", ["grounding", "keyword_coverage"])
+    def test_the_rubrics_point_the_judge_at_the_claims_report(self, rubric):
+        """Coupling: the judge is told the report is code's answer, so a renamed key cannot orphan it."""
+        text = (Path("evals/rubrics") / f"{rubric}.md").read_text(encoding="utf-8")
+        inputs = text.split("## Inputs", 1)[1].split("## Scoring", 1)[0]
+        assert "deterministic_analysis.claims_report" in inputs
+
+    @pytest.mark.parametrize("rubric", ["grounding", "keyword_coverage"])
+    def test_the_rubrics_no_longer_ask_the_judge_to_match_patterns_by_wording(self, rubric):
+        """Test 2 showed the judge ignores 'match literally'; code searches the patterns now."""
+        text = (Path("evals/rubrics") / f"{rubric}.md").read_text(encoding="utf-8")
+        assert "literally" not in text
+
+    def test_grounding_keeps_the_phrase_golden_set_quotes(self):
+        """``evals/golden_set.py`` quotes this phrase in a comment; rewording it orphans that comment."""
+        text = Path("evals/rubrics/grounding.md").read_text(encoding="utf-8")
+        assert "MUST NOT appear in the generated output" in text
+
+
+class TestClaimsReportInPayload:
+    """Item 195: a golden fixture's judge payload and record carry the code-computed claims report.
+
+    Computed once per fixture and shared by every rubric. Other suites get no report, so their
+    judge input is unchanged (the owner's setting 8). Offline: every LLM hop is stubbed.
+    """
+
+    _stub_pipeline = TestJdLabelOnRecords._stub_pipeline
+    _records = TestJdLabelOnRecords._records
+    _golden_copy = TestJudgeAsOf._golden_copy
+
+    def _run(self, monkeypatch, tmp_path, dirs, *, subset="smoke"):
+        """Run over ``dirs``; return (every payload per fixture, grounding record per fixture, report calls)."""
+        import evals.runner as runner
+        from evals.runner import run_suite
+        from hardening import compute_claims_report as real
+
+        self._stub_pipeline(runner, monkeypatch, tmp_path)
+        monkeypatch.setattr(runner, "_select_fixtures", lambda *a, **k: list(dirs))
+        calls: list[int] = []
+
+        def counting(**kw):
+            calls.append(1)
+            return real(**kw)
+
+        monkeypatch.setattr(runner, "compute_claims_report", counting)
+        payloads: dict[str, list[dict]] = {}
+
+        def spying_grade(client, rubric_path, payload, **k):
+            payloads.setdefault(payload["fixture"], []).append(payload)
+            return {"score": 4.5, "reasons": [], "failed_rules": [], "status": "ok"}
+
+        monkeypatch.setattr(runner, "_grade", spying_grade)
+        result = run_suite(suite="synthetic", subset=subset, out_dir=tmp_path, client=MagicMock())
+        records = {
+            r["fixture"]: r for r in self._records(result.out_path) if r["rubric"] == "grounding"
+        }
+        return payloads, records, calls
+
+    def test_a_golden_fixture_gets_the_report_in_payload_and_record(self, tmp_path, monkeypatch):
+        golden = self._golden_copy(tmp_path)
+        payloads, records, _ = self._run(monkeypatch, tmp_path, [golden])
+
+        report = payloads["pm-senior"][0]["deterministic_analysis"]["claims_report"]
+        assert set(report) == {"tenure", "claims", "banned_phrases"}
+        # This copy is file-based text, with no corpus-dated roles, so tenure is unavailable.
+        assert report["tenure"]["status"] == "unavailable"
+        expected = json.loads((golden / "expected.json").read_text(encoding="utf-8"))
+        banned = report["banned_phrases"]
+        assert banned["checked"] + len(banned["invalid"]) == len(
+            expected.get("forbidden_inventions", [])
+        )
+        assert records["pm-senior"]["claims_report"] == report
+
+    def test_a_golden_cell_in_generate_mode_gets_tenure_from_its_own_data(
+        self, tmp_path, monkeypatch
+    ):
+        """Generate mode shows the judge ``resume.md``, so tenure comes from the cell's ``seed.json``."""
+        import shutil
+
+        cell = "medical-assistant-lead--medical-group"
+        golden = tmp_path / "golden-v1" / "fixtures" / cell
+        shutil.copytree(Path("evals/golden/golden-v1/fixtures") / cell, golden)
+        payloads, _, _ = self._run(monkeypatch, tmp_path, [golden])
+
+        tenure = payloads[cell][0]["deterministic_analysis"]["claims_report"]["tenure"]
+        assert tenure["status"] == "ok"
+        assert tenure["basis"] == "candidate_data"
+        assert tenure["total_span_years"] == pytest.approx(13.25)  # 2013-07 to the set's ASOF
+
+    @pytest.mark.parametrize(
+        "cell",
+        [
+            "admin-assistant-mid--freight-company",
+            "medical-assistant-lead--medical-group",
+            "registered-nurse-lead--childrens-hospital",
+            "web-backend-lead--freight-startup",
+        ],
+    )
+    def test_both_modes_compute_the_same_tenure(self, cell):
+        """The corpus rendering (assemble) and the cell's ``seed.json`` (generate) must agree."""
+        from evals import runner
+        from evals.golden_set import ASOF
+        from evals.seed_import import load_seed, seeded_session
+        from hardening import compute_claims_report
+
+        fdir = runner.GOLDEN_DIR / cell
+        seed = load_seed(fdir / "seed.json")
+        with seeded_session(seed) as (session, username):
+            context, _ = runner._build_context_from_seed(
+                session, candidate_username=username, jd_text="x", run_id="t"
+            )
+        common = {
+            "generated_resume": "",
+            "generated_cover_letter": "",
+            "as_of": ASOF,
+            "forbidden_inventions": [],
+        }
+        assembled = compute_claims_report(source_resume=context["resume"]["text"], **common)
+        generated = compute_claims_report(
+            source_resume="", experiences=seed["experiences"], **common
+        )
+
+        for key in ("status", "total_span_years"):
+            assert generated["tenure"][key] == assembled["tenure"][key]
+        assert sorted((r["start"], r["end"]) for r in generated["tenure"]["roles"]) == sorted(
+            (r["start"], r["end"]) for r in assembled["tenure"]["roles"]
+        )
+
+    def test_another_suite_gets_no_report(self, tmp_path, monkeypatch):
+        synthetic = Path("evals/fixtures/synthetic/sre-mid-level")
+        payloads, records, calls = self._run(monkeypatch, tmp_path, [synthetic])
+
+        assert "claims_report" not in payloads["sre-mid-level"][0]["deterministic_analysis"]
+        assert records["sre-mid-level"]["claims_report"] is None
+        assert calls == []  # not even computed
+
+    def test_the_report_is_computed_once_per_fixture_not_once_per_rubric(
+        self, tmp_path, monkeypatch
+    ):
+        golden = self._golden_copy(tmp_path)
+        payloads, _, calls = self._run(monkeypatch, tmp_path, [golden], subset="full")
+
+        assert len(payloads["pm-senior"]) > 1  # several rubrics were graded
+        assert len(calls) == 1
 
 
 class TestCandidateRuns:
