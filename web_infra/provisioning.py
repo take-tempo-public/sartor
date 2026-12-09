@@ -17,9 +17,11 @@ P1 Hardening boundary: deterministic, no LLM calls (charter C-6).
 from __future__ import annotations
 
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
     from sqlalchemy.orm import Session
 
     from db.models import Candidate
@@ -45,3 +47,37 @@ def _get_or_provision_candidate(
         import_candidate_from_config(safe_user, session, configs_dir=configs_dir)  # add + flush
         candidate = session.query(Candidate).filter_by(username=safe_user).first()
     return candidate
+
+
+# The profile fields Settings owns. Nothing else in the app writes them on the row
+# (docs/dev/diagnosis/profile-edits-reach-ai.md), so the saved config is their source of truth.
+SETTINGS_PROFILE_FIELDS: tuple[str, ...] = (
+    "name",
+    "email",
+    "phone",
+    "linkedin_url",
+    "website_url",
+    "notes",
+)
+
+
+def sync_candidate_profile(session: Session, safe_user: str, config: Mapping[str, Any]) -> bool:
+    """Copy the Settings-owned profile fields from a saved config onto the candidate row.
+
+    Item 130: the prompts and the document header read these fields from the row, but
+    Settings only wrote the config file, and the one config-to-row copy fills empty fields
+    only. So an onboarded user's edits, Notes above all, never reached the AI.
+
+    One query. Overwrites, and clears a field the config leaves empty, because a cleared
+    Notes box must stop steering the model. Returns False and writes nothing when the user
+    has no row yet: provisioning will copy the config when the row is created, and a
+    config-only user must stay config-only. The caller owns the commit.
+    """
+    from db.models import Candidate
+
+    candidate = session.query(Candidate).filter_by(username=safe_user).first()
+    if candidate is None:
+        return False
+    for field in SETTINGS_PROFILE_FIELDS:
+        setattr(candidate, field, config.get(field) or None)
+    return True

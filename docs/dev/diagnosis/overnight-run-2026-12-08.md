@@ -47,3 +47,11 @@ Owner approval (plan approved 2026-12-08): five stacked branches, each pushed wi
   smoke" job passed in 29s on its first run.
 - Gate at `e1254e1`: `GATE_EXIT=0` first attempt, 4388 passed / 9 skipped, UX 189 passed, 0 `RERUN`
   lines, `gate --result` PASSED on this tree.
+- Handoff `docs/dev/handoffs/release-rehearsal-path.md` validated. Pushed; **PR #216**.
+
+## Package 3 — `fix/profile-edits-reach-ai` (item 130)
+
+- Reproduction first (`ad3cfbb`): 7 failed, 2 passed. The filed mechanism is real.
+- Fix: `sync_candidate_profile` called from `update_config`. 9 of 9, and 84 passed with the
+  neighbouring route and context tests. `ruff`, `ruff format --check`, `mypy .` all exit 0.
+- Not done: a repair for rows already stale; the held Notes user doc; any live model call.

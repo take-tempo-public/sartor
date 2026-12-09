@@ -51,6 +51,26 @@ Settings and saves. The save succeeds. The next analyze or generate still uses t
 
 ---
 
+## What the fix did
+
+`web_infra/provisioning.py:sync_candidate_profile` copies the six fields from the saved config to the
+row; `blueprints/users.py:update_config` calls it after the config write and commits. After the
+change the same test file reads `9 passed`, and with `tests/test_users_routes.py`,
+`tests/test_route_containment_gate.py` and `tests/test_build_context_db.py` the run reads
+`84 passed in 13.95s`.
+
+Choices, and what each costs:
+- **Overwrite, and clear on empty.** The config is the only place a user edits these fields, so it
+  wins. A request that omits a field clears it on the row, which matches what the same request
+  already does to the config file (the route replaces the whole file).
+- **No row is created.** A user with no row stays config-only; provisioning copies the config when
+  the row is first made.
+- **Two writes, not one transaction.** The config file is written first, then the row. If the
+  database write fails the route answers 500 with the file already changed; saving again converges.
+- **No repair of rows that are already stale.** `db/migrations/` was out of scope for this run.
+
+---
+
 ## Falsified
 
 - Nothing ruled out. The filed mechanism was the first one tested and the test shows it.
