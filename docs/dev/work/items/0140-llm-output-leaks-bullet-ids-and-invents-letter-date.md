@@ -99,3 +99,15 @@ allows. The full record, with the per-run table, is `docs/dev/diagnosis/ds-junio
   written under the old prompts that produced the original. The guard covers it regardless (a handle in `cover_letter_content` is a hard error). Nothing
   to build. Closing the item needs a named `closure_exception` or a `verified_by`; that is the owner's call and the item
   stays `open` until they make it.
+
+### 2026-12-09 -- the calibration sweep's extraction retries are this item's leak, in a field the fix did not cover or did not cure
+
+Read from existing logs, no model call (`docs/dev/diagnosis/extraction-retry-rate.md`, on `feat/eval-keep-generated-text`).
+
+- In the 2026-11-01 calibration sweep (`prompt_version` `2026-10-17.2`), 13 of 28 first-pass `analyze_extraction` replies were rejected and retried: 13 of the 24 cells, 0 of the 4 pairs. (The figure quoted elsewhere as "13 of 24" counts cells only.)
+- For the 12 whose reason survives, the reason is the handle-leak guard every time: a `b`-prefixed bullet id in `keyword_placement[].suggested_location` (9) or `keyword_placement[].how` (3). The 13th has no run log.
+- Truncation is ruled out: every reply ended `end_turn`, at most 1241 output tokens against a limit of 8192.
+- The guard did its job: no leaked id reached output, at the price of one retry on about half the cells (retries $0.0939; the rejected first replies, also paid for, $0.0896).
+- **Not verified:** whether the prompt changes this item measured (`b` handles in the analysis in 0 of 4 new-arm runs) were in `prompt_version` `2026-10-17.2`. If they were, the fix does not hold for `keyword_placement` in the extraction pass on the golden cells; if they were not, the sweep ran before it. Check before deciding anything.
+- **Owner's decision, and its timing:** reduce the leak at the source (a prompt change with a `PROMPT_VERSION` bump, its own branch, an eval before and after), or accept roughly one extraction retry per two cells and budget for it. A prompt change after the paid calibration run (item 194) would make that run's baseline stale, so the choice belongs before it.
+- Item 203 covers the logging gap that made the 13th unreadable.

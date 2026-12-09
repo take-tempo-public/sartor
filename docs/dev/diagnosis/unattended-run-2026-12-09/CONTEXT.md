@@ -113,6 +113,27 @@ are edited with Edit and Write only.
   mechanism exists for that; declared gap.
 - Memory: free RAM sat between 2.2 and 2.9 GB all run and one gate was stopped by the harness.
 
+## Owed, from the extraction-retry look (owner said "make it so", chat 2026-12-09)
+
+Evidence: `docs/dev/diagnosis/extraction-retry-rate.md` (`b53a4ff`), read by the orchestrator.
+Carry all of this into P4's handoff and the end-of-session review.
+
+- **This replaces the start-of-run line "whether to look further at the extraction-retry rate".**
+  The cause is known for 12 of 13: the handle-leak guard, a `b` bullet id in `keyword_placement`
+  prose. It is item 140's leak (item 140 now carries a dated update). **Decision, before the paid
+  calibration run:** reduce it at the source (a prompt change and a `PROMPT_VERSION` bump, own
+  branch, eval before and after) or accept about one retry per two cells and budget for it
+  ($0.0939 in retries plus $0.0896 in rejected first replies on the last sweep).
+- **Check first, not verified:** whether item 140's prompt fix was already in `prompt_version`
+  `2026-10-17.2`, the version the sweep ran under.
+- **Item 203 (filed, open, agent):** the call log does not record why a reply was rejected. Small
+  build on `analyzer.py` (gated; consumer list first). Best landed before the paid run.
+- **Count correction:** 13 rejected of 28 first-pass calls (24 cells plus 4 pairs; 0 of the pairs).
+  "13 of 24" counts cells only; cite the diagnosis file.
+- **Seen and not examined** (in item 203): every extraction row reports 0 cached input tokens
+  though a code comment says the retry hits the cache; the 4 pair fixtures may run with the guard
+  inert.
+
 ## To discuss with the owner later: package 3 (item 197), the orchestrator's concerns
 
 The owner asked (chat, 2026-12-09) for these to be captured for a later discussion. They go into

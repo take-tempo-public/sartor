@@ -201,3 +201,4 @@ report is under `docs/dev/diagnosis/unattended-run-2026-12-09/`. The orchestrato
 ## Package 4 — `feat/eval-keep-generated-text` (item 194 preparation)
 
 - Branch cut from package 3's tip.
+- **Extraction-retry look (Sonnet, read-only): `b53a4ff`,** `docs/dev/diagnosis/extraction-retry-rate.md`. 13 rejected of 28 first-pass extraction calls (24 cells plus 4 pairs; the plan's "13 of 24" counts cells only); 12 of 13 are the handle-leak guard on `keyword_placement` prose, the 13th has no run log; truncation ruled out. On the owner's word ("make it so"): item 203 filed (the call log omits the rejection reason), item 140 updated, the decision recorded in `CONTEXT.md`.

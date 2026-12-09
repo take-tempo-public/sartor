@@ -2,7 +2,7 @@
 
 Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-edited. Regenerate with `python -m scripts.work_items board --write`.
 
-**Open 27 / 10 ceiling -- OVER** | Blocked 4 | Deferred 9 | Watching 46 | Epics 7 | Closed 103
+**Open 28 / 10 ceiling -- OVER** | Blocked 4 | Deferred 9 | Watching 46 | Epics 7 | Closed 103
 
 ## Open
 
@@ -27,6 +27,7 @@ Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-e
 - **200** -- CI gaps found in the 2026-12-08 release-readiness review that no branch has taken (`user`) -- Tests run on Linux only; CodeQL findings never block and 46 high alerts are untracked; Docker base digest never bumped.
 - **201** -- A one-time repair for candidate profile rows that went stale before item 130's fix (`user`) -- Rows stale before item 130's fix are repaired only when Settings is saved again; whether to repair once is undecided.
 - **202** -- The career_corpus block the product prompts read carries no field of study and no certification issuer (`user`) -- In corpus mode the product prompts read career_corpus, which has no study field and no cert issuer. Should it?
+- **203** -- The call log records that a model reply was rejected and retried, but not why (`agent`) -- A rejected_retried call-log row carries no rejection reason; it survives only in per-run logs, and one run had none.
 
 ## Blocked
 
