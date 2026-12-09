@@ -313,10 +313,9 @@ def app(tmp_path):
     Replaces the `import app as app_module; monkeypatch.setattr(app_module,
     "CONFIGS_DIR", tmp); app_module.app.test_client()` pattern: build a fresh app
     whose injected `Config` points every path at `tmp_path`, no module globals
-    touched. NOTE: a freshly-built `create_app(...)` carries the blueprints
-    (assistant + dashboard) but NOT the 93 module-level `@app.route` handlers —
-    those decorate the import-time `app` only. Seam tests migrate onto this fixture
-    as their routes move onto factory-registered blueprints (8.3b-h).
+    touched. Every route is on a blueprint that `create_app(...)` registers
+    (`app.py` no longer has any module-level `@app.route` handler), so a
+    freshly-built app carries the whole route surface.
     """
     from app import create_app
     from config import Config

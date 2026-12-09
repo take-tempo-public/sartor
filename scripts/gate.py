@@ -37,7 +37,7 @@ confirmed directly, not inherited folklore — so nothing in this repo's tooling
 should ever run UX tests concurrently with another heavy process.
 
 Before any step runs, a **memory preflight** (docs/dev/work/items/0108-gate-
-memory-preflight-refusal.md) refuses to start below `_MEMORY_FLOOR_GB` free
+preflight-resource-check.md) refuses to start below `_MEMORY_FLOOR_GB` free
 physical memory rather than letting `-n auto` die mid-run as an OOM'd xdist
 worker (`[gw0] node down: Not properly terminated`) — the exact failure four
 consecutive attempts hit on 2026-09-02, misread each time as a mystery kill

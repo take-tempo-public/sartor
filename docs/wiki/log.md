@@ -3654,3 +3654,11 @@ unfixed certification-requirement defect (item 194).
 **Page changed:** `recruiter-pipeline-tab`, one new step under "Using it": the "Show retired" checkbox, the `include_retired` parameter, the Retired marker, Restore, and the count text.
 
 **Catches, kept apart:** cite check 0. Auditor 7 SUPPORTED, 0 DRIFTED, 0 UNSUPPORTED; it also read the page's "read-only" and "total across everyone" sentences against the change and found neither contradicted. Orchestrator review: nothing further. **Not verified:** the rest of the page was not re-audited.
+
+## 2026-12-09 — scoped close-out check, `chore/repo-defects-sweep` (verified no-edit)
+
+**Trigger:** branch close-out wiki obligation, scoped to this branch's own diff; mode **diff, scoped**. **`.last_ingest_sha` not advanced.** No scribe or auditor ran.
+
+**Wiki-relevant paths (per `scripts/wiki_relevance.py`, `is_wiki_relevant()`):** `scripts/gate.py` (one comment), `evals/README.md` (two table cells), `AGENTS.md` (one sentence).
+
+**Pages read, verified no-edit:** a grep of `docs/wiki/pages` for `min_` score thresholds, "Principles backbone", `0108-gate` and "93 module" returned nothing, so no page repeats any of the corrected statements. **Not verified:** a read for contradiction, not a grounding audit.

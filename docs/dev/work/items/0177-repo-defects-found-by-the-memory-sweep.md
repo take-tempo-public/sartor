@@ -78,3 +78,24 @@ rationale and on item 25); the rest are one-line corrections.
 `docs/dev/diagnosis/threaded-server-claim.md`. Corrected: the `context_transaction` docstring in `hardening.py`, and errata appended to the
 dossiers and reviews that repeated the claim; item 25 got an Updates entry. The two consequences are new points 12 and 13 above.
 Points 2 to 11 are untouched. This item stays open for them.
+
+### 2026-12-09 - points 2 to 7 corrected on `chore/repo-defects-sweep` (not merged)
+
+Each was re-checked against the tree before the edit.
+
+- **2** `scripts/gate.py` now cites `0108-gate-preflight-resource-check.md`, the file that exists.
+- **3** corrected by fixing the README, not by building the thresholds: `evals/README.md` now says the
+  `min_*_score` fields are recorded and not enforced. `git grep` finds writers of those fields
+  (`evals/annotation.py`, `evals/golden_set.py`) and no code that compares a score against one.
+  Whether to build the thresholds is a separate decision nobody has made.
+- **4** `0174…md:80` carries an inline correction. The same file already said it correctly further
+  down; item 173's record cites the registry lines without the wrong claim.
+- **5** `tests/test_wiki_relevance_classification.py` says 20, the measured number.
+- **6** `tests/conftest.py`'s `app` fixture docstring no longer describes 93 module-level routes.
+- **7** `AGENTS.md` points at `vision.md` §"Principles backbone", where the section is.
+
+**Still open:**
+- **8, 10, 13:** the owner's calls.
+- **9, 12:** need a design.
+- **11:** not touched. It asks for a decision about pointers to memory files, and one of the two
+  sites is the handoff template, which this run was told not to edit.

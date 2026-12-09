@@ -94,7 +94,7 @@ Declarative criteria for grading. Schema:
 | `candidate_name` | Display only; passed into the candidate profile during `_build_context()` |
 | `must_keywords` | Strings that MUST appear in the generated `resume_content`. Each absent keyword degrades the `keyword_coverage` score |
 | `forbidden_inventions` | Regex patterns that MUST NOT appear in the generated artifacts. Each match degrades the `grounding` score |
-| `min_*_score` | Per-rubric pass thresholds (0.0–5.0 scale, one-decimal precision). A score below the threshold = fixture fails that rubric |
+| `min_*_score` | The intended per-rubric pass thresholds (0.0–5.0 scale, one-decimal precision). **Recorded, not enforced:** `evals/runner.py` never reads these fields, so a score below one fails nothing (item 177 point 3). Pass or fail comes from each rubric's own result |
 | `notes` | Free-form description of why this fixture exists and what failure mode it stresses. Read this first when triaging a failure |
 
 ### The three committed synthetic fixtures
@@ -1038,7 +1038,7 @@ Each line in `evals/results/{timestamp}.jsonl` (schema_version 3):
 | `score_max` | Always `5.0` for current rubrics; here for forward-compat if a future rubric adopts a different scale. |
 | `fixture` | The fixture directory's basename — a slug, not the JD's identity. See `jd_label`. |
 | `jd_label` | (F-14) Best-effort `{title, company}` naming the job posting this run graded — derived deterministically from `jd.txt`'s header via `hardening.extract_jd_label`. Blank fields on a miss; never gates anything. |
-| `score` | 0.0–5.0 per the rubric's scale. Compared against `expected.json:min_{rubric}_score` |
+| `score` | 0.0–5.0 per the rubric's scale. Not compared against `expected.json:min_{rubric}_score` by the runner (those thresholds are recorded, not enforced) |
 | `reasons` | Specific quoted evidence the judge cited. Each reason should reference a phrase from the generated artifact |
 | `failed_rules` | Machine-friendly slugs from the rubric's vocabulary. Useful for grepping across many runs |
 | `status` | `ok` (graded successfully), `judge_error` (judge response unparseable), `pipeline_error` (analyze/generate threw), `scenario_misaligned` (iteration_quality's scripted edit didn't land this run) |

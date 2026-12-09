@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed: six stale statements in docs and comments (`chore/repo-defects-sweep`, item 177 points 2 to 7)
+
+No behavior change. `evals/README.md` said a score below a fixture's `min_*_score` fails that rubric; the runner never reads those fields, and the README now says so. Also corrected: a work-item filename cited in `scripts/gate.py`, a count in a test docstring, the `app` fixture's docstring in `tests/conftest.py`, the principles pointer in `AGENTS.md` (the section is in `vision.md`), and one wrong claim in item 174's record.
+
 ### Fixed: a retired application can be found and restored; Pipeline gains "Show retired" (`fix/retired-applications-findable`, item 131)
 
 The Retire confirmation said the application "is hidden unless you tick "Show retired"", and Pipeline had no such checkbox, so a retired application could not be reached once its details were closed. Pipeline now has the checkbox (off by default). Ticked, the board also lists retired applications, each marked **Retired**; the count reads "N applications, M retired"; opening one offers **Restore**. `GET /api/candidates/roster` accepts `?include_retired=1` and every application row carries `is_active`. The same two database queries run either way, and the per-candidate summary the candidate picker uses still counts live applications only. `docs/user/iterating.md` no longer warns that retiring can't be undone.

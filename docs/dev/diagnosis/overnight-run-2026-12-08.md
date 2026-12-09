@@ -77,3 +77,12 @@ Owner approval (plan approved 2026-12-08): five stacked branches, each pushed wi
 - `ui_pages/selectors.py` is a gated file; the consumer list was written first
   (`docs/dev/blast-radius/retired-applications-findable.md`).
 - **No full gate.** Committed locally, not pushed.
+- Wiki: one step added to `recruiter-pipeline-tab`; a separate auditor read it, 7 SUPPORTED, 0 other.
+
+## Package 5 — `chore/repo-defects-sweep` (item 177 points 2 to 7)
+
+- Six corrections to docs and comments, each re-checked against the tree first. Point 3 was settled by
+  correcting `evals/README.md` (the thresholds are recorded, not enforced), not by building them.
+- Point 11 was in the plan's list and was **not** done: one of its two sites is the handoff template,
+  which the same plan put off-limits.
+- **No full gate.** Committed locally, not pushed.
