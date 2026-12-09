@@ -27,6 +27,7 @@ import json
 import logging
 import os
 import re
+import shutil
 import sys
 import time
 import uuid
@@ -579,7 +580,7 @@ def _score_distinctiveness(
         "and 'summary' (one sentence). No prose outside the JSON."
     )
     request_id: str | None = None
-    raw: str | None = None
+    received: object = None
     try:
         msg, request_id = _judge_create(
             client,
@@ -590,7 +591,8 @@ def _score_distinctiveness(
             system="You are a strict, terse grader. Output only valid JSON.",
             messages=[{"role": "user", "content": prompt}],
         )
-        raw = getattr(msg.content[0], "text", "").strip()
+        received = getattr(msg.content[0], "text", "")
+        raw = cast("str", received).strip()
         if raw.startswith("```"):
             raw = raw.split("\n", 1)[1]
             if raw.endswith("```"):
@@ -608,10 +610,10 @@ def _score_distinctiveness(
             "summary": "judge_error",
             "judge_request_id": request_id,
         }
-        if isinstance(raw, str):
-            # A reply arrived and could not be used: `run_suite` pops this and keeps it as a
-            # sidecar file, so it never rides inside a record.
-            failed["raw"] = raw
+        if isinstance(received, str):
+            # A reply arrived and could not be used: `run_suite` pops this (the reply as
+            # received) and keeps it as a sidecar file, so it never rides inside a record.
+            failed["raw"] = received
         return failed
 
 
@@ -863,37 +865,64 @@ def _grade(
         system="You are a strict, terse grader. Output only valid JSON matching the rubric's schema.",
         messages=[{"role": "user", "content": user_msg}],
     )
-    raw = getattr(msg.content[0], "text", "").strip()
-    if raw.startswith("```"):
-        raw = raw.split("\n", 1)[1]
-        if raw.endswith("```"):
-            raw = raw.rsplit("```", 1)[0]
-        raw = raw.strip()
+    received = getattr(msg.content[0], "text", "")
     try:
-        grade = cast("dict[str, Any]", json.loads(raw))
-    except json.JSONDecodeError:
-        # Mark explicitly as judge_error so _detect_regression and the
-        # summary roll-up can skip this record. Without the status the
-        # caller's `grade.setdefault("status", "ok")` would label a
-        # judge-side malformation as a successful 0-score grading,
-        # which fires a false-positive regression WARN against the
-        # baseline.
-        return {
-            "score": 0,
-            "reasons": ["judge response was not valid JSON"],
-            "raw": raw,
-            "status": "judge_error",
-            "judge_request_id": request_id,
-        }
-    # Force-float at the boundary: rubrics now allow fractional scores
-    # (0.0–5.0, one decimal), but Haiku still occasionally emits an integer.
-    # Downstream aggregations rely on a uniform numeric type.
-    if grade.get("score") is not None:
+        raw = received.strip()
+        if raw.startswith("```"):
+            raw = raw.split("\n", 1)[1]
+            if raw.endswith("```"):
+                raw = raw.rsplit("```", 1)[0]
+            raw = raw.strip()
         try:
-            grade["score"] = float(grade["score"])
-        except (TypeError, ValueError):
-            grade["score"] = 0.0
-    grade["judge_request_id"] = request_id
+            grade = cast("dict[str, Any]", json.loads(raw))
+        except json.JSONDecodeError:
+            # Mark explicitly as judge_error so _detect_regression and the
+            # summary roll-up can skip this record. Without the status the
+            # caller's `grade.setdefault("status", "ok")` would label a
+            # judge-side malformation as a successful 0-score grading,
+            # which fires a false-positive regression WARN against the
+            # baseline.
+            return {
+                "score": 0,
+                "reasons": ["judge response was not valid JSON"],
+                "raw": raw,
+                "raw_reply": received,  # as received, before the fence strip (kept as a sidecar)
+                "status": "judge_error",
+                "judge_request_id": request_id,
+            }
+        # Force-float at the boundary: rubrics now allow fractional scores
+        # (0.0–5.0, one decimal), but Haiku still occasionally emits an integer.
+        # Downstream aggregations rely on a uniform numeric type.
+        if grade.get("score") is not None:
+            try:
+                grade["score"] = float(grade["score"])
+            except (TypeError, ValueError):
+                grade["score"] = 0.0
+        grade["judge_request_id"] = request_id
+        return grade
+    except Exception as exc:
+        # Any other reply that yields no usable grade (a bare fence, a JSON list): raised as
+        # before, with the same message, now carrying the reply so the caller can keep it.
+        raise _UnusableJudgeReply(exc, received) from exc
+
+
+class _UnusableJudgeReply(Exception):
+    """A judge reply arrived and yielded no usable grade.
+
+    ``str()`` is the original error's message, so a caller that records ``str(exc)`` records
+    exactly what it did before; ``raw`` is the reply as received, for the sidecar file.
+    """
+
+    def __init__(self, error: BaseException, raw: object) -> None:
+        super().__init__(str(error))
+        self.raw = raw
+
+
+def _judge_error_grade(exc: BaseException) -> dict[str, Any]:
+    """The grade a caller records when `_grade` raised; carries the reply when one arrived."""
+    grade: dict[str, Any] = {"score": None, "reasons": [str(exc)], "status": "judge_error"}
+    if isinstance(exc, _UnusableJudgeReply):
+        grade["raw_reply"] = exc.raw
     return grade
 
 
@@ -1292,18 +1321,40 @@ def _iteration_payload(
 
 _SIDECAR_UNSAFE_RE = re.compile(r"[^A-Za-z0-9._-]+")
 _SIDECAR_ERROR_MAX = 200
+_SIDECAR_STEM_MAX = 60  # an ordinary id up to this length is used as it is
+_SIDECAR_STEM_PREFIX_MAX = 40  # otherwise: up to 40 sanitised characters, "-", 8 hex of a hash
+_SIDECAR_LABEL_MAX = 40  # a rubric name in a raw-reply file name
+_SIDECAR_ESCAPED_NOTE = (
+    "UnicodeEncodeError: characters UTF-8 cannot encode were escaped (backslashreplace)"
+)
+
+
+def _sidecar_error(exc: BaseException, path: Path) -> str:
+    """``"<ExcType>: <reason> (<path>)"`` in at most 200 characters: the path is shortened from
+    the left, never the reason (a long path is often the very cause)."""
+    reason = exc.strerror if isinstance(exc, OSError) and exc.strerror else str(exc)
+    head = f"{type(exc).__name__}: {reason}"[:_SIDECAR_ERROR_MAX]
+    room = _SIDECAR_ERROR_MAX - len(head) - len(" ()")
+    if room < 16:
+        return head
+    shown = path.as_posix()
+    if len(shown) > room:
+        shown = "..." + shown[-(room - 3) :]
+    return f"{head} ({shown})"
 
 
 class _RunSidecars:
-    """One run's sidecar files: each fixture's generated text, and any judge reply that failed
-    to parse, kept so a person can read them after the run (item 194 preparation).
+    """One run's sidecar files: each fixture's generated text, and any judge reply that yielded
+    no usable grade, kept so a person can read them after the run (item 194 preparation).
 
     Everything goes under ``out_dir / run_dir_name`` (``<timestamp>.texts/<trace_id>``), so two
     runs sharing an ``out_dir`` and a timestamp second still get separate directories; the
     ``.texts`` directory never matches the ``*.jsonl`` globs that read result files. Each text is
-    written once, exactly as given (UTF-8, no newline translation), with exclusive create, so a
-    name clash records an error instead of overwriting. A write never raises: it returns
-    ``(None, "<ExcType>: <message>")`` and the caller puts that on the record.
+    written once, exactly as given (UTF-8 bytes, no newline translation), with exclusive create,
+    so a name clash records an error instead of overwriting. An empty or missing text writes no
+    file and is not an error. A write never raises: it returns ``(path, note)`` where ``path`` is
+    relative to ``out_dir`` (``None`` on failure) and ``note`` is ``None`` or a short error, and
+    a failed write leaves no partial file.
     """
 
     def __init__(self, out_dir: Path, run_dir_name: str) -> None:
@@ -1311,9 +1362,21 @@ class _RunSidecars:
         self._run_dir = out_dir / run_dir_name
         self._stems: set[str] = set()  # casefolded: Windows and macOS file names ignore case
 
+    @property
+    def run_dir(self) -> Path:
+        return self._run_dir
+
     def fixture_stem(self, fixture_name: str) -> str:
-        """A file-name stem for ``fixture_name``: ``[A-Za-z0-9._-]`` only, unique in this run."""
-        base = _SIDECAR_UNSAFE_RE.sub("_", fixture_name).strip("._")[:80] or "fixture"
+        """A file-name stem for ``fixture_name``, unique in this run and the same in every run.
+
+        An ordinary id (only ``[A-Za-z0-9._-]``, at most 60 characters, no leading or trailing
+        ``.``/``_``) is used as it is. Any other id becomes up to 40 sanitised characters plus
+        ``-`` and 8 hex characters of its SHA-256, so ``日本語`` and ``日本語2`` stay distinct.
+        """
+        base = _SIDECAR_UNSAFE_RE.sub("_", fixture_name).strip("._")
+        if not (base == fixture_name and 0 < len(base) <= _SIDECAR_STEM_MAX):
+            digest = hashlib.sha256(fixture_name.encode("utf-8", "surrogatepass")).hexdigest()
+            base = f"{base[:_SIDECAR_STEM_PREFIX_MAX] or 'fixture'}-{digest[:8]}"
         stem, n = base, 2
         while stem.casefold() in self._stems:
             stem, n = f"{base}-{n}", n + 1
@@ -1321,29 +1384,41 @@ class _RunSidecars:
         return stem
 
     def write(self, name: str, text: str) -> tuple[str | None, str | None]:
-        """Write ``text`` to ``name``; return ``(path relative to out_dir, None)`` or
-        ``(None, error)``."""
+        """Write ``text`` to ``name``; see the class docstring for the return value."""
+        if not text:
+            return None, None
+        note: str | None = None
+        try:
+            data = text.encode("utf-8")
+        except UnicodeEncodeError:  # e.g. a lone surrogate: keep the text, escaped
+            data = text.encode("utf-8", "backslashreplace")
+            note = _SIDECAR_ESCAPED_NOTE
         path = self._run_dir / name
+        created = False
         try:
             self._run_dir.mkdir(parents=True, exist_ok=True)
-            with path.open("x", encoding="utf-8", newline="") as f:
-                f.write(text)
-        except (OSError, ValueError) as exc:  # ValueError: e.g. a lone surrogate in the text
-            error = f"{type(exc).__name__}: {exc}"[:_SIDECAR_ERROR_MAX]
-            logger.warning("Could not keep %s: %s", path.as_posix(), error)
+            with path.open("xb") as f:
+                created = True
+                f.write(data)
+        except OSError as exc:
+            if created:  # never leave a partial file behind; never remove one we did not make
+                with suppress(OSError):
+                    path.unlink()
+            error = _sidecar_error(exc, path)
+            logger.warning("Could not keep a sidecar file: %s", error)
             return None, error
-        return path.relative_to(self._out_dir).as_posix(), None
+        return path.relative_to(self._out_dir).as_posix(), note
 
     def judge_raw(
         self, stem: str, label: str, grade: Mapping[str, Any], errors: dict[str, str]
     ) -> dict[str, Any]:
-        """``{"judge_raw_reply_path": ...}`` when ``grade`` is a parse failure carrying ``raw``;
-        ``{}`` otherwise (a successful parse keeps no raw reply). A write error lands in
-        ``errors["judge_raw"]``."""
-        raw = grade.get("raw")
+        """``{"judge_raw_reply_path": ...}`` when ``grade`` is a ``judge_error`` carrying the
+        reply (``raw_reply``, as received; else ``raw``); ``{}`` otherwise (a successful parse
+        keeps no raw reply). A write error lands in ``errors["judge_raw"]``."""
+        raw = grade.get("raw_reply", grade.get("raw"))
         if grade.get("status") != "judge_error" or not isinstance(raw, str):
             return {}
-        label = _SIDECAR_UNSAFE_RE.sub("_", label)
+        label = _SIDECAR_UNSAFE_RE.sub("_", label)[:_SIDECAR_LABEL_MAX]
         rel, error = self.write(f"{stem}.judge.{label}.txt", raw)
         if error is not None:
             errors["judge_raw"] = error
@@ -1531,7 +1606,7 @@ def _run_iteration_phase(
         grade = _grade(client, rubric_path, payload, fixture_name=fixture["name"])
         grade.setdefault("status", "ok")
     except Exception as exc:
-        grade = {"score": None, "reasons": [str(exc)], "status": "judge_error"}
+        grade = _judge_error_grade(exc)
 
     raw_fields: dict[str, Any] = {}
     if sidecars is not None:
@@ -2500,7 +2575,7 @@ def run_suite(
                         rubric_path.stem,
                         exc,
                     )
-                    grade = {"score": None, "reasons": [str(exc)], "status": "judge_error"}
+                    grade = _judge_error_grade(exc)
                 record_sidecar_errors = dict(fixture_sidecar_errors)
                 raw_fields = sidecars.judge_raw(
                     sidecar_stem, rubric_path.stem, grade, record_sidecar_errors
@@ -2698,6 +2773,11 @@ def run_suite(
     # RH-2 silent-failure case this guard exists to catch, so skip the raise.
     if n_pass == 0 and n_fail == 0 and out_path.exists() and out_path.stat().st_size == 0:
         out_path.unlink(missing_ok=True)
+        # The run wrote no record, so nothing points at its text files: remove them too, and the
+        # timestamp's `.texts` directory if no other same-second run left anything in it.
+        shutil.rmtree(sidecars.run_dir, ignore_errors=True)
+        with suppress(OSError):
+            sidecars.run_dir.parent.rmdir()
         if not cancelled:
             raise RuntimeError(
                 f"Eval run wrote zero result records (suite={suite!r} subset={subset!r}"
