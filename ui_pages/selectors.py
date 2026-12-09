@@ -370,6 +370,9 @@ class Pipeline:
     # captured-employer display, formerly only on the removed Applications
     # panel's card).
     ROW_COMPANY = ".pipeline-row-company"
+    # Item 131 — the "Show retired" checkbox and the marker on a retired row.
+    SHOW_RETIRED = "#pipelineShowRetired"
+    ROW_RETIRED = ".pipeline-row-retired"
 
 
 class Memory:

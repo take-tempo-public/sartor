@@ -41,6 +41,21 @@ checkbox. Once the detail window is closed, no screen lists the application, so 
 
 ---
 
+## What the fix did
+
+- `blueprints/users.py:candidate_roster` reads `include_retired`, drops the `is_active` filter when it
+  is set, and adds `is_active` to every application row. The per-candidate summary is computed from
+  live rows only in both modes.
+- `templates/index.html` gains `#pipelineShowRetired`; `static/app.js` gains `_pipelineShowRetired`
+  and `togglePipelineRetired`, sends the parameter, marks retired rows and reports them in the count.
+- After the change: `tests/test_users_routes.py` with `tests/test_route_containment_gate.py` reads
+  `19 passed in 10.01s`; the new browser test with the existing Pipeline browser tests reads
+  `4 passed in 12.95s`, no `RERUN` line.
+- The inference above is now observed: the browser test opens a retired card and clicks Restore.
+- The browser test was written with the fix, so it was never seen failing. The route test was.
+
+---
+
 ## Falsified
 
 - Nothing ruled out.

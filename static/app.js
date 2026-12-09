@@ -291,6 +291,10 @@ const _PIPELINE_STATUS_LABELS = {
   withdrawn: 'Withdrawn',
 };
 
+// Item 131: whether Pipeline also lists retired applications (see
+// togglePipelineRetired below). Declared before refreshPipeline reads it.
+let _pipelineShowRetired = false;
+
 async function refreshPipeline() {
   const board = document.getElementById('pipelineBoard');
   const countEl = document.getElementById('pipelineCount');
@@ -298,7 +302,7 @@ async function refreshPipeline() {
   _setLoadingPlaceholder(board, 'Loading…');
   let res;
   try {
-    res = await fetch('/api/candidates/roster');
+    res = await fetch(`/api/candidates/roster${_pipelineShowRetired ? '?include_retired=1' : ''}`);
   } catch {
     _setLoadingPlaceholder(board, 'Network error.');
     return;
@@ -309,12 +313,27 @@ async function refreshPipeline() {
   }
   const body = await res.json().catch(() => ({}));
   const apps = Array.isArray(body.applications) ? body.applications : [];
-  if (countEl) countEl.textContent = `${apps.length} application${apps.length === 1 ? '' : 's'}`;
+  // The count is of LIVE applications; retired ones are reported beside it,
+  // and only when "Show retired" asked for them.
+  const retired = apps.filter(a => a.is_active === false).length;
+  const live = apps.length - retired;
+  if (countEl) {
+    countEl.textContent = `${live} application${live === 1 ? '' : 's'}`
+      + (retired ? `, ${retired} retired` : '');
+  }
   if (apps.length === 0) {
     _setLoadingPlaceholder(board, 'No applications across any candidate yet.');
     return;
   }
   _renderPipelineBoard(apps);
+}
+
+// Item 131 — Pipeline's "Show retired" toggle, the one the Retire dialog names.
+// Default off. Ticking it reloads the board with retired applications included,
+// each marked; opening one offers Restore in its detail window.
+async function togglePipelineRetired(checked) {
+  _pipelineShowRetired = !!checked;
+  await refreshPipeline();
 }
 
 function _renderPipelineBoard(apps) {
@@ -346,6 +365,10 @@ function _renderPipelineRow(a) {
   const row = _el('div', { className: 'pipeline-row', tabIndex: 0 }, [], { role: 'listitem' });
   row.appendChild(_el('div', { className: 'pipeline-row-candidate', textContent: a.candidate_name }));
   row.appendChild(_el('div', { className: 'pipeline-row-title', textContent: a.title }));
+  if (a.is_active === false) {
+    row.classList.add('pipeline-row-retired');
+    row.appendChild(_el('span', { className: 'corpus-row-flag retired', textContent: 'Retired' }));
+  }
   if (a.company) {
     row.appendChild(_el('div', { className: 'pipeline-row-company', textContent: a.company }));
   }

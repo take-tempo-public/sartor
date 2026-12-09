@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed: a retired application can be found and restored; Pipeline gains "Show retired" (`fix/retired-applications-findable`, item 131)
+
+The Retire confirmation said the application "is hidden unless you tick "Show retired"", and Pipeline had no such checkbox, so a retired application could not be reached once its details were closed. Pipeline now has the checkbox (off by default). Ticked, the board also lists retired applications, each marked **Retired**; the count reads "N applications, M retired"; opening one offers **Restore**. `GET /api/candidates/roster` accepts `?include_retired=1` and every application row carries `is_active`. The same two database queries run either way, and the per-candidate summary the candidate picker uses still counts live applications only. `docs/user/iterating.md` no longer warns that retiring can't be undone.
+
 ### Fixed: profile edits saved in Settings now reach the AI and the document header (`fix/profile-edits-reach-ai`, item 130)
 
 Once a user had started using the corpus, saving **Notes**, name, email, phone, LinkedIn or website in Settings changed the config file and nothing else. The AI calls and the resume header read those fields from the database, which was filled from the config only once. `PUT /api/users/<user>/config` now copies the six fields to the user's database row in the same request (one query; nothing is written for a user with no row yet). Emptying a field clears it for the AI too. Shown by `tests/test_profile_edits_reach_context.py`, which failed 7 of 9 before the fix.
