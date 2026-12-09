@@ -624,23 +624,33 @@ class TestEducationAndCertificationLineEdges:
     @pytest.mark.parametrize(
         "degree, field",
         [
+            ("B.S.", "Computer Science"),
+            # The degree already names the field: the product prints it twice, and so does this
+            # line (an observation for the owner, docs/dev/diagnosis/judge-source-field-issuer.md).
             ("B.S. in Computer Science", "Computer Science"),
-            ("B.S. Computer Science", "computer  science"),
-            ("BS  COMPUTER   science", " Computer Science "),
+            ("B.A.", "A"),
         ],
     )
-    def test_field_already_in_the_degree_is_not_repeated(self, degree, field):
-        ed = Education(institution="Lakeshore University", degree=degree, field=field)
-        assert self._lines(self._render(educations=[ed])) == [
-            f"- {degree.strip()}, Lakeshore University"
-        ]
+    def test_degree_and_field_text_equals_the_product_rendering(self, db_session, degree, field):
+        """The judge's source and the product's rendering of the same row join degree and field alike.
 
-    def test_field_inside_a_longer_degree_word_is_still_shown(self):
-        """Whole-word match only: "cs" inside "Physics" is not the field."""
-        ed = Education(institution="Lakeshore University", degree="B.S. Physics", field="CS")
-        assert self._lines(self._render(educations=[ed])) == [
-            "- B.S. Physics — CS, Lakeshore University"
-        ]
+        Product side: `corpus_to_json_resume._collect_education` then
+        `json_resume.education_position_text`, the path the preview, PDF, .docx and .md take.
+        """
+        from corpus_to_json_resume import _collect_education
+        from json_resume import education_position_text
+
+        c = Candidate(username="pin", name="Pin Row")
+        db_session.add(c)
+        db_session.flush()
+        ed = Education(
+            candidate_id=c.id, institution="Lakeshore University", degree=degree, field=field
+        )
+        db_session.add(ed)
+        db_session.flush()
+        (entry,) = _collect_education(db_session, c.id)
+        product = education_position_text(entry)
+        assert self._lines(self._render(educations=[ed])) == [f"- {product}, Lakeshore University"]
 
     def test_field_only(self):
         ed = Education(
