@@ -43,3 +43,7 @@ Owner approval (plan approved 2026-12-08): five stacked branches, each pushed wi
   evidence gate); the 7-of-9 red result was observed in the session, not preserved as its own commit.
 - A third context compaction happened mid-package. State was re-checked against `git status`,
   `git log`, `gh pr list` and this log before continuing.
+- PR #215 (`fix/wheel-install`): `ci_wait` exit 0, no absorbed reruns; the new "Wheel build + install
+  smoke" job passed in 29s on its first run.
+- Gate at `e1254e1`: `GATE_EXIT=0` first attempt, 4388 passed / 9 skipped, UX 189 passed, 0 `RERUN`
+  lines, `gate --result` PASSED on this tree.
