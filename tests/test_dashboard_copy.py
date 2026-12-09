@@ -126,6 +126,11 @@ _CALLS: list[dict[str, Any]] = [
 @pytest.fixture
 def populated_page(tmp_path, monkeypatch) -> str:
     """Render /dashboard/ with every tab's data present; return the HTML."""
+    return _render(tmp_path, monkeypatch, _EVAL_RECORDS)
+
+
+def _render(tmp_path, monkeypatch, records: list[dict[str, Any]]) -> str:
+    """Render /dashboard/ over ``records`` and the fixed call log; return the HTML."""
     from flask import Flask
 
     from dashboard import routes as dashboard_routes
@@ -133,7 +138,7 @@ def populated_page(tmp_path, monkeypatch) -> str:
     results_dir = tmp_path / "results"
     results_dir.mkdir()
     (results_dir / "seed.jsonl").write_text(
-        "\n".join(json.dumps(r) for r in _EVAL_RECORDS) + "\n", encoding="utf-8"
+        "\n".join(json.dumps(r) for r in records) + "\n", encoding="utf-8"
     )
     (results_dir / "baseline_v1.json").write_text(
         json.dumps(
@@ -412,6 +417,58 @@ class TestCopyContent:
             assert "grounding box" not in text
             assert "source union" not in text
             assert not re.search(r"\bL0\b", text)
+
+
+def _flagged_tile_and_detail(html: str) -> tuple[str, str]:
+    """Text of the flagged-specifics tile and of the groundedness detail panel."""
+    root = _parse(html)
+    tile = next(
+        n
+        for n in root.iter()
+        if "tile" in n.classes
+        and n.attrs.get("data-detail") == "groundedness"
+        and "flagged specifics" in _spaced_text(n)
+    )
+    detail = next(
+        n
+        for n in root.iter()
+        if n.attrs.get("data-detail") == "groundedness" and "detail" in n.classes
+    )
+    return " ".join(_spaced_text(tile).split()), " ".join(_spaced_text(detail).split())
+
+
+class TestFlaggedTileProseLines:
+    """Item 197: the tile's bullet figures stay bullet-only; prose lines are a separate clause."""
+
+    def test_record_without_prose_keys_keeps_the_bullet_wording(self, populated_page: str) -> None:
+        tile, detail = _flagged_tile_and_detail(populated_page)
+        assert "of 10 specifics in 4 bullets" in tile
+        assert "other lines" not in tile
+        assert "Other lines" not in detail
+
+    def test_prose_flags_are_shown_apart_from_the_bullet_figures(
+        self, tmp_path, monkeypatch
+    ) -> None:
+        records = json.loads(json.dumps(_EVAL_RECORDS))
+        fab = records[0]["deterministic_metrics"]["fabricated_specifics"]
+        fab.update(
+            total_prose_lines=2,
+            prose_total_specifics=5,
+            prose_flagged=2,
+            per_prose_line=[
+                {
+                    "line": "Cut waits by 75% across 9 clinics.",
+                    "n_specifics": 2,
+                    "flagged": ["75%", "9"],
+                }
+            ],
+        )
+        tile, detail = _flagged_tile_and_detail(_render(tmp_path, monkeypatch, records))
+        assert "of 10 specifics in 4 bullets" in tile
+        assert "2 more flagged of 5 specifics in 2 other lines" in tile
+        assert "not in the score" in tile
+        assert "Other lines (1)" in detail
+        assert "75%, 9" in detail
 
     def test_bootstrap_states_no_confirm_and_has_live_estimate(self, populated_page: str) -> None:
         """UX-14: the no-cost-confirm warning is on screen, and the live estimate
