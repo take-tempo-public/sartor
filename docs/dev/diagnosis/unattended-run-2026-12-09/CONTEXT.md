@@ -105,6 +105,44 @@ are edited with Edit and Write only.
   mechanism exists for that; declared gap.
 - Memory: free RAM sat between 2.2 and 2.9 GB all run and one gate was stopped by the harness.
 
+## To discuss with the owner later: package 3 (item 197), the orchestrator's concerns
+
+The owner asked (chat, 2026-12-09) for these to be captured for a later discussion. They go into
+P3's handoff under "Decisions the owner owes" and are raised in chat at the end-of-session review.
+Update each line as the reviewer and the fix rounds settle it; do not delete a concern because it
+was fixed, mark it settled and say how.
+
+1. **Years claims may now be checked by nothing outside the golden set.** The fix makes
+   `compute_fabricated_specifics` skip every years-of-experience figure, on the item's own
+   suggestion ("leave years figures to the claims report"). The claims report runs only for golden
+   cases. Before the fix this check flagged an inflated "15 years" whenever "15" was not in the
+   source; it also flagged true ones, which was the defect. Trading a false alarm for a blind spot
+   is not obviously a gain. Where exactly the blind spot is (which eval suites, any product
+   surface) is with the reviewer; **not yet verified**.
+2. **This came from the orchestrator's brief, the third time this run.** The brief repeated the
+   item's candidate fix as the design without asking where the claims report runs. The implementer
+   noticed and said so. Same class as the two wrong facts in the P0 and P1 briefs: a planning
+   statement taken from an item's text and not checked against the code.
+3. **The better rule may be a design choice, not a bug fix.** Skipping a years figure only when
+   the source's dates support it needs a tenure computation and a date to count to (`as_of`, item
+   195's subject). In an eval the date comes from the payload; anywhere else it is "today". That
+   is a behaviour decision about a shared deterministic check, and it may be more than this branch
+   should decide unattended.
+4. **The prose-line rule is a heuristic.** "Not a bullet or heading, ends in `.`, `!` or `?`, at
+   least four words" will miss a summary with no final full stop and may scan a date or contact
+   line that happens to end in one. How often either happens on real generated text is unmeasured:
+   the golden fixtures' stored résumés showed no flag change at all (0 before, 0 after), which may
+   mean the measurement cannot show anything, and cover letters were not measured.
+5. **Comparability breaks again.** `fabricated_specifics` counts change from this commit (264 more
+   lines read, 125 years claims skipped on the golden set), on top of P1's break in grounding and
+   keyword-overlap figures. The paid calibration run should come after both, and nothing measured
+   before today should be compared with it.
+6. **Is this worth landing before the calibration run at all?** The check is warn-only and item
+   197 is `watching`. If the narrower rule is not cheap, the options are: land the prose-line half
+   only and leave years figures flagged as before; land both with the blind spot declared; or hold
+   the branch. The orchestrator's lean, before the review is in: the prose-line half is a clear
+   gain; the years half should land only with the narrower rule.
+
 ## Facts with no permanent home yet
 
 - PR #216's red py3.13 check went green on attempt 2 of run `48255618096` (in the handoffs).
