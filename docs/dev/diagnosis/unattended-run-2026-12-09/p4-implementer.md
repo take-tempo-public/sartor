@@ -137,3 +137,72 @@ None. No hook blocked a production edit. One Bash call was blocked before it ran
 (`block-doubled-backslash` and `block-long-bash-command`: a heredoc append of the test class);
 the tests were written with Edit instead. No paid call, no `.api_key`, no prompt, pin or golden
 file touched. **Not verified:** a real run against the API.
+
+## Fix round 1
+
+Reviewer's nine items, each claim checked first by a direct call (scratch probe
+`p4_probe.py` against the runner at `b53a4ff`, no model call). Output at HEAD before the fix:
+
+```
+claim1 '```' raised IndexError list index out of range
+claim1 '[1,2]' raised AttributeError 'list' object has no attribute 'get'
+claim3 None UnicodeEncodeError: 'utf-8' codec can't encode character '\ud800' ... exists True size 0
+claim4 t.texts/abc/empty.resume.md None
+claim5 None FileNotFoundError: [WinError 206] The filename or extension is too long: 'C:\\Users\\...ddd   (reason present, then cut inside the path at 200)
+claim6 ['fixture', '2', 'fixture-2']
+```
+
+Claims 1, 3, 4, 5, 6 confirmed. **Claim 2 did not reproduce:** the clarify-skip record already
+spreads `text_fields` and `sidecar_errors`; the new
+`test_clarify_skip_record_carries_the_text_keys` passed before any round-1 code change (red run:
+9 failed, 9 passed, it among the passing). The README and dossier sentences were accurate; they
+now also name that record explicitly.
+
+| Commit | What |
+|---|---|
+| `e6db832` | Red tests (items 1, 3 to 8): 9 failed, 9 passed |
+| `09f2b63` | The fix in `evals/runner.py` |
+| (this commit) | README, CHANGELOG, item 194 note, dossier, this section |
+
+**What landed, per item:**
+
+1. `_grade`: everything after the reply arrives is inside one `try`; the JSON-decode path also
+   returns `raw_reply` (as received); any other exception is re-raised as `_UnusableJudgeReply`
+   whose `str()` is the original message and which carries the reply. Callers use
+   `_judge_error_grade(exc)`: the same `{"score": None, "reasons": [str(exc)], "status":
+   "judge_error"}` as before, plus `raw_reply`. `judge_raw` prefers `raw_reply`. The
+   distinctiveness judge keeps the reply as received too. **Outcome unchanged**, pinned by
+   `test_every_unusable_reply_is_kept_as_received` (bare fence and JSON list: score `None` and the
+   same reason; fenced non-JSON: score 0, "judge response was not valid JSON"). Saved text is the
+   reply as received, before stripping.
+2. No code change (above).
+3. Text is encoded before the file is created; on `UnicodeEncodeError` it is re-encoded with
+   `backslashreplace` and `sidecar_errors[<name>]` says characters were escaped (the path is
+   non-null). Files are opened `"xb"`; an `OSError` after creation unlinks the partial file.
+4. Empty or `None` text: no file, path `null`, no `sidecar_errors` entry (also an empty judge
+   reply). README says so.
+5. `_sidecar_error`: `<ExcType>: <strerror or message>` first, then ` (<path>)` shortened from the
+   left to fit 200. Stem capped at 60 (ordinary) / 49 (hashed), rubric label at 40. Remaining limit
+   in README and dossier: relative path at most 167 characters (148 with today's rubrics); on
+   Windows without long paths an output directory longer than about 90 characters can fail; no
+   long-path prefix.
+6. Ordinary ids (safe characters only, at most 60) unchanged; others become up to 40 sanitised
+   characters + `-` + 8 hex of SHA-256 of the id. Probe after: `['fixture-77710aed',
+   '2-cf1c61f6', 'fixture-72726d88']`.
+7. Where the RH-2 block deletes a zero-record JSONL, the run's `<trace_id>` directory is removed
+   and the `<timestamp>.texts` parent too if empty. A cancel mid-fixture after its text was written
+   (with earlier records in the run) leaves that text unreferenced: declared in the README.
+8. Tests: one per item 1 (3 shapes), 2, 3, 4 (None and empty), 5 (formatter), 6, 7; the helper
+   now reads bytes in binary and compares to the encoded text. Each uses its own tmp `out_dir` and
+   redirects `LLM_LOG_PATH` (via `_stub`).
+9. Docs corrected to the final behaviour.
+
+**Behaviour change visible outside the sidecars:** `_grade` now raises `_UnusableJudgeReply`
+(same message) where it raised `IndexError`/`AttributeError`. The only other direct caller,
+`scripts/vector_before_after_eval.py:108`, has no `except`, so it propagates either way (dossier
+row 4). No existing record outcome changed.
+
+**Checks (each its own exit code):** red 9 failed / 9 passed; green 19 passed.
+`python -m ruff check .` 0; `python -m ruff format --check .` 0; `python -m mypy .` 0 (472
+files); the 12-file targeted pytest (same command as above) 0, 452 passed;
+`python -m scripts.work_items check` 0.
