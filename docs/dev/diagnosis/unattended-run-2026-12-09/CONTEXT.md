@@ -13,7 +13,18 @@ Re-read it after any compaction, then this file, then `git log --oneline -8`, `g
 
 ## State
 
-- **Package:** P0 `chore/board-closes`, cut from `main` `7f9fc66`.
+- **Package:** P1 `fix/judge-source-field-issuer` (item 196), cut from P0's tip `3f28bce`. Opus
+  implementer dispatched with the plan's P1 brief. Next: reviewer, rule, wiki check, gate, handoff
+  (Sonnet; model on `docs/dev/handoffs/board-closes.md`, carrying its ledger), push, PR.
+- **P0 `chore/board-closes`: DONE.** Gate passed at `7e8576f` (4400 passed, 9 skipped; UX 190
+  passed, 2 xpassed; 0 reruns; `gate --result` PASSED). Handoff `3f28bce`, validated
+  (`generated`, fingerprint `dc4355025c46`). Pushed; **PR #222**. `ci_wait 222` running in the
+  background; its log is `ciwait-222.log` in the session scratchpad, marker `CIWAIT_EXIT=`. Record
+  the exit code in the run log when it lands; a red check is recorded and not re-run.
+- Helper scripts in the session scratchpad: `gate.sh <log>` (writes `GATE_EXIT=`),
+  `build_handoff_p0.py` (the handoff assembler to adapt per branch).
+- Older P0 notes follow.
+- **P0 detail:** cut from `main` `7f9fc66`.
 - **Last completed step:** implementer `1c99e3a` (seven closes, item 201, board Open 26 / Closed
   103); reviewer re-ran the evidence tests (all passed) and found three text errors; fix round 1
   `6e9b69b` corrected them (item 191's stale "not covered" text, which came from the orchestrator's
