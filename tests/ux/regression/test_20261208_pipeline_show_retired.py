@@ -35,7 +35,8 @@ def test_show_retired_reveals_a_retired_application_and_it_can_be_restored(
 
     BasePage(page, live_server).load()
     # Retire through the real route, as the dialog's Retire button does.
-    assert page.request.delete(f"{live_server}/api/applications/{gone_id}").ok
+    retire = page.request.delete(f"{live_server}/api/applications/{gone_id}")
+    assert retire.ok
 
     PipelinePage(page, live_server).open()
     rows = page.locator(Pipeline.ROW)
