@@ -16,13 +16,17 @@ Re-read it after any compaction, then this file, then `git log --oneline -8`, `g
 | Package | Branch | Tip | Gate | PR | CI |
 |---|---|---|---|---|---|
 | P0 closes | `chore/board-closes` | `3f28bce` | passed at `7e8576f` | #222 | `ci_wait` 0 |
-| P1 item 196 | `fix/judge-source-field-issuer` | `0fa1f6b` | covered by the tip gate at `0704747`, not its own tip | #223 | `ci_wait` running, log `ciwait-223.log` |
-| P2 item 192 | `fix/seed-import-unknown-keys` | `ba5588c` (+ run-log commits) | passed at `0704747` | #224 | `ci_wait` running, log `ciwait-224.log` |
-| P3 item 197 | `fix/specifics-check-nonbullet-lines` | cut from P2's tip | none yet | none | none |
+| P1 item 196 | `fix/judge-source-field-issuer` | `0fa1f6b` | covered by the tip gate at `0704747`, not its own tip | #223 | `ci_wait` 0 |
+| P2 item 192 | `fix/seed-import-unknown-keys` | `ba5588c` | passed at `0704747` | #224 | `ci_wait` 0 |
+| P3 item 197 | `fix/specifics-check-nonbullet-lines` | built, in review | none yet | none | none |
 
-- **Now:** P3, Opus implementer dispatched with the plan's P3 brief. Then: Sonnet reviewer (told to
-  refute; check consumers, run the code on all seeds before and after), rule, at most two fix
-  rounds, wiki check (`python -m scripts.wiki_relevance` via `is_wiki_relevant` on
+- **Now:** P3 built by Opus (dossiers `8f9c99b`, red `2ff8211`, fix `3e61777`, docs `f8816da`,
+  report `c96128d`; detail in the run log). A Sonnet reviewer is running. **The open question for
+  the ruling:** the fix skips every years claim, and the claims report runs only for golden cases,
+  so an inflated years claim outside the golden set may be flagged by nothing. If the reviewer
+  confirms it and says the tenure computation is callable here, send back: skip a years claim only
+  when the source's dates support it, flag otherwise; if that is not cheap, keep the skip and
+  record the hole as a decision the owner owes. Then: at most two fix rounds, wiki check (`python -m scripts.wiki_relevance` via `is_wiki_relevant` on
   `git diff --name-only <base>...HEAD`, then `python -m scripts.wiki_cites`, then a log entry in
   `docs/wiki/log.md`), update this file and the run log, commit.
 - **Then P4** `feat/eval-keep-generated-text` (Opus) plus the extraction-retry look (Sonnet,

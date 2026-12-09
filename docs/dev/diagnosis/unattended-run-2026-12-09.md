@@ -146,3 +146,19 @@ report is under `docs/dev/diagnosis/unattended-run-2026-12-09/`. The orchestrato
 ## Package 3 — `fix/specifics-check-nonbullet-lines` (item 197)
 
 - Branch cut from package 2's tip `ba5588c`.
+- PR #223 and PR #224: `ci_wait` exit 0 for each by its own marker (`CIWAIT_EXIT=0`, GREEN, no
+  absorbed reruns).
+- Implementer (Opus): dossiers `8f9c99b`, red tests `2ff8211` (10 failed), fix `3e61777`, docs
+  `f8816da`, report `c96128d`. The check now also reads prose lines (not a bullet or heading, ends
+  in `.`, `!` or `?`, at least four words) and skips years claims matched by the claims report's
+  `_YEARS_CLAIM_RE`; `total_bullets` still counts bullets only; new keys `total_prose_lines`,
+  `per_prose_line`, `years_claims_skipped`; one dashboard tile's text changed. Targeted pytest 629
+  passed; ruff, format, mypy exit 0. Measured with no model call: no flag changes on the 132
+  golden fixtures (0 before, 0 after), 264 prose lines now read, 125 years claims skipped; cover
+  letters not measured.
+- **Raised by the implementer, and following from the orchestrator's brief:** the claims report
+  runs only for golden cases, so an inflated years claim outside the golden set may now be flagged
+  by nothing. Sent to the reviewer as its first attack point.
+- The implementer signed its commits `Co-Authored-By: Claude Opus 5.5`, not the Fable line the
+  brief gave. Left as is: it is the accurate attribution.
+- Reviewer (Sonnet, read-only) dispatched.
