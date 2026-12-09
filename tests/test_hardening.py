@@ -644,7 +644,7 @@ class TestFabricatedSpecifics:
             as_of=self._AS_OF,
         )
         assert out["flagged_samples"] == ["16"]
-        assert out.get("years_claims_skipped", 0) == 0
+        assert out["years_claims_skipped"] == 0
 
     def test_years_claim_without_as_of_is_checked_as_before(self):
         out = self._clinic("- Clinic supervisor with 13 years of medical assisting experience")
@@ -695,7 +695,64 @@ class TestFabricatedSpecifics:
         assert out["flagged_samples"] == ["8"]
         assert out["years_claims_skipped"] == 2
 
+    def test_one_year_past_the_limit_is_flagged(self):
+        # The clinic's limit is 13.75: 14 is the smallest whole claim beyond it.
+        out = self._clinic("- Supervisor with 14 years of experience", as_of=self._AS_OF)
+        assert out["flagged_samples"] == ["14"]
+        assert out["years_claims_skipped"] == 0
+
+    @pytest.mark.parametrize(("claimed", "skipped"), [(13, True), (14, False)])
+    def test_a_claim_equal_to_the_limit_is_skipped(self, claimed, skipped):
+        # 2013-07 to 2026-01 is 12.5 years, so the limit is exactly 13.0: 13 is the largest
+        # skipped value (claimed <= limit, as the claims report's "supported" verdict reads).
+        out = compute_fabricated_specifics(
+            f"- Supervisor with {claimed} years of experience",
+            ["### Harborview, Medical Assistant 2013-07 — Present"],
+            as_of="2026-01",
+        )
+        assert out["years_claims_skipped"] == (1 if skipped else 0)
+        assert out["flagged_samples"] == ([] if skipped else [str(claimed)])
+
     # Rule B: the existing keys are bullet-only; prose is a separate signal.
+
+    def test_top_level_keys_with_a_verified_years_claim_and_as_of(self):
+        # Pre-branch (652875d) on the same text gives total_specifics 4, flagged 3, rate 0.714,
+        # samples ['13', '25', 'EHR']: the true "13 years" bullet was a false alarm. Rule A drops
+        # exactly that one specific; the prose paragraph moves nothing here.
+        out = self._clinic(
+            "## Summary\n"
+            "Clinic supervisor with 13 years of experience who cut wait times by 75%.\n\n"
+            "## Experience\n"
+            "- Clinic supervisor with 13 years of medical assisting experience\n"
+            "- Took vital signs for 40 patients a day\n"
+            "- Trained 25 assistants on EHR intake\n",
+            as_of=self._AS_OF,
+        )
+        assert {k: out[k] for k in ("total_bullets", "total_specifics", "flagged")} == {
+            "total_bullets": 3,
+            "total_specifics": 3,
+            "flagged": 2,
+        }
+        assert out["fabricated_specifics_rate"] == 0.6
+        assert out["flagged_samples"] == ["25", "EHR"]
+        assert [e["bullet"] for e in out["per_bullet"]] == [
+            "Took vital signs for 40 patients a day",
+            "Trained 25 assistants on EHR intake",
+        ]
+        assert out["years_claims_skipped"] == 2  # one in the bullet, one in the summary
+        assert out["prose_flagged_samples"] == ["75%"]
+
+    def test_wrapped_bullet_continuation_is_not_prose(self):
+        # An indented line straight after a bullet continues it. It is not prose, and it is not
+        # added to the bullet metric either (the bullet keys stay as before this branch).
+        out = compute_fabricated_specifics(
+            "- Led a team of\n  12 engineers across the Kubernetes org.",
+            ["Led engineering teams on Kubernetes."],
+        )
+        assert out["total_prose_lines"] == 0
+        assert out["prose_flagged_samples"] == []
+        assert out["total_bullets"] == 1
+        assert out["flagged_samples"] == []
 
     def test_top_level_keys_equal_the_pre_branch_result(self):
         # Pinned from hardening.py at 652875d on the same text and source.
@@ -726,7 +783,7 @@ class TestFabricatedSpecifics:
             "## Summary\nClinic supervisor who cut patient wait times by 75% across clinics.\n\n"
             "## Experience\n- Took vital signs for 40 patients a day\n"
         )
-        assert out.get("prose_flagged_samples", []) == ["75%"]
+        assert out["prose_flagged_samples"] == ["75%"]
         assert out["flagged"] == 0  # the bullet metric is not moved by prose
 
     def test_wrapped_summary_is_read_as_one_paragraph(self):
@@ -734,13 +791,13 @@ class TestFabricatedSpecifics:
             "## Summary\nClinic supervisor who cut wait times by 75% across\n"
             "three busy clinics in the county.\n"
         )
-        assert out.get("prose_flagged_samples", []) == ["75%"]
+        assert out["prose_flagged_samples"] == ["75%"]
 
     def test_numbered_list_markers_are_not_numbers(self):
         out = self._clinic(
             "1. Ran intake for 30 patients daily.\n2. Led the scheduling team well.\n"
         )
-        assert out.get("prose_flagged_samples", []) == ["30"]
+        assert out["prose_flagged_samples"] == ["30"]
 
     def test_cover_letter_paragraph_is_a_prose_flag(self):
         out = self._clinic(
@@ -748,14 +805,14 @@ class TestFabricatedSpecifics:
             "At Cedar Hollow I trained 25 new assistants in intake and triage.\n\n"
             "Sincerely,\nPat Quinn\n"
         )
-        assert out.get("prose_flagged_samples", []) == ["25"]
+        assert out["prose_flagged_samples"] == ["25"]
         assert out["flagged"] == 0
 
     def test_italic_date_line_does_not_join_the_intro_below_it(self):
         out = self._clinic(
             "### Zenith Labs, Lead Nurse\n*March 2029 – present*\nRan a ward of 25 nurses.\n"
         )
-        assert out.get("prose_flagged_samples", []) == ["25"]
+        assert out["prose_flagged_samples"] == ["25"]
 
     def test_headings_role_headers_dates_and_contact_lines_are_not_read(self):
         # Guard (passes before and after): every number and acronym here is absent from the
@@ -776,8 +833,8 @@ class TestFabricatedSpecifics:
             ["Cared for patients."],
         )
         assert out["total_specifics"] == 0
-        assert out.get("prose_total_specifics", 0) == 0
-        assert out.get("prose_flagged_samples", []) == []
+        assert out["prose_total_specifics"] == 0
+        assert out["prose_flagged_samples"] == []
 
     def test_fabricated_non_tenure_number_in_a_bullet_still_flagged(self):
         # Guard (passes before and after).

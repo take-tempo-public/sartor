@@ -1787,6 +1787,44 @@ class TestClaimsReportInPayload:
         assert tenure["basis"] == "candidate_data"
         assert tenure["total_span_years"] == pytest.approx(13.25)  # 2013-07 to the set's ASOF
 
+    def test_runner_passes_as_of_and_role_dates_to_the_specifics_check(self, tmp_path, monkeypatch):
+        """Item 197: `_post_generation_metrics` gets `as_of` and the cell's role dates.
+
+        A golden cell in file mode: its text has no corpus-dated roles, so tenure (13.25 years to
+        the set's ASOF) is readable only from the `tenure_experiences` the runner passes, and only
+        against the `as_of` it passes. Drop either keyword and the true "13 years" bullet is not
+        verified: `years_claims_skipped` falls to 0.
+        """
+        import shutil
+
+        import analyzer
+        import evals.runner as runner
+        from evals.runner import run_suite
+
+        cell = "medical-assistant-lead--medical-group"
+        golden = tmp_path / "golden-v1" / "fixtures" / cell
+        shutil.copytree(Path("evals/golden/golden-v1/fixtures") / cell, golden)
+        self._stub_pipeline(runner, monkeypatch, tmp_path)
+        monkeypatch.setattr(analyzer, "LOG_PATH", tmp_path / "llm_calls.jsonl")
+        monkeypatch.setattr(runner, "LLM_LOG_PATH", tmp_path / "llm_calls.jsonl")
+        monkeypatch.setattr(
+            runner,
+            "generate",
+            lambda *a, **k: {
+                "resume_content": "- Clinic supervisor with 13 years of medical assisting work",
+                "cover_letter_content": "",
+            },
+        )
+        monkeypatch.setattr(runner, "_select_fixtures", lambda *a, **k: [golden])
+        result = run_suite(
+            suite="synthetic", subset="smoke", out_dir=tmp_path / "out", client=MagicMock()
+        )
+        (record,) = [r for r in self._records(result.out_path) if r["rubric"] == "grounding"]
+        fab = record["deterministic_metrics"]["fabricated_specifics"]
+        assert fab["years_claims_skipped"] >= 1
+        assert "13" not in fab["flagged_samples"]
+        assert fab["flagged"] == 0
+
     @pytest.mark.parametrize(
         "cell",
         [
