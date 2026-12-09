@@ -26,6 +26,7 @@ import hashlib
 import json
 import logging
 import os
+import re
 import sys
 import time
 import uuid
@@ -578,6 +579,7 @@ def _score_distinctiveness(
         "and 'summary' (one sentence). No prose outside the JSON."
     )
     request_id: str | None = None
+    raw: str | None = None
     try:
         msg, request_id = _judge_create(
             client,
@@ -601,7 +603,16 @@ def _score_distinctiveness(
         return result
     except Exception as exc:
         logger.warning("_score_distinctiveness failed: %s", exc)
-        return {"score": None, "summary": "judge_error", "judge_request_id": request_id}
+        failed: dict[str, Any] = {
+            "score": None,
+            "summary": "judge_error",
+            "judge_request_id": request_id,
+        }
+        if isinstance(raw, str):
+            # A reply arrived and could not be used: `run_suite` pops this and keeps it as a
+            # sidecar file, so it never rides inside a record.
+            failed["raw"] = raw
+        return failed
 
 
 def _log_offset() -> int:
@@ -1279,6 +1290,66 @@ def _iteration_payload(
     }
 
 
+_SIDECAR_UNSAFE_RE = re.compile(r"[^A-Za-z0-9._-]+")
+_SIDECAR_ERROR_MAX = 200
+
+
+class _RunSidecars:
+    """One run's sidecar files: each fixture's generated text, and any judge reply that failed
+    to parse, kept so a person can read them after the run (item 194 preparation).
+
+    Everything goes under ``out_dir / run_dir_name`` (``<timestamp>.texts/<trace_id>``), so two
+    runs sharing an ``out_dir`` and a timestamp second still get separate directories; the
+    ``.texts`` directory never matches the ``*.jsonl`` globs that read result files. Each text is
+    written once, exactly as given (UTF-8, no newline translation), with exclusive create, so a
+    name clash records an error instead of overwriting. A write never raises: it returns
+    ``(None, "<ExcType>: <message>")`` and the caller puts that on the record.
+    """
+
+    def __init__(self, out_dir: Path, run_dir_name: str) -> None:
+        self._out_dir = out_dir
+        self._run_dir = out_dir / run_dir_name
+        self._stems: set[str] = set()  # casefolded: Windows and macOS file names ignore case
+
+    def fixture_stem(self, fixture_name: str) -> str:
+        """A file-name stem for ``fixture_name``: ``[A-Za-z0-9._-]`` only, unique in this run."""
+        base = _SIDECAR_UNSAFE_RE.sub("_", fixture_name).strip("._")[:80] or "fixture"
+        stem, n = base, 2
+        while stem.casefold() in self._stems:
+            stem, n = f"{base}-{n}", n + 1
+        self._stems.add(stem.casefold())
+        return stem
+
+    def write(self, name: str, text: str) -> tuple[str | None, str | None]:
+        """Write ``text`` to ``name``; return ``(path relative to out_dir, None)`` or
+        ``(None, error)``."""
+        path = self._run_dir / name
+        try:
+            self._run_dir.mkdir(parents=True, exist_ok=True)
+            with path.open("x", encoding="utf-8", newline="") as f:
+                f.write(text)
+        except (OSError, ValueError) as exc:  # ValueError: e.g. a lone surrogate in the text
+            error = f"{type(exc).__name__}: {exc}"[:_SIDECAR_ERROR_MAX]
+            logger.warning("Could not keep %s: %s", path.as_posix(), error)
+            return None, error
+        return path.relative_to(self._out_dir).as_posix(), None
+
+    def judge_raw(
+        self, stem: str, label: str, grade: Mapping[str, Any], errors: dict[str, str]
+    ) -> dict[str, Any]:
+        """``{"judge_raw_reply_path": ...}`` when ``grade`` is a parse failure carrying ``raw``;
+        ``{}`` otherwise (a successful parse keeps no raw reply). A write error lands in
+        ``errors["judge_raw"]``."""
+        raw = grade.get("raw")
+        if grade.get("status") != "judge_error" or not isinstance(raw, str):
+            return {}
+        label = _SIDECAR_UNSAFE_RE.sub("_", label)
+        rel, error = self.write(f"{stem}.judge.{label}.txt", raw)
+        if error is not None:
+            errors["judge_raw"] = error
+        return {"judge_raw_reply_path": rel}
+
+
 def _run_iteration_phase(
     *,
     client: anthropic.Anthropic,
@@ -1293,8 +1364,14 @@ def _run_iteration_phase(
     det_metrics: dict[str, Any],
     elapsed_ms: int,
     case_offset: int,
+    sidecars: _RunSidecars | None = None,
+    sidecar_stem: str = "",
 ) -> dict[str, Any] | None:
     """Run one simulated iteration cycle for fixtures with iteration_scenarios.
+
+    With ``sidecars`` (as `run_suite` passes), a judge reply that fails to parse is kept as a file
+    and the graded record gains ``judge_raw_reply_path`` (and ``sidecar_errors`` on a write error).
+    Without it, the record is as before.
 
     Steps (per the plan):
       a) apply scripted edit to the freshly generated resume
@@ -1456,6 +1533,13 @@ def _run_iteration_phase(
     except Exception as exc:
         grade = {"score": None, "reasons": [str(exc)], "status": "judge_error"}
 
+    raw_fields: dict[str, Any] = {}
+    if sidecars is not None:
+        raw_errors: dict[str, str] = {}
+        raw_fields = sidecars.judge_raw(sidecar_stem, rubric_path.stem, grade, raw_errors)
+        if raw_errors:
+            raw_fields["sidecar_errors"] = raw_errors
+
     return {
         "schema_version": SCHEMA_VERSION,
         "score_max": SCORE_MAX,
@@ -1476,6 +1560,7 @@ def _run_iteration_phase(
         "pipeline_latency_ms": elapsed_ms,
         "iteration_scenario": scenario.get("name"),
         "iteration_questions_count": len(iter_questions),
+        **raw_fields,
     }
 
 
@@ -1635,7 +1720,11 @@ def run_suite(
     Takes structured args (no argparse) so both the CLI wrapper ``main()`` and the
     localhost ``POST /api/eval/run`` console route share one implementation, and
     writes per-grading JSONL records to ``out_dir/{timestamp}.jsonl`` exactly as
-    before.
+    before. Beside them, under ``out_dir/{timestamp}.texts/{trace_id}/``, it keeps each
+    fixture's generated résumé and cover letter and any judge reply that failed to parse
+    (`_RunSidecars`); the records carry those files' paths relative to ``out_dir``
+    (``generated_resume_path``, ``generated_cover_letter_path``, ``judge_raw_reply_path``,
+    ``distinctiveness_raw_reply_path``, ``sidecar_errors``).
 
     The default invocation (no seed, no overrides, ``mode="generate"``,
     ``progress=None``) is **byte-identical** to the historical ``main()`` path:
@@ -1814,6 +1903,9 @@ def run_suite(
     # this run could have written; selection within it is by trace id.
     trace_id = call_identity.new_trace_id()
     run_offset = _log_offset()
+    # Item 194 preparation: the run's generated texts and unparseable judge replies, kept beside
+    # its records under `out_dir` (a directory per run: same-second runs share the JSONL, not this).
+    sidecars = _RunSidecars(out_dir, f"{timestamp}.texts/{trace_id}")
     if max_spend_usd is not None:
         spend_meter = _SpendMeter(run_offset, trace_id)
 
@@ -2020,6 +2112,23 @@ def run_suite(
                 n_fail += 1
                 continue
 
+            # Keep the exact text this fixture generated, written once, before anything else can
+            # stop the run: every record below points at it by a path relative to `out_dir`. A
+            # failed write is recorded (null path + error), never raised.
+            sidecar_stem = sidecars.fixture_stem(fixture["name"])
+            fixture_sidecar_errors: dict[str, str] = {}
+            text_fields: dict[str, Any] = {}
+            for part, content_key in (
+                ("resume", "resume_content"),
+                ("cover_letter", "cover_letter_content"),
+            ):
+                rel, error = sidecars.write(
+                    f"{sidecar_stem}.{part}.md", str(result.get(content_key) or "")
+                )
+                text_fields[f"generated_{part}_path"] = rel
+                if error is not None:
+                    fixture_sidecar_errors[part] = error
+
             elapsed_ms = int((time.perf_counter() - t0) * 1000)
             phase_latencies_ms = {
                 "analyze": int((_t_clarify - _t_analyze) * 1000)
@@ -2089,6 +2198,20 @@ def run_suite(
                 context["job_description"],
                 fixture_name=fixture["name"],
             )
+            # A distinctiveness reply that failed to parse comes back as `raw`: kept as a file,
+            # removed before `det_metrics` is embedded in any record.
+            distinct_raw = (
+                det_metrics["distinctiveness"].pop("raw", None)
+                if isinstance(det_metrics["distinctiveness"], dict)
+                else None
+            )
+            if isinstance(distinct_raw, str):
+                rel, error = sidecars.write(
+                    f"{sidecar_stem}.distinctiveness-judge.txt", distinct_raw
+                )
+                text_fields["distinctiveness_raw_reply_path"] = rel
+                if error is not None:
+                    fixture_sidecar_errors["distinctiveness_raw"] = error
             cost_usd = _case_cost(case_offset)
             logger.info(
                 "  metrics: verb_diversity=%.2f density=%.2f grounding_overlap=%.2f"
@@ -2252,6 +2375,8 @@ def run_suite(
                                 "phase_latencies_ms": phase_latencies_ms,
                                 "grounding_signals": grounding_signals_data,
                                 "eval_mode": mode,
+                                **text_fields,
+                                "sidecar_errors": dict(fixture_sidecar_errors),
                             }
                         )
                         + "\n"
@@ -2282,6 +2407,8 @@ def run_suite(
                         det_metrics=det_metrics,
                         elapsed_ms=elapsed_ms,
                         case_offset=case_offset,
+                        sidecars=sidecars,
+                        sidecar_stem=sidecar_stem,
                     )
                     if iter_record is None:
                         # Fixture has no iteration_scenarios — silently skip,
@@ -2313,6 +2440,11 @@ def run_suite(
                             "phase_latencies_ms": phase_latencies_ms,
                             "grounding_signals": grounding_signals_data,
                             "eval_mode": mode,
+                            **text_fields,
+                            "sidecar_errors": {
+                                **fixture_sidecar_errors,
+                                **iter_record.get("sidecar_errors", {}),
+                            },
                         }
                     )
                     out.write(json.dumps(iter_record) + "\n")
@@ -2369,6 +2501,10 @@ def run_suite(
                         exc,
                     )
                     grade = {"score": None, "reasons": [str(exc)], "status": "judge_error"}
+                record_sidecar_errors = dict(fixture_sidecar_errors)
+                raw_fields = sidecars.judge_raw(
+                    sidecar_stem, rubric_path.stem, grade, record_sidecar_errors
+                )
 
                 _score = grade.get("score")
                 if isinstance(_score, (int, float)) and grade.get("status") != "judge_error":
@@ -2417,6 +2553,9 @@ def run_suite(
                     "phase_latencies_ms": phase_latencies_ms,
                     "grounding_signals": grounding_signals_data,
                     "eval_mode": mode,
+                    **text_fields,
+                    **raw_fields,
+                    "sidecar_errors": record_sidecar_errors,
                 }
                 out.write(json.dumps(record) + "\n")
 
@@ -2516,6 +2655,8 @@ def run_suite(
                         "judge_cost_usd": _case_cost(case_offset, judge=True),
                         "phase_latencies_ms": phase_latencies_ms,
                         "eval_mode": mode,
+                        **text_fields,
+                        "sidecar_errors": dict(fixture_sidecar_errors),
                     }
                 )
                 + "\n"
@@ -2656,7 +2797,15 @@ def main(argv: list[str] | None = None) -> int:
     )
     ap.add_argument("--subset", choices=["smoke", "full"], default="full")
     ap.add_argument("--fixture", help="Run a single named fixture (overrides --suite)")
-    ap.add_argument("--out-dir", default=str(RESULTS_DIR))
+    ap.add_argument(
+        "--out-dir",
+        default=str(RESULTS_DIR),
+        help=(
+            "Where the run writes <timestamp>.jsonl, and beside it <timestamp>.texts/<trace_id>/: "
+            "each fixture's generated resume and cover letter, and any judge reply that failed "
+            "to parse (default: evals/results/, gitignored)."
+        ),
+    )
     ap.add_argument(
         "--grounding-signals",
         action="store_true",

@@ -2091,7 +2091,7 @@ class TestGeneratedTextSidecars:
 
         class _Frozen(datetime):
             @classmethod
-            def now(cls, tz=None):  # type: ignore[override]
+            def now(cls, tz=None):
                 return datetime(2026, 12, 9, 1, 2, 3, tzinfo=UTC)
 
         return _Frozen
