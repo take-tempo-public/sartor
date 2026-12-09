@@ -635,6 +635,13 @@ class TestEducationAndCertificationLineEdges:
             f"- {degree.strip()}, Lakeshore University"
         ]
 
+    def test_field_inside_a_longer_degree_word_is_still_shown(self):
+        """Whole-word match only: "cs" inside "Physics" is not the field."""
+        ed = Education(institution="Lakeshore University", degree="B.S. Physics", field="CS")
+        assert self._lines(self._render(educations=[ed])) == [
+            "- B.S. Physics — CS, Lakeshore University"
+        ]
+
     def test_field_only(self):
         ed = Education(
             institution="Lakeshore University", field="Computer Science", end_date="2013"

@@ -51,6 +51,7 @@ from hardening import (
     extract_company_terms,
     extract_keywords,
 )
+from json_resume import education_position_text
 
 logger = logging.getLogger(__name__)
 
@@ -484,7 +485,7 @@ def _synthesize_resume_markdown(
         parts.append("## Education")
         for ed in educations:
             line = ed.institution
-            study = " ".join(p for p in (ed.degree, ed.field) if p)
+            study = _education_study_text(ed.degree, ed.field)
             if study:
                 line = f"{study}, {line}"
             date_part = " — ".join(d for d in (ed.start_date, ed.end_date) if d)
@@ -496,10 +497,31 @@ def _synthesize_resume_markdown(
         parts.append("")
         parts.append("## Certifications")
         for c in certifications:
-            details = ", ".join(p for p in (c.issuer, c.issued) if p)
+            details = ", ".join(
+                p for p in ((c.issuer or "").strip(), (c.issued or "").strip()) if p
+            )
             parts.append(f"- {c.name} — {details}" if details else f"- {c.name}")
 
     return "\n".join(parts)
+
+
+def _education_study_text(degree: str | None, field: str | None) -> str:
+    """Degree and field of study for one education line, joined as every rendered résumé joins them.
+
+    Uses `json_resume.education_position_text` (degree as `area`, field as `studyType`, the same
+    mapping `corpus_to_json_resume._collect_education` uses), so the judge's source and the
+    generated résumé agree. Whitespace-only values count as absent. The field is dropped when the
+    degree already holds it as whole words (case-insensitive, whitespace-normalised), e.g.
+    "B.S. in Computer Science" with field "Computer Science".
+    """
+    degree_text = (degree or "").strip()
+    field_text = (field or "").strip()
+    if field_text and degree_text:
+        degree_norm = " ".join(degree_text.split()).casefold()
+        field_norm = " ".join(field_text.split()).casefold()
+        if re.search(rf"(?<!\w){re.escape(field_norm)}(?!\w)", degree_norm):
+            field_text = ""
+    return education_position_text({"area": degree_text, "studyType": field_text})
 
 
 def _pick_official_title(titles: Iterable[ExperienceTitle]) -> str:
