@@ -753,7 +753,7 @@ class TestFabricatedSpecifics:
 
     def test_italic_date_line_does_not_join_the_intro_below_it(self):
         out = self._clinic(
-            "### Zenith Labs, Lead Nurse\n*March 2029 – present*\nRan a ward of 25 beds.\n"
+            "### Zenith Labs, Lead Nurse\n*March 2029 – present*\nRan a ward of 25 nurses.\n"
         )
         assert out.get("prose_flagged_samples", []) == ["25"]
 

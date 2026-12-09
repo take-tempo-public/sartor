@@ -803,10 +803,14 @@ def _latest_groundedness_detail(records: list[dict[str, Any]]) -> dict[str, Any]
         "layers": points[-1]["layers"],
         "total_bullets": fab.get("total_bullets", 0),
         "total_specifics": fab.get("total_specifics", 0),
-        # Item 197: prose lines are scored too; records written before it carry no such key.
-        "total_prose_lines": fab.get("total_prose_lines", 0),
         "flagged_samples": fab.get("flagged_samples", []),
         "per_bullet": fab.get("per_bullet", []),
+        # Item 197: prose paragraphs, a separate signal (never in the score or the bullet figures
+        # above). Records written before it carry none of these keys.
+        "total_prose_lines": fab.get("total_prose_lines", 0),
+        "prose_total_specifics": fab.get("prose_total_specifics", 0),
+        "prose_flagged": fab.get("prose_flagged", 0),
+        "per_prose_line": fab.get("per_prose_line", []),
     }
 
 

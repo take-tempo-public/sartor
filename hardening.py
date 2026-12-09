@@ -1304,48 +1304,123 @@ def _source_entity_set(source_texts: list[str]) -> set[str]:
     return tokens
 
 
-# Item 197: prose lines are read as well as bullets. A prose line is one a reader takes as a
-# claim: a summary, a role's intro sentence, a cover-letter paragraph. It ends in sentence
-# punctuation and has at least four words, which leaves out headings (and so a `###` role header
-# with its dates), an italic date line, the name, title and contact lines, an education line, and
-# a letter's date, addressee, salutation and sign-off.
-_PROSE_LINE_MIN_WORDS = 4
-_PROSE_LINE_END_RE = re.compile(r"[.!?][*_)\"'”’]*$")
-_TEXT_LINE_RE = re.compile(r"[^\n]+")
+# Item 197: prose paragraphs, a separate signal beside the bullets. Consecutive lines that are not
+# blank, a bullet, a heading or an italic/bold-only line (`*March 2029 – present*`) are joined into
+# one paragraph, with any numbered-list marker (`1.`, `2)`) removed: neither `BULLET_LINE_RE` nor
+# `generator.BULLET_RE` treats "1. Ran…" as a bullet, so it stays prose, without the marker. A
+# paragraph is read when it ends in `.`, `!` or `?` and has at least four words. That leaves out a
+# heading (so a `###` role header and its dates), the name, title and contact block, an education
+# line, and a letter's date, salutation and sign-off. It does NOT leave out an address or addressee
+# block whose last line ends in a full stop (declared limit; see the docstring below).
+_PROSE_MIN_WORDS = 4
+_PROSE_END_RE = re.compile(r"[.!?][*_)\"'”’]*$")
+_PROSE_BREAK_LINE_RE = re.compile(r"^(?:#|[*_].*[*_]$)")
+_LIST_NUMBER_RE = re.compile(r"^\d{1,2}[.)]\s+")
 
 
-def _prose_lines(text: str, bullet_spans: Sequence[tuple[int, int]]) -> list[tuple[int, str]]:
-    """Return ``(offset, line)`` for each prose line of ``text`` that is not part of a bullet.
+def _prose_paragraphs(text: str, bullet_spans: Sequence[tuple[int, int]]) -> list[str]:
+    """Return each prose paragraph of ``text`` outside the bullets, in document order.
 
-    ``bullet_spans`` are the sorted spans of ``BULLET_LINE_RE`` matches; one walk over both, so
-    the cost is linear in the text.
+    ``bullet_spans`` are the sorted spans of ``BULLET_LINE_RE`` matches; one walk over the lines and
+    the spans together, so the cost is linear in the text.
     """
-    lines: list[tuple[int, str]] = []
+    paragraphs: list[str] = []
+    current: list[str] = []
+
+    def close() -> None:
+        if current:
+            para = " ".join(current)
+            current.clear()
+            if _PROSE_END_RE.search(para) and len(para.split()) >= _PROSE_MIN_WORDS:
+                paragraphs.append(para)
+
     i = 0
-    for m in _TEXT_LINE_RE.finditer(text):
-        start, end = m.span()
+    pos = 0
+    for raw in text.split("\n"):
+        start, end = pos, pos + len(raw)
+        pos = end + 1
         while i < len(bullet_spans) and bullet_spans[i][1] <= start:
             i += 1
-        if i < len(bullet_spans) and bullet_spans[i][0] < end:
-            continue  # inside a bullet match, already scored as a bullet
-        line = m.group(0).strip()
-        if line.startswith("#") or not _PROSE_LINE_END_RE.search(line):
+        line = raw.strip()
+        in_bullet = i < len(bullet_spans) and bullet_spans[i][0] < end
+        if in_bullet or not line or _PROSE_BREAK_LINE_RE.match(line):
+            close()
             continue
-        if len(line.split()) < _PROSE_LINE_MIN_WORDS:
+        current.append(_LIST_NUMBER_RE.sub("", line))
+    close()
+    return paragraphs
+
+
+def _score_specifics(
+    body: str,
+    source_nums: dict[str, list[float]],
+    source_entities: set[str],
+    years_limit: float | None,
+) -> tuple[int, float, float, list[str], int]:
+    """Score one bullet or paragraph: ``(n_specifics, total_weight, flagged_weight, flags, skipped)``.
+
+    ``skipped`` counts numbers left unchecked because they sit in a years claim the dates support
+    (rule A, item 197); ``years_limit`` None means no such skipping.
+    """
+    flags: list[str] = []
+    n_specifics = 0
+    total_weight = 0.0
+    flagged_weight = 0.0
+    skipped = 0
+    verified_years = (
+        [
+            y.span("num")
+            for y in _YEARS_CLAIM_RE.finditer(body)
+            if _years_claim_value(y) <= years_limit
+        ]
+        if years_limit is not None
+        else []
+    )
+
+    # Numeric specifics (highest severity).
+    for m in _NUMERIC_SPECIFIC_RE.finditer(body):
+        parsed = _parse_numeric(m.group(0).strip())
+        if parsed is None:
             continue
-        lines.append((start, line))
-    return lines
+        if any(ys < m.end() and m.start() < ye for ys, ye in verified_years):
+            skipped += 1  # a years claim within the computed tenure
+            continue
+        kind, val = parsed
+        n_specifics += 1
+        total_weight += _SPECIFIC_SEVERITY["numeric"]
+        if not _numeric_grounded(kind, val, source_nums):
+            flagged_weight += _SPECIFIC_SEVERITY["numeric"]
+            flags.append(m.group(0).strip())
+
+    # Entity / proper-noun specifics (lower severity). Dedup within a unit.
+    seen_entities: set[str] = set()
+    for m in _ENTITY_CANDIDATE_RE.finditer(body):
+        surface = m.group(0)
+        norm = _normalize_entity(surface)
+        if not norm or norm in _GENERIC_TECH_TERMS or norm in STOP_WORDS:
+            continue
+        if norm in seen_entities:
+            continue
+        seen_entities.add(norm)
+        n_specifics += 1
+        total_weight += _SPECIFIC_SEVERITY["entity"]
+        if norm not in source_entities:
+            flagged_weight += _SPECIFIC_SEVERITY["entity"]
+            flags.append(surface)
+    return n_specifics, total_weight, flagged_weight, flags, skipped
 
 
 def compute_fabricated_specifics(
     generated_text: str,
     source_texts: list[str],
+    *,
+    as_of: str | None = None,
+    experiences: Sequence[Mapping[str, Any]] = (),
 ) -> dict[str, Any]:
     """Deterministic L0 fabricated-specifics detector (hot-path-safe, no LLM).
 
     The sharpened successor to compute_grounding_overlap's lossy
-    `missing_samples` n-gram heuristic. For each generated résumé bullet and
-    prose line (see below) it
+    `missing_samples` n-gram heuristic. For each generated résumé bullet it
     pulls the typed *specifics* a recruiter could verify in an interview —
     numbers, %, $, dates/years, durations, and named-entity / tool tokens — and
     checks each for membership in the candidate's ground-truth source union
@@ -1373,127 +1448,114 @@ def compute_fabricated_specifics(
     signal, NOT a hard gate; its precision/recall is unproven until calibrated
     against annotations.json (deferred-B). Tolerance bands are conservative.
 
-    PROSE LINES (item 197): besides bullets it reads every prose line — a line
-    that is not a heading, ends in `.`, `!` or `?`, and has at least four
-    words (a summary, a role's intro sentence, a cover-letter paragraph).
-    Role headers, date lines, the name and contact lines, an education line
-    and a letter's date, addressee and sign-off are not read. A summary
-    written without a closing full stop is not read either (stated limit).
-    `total_bullets` and `per_bullet` still count bullets only; prose lines are
-    counted in `total_prose_lines` and listed in `per_prose_line`.
+    YEARS CLAIMS (item 197, rule A): with `as_of` given, a number inside an
+    "N years" claim (`_YEARS_CLAIM_RE`, the claims report's pattern) is
+    skipped — neither counted nor flagged — only when `_claims_tenure` over
+    the source texts joined (and `experiences`, when the text has no dated
+    roles) is `ok` and the claim is at most the claims report's own limit
+    (`_years_claim_limit`: span plus half a year). Tenure is derived from
+    dates, so a true claim's number is never written in the source and was
+    a false alarm. Otherwise — no `as_of` (the default), tenure unavailable,
+    or the claim exceeds the dates — the number is checked exactly as
+    before. `years_claims_skipped` counts the skipped numbers (bullets and
+    prose). No clock is read here.
 
-    YEARS CLAIMS ARE NOT CHECKED HERE (item 197): a number inside an "N years"
-    claim, as `compute_claims_report` recognises one (`_YEARS_CLAIM_RE`), is
-    skipped — neither counted nor flagged — and tallied in
-    `years_claims_skipped`. Tenure is derived from role dates, so the number
-    is never written in the source and this check would flag a true claim;
-    the claims report does the date arithmetic instead. A consequence: an
-    inflated years claim is not flagged here either.
+    THE EXISTING KEYS ARE BULLET-ONLY: `total_bullets`, `total_specifics`,
+    `flagged`, `fabricated_specifics_rate`, `per_bullet` and
+    `flagged_samples` cover bullets alone, as before item 197, changed only
+    by rule A.
+
+    PROSE, A SEPARATE SIGNAL (item 197): prose paragraphs (`_prose_paragraphs`:
+    consecutive non-bullet, non-heading lines joined, read when they end in
+    `.`, `!` or `?` and have four or more words — a summary, a role intro, a
+    cover-letter paragraph) are scored the same way into `total_prose_lines`,
+    `prose_total_specifics`, `prose_flagged`, `per_prose_line` (entries keyed
+    `line`) and `prose_flagged_samples`. They never move the bullet keys or
+    the rate. Declared limits, each with an example:
+      - an address or addressee block ending in a full stop is read:
+        "100 Main Street, Suite 4." and "Austin, TX 78701. Open to
+        relocation, 2 weeks notice." flag;
+      - a summary with no closing full stop is not read: "Nurse who cut wait
+        times by 75% across clinics";
+      - a cover letter's remarks about the employer, taken from the job
+        description (not in the source), can flag: "Your 40-bed unit…";
+      - a non-tenure duration within the dates is skipped by rule A:
+        "Analysed 5 years of data" with 12 years of tenure.
     """
     text = generated_text or ""
     bullet_matches = list(BULLET_LINE_RE.finditer(text))
-    bullets = [(m.start(), m.group(1)) for m in bullet_matches]
-    prose = _prose_lines(text, [m.span() for m in bullet_matches])
+    bullets = [m.group(1) for m in bullet_matches]
+    prose = _prose_paragraphs(text, [m.span() for m in bullet_matches])
+    empty: dict[str, Any] = {
+        "total_bullets": len(bullets),
+        "total_specifics": 0,
+        "flagged": 0,
+        "fabricated_specifics_rate": 0.0,
+        "per_bullet": [],
+        "flagged_samples": [],
+        "total_prose_lines": len(prose),
+        "prose_total_specifics": 0,
+        "prose_flagged": 0,
+        "per_prose_line": [],
+        "prose_flagged_samples": [],
+        "years_claims_skipped": 0,
+    }
     if not (bullets or prose) or not source_texts:
-        return {
-            "total_bullets": len(bullets),
-            "total_specifics": 0,
-            "flagged": 0,
-            "fabricated_specifics_rate": 0.0,
-            "per_bullet": [],
-            "flagged_samples": [],
-            "total_prose_lines": len(prose),
-            "per_prose_line": [],
-            "years_claims_skipped": 0,
-        }
+        return empty
 
     source_nums = _source_numeric_index(source_texts)
     source_entities = _source_entity_set(source_texts)
-
-    total_weight = 0.0
-    flagged_weight = 0.0
-    total_specifics = 0
-    flagged_count = 0
-    years_skipped = 0
-    per_bullet: list[dict[str, Any]] = []
-    per_prose_line: list[dict[str, Any]] = []
-    flagged_samples: list[str] = []
-
-    # Document order, so flagged_samples reads top to bottom; for bullet-only input this is the
-    # order the bullets were always scored in.
-    units = sorted(
-        [(pos, "bullet", body) for pos, body in bullets]
-        + [(pos, "line", body) for pos, body in prose]
+    years_limit = (
+        _years_claim_limit(_claims_tenure("\n".join(source_texts), as_of, experiences))
+        if as_of is not None
+        else None
     )
-    for _pos, unit_kind, body in units:
-        bullet_flags: list[str] = []
-        n_specifics = 0
-        years_spans = [y.span("num") for y in _YEARS_CLAIM_RE.finditer(body)]
 
-        # Numeric specifics (highest severity).
-        for m in _NUMERIC_SPECIFIC_RE.finditer(body):
-            parsed = _parse_numeric(m.group(0).strip())
-            if parsed is None:
-                continue
-            if any(ys < m.end() and m.start() < ye for ys, ye in years_spans):
-                years_skipped += 1  # a years claim: compute_claims_report's job
-                continue
-            kind, val = parsed
-            n_specifics += 1
-            total_specifics += 1
-            total_weight += _SPECIFIC_SEVERITY["numeric"]
-            if not _numeric_grounded(kind, val, source_nums):
-                flagged_weight += _SPECIFIC_SEVERITY["numeric"]
-                flagged_count += 1
-                bullet_flags.append(m.group(0).strip())
-
-        # Entity / proper-noun specifics (lower severity). Dedup within a bullet.
-        seen_entities: set[str] = set()
-        for m in _ENTITY_CANDIDATE_RE.finditer(body):
-            surface = m.group(0)
-            norm = _normalize_entity(surface)
-            if not norm or norm in _GENERIC_TECH_TERMS or norm in STOP_WORDS:
-                continue
-            if norm in seen_entities:
-                continue
-            seen_entities.add(norm)
-            n_specifics += 1
-            total_specifics += 1
-            total_weight += _SPECIFIC_SEVERITY["entity"]
-            if norm not in source_entities:
-                flagged_weight += _SPECIFIC_SEVERITY["entity"]
-                flagged_count += 1
-                bullet_flags.append(surface)
-
-        if n_specifics:
-            if unit_kind == "bullet":
-                per_bullet.append(
-                    {
-                        "bullet": body.strip()[:120],
-                        "n_specifics": n_specifics,
-                        "flagged": bullet_flags,
-                    }
+    result = empty
+    years_skipped = 0
+    for units, total_key, flagged_key, per_key, entry_key, samples_key in (
+        (bullets, "total_specifics", "flagged", "per_bullet", "bullet", "flagged_samples"),
+        (
+            prose,
+            "prose_total_specifics",
+            "prose_flagged",
+            "per_prose_line",
+            "line",
+            "prose_flagged_samples",
+        ),
+    ):
+        total_weight = 0.0
+        flagged_weight = 0.0
+        per_unit: list[dict[str, Any]] = []
+        samples: list[str] = []
+        n_total = 0
+        n_flagged = 0
+        for body in units:
+            n_specifics, weight, f_weight, flags, skipped = _score_specifics(
+                body, source_nums, source_entities, years_limit
+            )
+            years_skipped += skipped
+            n_total += n_specifics
+            n_flagged += len(flags)
+            total_weight += weight
+            flagged_weight += f_weight
+            if n_specifics:
+                per_unit.append(
+                    {entry_key: body.strip()[:120], "n_specifics": n_specifics, "flagged": flags}
                 )
-            else:
-                per_prose_line.append(
-                    {"line": body[:120], "n_specifics": n_specifics, "flagged": bullet_flags}
-                )
-        for s in bullet_flags:
-            if s not in flagged_samples and len(flagged_samples) < 10:
-                flagged_samples.append(s)
-
-    rate = round(flagged_weight / total_weight, 3) if total_weight else 0.0
-    return {
-        "total_bullets": len(bullets),
-        "total_specifics": total_specifics,
-        "flagged": flagged_count,
-        "fabricated_specifics_rate": rate,
-        "per_bullet": per_bullet,
-        "flagged_samples": flagged_samples,
-        "total_prose_lines": len(prose),
-        "per_prose_line": per_prose_line,
-        "years_claims_skipped": years_skipped,
-    }
+            for s in flags:
+                if s not in samples and len(samples) < 10:
+                    samples.append(s)
+        result[total_key] = n_total
+        result[flagged_key] = n_flagged
+        result[per_key] = per_unit
+        result[samples_key] = samples
+        if units is bullets:
+            result["fabricated_specifics_rate"] = (
+                round(flagged_weight / total_weight, 3) if total_weight else 0.0
+            )
+    result["years_claims_skipped"] = years_skipped
+    return result
 
 
 # --- KW6 date-grounding guard (deterministic, hot-path-safe) ------------------
@@ -1628,8 +1690,9 @@ def compute_date_grounding(
 # does that exact work in code and hands the judge a report. The tolerance (half a year above
 # computed tenure) and the span rule (earliest role start to the as-of date) are the owner's
 # settings. The specifics check cannot do this: it looks for a number in the source text, and
-# tenure is derived from dates, so no such number exists. Since item 197 it skips years claims
-# (matched by `_YEARS_CLAIM_RE` below) and leaves them to this report.
+# tenure is derived from dates, so no such number exists. Since item 197, given an `as_of`, it
+# skips a years claim (`_YEARS_CLAIM_RE` below) only when this report's own limit
+# (`_years_claim_limit`) says the dates support it, and checks it as before otherwise.
 
 CLAIMS_TENURE_TOLERANCE_YEARS = 0.5
 
@@ -1774,12 +1837,28 @@ def _claim_bound(lead: str | None, plus: str | None) -> str:
     return "about" if words else "exact"
 
 
+def _years_claim_value(m: re.Match[str]) -> int:
+    """The number a ``_YEARS_CLAIM_RE`` match claims, digits or spelled out."""
+    raw = m.group("num").lower()
+    return int(raw) if raw.isdigit() else _NUMBER_WORDS[raw]
+
+
+def _years_claim_limit(tenure: Mapping[str, Any]) -> float | None:
+    """The most years the dates allow a claim to state (span plus tolerance), or None if unknown.
+
+    The one definition shared by ``compute_claims_report`` (its ``supported`` verdict is
+    ``claimed <= limit``) and ``compute_fabricated_specifics`` (item 197, rule A).
+    """
+    if tenure.get("status") != "ok":
+        return None
+    return round(float(tenure["total_span_years"]) + CLAIMS_TENURE_TOLERANCE_YEARS, 2)
+
+
 def _find_year_claims(text: str, where: str, limit: float) -> list[dict[str, Any]]:
     """List each "N years" statement in ``text`` with a verdict against ``limit`` (the tenure ceiling)."""
     claims: list[dict[str, Any]] = []
     for m in _YEARS_CLAIM_RE.finditer(text):
-        raw = m.group("num").lower()
-        claimed = int(raw) if raw.isdigit() else _NUMBER_WORDS[raw]
+        claimed = _years_claim_value(m)
         claims.append(
             {
                 "where": where,
@@ -1849,8 +1928,8 @@ def compute_claims_report(
     """
     tenure = _claims_tenure(source_resume, as_of, experiences)
     claims: list[dict[str, Any]] = []
-    if tenure["status"] == "ok":
-        limit = round(tenure["total_span_years"] + CLAIMS_TENURE_TOLERANCE_YEARS, 2)
+    limit = _years_claim_limit(tenure)
+    if limit is not None:
         claims = _find_year_claims(generated_resume or "", "resume", limit)
         claims += _find_year_claims(generated_cover_letter or "", "cover_letter", limit)
     banned = _banned_phrase_hits(

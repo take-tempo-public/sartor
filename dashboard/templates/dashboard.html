@@ -566,7 +566,7 @@
       <button class="tile" data-detail="groundedness" data-title="Groundedness — trend & evidence">
         <span class="k">flagged specifics</span>
         <span class="v {% if groundedness_detail.flagged_count %}err{% else %}ok{% endif %}">{{ groundedness_detail.flagged_count }}</span>
-        <span class="sub">of {{ groundedness_detail.total_specifics }} specifics in {{ groundedness_detail.total_bullets }} bullets{% if groundedness_detail.total_prose_lines %} and {{ groundedness_detail.total_prose_lines }} other lines{% endif %}</span>
+        <span class="sub">of {{ groundedness_detail.total_specifics }} specifics in {{ groundedness_detail.total_bullets }} bullets{% if groundedness_detail.total_prose_lines %} · {{ groundedness_detail.prose_flagged }} more flagged of {{ groundedness_detail.prose_total_specifics }} specifics in {{ groundedness_detail.total_prose_lines }} other lines (not in the score){% endif %}</span>
         <span class="lay">Specifics in the latest run with no match in the candidate’s material — each one is worth a look.</span>
       </button>
       <button class="help-info" id="help-icon-dashTileFlagged" data-help="dashTileFlagged" type="button"
@@ -1225,6 +1225,18 @@
         <tbody>
         {% for b in groundedness_detail.per_bullet %}
           <tr><td>{{ b.bullet }}</td><td class="num">{{ b.n_specifics }}</td><td>{% if b.flagged %}<span class="fail">{{ b.flagged|join(", ") }}</span>{% else %}—{% endif %}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </details>
+    {% endif %}
+    {% if groundedness_detail.per_prose_line %}
+    <details class="fold"><summary>Other lines ({{ groundedness_detail.per_prose_line|length }}) — summary, role intros, cover letter; not in the score</summary>
+      <table>
+        <thead><tr><th>line</th><th class="num">specifics</th><th>flagged</th></tr></thead>
+        <tbody>
+        {% for p in groundedness_detail.per_prose_line %}
+          <tr><td>{{ p.line }}</td><td class="num">{{ p.n_specifics }}</td><td>{% if p.flagged %}<span class="fail">{{ p.flagged|join(", ") }}</span>{% else %}—{% endif %}</td></tr>
         {% endfor %}
         </tbody>
       </table>

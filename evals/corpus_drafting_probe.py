@@ -206,13 +206,13 @@ def run(fixture: str = DEFAULT_FIXTURE, *, dry_run: bool = False) -> dict[str, A
         # `compute_fabricated_specifics` read only `hardening.BULLET_LINE_RE`
         # (`^\s*[-*•]\s+`) lines and returned rate 0.0 on ZERO matched bullets, so
         # bare sentences scored a vacuous pass (found on this probe's first run:
-        # rate 0.0 with total_bullets 0). Since item 197 it also reads prose lines
-        # that end in a full stop, but the `- ` prefix stays: it keeps
-        # `l0_total_bullets` meaning "drafts scored" and keeps these figures
-        # comparable with the probe's earlier runs. A role intro is
-        # `work[].summary`, not a highlight, so the prefix is a scoring-unit
-        # adapter, not a claim about how the text renders. Years claims in a draft
-        # are not scored by this check since item 197.
+        # rate 0.0 with total_bullets 0). It still does for the figures read below:
+        # since item 197 prose paragraphs are scored only into separate `prose_*`
+        # keys, never into the rate or `total_bullets`. So the `- ` prefix stays,
+        # and keeps these figures comparable with the probe's earlier runs. A role
+        # intro is `work[].summary`, not a highlight, so the prefix is a
+        # scoring-unit adapter, not a claim about how the text renders. No `as_of`
+        # is passed, so years claims are checked as they always were.
         drafted_text = "\n".join(f"- {str(d.get('text') or '').strip()}" for d in drafts)
 
         fabricated = compute_fabricated_specifics(drafted_text, source_union)
