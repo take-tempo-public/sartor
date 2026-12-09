@@ -3646,3 +3646,11 @@ unfixed certification-requirement defect (item 194).
 **Wiki-relevant paths (per `scripts/wiki_relevance.py`, `is_wiki_relevant()`):** `blueprints/users.py`, `web_infra/provisioning.py`.
 
 **Pages read, verified no-edit:** a grep of `docs/wiki/pages` for `update_config`, `_get_or_provision_candidate`, `provisioning.py`, `candidate.notes` and "empty fields" found one hit, the `web_infra/` row of `code-module-map`, which names `provisioning.py` by its `_get_or_provision_candidate` helper; that is still true, and the row lists one helper per module, not every function. `managing-users` describes `list_users`, `get_config` and `candidate_roster`, none of which changed. No page states that a Settings save does or does not reach the database row. **Not verified:** a read for contradiction, not a grounding audit.
+
+## 2026-12-09 — scoped close-out update, `fix/retired-applications-findable` (item 131)
+
+**Trigger:** branch close-out wiki obligation, scoped to this branch's own diff; mode **diff, scoped**. **`.last_ingest_sha` not advanced.** The orchestrator wrote the edit (no scribe), and a separate `wiki-grounding-auditor` read it.
+
+**Page changed:** `recruiter-pipeline-tab`, one new step under "Using it": the "Show retired" checkbox, the `include_retired` parameter, the Retired marker, Restore, and the count text.
+
+**Catches, kept apart:** cite check 0. Auditor 7 SUPPORTED, 0 DRIFTED, 0 UNSUPPORTED; it also read the page's "read-only" and "total across everyone" sentences against the change and found neither contradicted. Orchestrator review: nothing further. **Not verified:** the rest of the page was not re-audited.

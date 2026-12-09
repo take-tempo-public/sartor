@@ -62,6 +62,13 @@ becomes a real question instead of one you can answer by memory.
    the active candidate and opens that specific application's detail view, so
    you land exactly where you'd need to act next, not just on the candidate's
    general list.
+4. **Tick "Show retired"** to also list applications you retired
+   (`static/app.js:togglePipelineRetired`). The board reloads with
+   `?include_retired=1` (`blueprints/users.py:candidate_roster`); a retired
+   card carries a **Retired** marker (`static/app.js:_renderPipelineRow`), and
+   opening it offers **Restore** (`static/app.js:_renderAppDetailAdminRow`).
+   The header count stays the number of live applications and adds
+   ", N retired" (`static/app.js:refreshPipeline`). The box is off by default.
 
 ## What it doesn't do (yet)
 
