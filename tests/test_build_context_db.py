@@ -505,6 +505,94 @@ class TestSynthesizeResumeMarkdown:
         assert "NN/g UX Master" in text
 
 
+class TestStudyFieldAndIssuerRendered:
+    """Item 196: the corpus rendering is the judge's `original_resume` and the product's
+    corpus-mode résumé text, so a true study field or certification issuer it drops reads as
+    invented (`docs/dev/diagnosis/judge-source-field-issuer.md`)."""
+
+    @staticmethod
+    def _seed(session) -> Candidate:
+        c = Candidate(username="riley", name="Riley Field")
+        session.add(c)
+        session.flush()
+        exp = Experience(candidate_id=c.id, company="Northwind", start_date="2015-03")
+        session.add(exp)
+        session.flush()
+        session.add(
+            ExperienceTitle(
+                experience_id=exp.id,
+                title="Backend Engineer",
+                is_official=1,
+                is_pending_review=0,
+                source="official",
+            )
+        )
+        session.add(
+            Bullet(
+                experience_id=exp.id,
+                text="Ran the billing service.",
+                display_order=0,
+                is_active=1,
+                is_pending_review=0,
+                source="primary:r.md",
+            )
+        )
+        session.add(
+            Education(
+                candidate_id=c.id,
+                institution="Lakeshore University",
+                degree="B.S.",
+                field="Computer Science",
+                end_date="2013",
+            )
+        )
+        session.add(
+            Certification(
+                candidate_id=c.id,
+                name="Phlebotomy Certificate",
+                issuer="Clinical Skills Council",
+                issued="2013",
+            )
+        )
+        session.add(Certification(candidate_id=c.id, name="Bare Credential"))
+        session.commit()
+        return c
+
+    def test_field_and_issuer_reach_the_resume_text(self, db_session):
+        self._seed(db_session)
+        ctx, _app, _run = build_context_set_from_db(
+            db_session, candidate_username="riley", jd_text="Backend role", run_id="r196"
+        )
+        text = ctx["resume"]["text"]
+        assert "- B.S. Computer Science, Lakeshore University (2013)" in text
+        assert "- Phlebotomy Certificate — Clinical Skills Council, 2013" in text
+        # A certification with no issuer or date renders as its bare name, as before.
+        assert "\n- Bare Credential" in text
+        # The candidate-level list keeps its list-of-names shape.
+        assert ctx["candidate"]["certifications"] == [
+            "Phlebotomy Certificate",
+            "Bare Credential",
+        ]
+
+    def test_new_lines_are_not_read_as_role_headers(self, db_session):
+        """The claims report's role pattern must not read an education or dated certification line."""
+        from hardening import compute_claims_report
+
+        self._seed(db_session)
+        ctx, _app, _run = build_context_set_from_db(
+            db_session, candidate_username="riley", jd_text="Backend role", run_id="r196b"
+        )
+        out = compute_claims_report(
+            source_resume=ctx["resume"]["text"],
+            generated_resume="",
+            generated_cover_letter="",
+            as_of="2026-10",
+            forbidden_inventions=[],
+        )
+        assert out["tenure"]["status"] == "ok"
+        assert [r["start"] for r in out["tenure"]["roles"]] == ["2015-03"]
+
+
 # ---------------------------------------------------------------------------
 # End-to-end build_context_set_from_db
 # ---------------------------------------------------------------------------
