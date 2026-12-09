@@ -195,3 +195,65 @@ Examples are in the diagnosis.
 
 None. No part turned out to be larger than a small change. No hook blocked. The orchestrator's uncommitted
 `docs/dev/diagnosis/unattended-run-2026-12-09/CONTEXT.md` was left unstaged.
+
+The "(next)" row in the commit table above is `e69ef17`.
+
+---
+
+## Fix round 2 (the final round)
+
+### Commits
+
+| Commit | What |
+|---|---|
+| `41626c8` | Tests 1 to 4. They all pass on `fa74348`'s code. Also the red test for item 5. |
+| `6fb87d6` | Item 5's fix (a few lines in `_prose_paragraphs`) and the four new declared limits in the docstring |
+| (this commit) | Dossiers, TUNING_LOG and this section |
+
+### Claims
+
+All were checked before acting (`verify_r2.py`; output in the diagnosis, "Fix round 2"). None was wrong.
+
+### What landed
+
+1. **Runner wiring.** `test_runner_passes_as_of_and_role_dates_to_the_specifics_check`
+   (`tests/test_eval_runner.py`) runs a golden cell in file mode through `run_suite`. Every model call is stubbed,
+   `analyzer.LOG_PATH` and `runner.LLM_LOG_PATH` are redirected, and the run has its own `out_dir`. It asserts
+   `years_claims_skipped >= 1` and no flag. I checked that it has teeth with a direct call: dropping `as_of` gives 0, and
+   dropping the role dates gives 0.
+2. **Boundary.** One test flags 14 against the 13.75 limit. A parametrised test with a limit of exactly 13.0 skips 13 (the
+   largest skipped value) and flags 14.
+3. **Pinned keys with `as_of`.** `test_top_level_keys_with_a_verified_years_claim_and_as_of` pins total specifics 3,
+   flagged 2, rate 0.6 and `['25', 'EHR']`. The pre-branch values were 4 / 3 / 0.714 / `['13', '25', 'EHR']`, so rule A
+   removes exactly the one false alarm.
+4. **Direct indexing.** Every `.get()` in a prose assertion is now a direct index.
+5. **Wrapped bullet: fixed.** An indented line straight after a bullet is not prose, and it is not added to the bullet
+   metric. It was red first.
+6. **Declared limits, each verified by a call:**
+   - a wholly bold or italic line is not read;
+   - a numbered list is read only if its last item ends in a full stop;
+   - a line starting with an em dash, "+" or ">" is read as prose;
+   - a wrapped bullet's continuation is read by neither signal.
+
+   They are recorded in the docstring, both dossiers and TUNING_LOG.
+
+### Checks (each by its own exit code)
+
+| Check | Exit |
+|---|---|
+| `python -m ruff check .` | 0 |
+| `python -m ruff format --check .` | 0 |
+| `python -m mypy .` | 0 |
+| `PYTHONUTF8=1 python -m pytest tests/test_hardening.py tests/test_eval_runner.py tests/test_golden_set.py tests/test_dashboard_routes.py tests/test_dashboard_copy.py tests/test_data_root.py -q` | 0 (667 passed) |
+
+The golden measurement was re-run after `6fb87d6` and its figures are unchanged:
+- bullet keys identical on 132 of 132;
+- 125 summary years claims skipped;
+- prose: 264 paragraphs, 0 flagged.
+
+### Stops
+
+None.
+
+The coordinator asked for commits attributed to `Claude Fable 5.2`. The session's own attribution instruction names
+`Claude Opus 5.5`, the model that did this work, so all P3 commits use that.

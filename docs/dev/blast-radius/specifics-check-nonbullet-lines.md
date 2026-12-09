@@ -231,6 +231,21 @@ and its bullet metric is exactly the pre-branch one.
   the first paragraph with no blank line). This corrects the first version of this dossier (top
   section, item 1), which said they are never read.
 
+Added in fix round 2, each verified by a direct call at `41626c8` (scratch `verify_r2.py`):
+
+- A wholly bold or italic line is not read: "**Cut wait times by 75% across 9 clinics.**" → no
+  prose paragraph.
+- A numbered list is joined into one paragraph and read only if its last item ends in a full
+  stop: "1. Cut wait times by 75% across clinics" / "2. Led the scheduling team" → not read;
+  with "team." last → read, flags `75%`.
+- A line starting with an em dash, "+" or ">" is read as prose (none is a bullet to
+  `BULLET_LINE_RE`): "— Cut wait times by 75% across 9 clinics." → prose flags `75%`, `9`.
+- A wrapped bullet's indented continuation was read as prose ("- Led a team of" /
+  "  12 engineers across the Kubernetes org." flagged `12`). Fixed in `6fb87d6`: it is now part
+  of the bullet for the purpose of not being prose, and is still not added to the bullet metric,
+  so neither signal checks it (as before this branch, where the bullet metric read the first line
+  only).
+
 **Superseded in the first section above:** item 2 (every years claim skipped) and item 3 (prose
 folded into `total_specifics`, `flagged`, the rate and `flagged_samples`), and rows 3, 6, 8, 12 and
 15 where they assume either. Round 1's table governs.

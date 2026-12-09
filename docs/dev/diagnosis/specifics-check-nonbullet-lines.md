@@ -184,6 +184,44 @@ statement about recall is possible.
 - Tenure is read from all source texts joined, where the claims report reads the primary résumé text only; a role header
   can only lengthen the span, so the difference can only make a claim look more supported.
 
+### Fix round 2 (re-review of rules A and B: sound; test gaps and undeclared prose limits)
+
+**Claims checked first** (scratch `verify_r2.py` at `e69ef17`'s code, output as printed):
+
+```text
+5 wrapped bullet: bullets 1 flagged [] | prose lines 1 prose flagged ['12']
+6a bold line: bullets 0 flagged [] | prose lines 0 prose flagged []
+6b italic line: bullets 0 flagged [] | prose lines 0 prose flagged []
+6c numbered, last no stop: bullets 0 flagged [] | prose lines 0 prose flagged []
+6d numbered, last stop: bullets 0 flagged [] | prose lines 1 prose flagged ['75%']
+6e em dash: bullets 0 flagged [] | prose lines 1 prose flagged ['75%', '9']
+6f plus: bullets 0 flagged [] | prose lines 1 prose flagged ['75%', '9']
+6g quote: bullets 0 flagged [] | prose lines 1 prose flagged ['75%', '9']
+```
+
+All as the review said. The test gaps (no runner-wiring test, the rule-A limit pinned only at 13 and 16, no pinned
+keys with `as_of`, `.get()` in prose assertions) were confirmed by reading `tests/test_hardening.py` and
+`tests/test_eval_runner.py` at `e69ef17`.
+
+**Tests (`41626c8`).** All of the new tests except one pass on `fa74348`'s code, as the coordinator expected, so no
+production change was needed for them:
+`TestClaimsReportInPayload::test_runner_passes_as_of_and_role_dates_to_the_specifics_check` (a golden cell in file mode
+through `run_suite` with every model call stubbed, telemetry redirected and its own `out_dir`; a direct call shows that
+dropping `as_of` or the role dates makes `years_claims_skipped` 0, scratch `teeth_r2.py`: `both 1`, `no as_of 0`,
+`no experiences 0`), `test_one_year_past_the_limit_is_flagged` (14 against 13.75),
+`test_a_claim_equal_to_the_limit_is_skipped` (limit exactly 13.0: 13 skipped, 14 flagged),
+`test_top_level_keys_with_a_verified_years_claim_and_as_of` (pre-branch 4 / 3 / 0.714 /
+`['13', '25', 'EHR']`, now 3 / 2 / 0.6 / `['25', 'EHR']`: the false alarm removed, nothing else). Prose assertions now
+index the keys directly. Red: `test_wrapped_bullet_continuation_is_not_prose` (`assert 1 == 0`).
+
+**Fix (`6fb87d6`).** In `_prose_paragraphs`, an indented line straight after a bullet line counts as that bullet's
+continuation for the purpose of not being prose. It is not added to the bullet metric, so the pre-existing keys stay
+identical to the pre-branch function. Green: 667 passed; the golden measurement re-run gave the same figures.
+
+**Declared limits added** (in the docstring and the blast-radius dossier, each with its example): a wholly bold or
+italic line is not read; a numbered list is read only if its last item ends in a full stop; a line starting with an em
+dash, "+" or ">" is read as prose; a wrapped bullet's continuation is read by neither signal.
+
 ---
 
 ## Acceptance bar

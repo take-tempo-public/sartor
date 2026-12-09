@@ -229,7 +229,9 @@ about recall (no planted invention), and no generated résumé or cover letter i
 **Declared limits.** A non-tenure duration within the dates is skipped ("Analysed 5 years of data" with 12 years of
 tenure). Prose only: an address ending in a full stop is read ("Austin, TX 78701. Open to relocation, 2 weeks notice."
 flags `78701`, `2`, `TX`); a summary with no closing full stop is not read; a letter's remarks about the employer, from
-the JD, can flag. Evidence: `docs/dev/diagnosis/specifics-check-nonbullet-lines.md`.
+the JD, can flag; a wholly bold or italic line is not read; a numbered list is read only if its last item ends in a full
+stop; a line starting with an em dash, "+" or ">" is read; a wrapped bullet's indented continuation is read by neither
+signal (as before). Evidence: `docs/dev/diagnosis/specifics-check-nonbullet-lines.md`.
 
 ---
 
