@@ -13,14 +13,21 @@ Re-read it after any compaction, then this file, then `git log --oneline -8`, `g
 
 ## State
 
-- **Package:** P1 `fix/judge-source-field-issuer` (item 196), cut from P0's tip `3f28bce`. Opus
-  implementer dispatched with the plan's P1 brief. Next: reviewer, rule, wiki check, gate, handoff
-  (Sonnet; model on `docs/dev/handoffs/board-closes.md`, carrying its ledger), push, PR.
+- **Package:** P1 `fix/judge-source-field-issuer` (item 196), cut from P0's tip `3f28bce`.
+  Implementer (Opus): dossiers `c875a49`, red `62e84e4`, fix `51464e5`, docs `3702053`, report
+  `dac42db`. Review round 1 (Sonnet) found four things; fix round 1: red `0963b74`, dossier
+  `e2ba44d`, fix `e1b64c2`, docs `389372a` (777 targeted tests passed; ruff, format, mypy 0).
+  **Now:** a narrow re-review of the fix round is running (the education line gained a ` — `
+  joiner after the first review's tenure comparison, so that comparison is being redone). This is
+  the last review round: after it, at most one more fix round, then rule and move on.
+- **Next for P1:** wiki check (`db/build_context.py` is probably wiki-relevant: scribe then
+  auditor), gate, handoff (Sonnet; adapt `build_handoff_p0.py`, model on
+  `docs/dev/handoffs/board-closes.md`, carry its ledger), push, PR, `ci_wait`. Then P2
+  `fix/seed-import-unknown-keys` (Sonnet).
 - **P0 `chore/board-closes`: DONE.** Gate passed at `7e8576f` (4400 passed, 9 skipped; UX 190
   passed, 2 xpassed; 0 reruns; `gate --result` PASSED). Handoff `3f28bce`, validated
-  (`generated`, fingerprint `dc4355025c46`). Pushed; **PR #222**. `ci_wait 222` running in the
-  background; its log is `ciwait-222.log` in the session scratchpad, marker `CIWAIT_EXIT=`. Record
-  the exit code in the run log when it lands; a red check is recorded and not re-run.
+  (`generated`, fingerprint `dc4355025c46`). Pushed; **PR #222**; `ci_wait 222` exit 0
+  (`CIWAIT_EXIT=0`, GREEN, no absorbed reruns).
 - Helper scripts in the session scratchpad: `gate.sh <log>` (writes `GATE_EXIT=`),
   `build_handoff_p0.py` (the handoff assembler to adapt per branch).
 - Older P0 notes follow.
@@ -72,6 +79,20 @@ plan the next long session and its handoff. So:
 
 - Item 201 (filed in P0): a one-time repair for profile rows stale before item 130's fix. Build
   it, and when?
+- **From P1 (item 196), observed by the implementer by building the prompt prefix with no model
+  call:** in corpus mode the product prompts do not read `resume.text`; they read
+  `<career_corpus>`, which carries no field of study and no certification issuer, and
+  `<candidate_profile>` has certification names and institutions only. So the product model is
+  never shown those two facts. Should it be? (A prompt-input change: its own branch, consumer
+  list and eval.) Not filed as an item yet; file it in the P1 handoff step.
+- **Correction owed to the owner (said in chat already):** the orchestrator's question for item
+  196 said the shared fix "changes product prompt input". That was wrong for corpus mode. The real
+  readers of `resume.text`: the eval judge, the grounding/claims sources, keyword overlap, and
+  fallback paths only (`analyzer.py:1616-1626`, `:3311-3312`, `blueprints/generation.py:1906-1912`,
+  `blueprints/analysis.py:763-766`). In the `primary_fallback` case `specificity_density` moves
+  (0.556 to 0.667 on one sample).
+- Close item 196 after its PR merges? (`verified_by`: the tests in
+  `tests/test_build_context_db.py` added on this branch.)
 
 ## Owner decisions (chat, 2026-12-09)
 

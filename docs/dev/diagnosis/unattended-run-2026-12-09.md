@@ -45,3 +45,25 @@ report is under `docs/dev/diagnosis/unattended-run-2026-12-09/`. The orchestrato
 ## Package 1 — `fix/judge-source-field-issuer` (item 196)
 
 - Branch cut from `3f28bce`.
+- PR #222 (`chore/board-closes`): `ci_wait` exit 0 by its own marker (`CIWAIT_EXIT=0`, GREEN, no
+  absorbed reruns).
+- Implementer (Opus): dossiers first (`c875a49`), red test (`62e84e4`, 1 failed), fix (`51464e5`),
+  docs (`3702053`), report (`dac42db`). The renderer takes the `Certification` rows;
+  `context_set["candidate"]["certifications"]` stays a list of names. No hard stop, no hook block.
+- Reviewer round 1 (Sonnet, read-only) found: (1) the docs and dossiers said product corpus-mode
+  prompts read `resume.text`; they do not when `career_corpus` is populated (**the orchestrator's
+  brief and its question to the owner carried the same error**); (2) two readers missing from the
+  consumer list; (3) a degree that already names its field printed the field twice, and a
+  whitespace-only issuer printed a stray dash; (4) three untested shapes. It also compared tenure
+  on 132 golden seeds before and after: identical.
+- Fix round 1: red tests `0963b74` (7 failed), dossier `e2ba44d`, fix `e1b64c2`, docs `389372a`.
+  The implementer confirmed finding 1 by building the prompt prefix with no model call, and
+  corrected one part of finding 2 (`quantification_rate` is computed on generated text only;
+  `specificity_density` moves 0.556 to 0.667 in the `primary_fallback` case). Final formats:
+  `- B.S. — Computer Science, Lakeshore University (2013)` and
+  `- Phlebotomy Certificate — Clinical Skills Council, 2013`. Targeted pytest 777 passed; ruff,
+  format, mypy exit 0.
+- Observed on the way, not changed: `<career_corpus>`, which the product prompts do read, carries
+  no field of study and no certification issuer. Recorded as a decision the owner owes.
+- A narrow re-review of the fix round was dispatched, because the education line gained a ` — `
+  joiner after the first tenure comparison.
