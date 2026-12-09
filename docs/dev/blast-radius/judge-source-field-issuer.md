@@ -19,13 +19,25 @@ the rendered TEXT is read by the product prompts, the eval judge and determinist
   its rows; the name list for `context_set["candidate"]["certifications"]` is derived from the
   same rows (one query, as now). The `ContextSet` shape does not change.
 
-New line formats (each part only when the row holds it):
+New line formats (each part only when the row holds it; a whitespace-only value counts as absent):
 
-- Education: `- <degree> <field>, <institution> (<start> — <end>)`; for example
-  `- B.S. Computer Science, Lakeshore University (2013)`. Before: `- B.S., Lakeshore University (2013)`.
+- Education (as revised in fix round 1): `- <degree> — <field>, <institution> (<start> — <end>)`,
+  where `<degree> — <field>` is `json_resume.education_position_text({"area": degree, "studyType": field})`,
+  the same joiner every rendered résumé format uses (`json_resume.py:670-692`, `generator.py`
+  `.docx`, the markdown round-trip; see `docs/wiki/pages/education-degree-field-rendering.md`).
+  The field is dropped when the degree already contains it as whole words (case-insensitive,
+  whitespace-normalised), e.g. degree `B.S. in Computer Science` with field `Computer Science`.
+  Example: `- B.S. — Computer Science, Lakeshore University (2013)`. Before item 196:
+  `- B.S., Lakeshore University (2013)`. (The first version of this branch, `51464e5`, used a
+  plain space: `- B.S. Computer Science, …`; replaced so the judge's source and the generated
+  résumé agree.)
 - Certification: `- <name> — <issuer>, <issued>`; for example
   `- Phlebotomy Certificate — Clinical Skills Council, 2013`. Before: `- Phlebotomy Certificate`.
   The style matches the golden résumés' own certification lines (`tests/test_golden_set.py:1168`).
+- Known divergence: when the field is dropped as already in the degree, this line shows the
+  degree alone while `education_position_text` in the rendered résumé shows `degree — field`.
+  Kept: the rendered résumé repeats a word the source already has, so the judge's source still
+  contains every word of it.
 
 ---
 
@@ -72,12 +84,16 @@ Negative results (findings):
 | 2 | `db/build_context.py:109-116` certification query, `:125-131` the call | **update** | Keep the rows (`cert_rows`), derive `certifications = [c.name ...]` from them, pass the rows to the renderer. Same single query; no N+1, no extra pass beyond one list comprehension. |
 | 3 | `db/build_context.py:212` `context_set["candidate"]["certifications"]` | **no change** | Stays `list[str]` of names (ContextSet contract, `hardening.py` TypedDict and `evals/schemas/context_set.schema.json`). Only the renderer's argument changes shape. |
 | 4 | `db/build_context.py:134-139` `extract_keywords(resume_text)` / keyword overlap | **no change (behavior shifts)** | Field and issuer words now enter `resume_keywords`, so `keyword_overlap` can rise for a JD that names the field. True data; recorded in TUNING_LOG and CHANGELOG. |
-| 5 | `analyzer.py:1417,1425` `_current_draft_text`, `analyzer.py:1782` primary text | **no change (input changes)** | Product corpus-mode prompt input now carries field and issuer/date. Template unchanged, so no `PROMPT_VERSION` bump: the rule (AGENTS.md "LLM prompts") binds prompt and template changes, not input data. |
+| 5 | `analyzer.py:1417,1425` `_current_draft_text`, `analyzer.py:1782` primary text | **no change; reader only in fallbacks (corrected in fix round 1)** | The first version of this row said product corpus-mode prompts read the new text. **Wrong.** `analyzer._stable_user_prefix` (`analyzer.py:1468-1615`) emits `<career_corpus>` and NOT `<resume>` / `<supplemental_resumes>` whenever `career_corpus` is non-empty; `_current_draft_text` is reached from the prefix only in the `else` branch (`:1616-1626`), and `_supplemental_block` (`:1782`) likewise. Observed: for the medical-assistant-lead seed the built prefix contains `<career_corpus` and not `<resume `, does not contain `resume.text`, and contains neither "Clinical Skills Council" nor "Medical Assisting Certification Board" (fix-round-1 script, report section "Fix round 1"). So in corpus mode the product prompt sees resume.text only where `_current_draft_text` falls back to it: (a) the legacy prefix branch when `career_corpus` is empty (a candidate with no active experience); (b) `analyzer.py:3311-3312`, the corpus-mode refine block `<current_resume_draft>`, at iteration > 0 with no edited or last-generated draft (`primary_fallback`, a degenerate case). Template unchanged, so no `PROMPT_VERSION` bump. |
+| 5a | `analyzer.py:1637-1638` `<candidate_profile>` `Certifications:` / `Education:` lines | **no change (observation for the owner)** | What corpus-mode prompts DO read: certification NAMES only (`candidate.certifications`) and `education_summary` = institution names only (`db/build_context.py:_summarize_educations`). The `<career_corpus>` block (`analyzer.py:1671-1727`) carries experiences, titles and bullets only: no education, no certification, no field, no issuer. Observed in the same prefix: `Certifications: Certified Medical Assistant Credential, Phlebotomy Certificate` and `Education: Lakeshore Career College`. So the product's generate prompt in corpus mode never sees the field of study or the issuer, before or after this branch. Not changed here (a prompt-input change for the owner to decide; see Deferred). |
+| 5b | `blueprints/generation.py:1906-1912` cover-letter route `resume_content` fallback | **no change** | Added in fix round 1. Uses `resume.text` only when there is neither an edited nor a last-generated résumé; the cover letter is then based on the corpus rendering, which now carries the field and issuer (true data). The route refuses with 409 only when all three are empty, unchanged. |
+| 5c | `blueprints/analysis.py:763-766` `/api/iterate-clarify` → `_current_draft_text` → `hardening.compute_iteration_signals` | **no change (metric shifts in the fallback case)** | Added in fix round 1. At iteration ≥ 1 with no draft (`primary_fallback`) the signals are computed on `resume.text`. `specificity_density` counts `- ` lines with a metric, and dated certification lines now carry a year: observed 0.556 → 0.667 (10 → 12 of 18 lines) on the medical-assistant-lead seed. The reviewer also named `quantification_rate`; **not this path**: `compute_iteration_signals` returns only `verb_diversity`, `specificity_density`, `grounding_overlap`, `keyword_coverage` (`hardening.py:2593-2602`), and `compute_quantification_rate` is called only at `evals/runner.py:427` on the generated résumé. Same fallback reached by `evals/runner.py:1372`? No: that passes `edited_resume`, not `resume.text`. |
 | 6 | `hardening.py:1557-1563` `_CORPUS_ROLE_RE`, used at `:1640` | **no change, proven by test** | Pattern is anchored `^###`; the new lines start with `- `. Test added: a rendering with education and dated certifications yields exactly the experiences' role count in `compute_claims_report`'s tenure. |
 | 7 | `hardening.py:1588` `_YEARS_CLAIM_RE` / `compute_claims_report` (`:1739`) | **no change** | Year claims are searched in the generated résumé and cover letter only (`:1775-1776`), never in `source_resume`; a certification year carries no "years" word anyway. |
 | 8 | `hardening.py:2496` `assemble_source_union` | **no change (widens)** | Takes `resume.text` whole; the union gains the true field/issuer/date, which lowers false "fabricated specifics" on them. |
 | 9 | `hardening.py:298`, `:2515` comments | **no change** | They say the text emits "education + certifications"; still true. |
-| 10 | `hardening.py:905,949` verb diversity / specificity density over `BULLET_LINE_RE` | **no change** | Applied to generated/current draft text; education and certification lines were already `- ` lines, and no line is added. |
+| 10 | `hardening.py:905,949` verb diversity / specificity density over `BULLET_LINE_RE` | **no change (corrected in fix round 1)** | First version said these are applied only to generated or draft text. **Incomplete:** they run on `resume.text` in the `primary_fallback` case of row 5c, where `specificity_density` moves (a dated certification line now holds a year). The functions themselves are unchanged; the line count is unchanged. |
+| 10a | `json_resume.py:670-692` `EDUCATION_FIELD_SEPARATOR` / `education_position_text` | **no change; new importer** | Fix round 1: `db/build_context.py` now calls this helper so its education line joins degree and field exactly as every rendered résumé does. `json_resume.py` is deterministic and imports nothing from `db.build_context`, so no cycle. |
 | 11 | `evals/runner.py:2332` rubric payload `original_resume`, `:1261` iteration payload | **no change (input changes)** | Read-through of `context["resume"]["text"]`; the judge now sees field and issuer. Shown end to end with the stubbed client. |
 | 12 | `evals/runner.py:2045` `sources`, `:2052` `source_union`, `:2110` `source_resume=` | **no change** | Read-through; grounding-overlap and specifics metrics gain the new words. Scores before/after are not comparable (TUNING_LOG). |
 | 13 | `evals/bootstrap.py:424` `corpus_source`, `blueprints/diagnostics.py:593`, `scripts/smoke_phase_b1.py:133` | **no change** | Read-through for grounding or printing; benefits from the same true text. |
@@ -104,6 +120,16 @@ Negative results (findings):
 - **`_summarize_educations`** (`:506-513`, `candidate.education_summary`): institution names only.
   A separate field with its own legacy shape; not part of the judge's `original_resume`.
 - **Notes on education** (`Education.notes`): not rendered before or after; no reason quoted names it.
+- **For the owner (fix round 1): corpus-mode prompts never see the field of study or the issuer.**
+  `<career_corpus>` carries no education or certification, and `<candidate_profile>` carries
+  certification names and institution names only (row 5a). If generation should know them, the
+  change would be to `education_summary` / the `Certifications:` line or a new block in
+  `_stable_user_prefix`: a prompt-input change on the cached prefix (every corpus-mode cache key
+  changes once) and arguably a template change needing a `PROMPT_VERSION` bump. Not done here.
+- **`specificity_density` in the iterate-clarify fallback (row 5c)**: certification and education
+  lines are counted as "bullets" when `resume.text` is the fallback draft. Could be filtered to the
+  `## Experience` section, but that changes a shared metric; left for the owner. The fallback
+  itself is a degenerate case (iteration ≥ 1 with no draft).
 
 ---
 
