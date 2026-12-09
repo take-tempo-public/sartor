@@ -119,9 +119,70 @@ script after the fix: `summary_fabricated_75` now `flagged 1, ['75%']`; `bullet_
 `bullet_fabricated_75` still `flagged 1, ['75']`; `bullet_16` now `flagged 0` (the stated trade: years claims belong to
 the claims report).
 
-**Measured over the golden set** (scratch `measure_197.py`, no model call; numbers in `evals/TUNING_LOG.md`): 0 of 132
-fixtures change flags or rate; 264 prose lines read (Summary and Skills, one each per fixture); 125 years claims skipped,
-all in Summary lines.
+**Measured over the golden set** (scratch `measure_197.py`, no model call): 0 of 132 fixtures changed flags or rate;
+264 prose lines read; 125 years claims skipped, all in Summary lines. **Superseded by round 1 below:** that "no change"
+was two effects cancelling (prose newly read, its years claims newly skipped), as the review showed.
+
+### Fix round 1 (review at `c96128d`)
+
+The first version above is **superseded**: it skipped every years claim (a blind spot) and folded prose specifics into the
+existing keys (a change of meaning). The governing rule for this round: only remove false alarms and add separate signal.
+
+**Reviewer claims, each checked by a direct call before acting** (scratch `verify_review.py`, old = `652875d`, new =
+`c96128d`; output as printed):
+
+```text
+1 inflated   source "### Acme, Eng 2020-01 — Present", "- Delivered 15 years of experience": old 1 ['15'], new 0 [] skipped 1
+2a duration  "- Analysed 5 years of data":            old 1 ['5'],  new 0 [] skipped 1
+2b duration  "- Maintained 20 years of legacy code":  old 1 ['20'], new 0 [] skipped 1
+4a address   "100 Main Street, Suite 4.":             old 0 [],     new 2 ['100 M', '4']
+4b city      "Austin, TX 78701. Open to relocation, 2 weeks notice.": old 0 [], new 3 ['78701', '2', 'TX']
+4c numbered  "1. Ran the intake desk …\n2. Led …":    old 0 [],     new 2 ['1', '2']
+5a no stop   summary without a final full stop:       old 0 [],     new 0 []
+5b wrapped   first line of a wrapped summary holds 75%: old 0 [],   new 0 []
+```
+
+All confirmed. Claim 3 (99 of 132 golden fixtures flag with the years skip disabled) confirmed by the round-1
+measurement: without `as_of`, 99 prose flags in 99 fixtures. Claim 7 (KeyError red tests) confirmed from the red run above.
+`compute_claims_report` has one caller, golden-v1 only (`evals/runner.py:2128` after this round, inside `if _suite_of(fdir) == "golden-v1"`): confirmed.
+
+**Red (`0784b89`, run against the branch code of `c96128d`):** `16 failed, 18 passed`, exit 1. Behaviour failures: no
+`as_of` no longer flagged a years claim (`assert [] == ['13']`); the top-level keys differed from the pre-branch result
+(`flagged` 6, pinned 2); the summary, wrapped-summary, numbered-list, cover-letter and italic-date cases returned no prose
+flags (`assert [] == [...]`); the tile showed prose folded into the bullet wording. **Signature and shape failures,
+declared as such:** seven rule-A tests failed on `TypeError` (no `as_of` parameter yet) and the routes test on
+`KeyError: 'prose_flagged'`. The earlier five KeyError-only prose tests were replaced: prose assertions read the new keys
+with `.get()`, so against older code they fail on behaviour.
+
+**Fix (`fa74348`).** Rule A as specified: `as_of`/`experiences` keyword-only, default no skipping; skip only when
+`_claims_tenure(...)` is `ok` and the claim is at most `_years_claim_limit` (the claims report's own limit, now one helper
+both call; its tests pass unchanged). The six pre-branch keys are bullet-only (`test_top_level_keys_equal_the_pre_branch_result`
+pins them to `652875d`'s output on a mixed text). Prose is scored by `_prose_paragraphs` (consecutive non-bullet,
+non-heading, non-italic/bold-only lines joined; numbered-list markers removed, because `BULLET_LINE_RE` and
+`generator.BULLET_RE` treat "1." as not a bullet) into the `prose_*` keys. One red test's text changed: "25 beds"
+parses as `25 b` (the numeric pattern's billion suffix, pre-existing), so it reads "25 nurses".
+
+**Re-run of the reviewer's cases on `fa74348`** (top-level / prose / with `as_of = "2026-10"`): 1 → `['15']` flagged
+(with `as_of`: limit 7.25, still flagged); 2a, 2b → `['5']`, `['20']` flagged (no dates); 4a → top-level none, prose
+`['100 M', '4']`; 4b → prose `['78701', '2', 'TX']`; 4c → no flag on `1` or `2`; 5a → still not read; 5b → prose `['75%']`.
+
+**Green:** `PYTHONUTF8=1 python -m pytest tests/test_hardening.py tests/test_eval_runner.py tests/test_golden_set.py tests/test_dashboard_routes.py tests/test_dashboard_copy.py tests/test_data_root.py -q`
+→ `661 passed`, exit 0.
+
+**Measured (scratch `measure_197_r1.py`, no model call):** see `evals/TUNING_LOG.md`, 2026-12-09 item 197. Bullet keys
+identical on 132 of 132; 0 years claims in bullets; 125 in summaries, all within the dates, skipped; prose 264
+paragraphs, 114 specifics, 0 flagged; without `as_of`, 99 flags in 99 fixtures. Authored text against its own seed: no
+statement about recall is possible.
+
+**Declared limits (each with an example; also in the docstring and the blast-radius dossier):**
+- A non-tenure duration within the dates is skipped: "Analysed 5 years of data" with 12 years of tenure
+  (`test_non_tenure_duration_follows_the_same_rule`).
+- An address or addressee block ending in a full stop is read as prose: "100 Main Street, Suite 4."; "Austin, TX 78701.
+  Open to relocation, 2 weeks notice." (prose keys only).
+- A summary with no closing full stop is not read: "Nurse who cut wait times by 75% across clinics".
+- A letter's remarks about the employer, from the JD, can flag in prose: "Your 40-bed unit…".
+- Tenure is read from all source texts joined, where the claims report reads the primary résumé text only; a role header
+  can only lengthen the span, so the difference can only make a claim look more supported.
 
 ---
 
@@ -129,4 +190,5 @@ all in Summary lines.
 
 The two red tests pass, the guards still pass, every earlier `compute_fabricated_specifics` test
 passes unchanged, and the returned keys keep their meanings (`total_bullets` still counts bullet
-lines only). No retry.
+lines only). No retry. Round 1 adds: the six pre-branch keys equal the pre-branch function's output
+except where rule A verifies a years claim against the dates.

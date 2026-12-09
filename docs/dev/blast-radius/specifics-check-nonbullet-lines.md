@@ -228,4 +228,9 @@ and its bullet metric is exactly the pre-branch one.
   flag in a paragraph: "Your 40-bed unit…".
 - A letter's addressee and address lines are read when the block they form ends in sentence
   punctuation (an address line ending in a full stop, or an addressee block run straight into
-  the first paragraph with no blank line).
+  the first paragraph with no blank line). This corrects the first version of this dossier (top
+  section, item 1), which said they are never read.
+
+**Superseded in the first section above:** item 2 (every years claim skipped) and item 3 (prose
+folded into `total_specifics`, `flagged`, the rate and `flagged_samples`), and rows 3, 6, 8, 12 and
+15 where they assume either. Round 1's table governs.

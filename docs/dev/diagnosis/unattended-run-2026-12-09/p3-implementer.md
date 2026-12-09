@@ -103,3 +103,95 @@ Old = `hardening.py` at `652875d`.
 None. No hook blocked (one `ruff-changed` refusal at the first red-test commit, RUF012 on a mutable class attribute, was
 fixed and re-committed; that is the hook working, not a bypass). No golden cell, facts file, manifest hash or prompt
 template changed (`git diff --stat 652875d..HEAD` lists 11 files, none under `evals/golden/`, none a prompt).
+
+---
+
+## Fix round 1 (review at `c96128d`)
+
+The design above is superseded where it skipped every years claim and folded prose into the existing keys.
+
+### Commits
+
+| Commit | What |
+|---|---|
+| `43e2ab3` | Blast-radius re-enumeration for the signature change and the key split, before any edit |
+| `0784b89` | Red tests (16 failed, 18 passed at the `c96128d` code) |
+| `fa74348` | The rework: rule A, bullet-only keys, separate prose, dashboard |
+| (next) | Docs corrected (CHANGELOG, TUNING_LOG, item 197, both dossiers) and this section |
+
+### Reviewer claims
+
+All seven checked by direct calls before acting (`verify_review.py`; output in the diagnosis, "Fix round 1"): all
+confirmed. None was wrong.
+
+### What was built
+
+- **Rule A, as specified.** `compute_fabricated_specifics(..., *, as_of=None, experiences=())`; the default means no
+  skipping. A years-claim number is skipped only when `_claims_tenure` is `ok` and the claim is at most
+  `_years_claim_limit(tenure)` = `round(total_span_years + CLAIMS_TENURE_TOLERANCE_YEARS, 2)`. That is the
+  claims report's own limit (its `supported` verdict is `claimed <= limit`), and both now call the one helper. Otherwise the
+  number is checked as before. `years_claims_skipped` counts only verified skips. No clock is read. The runner passes
+  `as_of=as_of` (from `_fixture_as_of`: golden `ASOF`, other suites the run date) and `tenure_experiences` (the golden cell's
+  seed rows in file mode, read once and shared with the claims report). The probe passes no `as_of`.
+- **Which runs the rule changes.** `as_of` is supplied for every suite, but tenure is readable only from a corpus-rendered
+  source (any seeded fixture) or a golden fixture's own seed. A file-based fixture of another suite is unchanged.
+- **Bullet-only keys.** `total_bullets`, `total_specifics`, `flagged`, `fabricated_specifics_rate`, `per_bullet` and
+  `flagged_samples` are pinned to `652875d`'s output on a mixed bullets, summary and letter text by
+  `tests/test_hardening.py::TestFabricatedSpecifics::test_top_level_keys_equal_the_pre_branch_result`.
+- **Prose.** Paragraphs are joined, italic- and bold-only lines break a paragraph, and numbered-list markers are removed
+  (neither bullet pattern treats "1." as a bullet). The results go to `total_prose_lines`, `prose_total_specifics`,
+  `prose_flagged`, `per_prose_line` and `prose_flagged_samples`.
+- **Dashboard.** The tile keeps the pre-branch bullet wording and adds "P more flagged of S specifics in N other lines
+  (not in the score)" when N > 0. The detail panel gains an "Other lines" table. `tests/test_dashboard_copy.py::TestFlaggedTileProseLines`
+  renders the page with and without the prose keys.
+
+### Checks (each by its own exit code)
+
+| Check | Exit |
+|---|---|
+| `python -m ruff check .` | 0 |
+| `python -m ruff format --check .` | 0 |
+| `python -m mypy .` | 0 |
+| `PYTHONUTF8=1 python -m pytest tests/test_hardening.py tests/test_eval_runner.py tests/test_golden_set.py tests/test_dashboard_routes.py tests/test_dashboard_copy.py tests/test_data_root.py -q` | 0 (661 passed) |
+| `python -m scripts.work_items check` | 0 |
+
+UX browser tests were not run, and the rendered tile was not checked in a browser.
+
+### Measurement (`measure_197_r1.py`, no model call)
+
+This scores the golden fixtures' authored text against their own seeds, with `as_of = ASOF`:
+
+- **Bullets:** tenure was `ok` on 132 fixtures. The six bullet keys are identical to the old function's output on 132 of
+  132. The fixtures hold 0 years claims in bullets, so rule A skipped none there and none is still flagged.
+- **Prose:** 264 paragraphs (one Summary and one Skills per fixture), 114 specifics, 0 flagged. There are 125 years claims,
+  all in summaries and all within the dates, and all were skipped. Without `as_of`, 99 fixtures would each get one prose
+  flag.
+- **Limits:** the run shows that rule A agrees with the dates and that reading prose raises no false flag on clean text. It
+  shows nothing about recall, and nothing about generated output (none is committed).
+
+### Declared limits (not chased)
+
+- A non-tenure duration within the dates is skipped.
+- Address or addressee blocks that end in a full stop are read as prose.
+- A summary without a closing full stop is not read.
+- Facts from the JD in a letter can flag in prose.
+- Tenure is read from all source texts joined.
+
+Examples are in the diagnosis.
+
+### Proposed wording (for the orchestrator to route; not edited here)
+
+- `docs/wiki/pages/generation-and-grounding.md:120`: "for each bullet it extracts typed specifics (numbers, dates, named
+  tools) and looks each up in the source union. Given the run's `as_of`, a years-of-experience figure the role dates
+  support (the claims report's limit) is not counted. Summary, role-intro and cover-letter paragraphs are scored the same
+  way into separate `prose_*` keys, which never enter the rate or the groundedness score."
+- `dashGroundedness` help body, after "…looks for each one in the candidate's own material.": "The score counts résumé
+  bullets. Summary, role-intro and cover-letter paragraphs are checked too and shown separately as other lines; they are
+  not in the score. A years-of-experience figure that the role dates support is not counted as a specific."
+- `dashTileFlagged` help body, append: "Flags in other lines (summary, intros, cover letter) are listed separately and are
+  not in the score."
+
+### Stops
+
+None. No part turned out to be larger than a small change. No hook blocked. The orchestrator's uncommitted
+`docs/dev/diagnosis/unattended-run-2026-12-09/CONTEXT.md` was left unstaged.
