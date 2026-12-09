@@ -119,3 +119,88 @@ template)". No template, system prompt or builder changed; only the input data. 
   gate covers the context_set SHAPE (schema), not text content. Worth the owner's eye if text-content
   changes should be gated.
 - An existing test fed the renderer a duck-typed education object; any such fake must now carry `field`.
+
+---
+
+## Fix round 1 (reviewer's four findings)
+
+Sections above are the first round's record; where they conflict with this section, this section
+holds (in particular the education format and the "product prompts read the text" claim).
+
+### Commits
+
+| Commit | What |
+|---|---|
+| `0963b74` | Red tests for the edge cases (7 failed, 4 passed) |
+| `e2ba44d` | Blast-radius dossier corrected and extended, before the fix |
+| `e1b64c2` | Fix: product joiner, no doubled field, blank parts absent (17 passed) |
+| (next) | CHANGELOG, TUNING_LOG, diagnosis, item 196 corrections, and this section |
+
+### Finding 1: true
+
+Verified by reading `analyzer.py:1468-1626` and by building the prefix with no model call
+(`observe_r1.py`, session scratchpad): for the medical-assistant-lead seed the prefix has
+`<career_corpus` and no `<resume `, does not contain `resume.text`, and contains neither issuer.
+Real readers of `resume.text`: the judge (`evals/runner.py:1261,2332`); grounding/claims sources
+(`evals/runner.py:2045,2052,2110`, `hardening.assemble_source_union`); keyword overlap
+(`db/build_context.py:134-139`); product prompts only in fallbacks: empty-corpus legacy prefix
+(`analyzer.py:1616-1626`, `:1782`), corpus refine with no draft (`analyzer.py:3311-3312`), cover
+letter with no résumé (`blueprints/generation.py:1906-1912`); iterate-clarify signals with no draft
+(`blueprints/analysis.py:763-766`). Corrected in CHANGELOG, TUNING_LOG, both dossiers, item 196.
+
+**Observation for the owner:** `<career_corpus>` (`analyzer.py:1671-1727`) carries experiences,
+titles and bullets only: no education, no certification, so no field and no issuer.
+`<candidate_profile>` carries `Certifications:` names and `Education:` institution names only
+(`analyzer.py:1637-1638`). The product's main corpus-mode prompts never see field or issuer,
+before or after this branch. Nothing changed for this.
+
+### Finding 2: mostly true, one part wrong
+
+Both readers added to the dossier (rows 5b, 5c), row 10 corrected. `specificity_density` in the
+iterate-clarify no-draft fallback moves 0.556 → 0.667 on the medical-assistant-lead seed (I did not
+reproduce the reviewer's 0.5 → 0.833 sample; different input). **`quantification_rate` does not move
+on that path:** `compute_iteration_signals` returns only `verb_diversity`, `specificity_density`,
+`grounding_overlap`, `keyword_coverage` (`hardening.py:2593-2602`), and `compute_quantification_rate`
+is called only at `evals/runner.py:427`, on the generated résumé. No call site changed; a possible
+Experience-section-only filter is described under `## Deferred` for the owner.
+
+### Finding 3
+
+- (a) Doubled field: true; fixed. Whole-word, case-insensitive, whitespace-normalised match
+  (so "CS" inside "Physics" is still shown; guard test added in the fix commit).
+- (b) `EDUCATION_FIELD_SEPARATOR` exists (`json_resume.py:670`, `" — "`), used through
+  `education_position_text` (`:673-692`) by the `.docx` writer, the markdown round-trip and mirrored
+  by the persona templates. The line now calls that helper (degree as `area`, field as `studyType`,
+  the mapping `corpus_to_json_resume._collect_education` uses). One stated divergence: when the
+  field is dropped as already in the degree, the rendered résumé still shows `degree — field`.
+- (c) Whitespace-only degree, field, issuer, issued now absent; fixed.
+- (d) Issuer-only, issued-only, field-only tests added; they passed before the round-1 fix too
+  (the first version already handled them), so they are pins, not red tests.
+
+Final formats:
+- Education: `- <degree> — <field>, <institution> (<start> — <end>)`, e.g.
+  `- B.S. — Computer Science, Lakeshore University (2013)`.
+- Certification: `- <name> — <issuer>, <issued>`, e.g.
+  `- Phlebotomy Certificate — Clinical Skills Council, 2013`; bare `- <name>` when neither.
+
+### Finding 4: checks (each by its own exit code)
+
+| Command | Exit | Summary |
+|---|---|---|
+| `python -m ruff check .` | 0 | All checks passed |
+| `python -m ruff format --check .` | 0 | 456 files already formatted |
+| `python -m mypy .` | 0 | no issues found in 472 source files |
+| `PYTHONUTF8=1 python -m pytest tests/test_build_context_db.py tests/test_hardening.py tests/test_eval_runner.py tests/test_golden_set.py tests/test_seed_import.py tests/test_bootstrap.py tests/test_experience_soft_retire.py tests/test_profile_edits_reach_context.py tests/test_app_iterate_clarify.py tests/test_regenerate_cover_letter.py tests/test_cover_letter_detached.py tests/test_corpus_mode_prompt.py tests/test_json_resume.py -q -p no:randomly` | 0 | 777 passed in 47.55s, no reruns |
+| `python -m scripts.work_items check` | 0 | OK (201 files) |
+
+Tenure: the new lines still start with `- `, and `_CORPUS_ROLE_RE` is anchored at `^###`, so 3a-3c
+cannot affect it; the role-header test (`test_new_lines_are_not_read_as_role_headers`) still passes.
+
+End to end re-run (stubbed client, same script with the new expected string), exit 0: the judge's
+`original_resume` equals the built text in all 3 payloads and carries
+`Certificate — Medical Assisting, Lakeshore Career College` and
+`Phlebotomy Certificate — Clinical Skills Council, 2013`.
+
+The first commit attempt for `0963b74` was refused by the `ruff-changed` hook ("staged Python files
+are not ruff-formatted"); the line was reflowed with Edit as `ruff format --diff` showed, then
+committed. No hook was bypassed. No hard stop hit.

@@ -196,16 +196,24 @@ prevent re-running them.
 
 ---
 
-## 2026-12-09 — fix/judge-source-field-issuer (item 196): the corpus rendering carries the study field and the certification issuer and date (product and judge input change; NO `PROMPT_VERSION` bump)
+## 2026-12-09 — fix/judge-source-field-issuer (item 196): the corpus rendering carries the study field and the certification issuer and date (judge input change; NO `PROMPT_VERSION` bump)
 
 **What changed.** `db/build_context.py:_synthesize_resume_markdown` writes each education line as
-`- <degree> <field>, <institution> (<dates>)` and each certification as `- <name> — <issuer>, <issued>`
-(each part only when the row holds it). Before: `- B.S., Lakeshore University (2013)` and `- Phlebotomy Certificate`.
+`- <degree> — <field>, <institution> (<dates>)` (degree and field joined by `json_resume.education_position_text`, the
+joiner every rendered résumé uses; a field the degree already holds is not repeated) and each certification as
+`- <name> — <issuer>, <issued>` (each part only when the row holds a non-blank value). Before: `- B.S., Lakeshore
+University (2013)` and `- Phlebotomy Certificate`.
 
-**Who sees it.** This text is the product's corpus-mode `context_set["resume"]["text"]` and the judge's
-`original_resume`. So **the product's corpus-mode prompt input changes for every candidate with a field of study or a
-certification issuer or date**, and so do the judge's source text, `resume_keywords` / `keyword_overlap`, and the
-grounding source union (`hardening.assemble_source_union`).
+**Who sees it.** This text is `context_set["resume"]["text"]` in corpus mode, which is the judge's `original_resume`
+(`evals/runner.py:1261,2332`), the grounding source (`hardening.assemble_source_union`, `evals/runner.py:2045`), the
+claims report's source, and the input to `resume_keywords` / `keyword_overlap`. **The product's main corpus-mode prompt
+does NOT read it** (corrected in review): `analyzer._stable_user_prefix` sends `<career_corpus>` instead of `<resume>`
+whenever the corpus is non-empty (`analyzer.py:1468-1626`), and `<career_corpus>` plus `<candidate_profile>` carry no
+field of study and no issuer (certification names and institution names only). A product prompt sees the new text only in
+fallbacks: an empty corpus (legacy branch), the corpus-mode refine block at iteration ≥ 1 with no draft
+(`analyzer.py:3311-3312`), the cover-letter route with no résumé (`blueprints/generation.py:1906-1912`). The
+iterate-clarify signals in that no-draft fallback (`blueprints/analysis.py:763-766`) see `specificity_density` move
+(0.556 → 0.667 on the medical-assistant-lead seed).
 
 **Why no `PROMPT_VERSION` bump.** The rule (AGENTS.md "LLM prompts") binds a change to a prompt or a per-call prompt
 template. No template, system prompt or prompt builder changed; the change is to the input data the unchanged template

@@ -19,8 +19,49 @@ invented. Reasons quoted in `docs/dev/diagnosis/grounding-judge-date.md` (for ex
 ## Observed
 
 - The judge's `original_resume` is `context["resume"]["text"]`: `evals/runner.py:2332` (rubric
-  payload) and `evals/runner.py:1261` (iteration payload). The same value is the product's
-  corpus-mode primary résumé text read by `analyzer.py:1417` and `analyzer.py:1782`.
+  payload) and `evals/runner.py:1261` (iteration payload).
+- **Corrected in fix round 1** (the first version said the product's corpus-mode prompts read this
+  text through `analyzer.py:1417` and `:1782`; that was wrong). `analyzer._stable_user_prefix`
+  emits `<career_corpus>` in place of `<resume>` and `<supplemental_resumes>` when
+  `career_corpus` is non-empty (`analyzer.py:1468-1615`); `_current_draft_text` and
+  `_supplemental_block` are reached from the prefix only in the `else` branch
+  (`analyzer.py:1616-1626`). Built with no model call for the medical-assistant-lead seed
+  (script `observe_r1.py`, session scratchpad), exit 0:
+
+```text
+career_corpus experiences: 3
+career_corpus experience keys: ['bullets', 'company', 'eligible_titles', 'end_date', 'id', 'location', 'start_date']
+prefix has <resume : False
+prefix has <career_corpus : True
+prefix contains resume.text: False
+prefix contains 'Medical Assisting': False
+prefix contains 'Clinical Skills Council': False
+prefix contains 'Medical Assisting Certification Board': False
+prefix contains 'Lakeshore Career College': True
+prefix contains 'Phlebotomy Certificate': True
+<candidate_profile>
+...
+Certifications: Certified Medical Assistant Credential, Phlebotomy Certificate
+Education: Lakeshore Career College
+...
+</candidate_profile>
+```
+
+- So the product prompts that DO run in corpus mode see certification names and institution
+  names only (`analyzer.py:1637-1638`), and `<career_corpus>` (`analyzer.py:1671-1727`) holds no
+  education or certification at all: **no field of study and no issuer reach the main
+  corpus-mode prompt, before or after this branch.** `resume.text` reaches a product prompt only in
+  fallbacks: the legacy prefix branch when the corpus is empty; the corpus-mode refine block at
+  `analyzer.py:3311-3312` at iteration ≥ 1 with no draft; the cover-letter route at
+  `blueprints/generation.py:1906-1912` with no résumé yet.
+- In the `/api/iterate-clarify` no-draft fallback (`blueprints/analysis.py:763-766`),
+  `compute_iteration_signals` scores `resume.text`; same script, pre-fix module (`a517975`)
+  against this branch:
+
+```text
+old source: primary_fallback specificity_density: {'total_bullets': 18, 'bullets_with_metric': 10, 'density': 0.556, 'metric_count': 10}
+new source: primary_fallback specificity_density: {'total_bullets': 18, 'bullets_with_metric': 12, 'density': 0.667, 'metric_count': 12}
+```
 - `context["resume"]["text"]` is built by `_synthesize_resume_markdown` at
   `db/build_context.py:125`, set at `db/build_context.py:224`.
 - The education line is built from `degree`, `institution` and the dates only, at
@@ -82,8 +123,10 @@ EXIT=0
 - Adding the field and the issuer/date to the rendering removes this class of false alarm from
   the judge's reasons. Not verified: no paid judge call is allowed in this run, so the effect on
   scores is not measured. It is only shown that the source text now carries the values.
-- Product prompts in corpus mode see the field and issuer after the fix. Whether generation
-  quality changes was not checked.
+- (Corrected in fix round 1.) The first version inferred that product prompts in corpus mode see
+  the field and issuer after the fix. The prefix observation above shows they do not, except in
+  the fallbacks listed. Generation quality is therefore expected to be unaffected in the ordinary
+  case; not measured.
 
 ---
 
@@ -107,19 +150,32 @@ FAILED tests/test_build_context_db.py::TestStudyFieldAndIssuerRendered::test_fie
 Passes on `51464e5` (with the fix): `7 passed, 54 deselected` for the new class plus
 `TestSynthesizeResumeMarkdown`.
 
+**Fix round 1** (review): the expected education line changed to the product joiner
+(`- B.S. — Computer Science, …`), and edge tests were added. On `0963b74` (before the round-1 fix):
+`7 failed, 4 passed` (failing: the joiner, three doubled-field cases, whitespace-only
+degree/field, whitespace-only issuer/issued, and the updated end-to-end assertion; passing:
+issuer-only, issued-only, field-only, the role-header pin). On `e1b64c2`: `17 passed`
+(with one added guard, "CS" inside "Physics" is still shown). The red output quoted above is
+the original round's and shows the first version's expected format.
+
 ---
 
 ## The fix
 
-`_synthesize_resume_markdown` renders `degree` and `field` together, and each certification
-as `name — issuer, issued` (parts present only). The function receives the `Certification`
-rows instead of name strings; `context_set["candidate"]["certifications"]` keeps its
-`list[str]` shape. See `docs/dev/blast-radius/judge-source-field-issuer.md`.
+`_synthesize_resume_markdown` renders degree and field joined by
+`json_resume.education_position_text` (`B.S. — Computer Science`; fix round 1 replaced the
+first version's plain space so the judge's source matches the rendered résumé), drops a field the
+degree already holds as whole words, and renders each certification as `name — issuer, issued`
+(non-blank parts only). The function receives the `Certification` rows instead of name strings;
+`context_set["candidate"]["certifications"]` keeps its `list[str]` shape. See
+`docs/dev/blast-radius/judge-source-field-issuer.md`.
 
-Plain statement of effect: the product's corpus-mode prompt input changes for every candidate
-with a field of study or a certification issuer or date. No prompt template changes, so
-`PROMPT_VERSION` is not bumped. Eval grounding scores from before this change are not
-comparable with scores after it.
+Plain statement of effect (corrected in fix round 1): the judge's `original_resume`, the
+deterministic grounding source and the keyword-overlap input change for every candidate with a
+field of study or a certification issuer or date. The main corpus-mode product prompt does not
+read this text; only the fallbacks listed under `## Observed` do. No prompt template changes, so
+`PROMPT_VERSION` is not bumped. Eval grounding scores from before this change are not comparable
+with scores after it.
 
 ---
 

@@ -29,9 +29,12 @@ Related, not the same: item 192 (an importer drops the discipline from a seed's 
 
 ### 2026-12-09 -- fixed on fix/judge-source-field-issuer (owner's decision: fix the shared rendering)
 
-- `_synthesize_resume_markdown` now writes `- <degree> <field>, <institution> (<dates>)` and `- <name> — <issuer>, <issued>` (parts only when present). The renderer takes the `Certification` rows; `context_set["candidate"]["certifications"]` keeps its list of names.
+- `_synthesize_resume_markdown` now writes `- <degree> — <field>, <institution> (<dates>)` (degree and field joined by `json_resume.education_position_text`, as the rendered résumé joins them; a field the degree already holds is not repeated) and `- <name> — <issuer>, <issued>` (non-blank parts only). The renderer takes the `Certification` rows; `context_set["candidate"]["certifications"]` keeps its list of names.
+- Who reads the text (corrected in review round 1): the judge (`evals/runner.py:1261,2332`), the grounding and claims-report sources, and keyword overlap. The main corpus-mode product prompt does not: it sends `<career_corpus>` instead of `<resume>` (`analyzer.py:1468-1626`). Product prompts see the text only in fallbacks (empty corpus; refine with no draft, `analyzer.py:3311-3312`; cover letter with no résumé, `blueprints/generation.py:1906-1912`).
+- For the owner: `<career_corpus>` and `<candidate_profile>` carry no field of study and no issuer (certification names and institution names only), so the product's generate prompt never sees them, before or after this branch. Not changed here.
 - Red then green: `tests/test_build_context_db.py::TestStudyFieldAndIssuerRendered::test_field_and_issuer_reach_the_resume_text` failed on `62e84e4` and passes on `51464e5`. A second test pins that the claims report's role pattern reads no education or certification line.
-- End to end with a stubbed client: the judge payload's `original_resume` equals the built text and carries `Certificate Medical Assisting, Lakeshore Career College` and `Phlebotomy Certificate — Clinical Skills Council, 2013` for the medical-assistant-lead seed.
-- Product corpus-mode prompt input changes; no template changed, no `PROMPT_VERSION` bump; grounding scores before and after are not comparable (`evals/TUNING_LOG.md`, 2026-12-09).
+- End to end with a stubbed client: the judge payload's `original_resume` equals the built text and carries `Certificate — Medical Assisting, Lakeshore Career College` and `Phlebotomy Certificate — Clinical Skills Council, 2013` for the medical-assistant-lead seed.
+- Review round 1 edge cases (red first, `0963b74`, green `e1b64c2`): doubled field, product separator, whitespace-only parts; issuer-only, issued-only, field-only pinned.
+- No template changed, no `PROMPT_VERSION` bump; grounding scores before and after are not comparable (`evals/TUNING_LOG.md`, 2026-12-09).
 - Not verified: the effect on judge scores (no model call). Not rendered: `Certification.expires`. Dossiers: `docs/dev/diagnosis/judge-source-field-issuer.md`, `docs/dev/blast-radius/judge-source-field-issuer.md`.
 - Left open for the owner to close.
