@@ -1305,7 +1305,8 @@ def _source_entity_set(source_texts: list[str]) -> set[str]:
 
 
 # Item 197: prose paragraphs, a separate signal beside the bullets. Consecutive lines that are not
-# blank, a bullet, a heading or an italic/bold-only line (`*March 2029 – present*`) are joined into
+# blank, a bullet (or an indented continuation of one), a heading or an italic/bold-only line
+# (`*March 2029 – present*`) are joined into
 # one paragraph, with any numbered-list marker (`1.`, `2)`) removed: neither `BULLET_LINE_RE` nor
 # `generator.BULLET_RE` treats "1. Ran…" as a bullet, so it stays prose, without the marker. A
 # paragraph is read when it ends in `.`, `!` or `?` and has at least four words. That leaves out a
@@ -1336,6 +1337,7 @@ def _prose_paragraphs(text: str, bullet_spans: Sequence[tuple[int, int]]) -> lis
 
     i = 0
     pos = 0
+    prev_bullet = False
     for raw in text.split("\n"):
         start, end = pos, pos + len(raw)
         pos = end + 1
@@ -1343,6 +1345,10 @@ def _prose_paragraphs(text: str, bullet_spans: Sequence[tuple[int, int]]) -> lis
             i += 1
         line = raw.strip()
         in_bullet = i < len(bullet_spans) and bullet_spans[i][0] < end
+        # An indented line straight after a bullet continues it (a wrapped bullet): not prose. It
+        # is not added to the bullet either, so the bullet keys stay as they were.
+        in_bullet = in_bullet or (prev_bullet and bool(line) and raw[:1] in (" ", "\t"))
+        prev_bullet = in_bullet
         if in_bullet or not line or _PROSE_BREAK_LINE_RE.match(line):
             close()
             continue
@@ -1480,7 +1486,19 @@ def compute_fabricated_specifics(
       - a cover letter's remarks about the employer, taken from the job
         description (not in the source), can flag: "Your 40-bed unit…";
       - a non-tenure duration within the dates is skipped by rule A:
-        "Analysed 5 years of data" with 12 years of tenure.
+        "Analysed 5 years of data" with 12 years of tenure;
+      - a wholly bold or italic line is not read:
+        "**Cut wait times by 75% across 9 clinics.**";
+      - a numbered list is one paragraph, read only if its last item ends in
+        a full stop: "1. Cut wait times by 75% across clinics" then
+        "2. Led the scheduling team" is not read;
+      - a line starting with an em dash, "+" or ">" is read as prose (none is
+        a bullet to `BULLET_LINE_RE`): "— Cut wait times by 75% across 9
+        clinics." flags in the prose keys;
+      - the indented continuation of a wrapped bullet is read by neither
+        signal, as before item 197 (the bullet metric reads the first line
+        only): "- Led a team of" then "  12 engineers across the Kubernetes
+        org." checks nothing on the second line.
     """
     text = generated_text or ""
     bullet_matches = list(BULLET_LINE_RE.finditer(text))
