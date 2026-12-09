@@ -16,6 +16,7 @@ from pathlib import Path
 import pytest
 
 from evals.seed_import import (
+    EDUCATION_SEED_KEYS,
     SUPPORTED_SEED_SCHEMA_VERSIONS,
     import_seed,
     load_seed,
@@ -451,6 +452,14 @@ class TestUnknownEducationKeys:
         p.write_text(json.dumps(seed), encoding="utf-8")
         with pytest.raises(ValueError, match="study_type"):
             load_seed(p)
+
+    def test_the_known_keys_are_exactly_what_the_exporter_writes(self, db_session) -> None:
+        """The importer's allowed set and the exporter's `_education_row` cannot drift
+        apart: a key the exporter gained and the importer does not read would be
+        refused here, not lost; a key only the importer allows would never be written."""
+        _seed_candidate(db_session)
+        seed = export_seed(db_session, candidate_username="alex")
+        assert set(seed["educations"][0]) == EDUCATION_SEED_KEYS
 
     def test_the_committed_corpus_seed_keeps_its_education_discipline(self) -> None:
         """The seed the corpus drafting probe loads: its education discipline must

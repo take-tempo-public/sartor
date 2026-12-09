@@ -17,7 +17,8 @@ Everything else is DERIVED by ``render_fixtures`` and must equal a re-render byt
 ``fixtures/<cell>--<industry>/{resume.md, jd.txt, expected.json, seed.json}``. One fixture per JD, so the
 runner's one-``jd.txt``-per-fixture contract is unchanged. ``seed.json`` is in the exporter's shape
 (``scripts/export_corpus_seed.py``), and the tests import it and export it back: a key the importer does
-not read comes back different, which is how the old ``area`` / ``study_type`` drop would be caught.
+not read comes back different (an unread education key is now refused outright, item 192), which is
+how the old ``area`` / ``study_type`` drop would be caught.
 
 ``manifest.json`` records the version, the level ladder (each rule marked ``authored`` or ``sourced``),
 the professions and their O*NET attribution, the author prompt versions and a sha256 per file. A

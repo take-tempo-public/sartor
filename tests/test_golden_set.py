@@ -1449,12 +1449,14 @@ class TestSeed:
         assert self._stable(self._roundtrip(seed)) == self._stable(seed)
 
     def test_a_key_the_importer_does_not_read_would_be_caught(self) -> None:
-        # The control arm: the committed corpus seed's `area` / `study_type` are dropped on import,
-        # which is exactly what this round trip exists to expose.
+        # The control arm: the old committed corpus seed's `area` / `study_type` were dropped on
+        # import. Since item 192 the importer refuses an unread education key, so the control arm
+        # is now a loud failure instead of a round trip that differs.
         profile, prose = _built()
         seed = gs.render_seed(profile, prose["slots"])
         seed["educations"][0]["area"] = seed["educations"][0].pop("field")
-        assert self._stable(self._roundtrip(seed)) != self._stable(seed)
+        with pytest.raises(ValueError, match="area"):
+            self._roundtrip(seed)
 
     def test_the_seed_feeds_the_real_context_builder(self) -> None:
         profile, prose = _built()

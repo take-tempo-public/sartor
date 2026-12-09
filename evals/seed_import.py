@@ -53,14 +53,38 @@ _REQUIRED_TOP_LEVEL_KEYS = (
     "certifications",
 )
 
+# Every key `import_seed` reads from an education entry (the `ed[...]` / `ed.get(...)`
+# calls in its education loop) and the exporter writes (`_education_row`). A key outside
+# this set is REFUSED by `validate_seed`: the committed corpus seed used `area` /
+# `study_type`, the importer read `field`, and the discipline was silently dropped
+# (item 192). Education only, not every entity: the synthetic seed's skills also carry
+# keys the importer ignores (`display_order`, `is_active`, `is_pending_review`, `source`,
+# `tag_links`), a skill-lifecycle gap that is a separate decision (see
+# docs/dev/diagnosis/seed-import-unknown-keys.md). Keep this beside the importer's reads;
+# tests/test_seed_import.py pins it equal to the exporter's `_education_row` keys.
+EDUCATION_SEED_KEYS = frozenset(
+    {
+        "id",
+        "institution",
+        "degree",
+        "field",
+        "start_date",
+        "end_date",
+        "display_order",
+        "is_active",
+        "notes",
+    }
+)
+
 
 def validate_seed(seed: Any) -> None:
     """Raise ValueError unless ``seed`` is an importable seed_schema_version-1 doc.
 
-    Checks the schema version against ``SUPPORTED_SEED_SCHEMA_VERSIONS`` and that
-    the required top-level collections are present. Fail-closed: shape drift is
-    rejected rather than half-imported. The message names ``seed_schema_version``
-    so callers/tests can match on it.
+    Checks the schema version against ``SUPPORTED_SEED_SCHEMA_VERSIONS``, that the
+    required top-level collections are present, and that no education entry carries a
+    key the importer does not read (``EDUCATION_SEED_KEYS``). Fail-closed: shape drift
+    is rejected rather than half-imported. The message names ``seed_schema_version``
+    (or the unread education keys) so callers/tests can match on it.
     """
     if not isinstance(seed, dict):
         raise ValueError(f"seed must be a JSON object, got {type(seed).__name__}")
@@ -73,6 +97,16 @@ def validate_seed(seed: Any) -> None:
     missing = [k for k in _REQUIRED_TOP_LEVEL_KEYS if k not in seed]
     if missing:
         raise ValueError(f"seed is missing required keys: {missing}")
+    educations = seed["educations"]
+    if isinstance(educations, list):
+        unread = sorted(
+            {key for ed in educations if isinstance(ed, dict) for key in ed} - EDUCATION_SEED_KEYS
+        )
+        if unread:
+            raise ValueError(
+                f"seed education entries carry keys the importer does not read: {unread}; "
+                f"it reads {sorted(EDUCATION_SEED_KEYS)} (a dropped key would be lost silently)"
+            )
 
 
 def load_seed(path: str | Path) -> dict[str, Any]:
@@ -331,6 +365,7 @@ def seeded_session(seed: dict[str, Any] | str | Path) -> Iterator[tuple[Session,
 
 
 __all__ = [
+    "EDUCATION_SEED_KEYS",
     "SUPPORTED_SEED_SCHEMA_VERSIONS",
     "import_seed",
     "load_seed",
