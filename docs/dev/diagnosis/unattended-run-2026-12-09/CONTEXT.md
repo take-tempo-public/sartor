@@ -22,12 +22,22 @@ Re-read it after any compaction, then this file, then `git log --oneline -8`, `g
   product rendering. Fix round 2 (final): red `a38fafd`, dedupe removed `88cb5e8` (the line now
   calls `json_resume.education_position_text` directly), docs `a621d44`; 776 targeted tests, ruff,
   format, mypy all 0. **Review closed.** Wiki: verified no-edit, logged in `docs/wiki/log.md`.
-  Item 202 filed (board Open 27). **Now:** the full gate is running on this branch; log
-  `gate-p1.log` in the session scratchpad, marker `GATE_EXIT=`.
-- **Next for P1:** read the gate marker and `gate --result`; handoff (Sonnet; adapt
-  `build_handoff_p0.py`, model on `docs/dev/handoffs/board-closes.md`, carry its ledger; new owed
-  bullets are under "Owed, new this run" below), push, PR, `ci_wait`. Then P2
-  `fix/seed-import-unknown-keys` (Sonnet).
+  Item 202 filed (board Open 27).
+- **P1 IS NOT GATED AND NOT PUSHED.** Its gate at `25c20a3` was stopped by the harness for low
+  memory one minute in; the orphaned run finished red (153 failed, 45 errors, almost all in tests
+  that spawn git or shell subprocesses); six of the failed files (76 tests) pass in a normal
+  shell, so that run is not evidence. The harness said not to restart unasked. **Do not start a
+  gate on P1's own tip.** Plan fallback in force: build P2 with targeted checks, then ONE gate at
+  the stack tip (start only at 2.5 GB free or more; if it is stopped again, stop gating, leave the
+  ungated branches unpushed, and say so in the handoff and to the owner).
+- **Still owed for P1 once a tip gate passes:** its handoff `docs/dev/handoffs/judge-source-field-issuer.md`
+  on the P1 branch (Sonnet; adapt `build_handoff_p0.py`; model on `board-closes.md`; say the
+  branch is gated at a descendant tip, not its own), merged forward docs-only into the later
+  branches; push; PR; `ci_wait`.
+- **Now:** P2 `fix/seed-import-unknown-keys` (item 192), cut from P1's tip; Sonnet implementer
+  dispatched with the plan's P2 brief. Then reviewer, then the tip gate.
+- After a memory stop, check for orphaned `python -m scripts.gate` / pytest processes
+  (`Get-CimInstance Win32_Process`) before doing anything else; the wrapper dies, the gate does not.
 - **P0 `chore/board-closes`: DONE.** Gate passed at `7e8576f` (4400 passed, 9 skipped; UX 190
   passed, 2 xpassed; 0 reruns; `gate --result` PASSED). Handoff `3f28bce`, validated
   (`generated`, fingerprint `dc4355025c46`). Pushed; **PR #222**; `ci_wait 222` exit 0

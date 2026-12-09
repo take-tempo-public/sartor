@@ -85,3 +85,25 @@ report is under `docs/dev/diagnosis/unattended-run-2026-12-09/`. The orchestrato
   Logged in `docs/wiki/log.md` as verified no-edit, with its limits stated.
 - Item 202 filed (the `career_corpus` block lacks field and issuer); board regenerated, Open 27;
   `work_items check` OK (202 files).
+- **The full gate for this branch did NOT pass, and the run is not evidence.** Started at
+  `25c20a3` (21:36:05Z, 2.82 GB free by the gate's own preflight). About a minute later the
+  harness stopped the background command: "stopped because the system is running low on memory",
+  with a note not to start it again unasked. The wrapper shell died; the gate process (`python -u
+  -m scripts.gate`) and its pytest workers did not, and kept writing the log. It was left to
+  finish, not restarted. Result in the log: `153 failed, 4167 passed, 55 skipped, 45 errors in
+  249.57s`, `gate: FAILED at pytest -m "not ux" -n auto (exit 1)`, 0 `RERUN` lines; the UX tier
+  never ran. The failures sit almost entirely in tests that spawn git or shell subprocesses
+  (`test_enforcement_core.py` 56, `test_plan_approval_scoping.py` 35, `test_evidence_gate.py` 14,
+  `test_consumer_enumeration_gate.py` 12, `test_handoff_pointer.py` 11 and others).
+  Checked afterwards in a normal shell: `tests/test_handoff_pointer.py`,
+  `test_call_kind_telemetry.py`, `test_doc_links.py`, `test_bash_backslash_collapse.py`,
+  `test_evidence_gate.py` and `test_data_root.py`, 76 passed, exit 0. So those failures do not
+  reproduce on this tree. Why they failed in the orphaned run is **inferred, not shown**: the
+  parent shell was gone. `gate --result` reads STALE (it still holds the P0 pass at `7e8576f`).
+- Decision: no second gate on this branch's own tip. Package 2 is built on top with targeted
+  checks and one gate runs at the stack tip. **This branch is committed locally and not pushed.**
+  Its handoff waits for that gate.
+
+## Package 2 — `fix/seed-import-unknown-keys` (item 192)
+
+- Branch cut from P1's tip (ungated; stated, not hidden).
