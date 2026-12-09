@@ -3622,3 +3622,11 @@ unfixed certification-requirement defect (item 194).
 **Page changed:** `eval-harness`, one new paragraph under "The rubric judges": the `as_of` field and the golden-only `claims_report` the judge payload now carries. A grep of `docs/wiki/pages` for the changed sources found no page made false by this branch; `generation-and-grounding` describes the product's deterministic guards, which did not change.
 
 **Catches, kept apart:** cite check 0. Auditor 11 SUPPORTED, 0 DRIFTED, 0 UNSUPPORTED, plus one clarity note ("read once per run" could be read as applying to the fixed golden date), applied. Orchestrator review: nothing further. **Not verified:** the rest of `eval-harness` was not re-audited.
+
+## 2026-12-08 — scoped close-out update, `fix/wheel-install` (item 198)
+
+**Trigger:** branch close-out wiki obligation, scoped to this branch's own diff; mode **diff, scoped**. **`.last_ingest_sha` not advanced.** The orchestrator wrote the edits (no scribe), and a separate `wiki-grounding-auditor` read both passages.
+
+**Pages changed:** `machine-capability-preflight` (the `sartor --setup` bullets: the index step is skipped outside a source checkout) and `non-dependency-downloads` (item 8 and table row 8: the MiniCheck pin now lives in `evals/requirements-minicheck.txt`, not in the `eval-grounding` extra). A grep of `docs/wiki/pages` for `alembic.ini`, `script_location`, `cover_letter_shell` and `package-data` found no other page made false; `non-dependency-downloads` line 27 ("ships no end-user PyPI wheel") is still true.
+
+**Catches, kept apart:** cite check 0. Auditor: page 1, 6 SUPPORTED, 0 DRIFTED, 0 UNSUPPORTED; page 2, the edited passage 4 SUPPORTED, plus two sentences elsewhere on the page (the header's re-verification note and the provenance footnote) that still named `pyproject.toml` alone as the source for the pin. Both corrected by the orchestrator. **Not verified:** those two corrections were not sent back to an auditor; the rest of both pages was not re-audited.

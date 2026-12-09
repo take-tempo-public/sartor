@@ -9,7 +9,8 @@
 > [`../../install.md`](../../user/install.md), and [`../../../CONTRIBUTING.md`](../../../CONTRIBUTING.md);
 > the `requires-python` / MiniCheck-pin updates below are re-verified against
 > [`pyproject.toml`](../../../pyproject.toml) and [`../../../CHANGELOG.md`](../../../CHANGELOG.md)
-> (PX-42) at HEAD.
+> (PX-42) at HEAD; since item 198 the MiniCheck pin itself is in
+> [`evals/requirements-minicheck.txt`](../../../evals/requirements-minicheck.txt).
 > **Use:** this is the direct input to the Sprint 6.5 `docs/eval-stack-install-guide`
 > (finding #17) and a candidate README / `install.md` "what gets downloaded & why"
 > section — see [`../../dev/RELEASE_CHECKLIST.md`](../../dev/RELEASE_CHECKLIST.md).
@@ -55,7 +56,10 @@ invented anything):
 8. **The `[eval-grounding]` extras** — `transformers` + `accelerate` + `nltk` (ordinary pip
    packages; `nltk` is code-only except that it fetches its `punkt_tab` tokenizer data on
    first use, `evals/grounding_signals.py:_ensure_minicheck_nltk_data`) + **MiniCheck installed from GitHub, pinned to a
-   fixed commit** (`git+https://github.com/Liyan06/MiniCheck.git@b58b9fa...`, not PyPI
+   fixed commit**. Since item 198 the pin is in `evals/requirements-minicheck.txt`, not in the
+   extra, because a package whose metadata lists a requirement by URL cannot be uploaded to
+   PyPI; one command installs both (`pip install -e ".[eval-grounding]" -r evals/requirements-minicheck.txt`)
+   (`git+https://github.com/Liyan06/MiniCheck.git@b58b9fa...`, not PyPI
    and not a floating ref — the upstream default branch drifted to an incompatible
    vLLM/Bespoke-7B rewrite, so an unpinned `git+` ref would silently re-drift;
    `accelerate` is required by newer `transformers` for the device-mapping the
@@ -90,7 +94,7 @@ invented anything):
 | 5 | Modern browser | (a) | usually present | no | n/a |
 | 6 | Chromium sys libs (Linux) | (a) | small | no (`apt`/`dnf`) | distro |
 | 7 | `torch` | (b) | ~200 MB CPU / more CUDA | **special** — separate index URL | BSD-3-Clause |
-| 8 | `transformers`/`accelerate`/`nltk` + MiniCheck pkg | (b) | code only | yes — `[eval-grounding]`; MiniCheck via `git+`, pinned to a fixed commit | Apache-2.0 / academic |
+| 8 | `transformers`/`accelerate`/`nltk` + MiniCheck pkg | (b) | code only | yes — `[eval-grounding]`; MiniCheck via `git+`, pinned to a fixed commit in `evals/requirements-minicheck.txt` | Apache-2.0 / academic |
 | 9 | DeBERTa-v3 NLI weights | (b) | ~180 MB | no (auto HF download) | Apache-2.0 |
 | 10 | MiniCheck `flan-t5-large` weights | (b) | ~3 GB | no (auto HF download) | **academic/research — never ship** |
 
@@ -100,7 +104,8 @@ On-disk caches: Chromium → `%LOCALAPPDATA%\ms-playwright` · `~/.cache/ms-play
 Rows 1 and 8 were re-verified directly against [`pyproject.toml`](../../../pyproject.toml)
 at HEAD (the `requires-python` bump and the MiniCheck commit pin postdate the source
 walk's 2026-06-07 verification); every other row is unchanged since that date
-`[synthesis]`.
+`[synthesis]`. Row 8's commit pin moved out of `pyproject.toml` in item 198 and was
+re-verified against `evals/requirements-minicheck.txt`.
 
 **The core "no runtime deps for downloads" claim still holds.** `pyproject.toml`'s
 `[project.dependencies]` still declares `platformdirs` (`pyproject.toml:platformdirs`), but no runtime

@@ -101,6 +101,10 @@ with remedies grouped at the end.
   and stdin is a tty (refusal guards: never re-prompts a working key, never blocks on
   non-interactive stdin).
 - Then subprocess-runs `python -m playwright install chromium` and `scripts.build_vector_index`.
+  Outside a source checkout (`sartor_home.py:is_dev_checkout` is false, as in an installed
+  wheel) the index step is skipped with a printed note and is not counted as a failure: the
+  index is built from `git ls-files` (`scripts/build_vector_index.py:_tracked_files`), which
+  an installed package does not have (item 198).
 - Reports degraded features separately (item 102): if Chromium fails but the index succeeds,
   the user learns they have working search but no PDF `[synthesis]`.
 
