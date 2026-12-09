@@ -156,3 +156,76 @@ Run at `652875d` from the repo root.
   run, unchanged.
 - A missed consumer would be one that reads `total_bullets` as "units scored"; the grep above
   found two (the probe and the dashboard tile), and both are decided.
+
+---
+
+## Fix round 1 (review at `c96128d`): re-enumeration before the second set of edits
+
+The review found that the first version created a blind spot (an inflated years claim flagged by
+nothing outside `golden-v1`, and non-tenure durations such as "5 years of data" dropped) and
+changed what the existing keys mean (prose specifics folded into `total_specifics`, `flagged`,
+the rate and `flagged_samples`). Each claim was checked by a direct call before acting
+(scratch `verify_review.py`, output in the diagnosis). The governing rule for this round: only
+remove false alarms and add separate signal.
+
+### The changed surface
+
+1. **Signature.** `compute_fabricated_specifics(generated_text, source_texts, *, as_of=None,
+   experiences=())`. Keyword-only, defaults mean "no years skipping" (the pre-branch behaviour).
+   No clock is read in `hardening.py`.
+2. **Rule A (years claims).** A number inside a `_YEARS_CLAIM_RE` match is skipped only when
+   `_claims_tenure("\n".join(source_texts), as_of, experiences)` is `ok` and the claimed number is
+   at most the limit the claims report itself uses (`round(total_span_years +
+   CLAIMS_TENURE_TOLERANCE_YEARS, 2)`, the `claimed <= limit` test of `_find_year_claims`). Both
+   are moved into two small helpers (`_years_claim_limit`, `_years_claim_value`) that
+   `compute_claims_report` then calls, so the two checks share one definition; its output does
+   not change (`TestComputeClaimsReport` pins it). Otherwise the number is checked exactly as
+   before. Tenure is read from all source texts joined, where the claims report reads the
+   primary résumé text only; the union's first block is that text, and a role header can only
+   lengthen the span, so the difference can only make a claim look more supported (declared).
+3. **Bullet-only top-level keys.** `total_bullets`, `total_specifics`, `flagged`,
+   `fabricated_specifics_rate`, `per_bullet`, `flagged_samples` are computed from bullets alone,
+   as before this branch, apart from rule A. Prose results only in new keys: `total_prose_lines`,
+   `per_prose_line`, `prose_total_specifics`, `prose_flagged`, `prose_flagged_samples`.
+   `years_claims_skipped` counts verified-and-skipped claims across bullets and prose.
+4. **Prose classification.** Consecutive non-blank lines that are not bullets, headings or
+   italic-only lines (`*March 2029 – present*`) are joined into one paragraph; a leading
+   numbered-list marker (`1.`, `2)`) is stripped from each line. `BULLET_LINE_RE`
+   (`hardening.py:418`) and `generator.BULLET_RE` (`generator.py:28`) both treat "1. Ran…" as not
+   a bullet, so it stays prose, without the marker. The paragraph is read when it ends in `.`,
+   `!` or `?` and has at least four words.
+
+### Callers and readers, decided before the edit
+
+| # | Site | Decision | Rationale |
+|---|---|---|---|
+| R1 | `hardening.py` `compute_fabricated_specifics`, `_prose_lines`, `compute_claims_report` (helper calls only) | update | The rework above. |
+| R2 | `evals/runner.py:397-430` `_post_generation_metrics` | update | Gains keyword-only `as_of` and `tenure_experiences`, passed through by keyword. |
+| R3 | `evals/runner.py:2053` its one call | update | Passes `as_of=as_of` (in scope from `:1859`, `_fixture_as_of`: golden `ASOF`, other suites the run date) and `tenure_experiences`, hoisted once and shared with the claims report call at `:2109-2118` (same expression: the cell's seed rows for a golden fixture in file mode, else none), so `seed.json` is read once. |
+| R4 | `evals/corpus_drafting_probe.py:218` | no change | No `as_of`: years claims checked as before this branch. Its input is bullets, so its top-level figures are exactly as before. Its comment (edited in `3e61777`) is corrected to match. |
+| R5 | `tests/test_hardening.py` (22 calls) | no change to existing calls; new tests | Positional two-argument calls keep working. |
+| R6 | `dashboard/routes.py:774-810` `_latest_groundedness_detail` | update | Passes `prose_flagged`, `prose_total_specifics`, `per_prose_line` (defaults 0 / []) besides `total_prose_lines`. |
+| R7 | `dashboard/templates/dashboard.html:569` tile | update | Back to the pre-branch wording for the bullet figures (they are bullet-only again) plus a separate clause "P more flagged of S specifics in N other lines (not in the score)" when N > 0. |
+| R8 | `dashboard/templates/dashboard.html:1221-1232` detail | update | A second fold, "Other lines", listing `per_prose_line` like the per-bullet table. |
+| R9 | `evals/runner.py:361-378` composite, dashboard trend, judge payload | no change | Read the bullet-only keys, whose meaning is back to the pre-branch one. The judge payload carries the new keys as data. |
+| R10 | `tests/test_dashboard_copy.py` | new test | Renders the page with and without prose keys and asserts the tile's text. |
+
+**Which runs supply what.** `as_of` is supplied for every suite (`_fixture_as_of`). Tenure is
+computable only when the source is the corpus rendering (any fixture run with a seed) or, for a
+`golden-v1` fixture in file mode, from the cell's `seed.json`. A file-based fixture of any other
+suite (`--suite synthetic` without a seed) gets tenure `unavailable`, so rule A never skips there
+and its bullet metric is exactly the pre-branch one.
+
+### Declared limits (left, each with an example)
+
+- A non-tenure duration within the computed tenure is skipped: "Analysed 5 years of data" with
+  12 years of tenure is not checked. The same text with 3 years of tenure is flagged as before.
+- A prose paragraph ending in a full stop is read even when it is an address: "100 Main Street,
+  Suite 4." and "Austin, TX 78701. Open to relocation, 2 weeks notice." flag (prose keys only).
+- A summary with no closing full stop is not read: "Nurse who cut wait times by 75% across
+  clinics".
+- A cover letter's remarks about the employer, taken from the JD (not in the source union), can
+  flag in a paragraph: "Your 40-bed unit…".
+- A letter's addressee and address lines are read when the block they form ends in sentence
+  punctuation (an address line ending in a full stop, or an addressee block run straight into
+  the first paragraph with no blank line).
