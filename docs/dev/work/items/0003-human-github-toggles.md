@@ -39,3 +39,12 @@ Found while a non-maintainer attempted a live install (item 99).
   ever fired.
 - So (b) PyPI Trusted Publisher and (c) GHCR visibility remain untested rather than merely
   unset — the first tag push is what will exercise them.
+
+### 2026-12-08 — the console steps grew by two (`chore/release-rehearsal-path`)
+
+`release.yml` gained a TestPyPI rehearsal job, reachable only by a manual run that picks
+`target = testpypi`, and its PyPI job now runs only for a pushed `v*` tag. The owner-only steps are
+now, in `docs/dev/releasing.md` order: a pending publisher on **TestPyPI** (environment
+`testpypi`); a pending publisher on **PyPI** (environment `pypi`); the two GitHub environments, with
+a required reviewer on `pypi`; GHCR visibility after the first image push. `enforce_admins` is
+unchanged (still `false`). Whether the name `sartor` is free on either index was not checked.

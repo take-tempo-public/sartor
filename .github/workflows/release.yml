@@ -11,15 +11,29 @@ name: Release (PyPI)
 # `[tool.setuptools.package-data]`, verified end-to-end with a real fresh-venv
 # `pip install <wheel>` serving `GET /` (200) from OUTSIDE the source tree. The
 # publish job's GATE step (which used to fail it on purpose) is removed.
-# Publishing is still `[HUMAN]`-blocked on a separate, unrelated prerequisite:
-# the PyPI Trusted Publisher config + GHCR package visibility, both gated on the
-# GitHub repo rename to `take-tempo-public/sartor` (see
-# docs/dev/RELEASE_CHECKLIST.md "Carry-forward").
+# Publishing is still `[HUMAN]`-blocked on the PyPI/TestPyPI Trusted Publisher
+# config and the two GitHub environments (docs/dev/releasing.md, work item 3).
+#
+# THREE WAYS THIS RUNS (2026-12-08; pinned by tests/test_release_workflows.py):
+#   push of a `v*` tag            build -> publish to PyPI           (the release)
+#   dispatch, target = testpypi   build -> publish to TestPyPI       (the rehearsal)
+#   dispatch, target = none       build only                         (a dry build)
+# Before this, the PyPI job had no condition at all, so ANY manual dispatch would
+# have published to the real index, with the version check skipped. A version
+# number can never be reused on PyPI, so that mistake could not be undone.
 
 on:
   push:
     tags: ["v*"]
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Where to publish this manual run (a tag push is the only way to reach PyPI)"
+        type: choice
+        default: none
+        options:
+          - none
+          - testpypi
 
 permissions:
   contents: read
@@ -49,11 +63,18 @@ jobs:
       # fails EVERY pre-release, at publish time, on a tag that is already public.
       # scripts/release_version.py owns the mapping; it also rejects versions outside
       # the sanctioned alpha/beta/rc ladder, which pip could not order.
-      - name: Tag matches pyproject version (charter D-7)
-        if: github.event_name == 'push'
+      #
+      # Two steps: the version itself is checked on EVERY trigger (a manual rehearsal
+      # must not upload a version outside the ladder either); the tag comparison only
+      # exists when there is a tag.
+      - name: pyproject version is inside the release ladder (charter D-7)
         run: |
           python -m pip install --quiet packaging
-          python -m scripts.release_version --tag "${GITHUB_REF_NAME}"
+          python -m scripts.release_version
+
+      - name: Tag matches pyproject version (charter D-7)
+        if: github.event_name == 'push'
+        run: python -m scripts.release_version --tag "${GITHUB_REF_NAME}"
 
       # Item 198: `sartor --help` alone passed on a wheel that could not set up its database.
       # The second command runs the real install checks (database setup, cover-letter shell,
@@ -88,9 +109,33 @@ jobs:
           path: dist/
           retention-days: 30
 
+  publish-testpypi:
+    # The rehearsal: same artifacts, same action, the practice index. Reached only by a
+    # manual dispatch that explicitly picks `testpypi`. Needs a TestPyPI trusted publisher
+    # and a `testpypi` environment (docs/dev/releasing.md). TestPyPI also refuses a reused
+    # version number, so each rehearsal needs a new pre-release counter.
+    name: Publish to TestPyPI (rehearsal)
+    needs: build
+    if: github.event_name == 'workflow_dispatch' && inputs.target == 'testpypi'
+    runs-on: ubuntu-latest
+    environment: testpypi
+    permissions:
+      id-token: write # OIDC — no token stored in the repo
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: dist
+          path: dist/
+
+      - uses: pypa/gh-action-pypi-publish@cef221092ed1bacb1cc03d23a2d87d1d172e277b # release/v1
+        with:
+          repository-url: https://test.pypi.org/legacy/
+
   publish:
     name: Publish to PyPI (Trusted Publishing)
     needs: build
+    # A pushed version tag is the ONLY way here. Never a manual dispatch.
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     environment: pypi
     permissions:

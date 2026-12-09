@@ -30,3 +30,16 @@ Owner approval (plan approved 2026-12-08): five stacked branches, each pushed wi
 - Gate at `243693e`: first attempt refused by the memory preflight (0.89 GB free; none of the top
   consumers were this run's processes), second attempt `GATE_EXIT=0`, 4379 passed / 9 skipped, UX 189
   passed, 0 `RERUN` lines, `gate --result` PASSED on this tree.
+- Handoff `docs/dev/handoffs/wheel-install.md` validated (`generated`). Pushed; **PR #215**.
+
+## Package 2 — `chore/release-rehearsal-path` (items 3, 99)
+
+- Red first: `tests/test_release_workflows.py`, 7 of 9 failing against the workflows as they were.
+- `release.yml`: PyPI job only for a pushed `v*` tag; a TestPyPI job behind a dispatch choice; the
+  D-7 version check on every trigger. `docker.yml`: push only for a tag; `latest` only for a final
+  release. `docs/dev/releasing.md` rewritten. 9 of 9 pass.
+- **Not executed:** no workflow was dispatched and no tag pushed. Their first run is still unverified.
+- The failing test and the workflow change land in one commit on this branch (a `chore/*` branch, no
+  evidence gate); the 7-of-9 red result was observed in the session, not preserved as its own commit.
+- A third context compaction happened mid-package. State was re-checked against `git status`,
+  `git log`, `gh pr list` and this log before continuing.
