@@ -482,7 +482,7 @@ class TestSynthesizeResumeMarkdown:
         text = _synthesize_resume_markdown(
             experiences=list(c.experiences),
             skills=["Python", "TypeScript"],
-            certifications=["NN/g UX Master"],
+            certifications=[Certification(name="NN/g UX Master")],
             educations=[
                 type(
                     "E",
@@ -490,6 +490,7 @@ class TestSynthesizeResumeMarkdown:
                     {
                         "institution": "MIT",
                         "degree": "BS CS",
+                        "field": None,
                         "start_date": "2010",
                         "end_date": "2014",
                     },
