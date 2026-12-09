@@ -12,7 +12,9 @@
 The eval judge marks a true study field ("B.S. Computer Science") and a true certification
 issuer and year ("Medical Assisting Certification Board, 2013") in a generated résumé as
 invented. Reasons quoted in `docs/dev/diagnosis/grounding-judge-date.md` (for example lines 662,
-552, 1783-1784, 1837, 1844). The same text is the product's corpus-mode résumé input.
+552, 1783-1784, 1837, 1844). The same text is stored as the corpus-mode
+`context_set["resume"]["text"]`; the main corpus-mode product prompt does not read it (it sends
+`<career_corpus>`), and product prompts see it only in the fallbacks listed under `## Observed`.
 
 ---
 
@@ -158,15 +160,27 @@ issuer-only, issued-only, field-only, the role-header pin). On `e1b64c2`: `17 pa
 (with one added guard, "CS" inside "Physics" is still shown). The red output quoted above is
 the original round's and shows the first version's expected format.
 
+**Fix round 2** (review): the round-1 dedupe was removed (it made the text differ from the
+product's rendering and dropped real fields such as `B.A.`/`A`). The dedupe tests were replaced by
+`test_degree_and_field_text_equals_the_product_rendering` (three rows). On `a38fafd` (dedupe still
+in): `2 failed, 7 passed` for the edge class; the two failures:
+
+```text
+At index 0 diff: '- B.S. in Computer Science, Lakeshore University' != '- B.S. in Computer Science — Computer Science, Lakeshore University'
+At index 0 diff: '- B.A., Lakeshore University' != '- B.A. — A, Lakeshore University'
+```
+
+On `88cb5e8`: targeted pytest `776 passed`.
+
 ---
 
 ## The fix
 
-`_synthesize_resume_markdown` renders degree and field joined by
-`json_resume.education_position_text` (`B.S. — Computer Science`; fix round 1 replaced the
-first version's plain space so the judge's source matches the rendered résumé), drops a field the
-degree already holds as whole words, and renders each certification as `name — issuer, issued`
-(non-blank parts only). The function receives the `Certification` rows instead of name strings;
+`_synthesize_resume_markdown` builds the degree-and-field text by calling
+`json_resume.education_position_text({"area": degree, "studyType": field})` directly, the mapping
+`corpus_to_json_resume._collect_education` uses, so it equals the product's rendering of the same
+row (`B.S. — Computer Science`); that function drops blank parts. Each certification renders as
+`name — issuer, issued` (non-blank parts only). The function receives the `Certification` rows instead of name strings;
 `context_set["candidate"]["certifications"]` keeps its `list[str]` shape. See
 `docs/dev/blast-radius/judge-source-field-issuer.md`.
 
@@ -176,6 +190,23 @@ field of study or a certification issuer or date. The main corpus-mode product p
 read this text; only the fallbacks listed under `## Observed` do. No prompt template changes, so
 `PROMPT_VERSION` is not bumped. Eval grounding scores from before this change are not comparable
 with scores after it.
+
+---
+
+## Observations not acted on
+
+- **The product rendering prints the field twice when the degree already names it.**
+  `json_resume.education_position_text` joins `area` and `studyType` with no check
+  (`json_resume.py:691-692`). For the row degree `B.S. in Computer Science`, field
+  `Computer Science`, `corpus_to_json_resume._collect_education` + `education_position_text`
+  gives `B.S. in Computer Science — Computer Science`; the corpus line now matches it
+  (`tests/test_build_context_db.py::TestEducationAndCertificationLineEdges::test_degree_and_field_text_equals_the_product_rendering[B.S. in Computer Science-Computer Science]`,
+  green on `88cb5e8`; the red diff above shows that exact string). Not changed: it is the
+  product's shared renderer (preview, PDF, .docx, .md) and its consumers are outside this item.
+- **The UI invites that input.** The Degree input's placeholder at `static/app.js:4849` is
+  `'e.g. B.S. Computer Science'`, while a separate "Field of study (optional)" input sits on the
+  next line (`static/app.js:4850`), so a
+  user following the example and also filling the field gets the doubled text. For the owner.
 
 ---
 

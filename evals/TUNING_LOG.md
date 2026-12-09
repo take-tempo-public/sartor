@@ -199,8 +199,9 @@ prevent re-running them.
 ## 2026-12-09 — fix/judge-source-field-issuer (item 196): the corpus rendering carries the study field and the certification issuer and date (judge input change; NO `PROMPT_VERSION` bump)
 
 **What changed.** `db/build_context.py:_synthesize_resume_markdown` writes each education line as
-`- <degree> — <field>, <institution> (<dates>)` (degree and field joined by `json_resume.education_position_text`, the
-joiner every rendered résumé uses; a field the degree already holds is not repeated) and each certification as
+`- <degree> — <field>, <institution> (<dates>)` (degree and field joined by calling `json_resume.education_position_text`
+with `corpus_to_json_resume._collect_education`'s column mapping, so the text equals the product rendering's for the same
+row) and each certification as
 `- <name> — <issuer>, <issued>` (each part only when the row holds a non-blank value). Before: `- B.S., Lakeshore
 University (2013)` and `- Phlebotomy Certificate`.
 

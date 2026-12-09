@@ -204,3 +204,56 @@ End to end re-run (stubbed client, same script with the new expected string), ex
 The first commit attempt for `0963b74` was refused by the `ruff-changed` hook ("staged Python files
 are not ruff-formatted"); the line was reflowed with Edit as `ruff format --diff` showed, then
 committed. No hook was bypassed. No hard stop hit.
+
+---
+
+## Fix round 2 (final)
+
+This section holds over the earlier ones where they conflict (the round-1 dedupe is gone).
+
+### Commits
+
+| Commit | What |
+|---|---|
+| `a38fafd` | Red: dedupe tests replaced by `test_degree_and_field_text_equals_the_product_rendering` (3 rows); on the dedupe code `2 failed, 7 passed` (rows `B.S. in Computer Science`/`Computer Science` and `B.A.`/`A`) |
+| `88cb5e8` | Fix: the education line calls `json_resume.education_position_text({"area": ed.degree, "studyType": ed.field})` directly; `_education_study_text` deleted; `education_position_text` and its other consumers unchanged |
+| (next) | Doc corrections and this section |
+
+### A. Dedupe removed
+
+The corpus line now calls the shared function directly, with `_collect_education`'s mapping, so its
+degree-and-field text equals the product rendering's for the same row (pinned against the real
+`corpus_to_json_resume._collect_education` + `education_position_text` path on a DB row). Blank
+handling is the shared function's own (it strips each part and drops a blank one), so no extra code.
+Final lines:
+- `B.S.` / `Computer Science` → `- B.S. — Computer Science, Lakeshore University (2013)`
+- `B.S. in Computer Science` / `Computer Science` → `- B.S. in Computer Science — Computer Science, …`
+  (same as the product; recorded under "Observations not acted on" in the diagnosis, with the
+  `static/app.js:4849` placeholder `'e.g. B.S. Computer Science'`).
+
+No golden seed was affected by the dedupe (reviewer: 0 fields dropped across 135 seeds), so no
+figure measured in the dossiers moves; not re-measured.
+
+### B. Corrections
+
+- `docs/dev/diagnosis/judge-source-field-issuer.md:15`: now says the text is stored as
+  `resume.text` and product prompts read it only in fallbacks.
+- Item 196 line 20 (original filing): sentence kept, followed by a dated
+  `[Correction, 2026-12-09: …]` pointing at the 2026-12-09 update. No item in the repo had a set
+  convention for this (only item 137 uses a bold "Correction to item 173:").
+- `docs/dev/blast-radius/judge-source-field-issuer.md:9`: product prompts only in the fallbacks of
+  rows 5, 5b, 5c. Surface section and row 10a rewritten for the direct call; the "known
+  divergence" note removed (no longer true).
+- Helper docstring: the helper is deleted; `_synthesize_resume_markdown`'s docstring states the
+  call and mapping. CHANGELOG, TUNING_LOG and item 196 now say "joined by the same function, with
+  the same column mapping, as the preview, PDF, .docx and .md", not "every rendered résumé".
+
+### Checks (each by its own exit code)
+
+| Command | Exit | Summary |
+|---|---|---|
+| `python -m ruff check .` | 0 | All checks passed |
+| `python -m ruff format --check .` | 0 | 456 files already formatted |
+| `python -m mypy .` | 0 | no issues found in 472 source files |
+| targeted pytest (same 13 files as round 1) | 0 | 776 passed in 43.47s (777 − 4 removed dedupe tests + 3 pin rows), no reruns |
+| `python -m scripts.work_items check` | 0 | OK (201 files) |

@@ -6,7 +6,9 @@
 `db/build_context.py` is not on the hook's gated list: `scripts/enforcement/blast_radius.py:223`
 lists it under `ACKNOWLEDGED_NOT_GATED` ("the shape is the contract, not the builder"). This
 dossier exists because the run's plan (P1 brief) and charter C-10 still require the enumeration:
-the rendered TEXT is read by the product prompts, the eval judge and deterministic metrics.
+the rendered TEXT is read by the eval judge and deterministic metrics, and by product prompts
+only in the fallbacks of rows 5, 5b and 5c (the main corpus-mode prompt sends `<career_corpus>`
+instead; corrected in fix rounds 1 and 2).
 
 ---
 
@@ -21,23 +23,24 @@ the rendered TEXT is read by the product prompts, the eval judge and determinist
 
 New line formats (each part only when the row holds it; a whitespace-only value counts as absent):
 
-- Education (as revised in fix round 1): `- <degree> — <field>, <institution> (<start> — <end>)`,
-  where `<degree> — <field>` is `json_resume.education_position_text({"area": degree, "studyType": field})`,
-  the same joiner every rendered résumé format uses (`json_resume.py:670-692`, `generator.py`
-  `.docx`, the markdown round-trip; see `docs/wiki/pages/education-degree-field-rendering.md`).
-  The field is dropped when the degree already contains it as whole words (case-insensitive,
-  whitespace-normalised), e.g. degree `B.S. in Computer Science` with field `Computer Science`.
-  Example: `- B.S. — Computer Science, Lakeshore University (2013)`. Before item 196:
-  `- B.S., Lakeshore University (2013)`. (The first version of this branch, `51464e5`, used a
-  plain space: `- B.S. Computer Science, …`; replaced so the judge's source and the generated
-  résumé agree.)
+- Education (final, fix round 2): `- <degree> — <field>, <institution> (<start> — <end>)`,
+  where `<degree> — <field>` is `json_resume.education_position_text({"area": degree, "studyType": field})`
+  called directly, with the mapping `corpus_to_json_resume._collect_education` uses (degree →
+  `area`, field → `studyType`). So the text equals the product's rendering of the same row through
+  `_collect_education` + `education_position_text` (pinned by
+  `test_degree_and_field_text_equals_the_product_rendering`). That function strips each part and
+  drops a blank one; it is not changed. Example: `- B.S. — Computer Science, Lakeshore University (2013)`;
+  degree `B.S. in Computer Science` with field `Computer Science` gives
+  `- B.S. in Computer Science — Computer Science, …` here and in the product (see the diagnosis,
+  "Observations not acted on"). Before item 196: `- B.S., Lakeshore University (2013)`. History on
+  this branch: `51464e5` used a plain space; round 1 (`e1b64c2`) used the shared joiner plus a
+  "field already in the degree" dedupe; round 2 (`88cb5e8`) removed the dedupe because it made the
+  text differ from the product's and dropped real fields (`B.A.`/`A`, a full stop not being a word
+  character). Zero golden seeds were affected by the dedupe (reviewer's count: 0 fields dropped
+  across 135 seeds), so no figure measured in these dossiers moves; not re-measured.
 - Certification: `- <name> — <issuer>, <issued>`; for example
   `- Phlebotomy Certificate — Clinical Skills Council, 2013`. Before: `- Phlebotomy Certificate`.
   The style matches the golden résumés' own certification lines (`tests/test_golden_set.py:1168`).
-- Known divergence: when the field is dropped as already in the degree, this line shows the
-  degree alone while `education_position_text` in the rendered résumé shows `degree — field`.
-  Kept: the rendered résumé repeats a word the source already has, so the judge's source still
-  contains every word of it.
 
 ---
 
@@ -93,7 +96,7 @@ Negative results (findings):
 | 8 | `hardening.py:2496` `assemble_source_union` | **no change (widens)** | Takes `resume.text` whole; the union gains the true field/issuer/date, which lowers false "fabricated specifics" on them. |
 | 9 | `hardening.py:298`, `:2515` comments | **no change** | They say the text emits "education + certifications"; still true. |
 | 10 | `hardening.py:905,949` verb diversity / specificity density over `BULLET_LINE_RE` | **no change (corrected in fix round 1)** | First version said these are applied only to generated or draft text. **Incomplete:** they run on `resume.text` in the `primary_fallback` case of row 5c, where `specificity_density` moves (a dated certification line now holds a year). The functions themselves are unchanged; the line count is unchanged. |
-| 10a | `json_resume.py:670-692` `EDUCATION_FIELD_SEPARATOR` / `education_position_text` | **no change; new importer** | Fix round 1: `db/build_context.py` now calls this helper so its education line joins degree and field exactly as every rendered résumé does. `json_resume.py` is deterministic and imports nothing from `db.build_context`, so no cycle. |
+| 10a | `json_resume.py:670-692` `EDUCATION_FIELD_SEPARATOR` / `education_position_text` | **no change; new importer** | `db/build_context.py` now calls this helper directly (fix round 2) with the `_collect_education` mapping, so its degree-and-field text equals `corpus_to_json_resume` + `education_position_text`'s for the same row. The helper itself is unchanged. `json_resume.py` is deterministic and imports nothing from `db.build_context`, so no cycle. |
 | 11 | `evals/runner.py:2332` rubric payload `original_resume`, `:1261` iteration payload | **no change (input changes)** | Read-through of `context["resume"]["text"]`; the judge now sees field and issuer. Shown end to end with the stubbed client. |
 | 12 | `evals/runner.py:2045` `sources`, `:2052` `source_union`, `:2110` `source_resume=` | **no change** | Read-through; grounding-overlap and specifics metrics gain the new words. Scores before/after are not comparable (TUNING_LOG). |
 | 13 | `evals/bootstrap.py:424` `corpus_source`, `blueprints/diagnostics.py:593`, `scripts/smoke_phase_b1.py:133` | **no change** | Read-through for grounding or printing; benefits from the same true text. |
