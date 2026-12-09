@@ -162,3 +162,42 @@ report is under `docs/dev/diagnosis/unattended-run-2026-12-09/`. The orchestrato
 - The implementer signed its commits `Co-Authored-By: Claude Opus 5.5`, not the Fable line the
   brief gave. Left as is: it is the accurate attribution.
 - Reviewer (Sonnet, read-only) dispatched.
+- **Review round 1 (Sonnet, at `c96128d`)** confirmed the implementer's concern and found more:
+  `compute_claims_report` has one caller (`evals/runner.py`, golden-v1 only) and is not a metric,
+  so an inflated "15 years" outside the golden set went from flagged to unflagged; the skip also
+  dropped non-tenure durations; the "0 before, 0 after" measurement was two effects cancelling
+  (99 of 132 fixtures flag with the skip off); prose false scans (address lines, numbered lists)
+  and misses (a summary with no final stop, a wrapped paragraph's first line); the dashboard
+  dropped the prose results; five of nine red tests failed on a missing key. No product code
+  calls the check.
+- **Ruling:** the change may only remove false alarms and add separate signal. **Fix round 1:**
+  dossier `43e2ab3`, red `0784b89` (16 failed), fix `fa74348`, docs `e69ef17`. A years figure is
+  skipped only when `_claims_tenure` returns `ok` and the claim is within the claims report's own
+  limit (one shared helper); `as_of` and `experiences` are optional keywords, and without `as_of`
+  behaviour is as before the branch; the pre-existing keys are bullet-only and prose results sit
+  in new keys.
+- **Re-review (Sonnet, `c96128d..e69ef17`):** rule A sound on every boundary tried (no inflated
+  claim skipped; without `as_of` every case equals pre-branch); pre-existing keys identical to
+  the pre-branch function on 438 text pairs; the doc figures reproduce (125 skipped, 264
+  paragraphs, 0 prose flags). Left: no test of the runner's wiring; the limit pinned loosely;
+  vacuous `.get` assertions; a wrapped bullet's continuation line read as prose; four undeclared
+  prose limits.
+- **Fix round 2 (final):** tests `41626c8`, fix `6fb87d6`, docs `109535b`. All six items landed
+  (implementer's report; this round was not independently re-reviewed, the plan's cap being two
+  rounds): a stubbed `run_suite` wiring test, 14 flagged against a limit of 13.75, a sibling pin
+  with `as_of`, direct key indexing, the continuation-line fix, four limits declared. ruff,
+  format, mypy exit 0; targeted pytest 667 passed.
+- **Declared limits that stay:** a non-tenure duration within tenure ("5 years of data") is
+  skipped; an address line ending in a full stop is read; a summary with no final stop is missed;
+  job-ad facts in a letter can flag; a wholly bold or italic line is not read; a numbered list is
+  read only if its last item ends in a full stop; a line starting with an em dash, `+` or `>` is
+  read as prose.
+- Wiki: one page edited (`generation-and-grounding`, one bullet), audited SUPPORTED 6 of 6 by a
+  fresh auditor; `python -m scripts.wiki_cites` exit 0; logged in `docs/wiki/log.md`.
+- Two more context compactions are in the ledger for this branch. State was re-read from git
+  each time.
+- **Not gated yet.** One gate at package 4's tip is to cover packages 3 and 4.
+
+## Package 4 — `feat/eval-keep-generated-text` (item 194 preparation)
+
+- Branch cut from package 3's tip.
