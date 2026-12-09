@@ -75,3 +75,32 @@ files; none was guessed. Notes:
   line with the other items' newest-first habit.
 - The board is still OVER the 10-open ceiling (26); advisory only.
 - Item 198's "Done means" names a CI job; whether it has run green on `main` was not checked here.
+
+## Fix round 1
+
+Three corrections from the reviewer, one new commit (not amended, not pushed).
+
+1. **Item 191** (resolution and the 2026-12-09 update): rewritten against item 194's updates. Now says: the
+   certification-requirement defect was fixed in 194 and 40 cells regenerated (26 more on 2026-10-29 for two
+   further credential faults); 194 counts 23 of 96 cells hand-read whole by 2026-10-28, plus three more on
+   2026-10-29, and says 73 of the original 96 were never read whole; a 28-fixture calibration subset (24 cells
+   and 4 pairs, assemble mode) was run on 2026-10-31, but the FULL calibration run has not been. The overlap
+   between the 23 and the three later reads is not stated in 194, so it is not claimed. The first wording
+   repeated 191's own 2026-10-28 note ("only four of the 96"), which 194 overtook; the update entry says it was
+   corrected the same day.
+2. **Item 198**: the resolution and update now describe the test exactly. `tests/test_wheel_install.py` calls
+   `wheel_smoke.build_wheel` (`pip wheel --no-deps --no-build-isolation` on a copy of the tracked files) and
+   `wheel_smoke.check_unpacked` (`zipfile.extractall` into a directory, that directory first on `sys.path` of a
+   subprocess outside the checkout). **Nothing in the pytest file runs `pip install` on the wheel.** A real
+   `pip install dist/*.whl` into a fresh venv exists only in CI: `ci.yml` "Wheel build + install smoke" and
+   `release.yml` (never run). Observed with `gh run list` / `gh api .../jobs` on 2026-12-09: that CI job
+   concluded `success` in run 48394562275 on main at `7f9fc66`; the job log was not read. A second `verified_by`
+   entry names that CI job. The test was not changed.
+3. **Item 184**: `blocked_on` now reads "item 194 is open: the full calibration run, tier sizes, retiring
+   evals/fixtures/synthetic/ and the freeze of golden-v1", with a dated 2026-12-09 update. Items 185 to 190:
+   each `blocked_on` names the previous step's item (184 to 189), none of which closed today, so nothing was
+   changed. A grep of every `blocked_on` for 130, 131, 175, 179, 191, 195 and 198 found only 184.
+
+Checks (no pipes): `board --write` EXIT=0; `check` EXIT=0, `work_items: OK (201 files)`; `python -m pytest
+tests/test_work_items.py tests/test_work_items_closure_bar.py -q` EXIT=0, 81 passed, 1 skipped (same
+BOARD_DEFERRAL skip as before). Board header unchanged: Open 26, Closed 103.
