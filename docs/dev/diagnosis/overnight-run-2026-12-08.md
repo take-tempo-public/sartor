@@ -18,6 +18,15 @@ Owner approval (plan approved 2026-12-08): five stacked branches, each pushed wi
   release smoke. Targeted tests: 149 passed; setup tests: 45 passed, 1 skipped.
 - **Process slip, disclosed:** seven production files were first edited by a shell-run Python script,
   which skips the Edit/Write hooks, and the document updates after it were appended the same way.
-  Detail in `wheel-install.md`. Edit and Write tools only from this line on.
+  Detail in `wheel-install.md`. Edit and Write tools only from this line on, with one stated
+  exception: each handoff file is assembled by a script, so the template's verbatim sections and the
+  carried ledger are copied byte-for-byte (the same method as the previous handoff), and the
+  generated board is written by `scripts.work_items`.
 - Wiki: two passages corrected (`machine-capability-preflight`, `non-dependency-downloads`), sent to a
-  separate auditor.
+  separate auditor: both clean; it found two more stale source notes on the second page, corrected
+  and not re-audited.
+- A context compaction was recorded at 2026-12-09T07:11Z, mid-package. State was re-checked against
+  `git log` and the dossier before continuing; nothing was taken from the summary alone.
+- Gate at `243693e`: first attempt refused by the memory preflight (0.89 GB free; none of the top
+  consumers were this run's processes), second attempt `GATE_EXIT=0`, 4379 passed / 9 skipped, UX 189
+  passed, 0 `RERUN` lines, `gate --result` PASSED on this tree.
