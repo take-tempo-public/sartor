@@ -2455,11 +2455,17 @@ class TestGeneratedTextSidecars:
         import evals.runner as runner
 
         self._stub(runner, monkeypatch, tmp_path)
-        polls: list[int] = []
+        generated: list[int] = []
+
+        def generate_once(*a, **k):
+            generated.append(1)
+            return {"resume_content": self.RESUME, "cover_letter_content": self.LETTER}
+
+        monkeypatch.setattr(runner, "generate", generate_once)
 
         def cancel_after_generate() -> bool:
-            polls.append(1)
-            return len(polls) >= 4  # fixture start, after analyze, after clarify, after generate
+            # Cancel at the first poll after generation, however many polls precede it.
+            return bool(generated)
 
         out_dir = tmp_path / "run"
         result = runner.run_suite(
@@ -2474,6 +2480,104 @@ class TestGeneratedTextSidecars:
         assert result.cancelled is True
         assert not result.out_path.exists()
         assert not list(out_dir.glob("*.texts"))
+
+    # --- fix round 2 ------------------------------------------------------------------------
+
+    def test_a_write_that_fails_midway_leaves_no_file(self, tmp_path, monkeypatch):
+        """The file is created, then the write fails (a full disk): the partial file is removed."""
+        from evals.runner import _RunSidecars
+
+        real_open = Path.open
+
+        class _FailingWrite:
+            def __init__(self, f):
+                self._f = f
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *exc):
+                self._f.close()
+                return False
+
+            def write(self, data):
+                raise OSError(28, "No space left on device")
+
+        def open_failing_on_write(self, mode="r", *args, **kwargs):
+            handle = real_open(self, mode, *args, **kwargs)
+            return _FailingWrite(handle) if mode == "xb" else handle
+
+        monkeypatch.setattr(Path, "open", open_failing_on_write)
+        out_dir = tmp_path / "run"
+        sidecars = _RunSidecars(out_dir, "20261209_010203Z.texts/abc")
+        rel, error = sidecars.write("pm-senior.resume.md", self.RESUME)
+
+        assert rel is None
+        assert error is not None and error.startswith("OSError: No space left on device")
+        assert not (sidecars.run_dir / "pm-senior.resume.md").exists()
+
+    def test_rubric_label_and_stem_prefix_are_capped_at_40(self, tmp_path):
+        from evals.runner import _RunSidecars
+
+        out_dir = tmp_path / "run"
+        sidecars = _RunSidecars(out_dir, "t")
+        stem = sidecars.fixture_stem("y" * 300)
+        assert stem.split("-")[0] == "y" * 40  # the sanitised prefix of a hashed stem
+        errors: dict[str, str] = {}
+        fields = sidecars.judge_raw(
+            stem, "r" * 100, {"status": "judge_error", "raw_reply": "not json"}, errors
+        )
+        name = Path(fields["judge_raw_reply_path"]).name
+        assert name == f"{stem}.judge.{'r' * 40}.txt"
+        assert errors == {}
+
+    def test_a_hashed_stem_is_pinned(self, tmp_path):
+        """SHA-256, not Python's per-process `hash()`: the same id names the same file in every
+        process and every run."""
+        from evals.runner import _RunSidecars
+
+        assert _RunSidecars(tmp_path, "t").fixture_stem("日本語") == "fixture-77710aed"
+
+    @pytest.mark.parametrize(
+        ("reply", "reasons"),
+        [
+            ("```", ["list index out of range"]),
+            ("[1,2]", ["'list' object has no attribute 'get'"]),
+        ],
+        ids=["bare-fence", "json-list"],
+    )
+    def test_iteration_judge_unusable_reply_is_kept(self, tmp_path, monkeypatch, reply, reasons):
+        """`_run_iteration_phase` calls `_grade`: an unusable reply records the same judge_error
+        as before and the reply is kept."""
+        import evals.runner as runner
+
+        target = "error budget burn by tightening retry semantics in the ingress layer"
+        client = self._real_judges(runner, monkeypatch, tmp_path, reply)
+        monkeypatch.setattr(
+            runner,
+            "generate",
+            lambda *a, **k: {"resume_content": f"- Cut {target}\n", "cover_letter_content": "Hi"},
+        )
+        monkeypatch.setattr(
+            runner,
+            "clarify_iteration",
+            lambda **k: {"questions": [{"id": "q1", "text": "Which SLO?"}], "reasoning": ""},
+        )
+        out_dir = tmp_path / "run"
+        result = runner.run_suite(
+            suite="synthetic",
+            subset="full",
+            fixture_name="sre-mid-level",
+            out_dir=out_dir,
+            client=client,
+        )
+
+        (rec,) = [r for r in self._records(result.out_path) if r["rubric"] == "iteration_quality"]
+        assert rec["status"] == "judge_error"
+        assert rec["score"] is None
+        assert rec["reasons"] == reasons
+        assert self._read_exact(out_dir, rec["judge_raw_reply_path"]) == reply.encode()
+        assert rec["sidecar_errors"] == {}
 
 
 def _real_judge(name: str):
