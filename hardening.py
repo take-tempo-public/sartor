@@ -1304,6 +1304,39 @@ def _source_entity_set(source_texts: list[str]) -> set[str]:
     return tokens
 
 
+# Item 197: prose lines are read as well as bullets. A prose line is one a reader takes as a
+# claim: a summary, a role's intro sentence, a cover-letter paragraph. It ends in sentence
+# punctuation and has at least four words, which leaves out headings (and so a `###` role header
+# with its dates), an italic date line, the name, title and contact lines, an education line, and
+# a letter's date, addressee, salutation and sign-off.
+_PROSE_LINE_MIN_WORDS = 4
+_PROSE_LINE_END_RE = re.compile(r"[.!?][*_)\"'”’]*$")
+_TEXT_LINE_RE = re.compile(r"[^\n]+")
+
+
+def _prose_lines(text: str, bullet_spans: Sequence[tuple[int, int]]) -> list[tuple[int, str]]:
+    """Return ``(offset, line)`` for each prose line of ``text`` that is not part of a bullet.
+
+    ``bullet_spans`` are the sorted spans of ``BULLET_LINE_RE`` matches; one walk over both, so
+    the cost is linear in the text.
+    """
+    lines: list[tuple[int, str]] = []
+    i = 0
+    for m in _TEXT_LINE_RE.finditer(text):
+        start, end = m.span()
+        while i < len(bullet_spans) and bullet_spans[i][1] <= start:
+            i += 1
+        if i < len(bullet_spans) and bullet_spans[i][0] < end:
+            continue  # inside a bullet match, already scored as a bullet
+        line = m.group(0).strip()
+        if line.startswith("#") or not _PROSE_LINE_END_RE.search(line):
+            continue
+        if len(line.split()) < _PROSE_LINE_MIN_WORDS:
+            continue
+        lines.append((start, line))
+    return lines
+
+
 def compute_fabricated_specifics(
     generated_text: str,
     source_texts: list[str],
@@ -1311,7 +1344,8 @@ def compute_fabricated_specifics(
     """Deterministic L0 fabricated-specifics detector (hot-path-safe, no LLM).
 
     The sharpened successor to compute_grounding_overlap's lossy
-    `missing_samples` n-gram heuristic. For each generated résumé bullet it
+    `missing_samples` n-gram heuristic. For each generated résumé bullet and
+    prose line (see below) it
     pulls the typed *specifics* a recruiter could verify in an interview —
     numbers, %, $, dates/years, durations, and named-entity / tool tokens — and
     checks each for membership in the candidate's ground-truth source union
@@ -1338,9 +1372,29 @@ def compute_fabricated_specifics(
     team" → output "led a 4-person team" flags "4"). It is a FLAG-FOR-REVIEW
     signal, NOT a hard gate; its precision/recall is unproven until calibrated
     against annotations.json (deferred-B). Tolerance bands are conservative.
+
+    PROSE LINES (item 197): besides bullets it reads every prose line — a line
+    that is not a heading, ends in `.`, `!` or `?`, and has at least four
+    words (a summary, a role's intro sentence, a cover-letter paragraph).
+    Role headers, date lines, the name and contact lines, an education line
+    and a letter's date, addressee and sign-off are not read. A summary
+    written without a closing full stop is not read either (stated limit).
+    `total_bullets` and `per_bullet` still count bullets only; prose lines are
+    counted in `total_prose_lines` and listed in `per_prose_line`.
+
+    YEARS CLAIMS ARE NOT CHECKED HERE (item 197): a number inside an "N years"
+    claim, as `compute_claims_report` recognises one (`_YEARS_CLAIM_RE`), is
+    skipped — neither counted nor flagged — and tallied in
+    `years_claims_skipped`. Tenure is derived from role dates, so the number
+    is never written in the source and this check would flag a true claim;
+    the claims report does the date arithmetic instead. A consequence: an
+    inflated years claim is not flagged here either.
     """
-    bullets = BULLET_LINE_RE.findall(generated_text or "")
-    if not bullets or not source_texts:
+    text = generated_text or ""
+    bullet_matches = list(BULLET_LINE_RE.finditer(text))
+    bullets = [(m.start(), m.group(1)) for m in bullet_matches]
+    prose = _prose_lines(text, [m.span() for m in bullet_matches])
+    if not (bullets or prose) or not source_texts:
         return {
             "total_bullets": len(bullets),
             "total_specifics": 0,
@@ -1348,6 +1402,9 @@ def compute_fabricated_specifics(
             "fabricated_specifics_rate": 0.0,
             "per_bullet": [],
             "flagged_samples": [],
+            "total_prose_lines": len(prose),
+            "per_prose_line": [],
+            "years_claims_skipped": 0,
         }
 
     source_nums = _source_numeric_index(source_texts)
@@ -1357,17 +1414,29 @@ def compute_fabricated_specifics(
     flagged_weight = 0.0
     total_specifics = 0
     flagged_count = 0
+    years_skipped = 0
     per_bullet: list[dict[str, Any]] = []
+    per_prose_line: list[dict[str, Any]] = []
     flagged_samples: list[str] = []
 
-    for body in bullets:
+    # Document order, so flagged_samples reads top to bottom; for bullet-only input this is the
+    # order the bullets were always scored in.
+    units = sorted(
+        [(pos, "bullet", body) for pos, body in bullets]
+        + [(pos, "line", body) for pos, body in prose]
+    )
+    for _pos, unit_kind, body in units:
         bullet_flags: list[str] = []
         n_specifics = 0
+        years_spans = [y.span("num") for y in _YEARS_CLAIM_RE.finditer(body)]
 
         # Numeric specifics (highest severity).
         for m in _NUMERIC_SPECIFIC_RE.finditer(body):
             parsed = _parse_numeric(m.group(0).strip())
             if parsed is None:
+                continue
+            if any(ys < m.end() and m.start() < ye for ys, ye in years_spans):
+                years_skipped += 1  # a years claim: compute_claims_report's job
                 continue
             kind, val = parsed
             n_specifics += 1
@@ -1397,13 +1466,18 @@ def compute_fabricated_specifics(
                 bullet_flags.append(surface)
 
         if n_specifics:
-            per_bullet.append(
-                {
-                    "bullet": body.strip()[:120],
-                    "n_specifics": n_specifics,
-                    "flagged": bullet_flags,
-                }
-            )
+            if unit_kind == "bullet":
+                per_bullet.append(
+                    {
+                        "bullet": body.strip()[:120],
+                        "n_specifics": n_specifics,
+                        "flagged": bullet_flags,
+                    }
+                )
+            else:
+                per_prose_line.append(
+                    {"line": body[:120], "n_specifics": n_specifics, "flagged": bullet_flags}
+                )
         for s in bullet_flags:
             if s not in flagged_samples and len(flagged_samples) < 10:
                 flagged_samples.append(s)
@@ -1416,6 +1490,9 @@ def compute_fabricated_specifics(
         "fabricated_specifics_rate": rate,
         "per_bullet": per_bullet,
         "flagged_samples": flagged_samples,
+        "total_prose_lines": len(prose),
+        "per_prose_line": per_prose_line,
+        "years_claims_skipped": years_skipped,
     }
 
 
@@ -1423,8 +1500,9 @@ def compute_fabricated_specifics(
 # generate() headings carry the date range after a literal tab:
 #   `### Company, Title\tStart – End`
 # (the renderer right-aligns the date via the template's tab stop). The
-# fabricated-specifics detector above scans BULLET lines only, so a heading
-# whose range the LLM altered or duplicated sails past every other check —
+# fabricated-specifics detector above scans bullets and prose lines but never
+# headings, so a heading whose range the LLM altered or duplicated sails past
+# every other check —
 # that is exactly the KW6 failure (iteration regenerate "reconciled" one
 # experience's range onto another while re-sequencing for relevance).
 
@@ -1549,8 +1627,9 @@ def compute_date_grounding(
 # regex such as `10\+ years` by its intent (`docs/dev/diagnosis/grounding-judge-date.md`). This
 # does that exact work in code and hands the judge a report. The tolerance (half a year above
 # computed tenure) and the span rule (earliest role start to the as-of date) are the owner's
-# settings. The existing specifics check cannot do this: it reads bullet lines only and looks
-# for a number in the source text, and tenure is derived from dates, so no such number exists.
+# settings. The specifics check cannot do this: it looks for a number in the source text, and
+# tenure is derived from dates, so no such number exists. Since item 197 it skips years claims
+# (matched by `_YEARS_CLAIM_RE` below) and leaves them to this report.
 
 CLAIMS_TENURE_TOLERANCE_YEARS = 0.5
 

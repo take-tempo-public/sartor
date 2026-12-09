@@ -566,7 +566,7 @@
       <button class="tile" data-detail="groundedness" data-title="Groundedness — trend & evidence">
         <span class="k">flagged specifics</span>
         <span class="v {% if groundedness_detail.flagged_count %}err{% else %}ok{% endif %}">{{ groundedness_detail.flagged_count }}</span>
-        <span class="sub">of {{ groundedness_detail.total_specifics }} specifics in {{ groundedness_detail.total_bullets }} bullets</span>
+        <span class="sub">of {{ groundedness_detail.total_specifics }} specifics in {{ groundedness_detail.total_bullets }} bullets{% if groundedness_detail.total_prose_lines %} and {{ groundedness_detail.total_prose_lines }} other lines{% endif %}</span>
         <span class="lay">Specifics in the latest run with no match in the candidate’s material — each one is worth a look.</span>
       </button>
       <button class="help-info" id="help-icon-dashTileFlagged" data-help="dashTileFlagged" type="button"

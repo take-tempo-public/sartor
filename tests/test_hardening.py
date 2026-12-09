@@ -706,11 +706,12 @@ class TestFabricatedSpecifics:
     def test_cover_letter_paragraph_is_scanned(self):
         letter = (
             "December 9, 2041\n\nDear Hiring Manager,\n\n"
-            "At Cedar Hollow I trained 12 new assistants in intake and triage.\n\n"
+            "At Cedar Hollow I trained 25 new assistants in intake and triage.\n\n"
             "Sincerely,\nPat Quinn\n"
         )
+        # Not 12: the source's "2015-12" yields a 12, which would ground it.
         out = compute_fabricated_specifics(letter, [self._CLINIC_SOURCE_TEXT])
-        assert out["flagged_samples"] == ["12"]
+        assert out["flagged_samples"] == ["25"]
         assert out["total_prose_lines"] == 1
 
     def test_bullet_only_input_unchanged_by_the_new_keys(self):
