@@ -67,3 +67,13 @@ Owner approval (plan approved 2026-12-08): five stacked branches, each pushed wi
   new test file. The test's own control (a deliberately unsafe reader must see a torn file) did not
   fire on that runner. Read as a timing flake in an existing test; **not proven**, and the job was not
   re-run, because a pass on retry would not be evidence (C-7). `ci_wait` exit 1.
+
+## Package 4 — `fix/retired-applications-findable` (item 131)
+
+- Cut from branch 3's tip, which has **not** passed a full gate (see above). Stated, not hidden.
+- Red: one route test, `KeyError: 'is_active'`. Then the route parameter, the checkbox, the marker.
+- Targeted checks only: `ruff`, `ruff format --check`, `mypy .` exit 0; route tests 19 passed; the
+  new browser test plus the three existing Pipeline browser tests 4 passed, no `RERUN`.
+- `ui_pages/selectors.py` is a gated file; the consumer list was written first
+  (`docs/dev/blast-radius/retired-applications-findable.md`).
+- **No full gate.** Committed locally, not pushed.

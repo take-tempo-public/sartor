@@ -175,9 +175,7 @@ Status changes are yours to record; Sartor never submits anything for you.
 
 ### Retiring an application
 
-**Retire** in an application's details hides it from Pipeline; its history is kept. **Right
-now you can only undo this before closing that window**: the **Restore** button appears in its
-place, but once you close the details, a retired application no longer appears anywhere in the
-app. The confirmation message mentions a "Show retired" option, which Pipeline doesn't have
-yet. Retire only applications you're sure you won't need to reopen. (Tracked as a
-[known issue](../dev/work/items/0131-retired-application-unrecoverable-from-pipeline.md).)
+**Retire** in an application's details hides it from Pipeline; its history is kept. To see it
+again, tick **Show retired** above the Pipeline board. Retired applications appear in their
+status column marked **Retired**, and the count beside the checkbox says how many there are.
+Click one to open its details, then **Restore** to bring it back.

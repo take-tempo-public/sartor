@@ -33,4 +33,17 @@ can only undo it before closing that window". The docs link here.
 
 ## Updates
 
+### 2026-12-08 — the toggle built on `fix/retired-applications-findable` (not merged)
+
+Pipeline now has the "Show retired" checkbox the dialog names. `GET /api/candidates/roster` takes
+`?include_retired=1` and marks every row with `is_active`; the board marks retired rows and the
+existing Restore button in the detail window does the rest. Evidence: three route tests in
+`tests/test_users_routes.py::TestCandidateRoster` (one failed before the change with
+`KeyError: 'is_active'`; the query-count one shows no extra query) and a browser test,
+`tests/ux/regression/test_20261208_pipeline_show_retired.py`, which retires, reveals and restores.
+Dossier: `docs/dev/diagnosis/retired-applications-findable.md`. The user docs are updated.
+
+**Not closed here:** the branch is committed locally and not merged; the full gate had not run on
+it when this was written (see `docs/dev/diagnosis/overnight-run-2026-12-08.md`).
+
 ### 2026-09-29 — filed on `feat/user-docs` (Epic D D3), found while writing the Pipeline docs

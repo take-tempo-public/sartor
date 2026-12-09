@@ -321,11 +321,16 @@ def candidate_roster() -> ResponseReturnValue:
     yet (`has_corpus=False`, zero applications) — a recruiter should see a
     freshly-created candidate in the roster immediately, not only after their
     first corpus write.
+
+    `?include_retired=1` (item 131, Pipeline's "Show retired") adds retired
+    applications to `applications[]`; every row carries `is_active`. The
+    `candidates[]` summary stays live-only. Default off, same two queries.
     """
     from blueprints.applications import _VALID_APP_STATUSES
     from db.models import Application, Candidate
     from db.session import get_session, init_db
 
+    include_retired = request.args.get("include_retired") in ("1", "true", "yes")
     configs_dir = current_app.config["CONFIGS_DIR"]
     usernames = sorted(p.stem for p in configs_dir.glob("*.config"))
     if not usernames:
@@ -340,15 +345,14 @@ def candidate_roster() -> ResponseReturnValue:
 
         app_rows: list[Application] = []
         if candidate_ids:
-            app_rows = (
-                session.query(Application)
-                .filter(
-                    Application.candidate_id.in_(candidate_ids),
-                    Application.is_active == 1,
-                )
-                .order_by(Application.updated_at.desc())
-                .all()
+            # Item 131: Pipeline's "Show retired" asks for retired applications too.
+            # Same single query either way; the filter is the only difference.
+            app_query = session.query(Application).filter(
+                Application.candidate_id.in_(candidate_ids)
             )
+            if not include_retired:
+                app_query = app_query.filter(Application.is_active == 1)
+            app_rows = app_query.order_by(Application.updated_at.desc()).all()
     finally:
         session.close()
 
@@ -366,18 +370,22 @@ def candidate_roster() -> ResponseReturnValue:
         display_name = (config.get("name") or "").strip() or username
         candidate = candidate_by_username.get(username)
         cand_apps = apps_by_candidate.get(candidate.id, []) if candidate else []
+        # The per-candidate summary describes LIVE applications whatever
+        # `include_retired` says: a retired application is never a candidate's
+        # "latest", and never counted. Only `applications[]` carries retired rows.
+        live_apps = [a for a in cand_apps if a.is_active] if include_retired else cand_apps
 
         status_counts = dict.fromkeys(sorted(_VALID_APP_STATUSES), 0)
-        for a in cand_apps:
+        for a in live_apps:
             status_counts[a.status] = status_counts.get(a.status, 0) + 1
 
-        latest = cand_apps[0] if cand_apps else None
+        latest = live_apps[0] if live_apps else None
         candidates_out.append(
             {
                 "username": username,
                 "name": display_name,
                 "has_corpus": candidate is not None,
-                "total_applications": len(cand_apps),
+                "total_applications": len(live_apps),
                 "status_counts": status_counts,
                 "latest_application": (
                     {
@@ -401,6 +409,7 @@ def candidate_roster() -> ResponseReturnValue:
                     "status": a.status,
                     "updated_at": a.updated_at,
                     "jd_url": a.jd_url,
+                    "is_active": bool(a.is_active),
                     "candidate_username": username,
                     "candidate_name": display_name,
                 }

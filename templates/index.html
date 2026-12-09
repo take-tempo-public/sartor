@@ -1015,6 +1015,12 @@
           <div class="form-row" style="margin-bottom:8px">
             <button class="cb-btn cb-bg-teal" onclick="refreshPipeline()">Refresh</button>
             <span class="edit-hint" id="pipelineCount" style="margin:0">0 applications</span>
+            <!-- Item 131: the Retire dialog promises this toggle. Same markup and
+                 styling as the corpus "Show retired" checkbox. -->
+            <label class="corpus-show-retired">
+              <input type="checkbox" id="pipelineShowRetired" onchange="togglePipelineRetired(this.checked)">
+              Show retired
+            </label>
           </div>
           <div id="pipelineBoard" class="pipeline-board">
             <div class="corpus-empty-experience">Loading…</div>
