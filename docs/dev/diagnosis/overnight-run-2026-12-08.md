@@ -96,3 +96,11 @@ Owner approval (plan approved 2026-12-08): five stacked branches, each pushed wi
   open PRs matched the entries above.
 - One full gate runs at this branch's tip, which contains branches 3 and 4. Branches 3 and 4 are
   **not** gated at their own tips; their handoffs say so.
+- **Gate at `c17040c`: passed, first attempt** (3.16 GB free at start). Log markers
+  `gate: all steps passed.` and `GATE_EXIT=0`; `pytest -m "not ux" -n auto` 4400 passed, 9 skipped;
+  `pytest -m ux` 190 passed, 2 xpassed; 0 `RERUN` lines; `python -m scripts.gate --result` read
+  `PASSED on this tree`, HEAD `c17040c`.
+- Branch 3 pushed with its handoff: **PR #217**. Branch 4 pushed with its handoff (branch 3 merged
+  forward first, docs only): **PR #218**. Branch 4 merged forward into this branch; the session
+  ledger file conflicted (each side had appended lines) and was resolved by keeping every line.
+- Commits on this branch after `c17040c` are docs only: those merges, this entry, the handoff.
