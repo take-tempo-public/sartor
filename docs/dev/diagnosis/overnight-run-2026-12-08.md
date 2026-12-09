@@ -86,3 +86,13 @@ Owner approval (plan approved 2026-12-08): five stacked branches, each pushed wi
 - Point 11 was in the plan's list and was **not** done: one of its two sites is the handoff template,
   which the same plan put off-limits.
 - **No full gate.** Committed locally, not pushed.
+
+## Morning, 2026-12-09 — owner's go-ahead for the gate and branches 3 to 5
+
+- The owner read the report and answered: "yes, run the gate and push 3-5". That is the ask the
+  harness's "do not start again unasked" note was waiting for.
+- A fourth compaction happened before this (ledger line `compacted`, 08:59 UTC). State was re-read
+  from git, `gh pr list` and this log before anything was run: the three local branches and the two
+  open PRs matched the entries above.
+- One full gate runs at this branch's tip, which contains branches 3 and 4. Branches 3 and 4 are
+  **not** gated at their own tips; their handoffs say so.
