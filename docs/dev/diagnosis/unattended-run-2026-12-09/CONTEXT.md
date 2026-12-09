@@ -14,9 +14,52 @@ Re-read it after any compaction, then this file, then `git log --oneline -8`, `g
 ## State
 
 - **Package:** P0 `chore/board-closes`, cut from `main` `7f9fc66`.
-- **Last completed step:** branch cut; run log and this file written.
-- **Next action:** commit these with the ledger file, then dispatch the P0 implementer (Sonnet).
+- **Last completed step:** implementer committed `1c99e3a` (seven items closed on tests it ran, item
+  201 filed, board Open 26 / Closed 103; report `p0-implementer.md`). Reviewer (Sonnet, read-only)
+  dispatched to refute the closes.
+- **Next action:** rule on the reviewer's findings; fixes go back to the implementer. Then gate,
+  handoff, push, PR, `ci_wait`.
 - **Stack so far:** none pushed. **PRs:** none. **Gates:** none run.
+
+## End of session (owner, chat, 2026-12-09)
+
+The owner will review the still-owed decisions **at the end of this session, after the merges**, to
+plan the next long session and its handoff. So:
+
+- Keep the owed list current as the run goes: the plan's "Still owed" section is the starting set;
+  add every new decision, open question or filed item a package produces to "Owed, new this run"
+  below, in the turn it appears.
+- The final handoff carries the full list (the plan's set plus this run's additions), under
+  "Decisions the owner owes".
+- When the run ends, present that list to the owner in chat, grouped by what each one unblocks.
+- Merges are the owner's go, PR by PR; nothing here authorizes one.
+
+## Owed at the start of the run (copied from the plan so it lives in the repo)
+
+- **Before the paid calibration run:** its mode (assemble, generate, both); `scenario_misaligned`
+  (accept about 1 cell in 5, or re-derive); the spend cap (floor $22.25 / $25.21); whether to look
+  further at the extraction-retry rate once P4 reports.
+- **Release console (item 3):** TestPyPI and PyPI pending publishers; the `testpypi` and `pypi`
+  environments with a reviewer on `pypi`; GHCR visibility; `enforce_admins`; make "Wheel build +
+  install smoke" a required check.
+- **Item 7:** six remaining memory-consolidation decisions. **Epic 19:** close it, or keep it for
+  items 30 and 57 (both watching).
+- **Item 130 follow-up:** the held Notes user doc (the stale-row repair is item 201, below).
+- **Close, keep or re-file:** item 140; item 25 (its premise is false); item 129; item 133.
+- **CI and dependencies:** item 199 (API key secret, key-free demo import, or drop the schedule);
+  item 200 (Windows/macOS jobs, 46 CodeQL alerts, Docker digest); item 171 (Dependabot policy; 19
+  PRs open).
+- **Launcher (item 145 branch 2):** the C-2 wording, the PEP 668 fallback, bare `sartor`, whether
+  the name is free on PyPI.
+- **Item 177** points 3, 8, 10, 12, 13. **Item 135's** charter line (`charter.md:206`).
+- **Sequencing:** may item 184's run-size flags start before golden-v1 is frozen? Not verified.
+- The previous handoff's longer carried list (`docs/dev/handoffs/repo-defects-sweep.md`,
+  "Decisions the owner owes") still stands and is carried byte-for-byte into each handoff.
+
+## Owed, new this run
+
+- Item 201 (filed in P0): a one-time repair for profile rows stale before item 130's fix. Build
+  it, and when?
 
 ## Owner decisions (chat, 2026-12-09)
 
