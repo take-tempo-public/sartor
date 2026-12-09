@@ -613,6 +613,116 @@ class TestFabricatedSpecifics:
         out = compute_fabricated_specifics(generated, source)
         assert len(out["flagged_samples"]) <= 10
 
+    # --- item 197: prose lines, and years claims left to the claims report ----------------
+    # The source and the two observations are the ones recorded in
+    # docs/dev/diagnosis/grounding-judge-date.md ("Facts verified while planning the report").
+    _CLINIC_SOURCE_TEXT = (
+        "### Cedar Hollow Hospice, Clinic Supervisor 2019-11 - Present\n"
+        "- Took vital signs for 40 patients a day\n"
+        "### Harborview, Medical Assistant 2013-07 - 2015-12"
+    )
+    _CLINIC_BULLET = "## Experience\n- Took vital signs for 40 patients a day\n"
+
+    def test_fabricated_number_in_a_summary_line_is_flagged(self):
+        generated = (
+            "## Summary\nClinic supervisor who cut patient wait times by 75% across clinics.\n\n"
+            + self._CLINIC_BULLET
+        )
+        out = compute_fabricated_specifics(generated, [self._CLINIC_SOURCE_TEXT])
+        assert "75%" in out["flagged_samples"]
+        assert out["flagged"] == 1
+        assert out["total_bullets"] == 1  # still counts bullet lines only
+        assert out["total_prose_lines"] == 1
+
+    def test_summary_line_alone_is_scored(self):
+        # No bullet at all: before item 197 this returned all zeros, a vacuous pass.
+        out = compute_fabricated_specifics(
+            "Clinic supervisor who cut patient wait times by 75% across clinics.\n",
+            [self._CLINIC_SOURCE_TEXT],
+        )
+        assert out["total_bullets"] == 0
+        assert out["total_specifics"] == 1
+        assert out["flagged_samples"] == ["75%"]
+        assert out["per_prose_line"][0]["flagged"] == ["75%"]
+
+    def test_true_derived_tenure_in_a_bullet_is_not_flagged(self):
+        # 13 years is the span from 2013-07; no "13" appears in the source.
+        generated = (
+            "## Experience\n- Clinic supervisor with 13 years of medical assisting experience\n"
+        )
+        out = compute_fabricated_specifics(generated, [self._CLINIC_SOURCE_TEXT])
+        assert out["flagged"] == 0, out["flagged_samples"]
+        assert out["fabricated_specifics_rate"] == 0.0
+        assert out["years_claims_skipped"] == 1
+
+    def test_tenure_in_a_summary_line_is_not_flagged(self):
+        generated = (
+            "Clinic supervisor with 13 years of medical assisting experience who leads clinical"
+            " teams.\n\n" + self._CLINIC_BULLET
+        )
+        out = compute_fabricated_specifics(generated, [self._CLINIC_SOURCE_TEXT])
+        assert out["flagged"] == 0, out["flagged_samples"]
+        assert out["years_claims_skipped"] == 1
+
+    def test_years_claim_forms_follow_the_claims_report_pattern(self):
+        # "10+ years" and "about 5 yrs" are years claims; "7 years ago" is not one.
+        source = ["Ran the clinic front desk."]
+        out = compute_fabricated_specifics(
+            "- Brings 10+ years of scheduling and about 5 yrs of billing work\n"
+            "- Replaced a system installed 7 years ago\n",
+            source,
+        )
+        assert out["years_claims_skipped"] == 2
+        assert out["flagged_samples"] == ["7"]
+
+    def test_fabricated_non_tenure_number_in_a_bullet_still_flagged(self):
+        generated = "## Experience\n- Took vital signs for 75 patients a day\n"
+        out = compute_fabricated_specifics(generated, [self._CLINIC_SOURCE_TEXT])
+        assert out["flagged_samples"] == ["75"]
+        assert out["years_claims_skipped"] == 0
+
+    def test_headings_role_headers_dates_and_contact_lines_are_not_scanned(self):
+        # None of these lines is a claim: every number and acronym in them is absent from
+        # the source, so any of them being read would flag.
+        generated = (
+            "# Pat Quinn\n"
+            "Lead RN, CCRN\n"
+            "pat@example.com | (555) 010-9999 | linkedin.com/in/pq\n\n"
+            "## Experience 2031\n\n"
+            "### Zenith Labs, Lead Nurse\t2031 – 2039\n"
+            "### Zenith Labs — Charge Nurse\n"
+            "*March 2029 – present*\n"
+            "**B.S. Nursing** — QZX University, 2028\n\n"
+            "December 9, 2041\n"
+            "Hiring Manager\n"
+            "Dear Hiring Manager,\n"
+            "Sincerely,\n"
+        )
+        out = compute_fabricated_specifics(generated, ["Cared for patients."])
+        assert out["total_prose_lines"] == 0
+        assert out["total_specifics"] == 0
+        assert out["flagged_samples"] == []
+
+    def test_cover_letter_paragraph_is_scanned(self):
+        letter = (
+            "December 9, 2041\n\nDear Hiring Manager,\n\n"
+            "At Cedar Hollow I trained 12 new assistants in intake and triage.\n\n"
+            "Sincerely,\nPat Quinn\n"
+        )
+        out = compute_fabricated_specifics(letter, [self._CLINIC_SOURCE_TEXT])
+        assert out["flagged_samples"] == ["12"]
+        assert out["total_prose_lines"] == 1
+
+    def test_bullet_only_input_unchanged_by_the_new_keys(self):
+        out = compute_fabricated_specifics("- Led 5 people.\n- Built X with 30 users.", ["none"])
+        assert out["total_bullets"] == 2
+        assert out["total_prose_lines"] == 0
+        assert out["per_prose_line"] == []
+        assert [e["bullet"] for e in out["per_bullet"]] == [
+            "Led 5 people.",
+            "Built X with 30 users.",
+        ]
+
 
 class TestAssembleSourceUnion:
     """assemble_source_union folds primary + supplementals + clarification
@@ -1269,7 +1379,8 @@ class TestComputeClaimsReport:
     # --- finding year claims ------------------------------------------------------------
 
     def test_the_summary_line_is_read(self):
-        # `compute_fabricated_specifics` reads bullet lines only, so this claim was invisible to it.
+        # `compute_fabricated_specifics` read bullet lines only, so this claim was invisible to it;
+        # since item 197 it reads the line but leaves years claims to this report.
         out = self._report(
             generated_resume=(
                 "Clinic supervisor with 13 years of medical assisting experience who leads teams.\n\n"
