@@ -204,6 +204,25 @@ def update_config(username: str) -> ResponseReturnValue:
     if errors:
         return jsonify({"errors": errors}), 400
     _save_config(username, config, configs_dir=current_app.config["CONFIGS_DIR"])
+
+    # Item 130: the AI calls and the document header read the profile from the candidate
+    # row, so the save has to reach it too. One query; nothing is written when the user has
+    # no row yet. A failure here answers 500 with the config already saved; saving again
+    # converges, because both writes are idempotent.
+    from db.session import get_session, init_db
+    from web_infra.provisioning import sync_candidate_profile
+
+    init_db()
+    session = get_session()
+    try:
+        if sync_candidate_profile(session, secure_filename(username), config):
+            session.commit()
+    except Exception:
+        session.rollback()
+        raise
+    finally:
+        session.close()
+
     logger.info("Updated config for: %s", username)
     return jsonify({"ok": True})
 

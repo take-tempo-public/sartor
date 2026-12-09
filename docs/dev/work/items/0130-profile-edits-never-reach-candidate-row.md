@@ -42,4 +42,24 @@ verified or fixed, so the user docs don't describe a control that may do nothing
 
 ## Updates
 
+### 2026-12-08 — reproduced, then fixed on `fix/profile-edits-reach-ai` (not merged)
+
+**The filed mechanism is now observed, not code-read.** `tests/test_profile_edits_reach_context.py`
+failed 7 of 9 at its first commit (`ad3cfbb`): after a 200 from `PUT /api/users/<user>/config`, the
+context built by `db/build_context.py` still carried the old name, email, phone, LinkedIn, website
+and Notes, and an emptied Notes box left the old directive in place. Dossier:
+`docs/dev/diagnosis/profile-edits-reach-ai.md`.
+
+**Fix:** `web_infra/provisioning.py:sync_candidate_profile`, called from
+`blueprints/users.py:update_config`, copies the six Settings-owned fields to the row in the same
+request. One query; no row is created for a config-only user. All 9 tests pass.
+
+**Still open, and why this item is not closed here:**
+- The branch is pushed as a PR and not merged.
+- A row that went stale before the fix is repaired only when the user saves Settings again. Whether
+  to add a one-time repair is undecided.
+- The Notes documentation the owner held on `feat/user-docs` can now be written; it was not written
+  on this branch.
+- No live analyze or generate was run (it would be a paid call).
+
 ### 2026-09-29 — filed on `feat/user-docs` (Epic D D3), found while exploring the Settings copy

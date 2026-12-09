@@ -3638,3 +3638,11 @@ unfixed certification-requirement defect (item 194).
 **Wiki-relevant path (per `scripts/wiki_relevance.py`, `is_wiki_relevant()`):** `docs/dev/releasing.md`. The two workflow files, the test and the item updates are not wiki-relevant.
 
 **Pages read, verified no-edit:** a grep of `docs/wiki/pages` for `releasing.md`, `release.yml`, `docker.yml`, "Trusted Publish", `GHCR`, `git tag` and `pypi` found no page that describes the publish flow. `code-module-map` (the `scripts/release_version.py` row) and `prompt-version-discipline` mention D-7 versioning, which did not change. **Not verified:** a read for contradiction, not a grounding audit.
+
+## 2026-12-08 — scoped close-out check, `fix/profile-edits-reach-ai` (verified no-edit)
+
+**Trigger:** branch close-out wiki obligation, scoped to this branch's own diff; mode **diff, scoped**. **`.last_ingest_sha` not advanced.** No scribe or auditor ran.
+
+**Wiki-relevant paths (per `scripts/wiki_relevance.py`, `is_wiki_relevant()`):** `blueprints/users.py`, `web_infra/provisioning.py`.
+
+**Pages read, verified no-edit:** a grep of `docs/wiki/pages` for `update_config`, `_get_or_provision_candidate`, `provisioning.py`, `candidate.notes` and "empty fields" found one hit, the `web_infra/` row of `code-module-map`, which names `provisioning.py` by its `_get_or_provision_candidate` helper; that is still true, and the row lists one helper per module, not every function. `managing-users` describes `list_users`, `get_config` and `candidate_roster`, none of which changed. No page states that a Settings save does or does not reach the database row. **Not verified:** a read for contradiction, not a grounding audit.

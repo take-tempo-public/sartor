@@ -47,3 +47,23 @@ Owner approval (plan approved 2026-12-08): five stacked branches, each pushed wi
   smoke" job passed in 29s on its first run.
 - Gate at `e1254e1`: `GATE_EXIT=0` first attempt, 4388 passed / 9 skipped, UX 189 passed, 0 `RERUN`
   lines, `gate --result` PASSED on this tree.
+- Handoff `docs/dev/handoffs/release-rehearsal-path.md` validated. Pushed; **PR #216**.
+
+## Package 3 — `fix/profile-edits-reach-ai` (item 130)
+
+- Reproduction first (`ad3cfbb`): 7 failed, 2 passed. The filed mechanism is real.
+- Fix: `sync_candidate_profile` called from `update_config`. 9 of 9, and 84 passed with the
+  neighbouring route and context tests. `ruff`, `ruff format --check`, `mypy .` all exit 0.
+- Not done: a repair for rows already stale; the held Notes user doc; any live model call.
+- **The full gate for this branch did NOT complete.** It was started at `210558c`, passed ruff, format
+  and mypy, and was in `pytest -m "not ux" -n auto` when the harness stopped it: "stopped because the
+  system is running low on memory". The harness's note says not to start it again unasked, so it was
+  not restarted. No leftover pytest or browser process was found afterwards; free memory read
+  1.70 GB. **Branch 3 is therefore committed locally and not pushed.**
+- **PR #216 is red on one required check.** Run `48255618096`, job "Lint, type-check, test (py3.13)":
+  `FAILED tests/test_hardening.py::TestWriteContextAtomic::test_reader_never_observes_a_partial_file -
+  AssertionError: harness never reproduced a torn read`, `1 failed, 4346 passed, 22 skipped`. The 3.11
+  and 3.12 jobs passed on the same commit, and the branch's diff is two workflow files, docs and one
+  new test file. The test's own control (a deliberately unsafe reader must see a torn file) did not
+  fire on that runner. Read as a timing flake in an existing test; **not proven**, and the job was not
+  re-run, because a pass on retry would not be evidence (C-7). `ci_wait` exit 1.

@@ -13,6 +13,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed: profile edits saved in Settings now reach the AI and the document header (`fix/profile-edits-reach-ai`, item 130)
+
+Once a user had started using the corpus, saving **Notes**, name, email, phone, LinkedIn or website in Settings changed the config file and nothing else. The AI calls and the resume header read those fields from the database, which was filled from the config only once. `PUT /api/users/<user>/config` now copies the six fields to the user's database row in the same request (one query; nothing is written for a user with no row yet). Emptying a field clears it for the AI too. Shown by `tests/test_profile_edits_reach_context.py`, which failed 7 of 9 before the fix.
+
+**Not repaired automatically:** a profile edited before this fix stays stale in the database until Settings is saved once more. **Not verified:** a live analyze or generate; the tests read the context the prompts are built from, and no model was called.
+
 ### Changed: a manual run of the release workflow can no longer publish to PyPI; a TestPyPI rehearsal path; the runbook rewritten (`chore/release-rehearsal-path`, items 3 and 99)
 
 **Neither workflow has ever run, and none was run for this change.** What follows is pinned by `tests/test_release_workflows.py`, which reads the workflow files; their first real execution is still unverified.
