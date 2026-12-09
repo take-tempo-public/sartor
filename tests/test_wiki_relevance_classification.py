@@ -245,7 +245,7 @@ def _wiki_cited_mixed_paths() -> tuple[dict[str, set[str]], dict[str, list[str]]
 
 def test_relevant_overrides_equal_wiki_cited_mixed_files() -> None:
     """RELEVANT_OVERRIDES is exactly the set of MIXED_PREFIXES files the wiki cites — in
-    both directions (item 153). A hand list with no derivation behind it rotted: 13 of
+    both directions (item 153). A hand list with no derivation behind it rotted: 20 of
     the files wiki pages cite (`scripts/gate.py` 26 times) classified as irrelevant, so a
     change to them never counted as drift, while two overrides no page had ever cited
     stayed listed. The list stays explicit — no wiki scan at classification time — and

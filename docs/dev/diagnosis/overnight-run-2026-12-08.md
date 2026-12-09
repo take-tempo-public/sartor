@@ -77,3 +77,30 @@ Owner approval (plan approved 2026-12-08): five stacked branches, each pushed wi
 - `ui_pages/selectors.py` is a gated file; the consumer list was written first
   (`docs/dev/blast-radius/retired-applications-findable.md`).
 - **No full gate.** Committed locally, not pushed.
+- Wiki: one step added to `recruiter-pipeline-tab`; a separate auditor read it, 7 SUPPORTED, 0 other.
+
+## Package 5 — `chore/repo-defects-sweep` (item 177 points 2 to 7)
+
+- Six corrections to docs and comments, each re-checked against the tree first. Point 3 was settled by
+  correcting `evals/README.md` (the thresholds are recorded, not enforced), not by building them.
+- Point 11 was in the plan's list and was **not** done: one of its two sites is the handoff template,
+  which the same plan put off-limits.
+- **No full gate.** Committed locally, not pushed.
+
+## Morning, 2026-12-09 — owner's go-ahead for the gate and branches 3 to 5
+
+- The owner read the report and answered: "yes, run the gate and push 3-5". That is the ask the
+  harness's "do not start again unasked" note was waiting for.
+- A fourth compaction happened before this (ledger line `compacted`, 08:59 UTC). State was re-read
+  from git, `gh pr list` and this log before anything was run: the three local branches and the two
+  open PRs matched the entries above.
+- One full gate runs at this branch's tip, which contains branches 3 and 4. Branches 3 and 4 are
+  **not** gated at their own tips; their handoffs say so.
+- **Gate at `c17040c`: passed, first attempt** (3.16 GB free at start). Log markers
+  `gate: all steps passed.` and `GATE_EXIT=0`; `pytest -m "not ux" -n auto` 4400 passed, 9 skipped;
+  `pytest -m ux` 190 passed, 2 xpassed; 0 `RERUN` lines; `python -m scripts.gate --result` read
+  `PASSED on this tree`, HEAD `c17040c`.
+- Branch 3 pushed with its handoff: **PR #217**. Branch 4 pushed with its handoff (branch 3 merged
+  forward first, docs only): **PR #218**. Branch 4 merged forward into this branch; the session
+  ledger file conflicted (each side had appended lines) and was resolved by keeping every line.
+- Commits on this branch after `c17040c` are docs only: those merges, this entry, the handoff.

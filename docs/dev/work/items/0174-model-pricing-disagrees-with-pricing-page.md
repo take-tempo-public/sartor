@@ -77,7 +77,7 @@ spend caps set from `compute_call_cost` windows inherit the error.
 
 A small branch that corrects the two entries, keeps every existing key (historical `llm_calls.jsonl` records still name
 them), updates the comment's date and source, and adds a test that every `SONNET_MODEL`/`HAIKU_MODEL` constant has a
-`MODEL_PRICING` key. **`hardening.py` is a C-10 gated surface** (`scripts/enforcement/blast_radius.py:204`), so the
+`MODEL_PRICING` key. **`hardening.py` is a C-10 gated surface** (`scripts/enforcement/blast_radius.py:204`) *[wrong as filed: that line is its entry in `ACKNOWLEDGED_NOT_GATED`; corrected below and in item 177 point 4]*, so the
 consumer enumeration comes first. It is a `fix/*` branch, so the C-7 diagnosis dossier needs a filled `## Observed`
 first: the first commit is the comparison above, re-run against a real telemetry record. Adding the 5.5 keys is
 item 137's work, not this item's; Haiku 5.5's prompt-length tiers (`$0.10/$0.50` up to 100,000 prompt tokens, `$0.50/$2.50`
