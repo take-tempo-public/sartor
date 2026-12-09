@@ -13,6 +13,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed: the corpus seed importer refuses an education key it does not read; the synthetic seed's discipline is no longer dropped (`fix/seed-import-unknown-keys`, item 192)
+
+`evals/fixtures/synthetic/corpus/role-summary-drafting/seed.json` wrote an education's field of study as `area` (and an empty `study_type`); `evals/seed_import.py` reads `field`, so importing the seed left `Education.field` empty and the discipline ("Computer Science") never reached the context, with no warning. `validate_seed` now refuses an education entry carrying a key the importer does not read and names the keys; the seed's `area` is renamed `field` and the empty `study_type` removed (it held `null`, and `Education` has no such column).
+
+**Scope:** education only. The same synthetic seed's skills carry five keys the importer and exporter both ignore (`display_order`, `is_active`, `is_pending_review`, `source`, `tag_links`), a skill-lifecycle gap left for its own decision, so the check is not widened to every entity. No golden file changed; all 133 committed seeds validate. Eval tooling only; no product behavior, prompt or `PROMPT_VERSION` change.
+
 ### Fixed: the corpus résumé text now carries the field of study and each certification's issuer and date (`fix/judge-source-field-issuer`, item 196)
 
 In corpus mode, the résumé text the eval judge reads as the source (`original_resume`) is built from the database. It left out the field of study (it wrote `B.S., Lakeshore University (2013)`) and wrote each certification as a bare name, so a generated résumé that stated the true major or issuer read to the judge as invented. The text now reads `B.S. — Computer Science, Lakeshore University (2013)` (degree and field joined by the same function, with the same column mapping, as the résumé preview, PDF, `.docx` and `.md`, so the text matches theirs for the same row) and `Phlebotomy Certificate — Clinical Skills Council, 2013`, each part only when it is on record. Shown by `tests/test_build_context_db.py::TestStudyFieldAndIssuerRendered` and `TestEducationAndCertificationLineEdges`, which failed before the fix.

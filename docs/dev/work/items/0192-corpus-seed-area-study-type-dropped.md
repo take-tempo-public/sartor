@@ -5,7 +5,7 @@ kind = "item"
 title = "The committed corpus seed uses area / study_type for educations; the importer reads field, so the discipline is dropped"
 status = "watching"
 decision_owner = "agent"
-branches = ["feat/eval-dataset-format"]
+branches = ["feat/eval-dataset-format", "fix/seed-import-unknown-keys"]
 refs = [
   "evals/fixtures/synthetic/corpus/role-summary-drafting/seed.json",
   "evals/seed_import.py",
@@ -28,3 +28,12 @@ Candidate fixes: rename the two keys in the file; or make `validate_seed` / `imp
 ## Updates
 
 ### 2026-10-22 -- filed during feat/eval-dataset-format
+
+### 2026-12-09 -- fixed on fix/seed-import-unknown-keys (status left `watching`; not closed)
+
+Observed first: importing the committed seed into an in-memory database gave `Education.field = None` for `degree = "BS"`. Dossier: `docs/dev/diagnosis/seed-import-unknown-keys.md`.
+
+- `validate_seed` (so `import_seed`, `load_seed` and `seeded_session`) now refuses an education key the importer does not read and names it. **Education only, not every entity.** Across all 133 committed seeds no other entity has an unread key except this synthetic seed's skills: `display_order`, `is_active`, `is_pending_review`, `source` and `tag_links` are `Skill` columns that `scripts/export_corpus_seed.py:_skill_row` does not write and the importer does not read, so a pending or inactive skill round-trips as an active one. That skill-lifecycle gap is a separate decision and is not fixed here; the check can widen to the other entities once it is settled.
+- Seed file: `area` ("Computer Science") renamed `field`; `study_type` (`null`) removed. The mapping was decided from the values, not the names: the product maps `degree -> area` and `field -> studyType` (`corpus_to_json_resume.py:944-950`), the reverse of JSON Resume, and `degree` already held "BS".
+- Tests: `tests/test_seed_import.py::TestUnknownEducationKeys` (red on `fb25024`, green after); the golden round-trip control arm now asserts the refusal. No golden file changed. `evals/corpus_drafting_probe.py:_load_fixture` loads the renamed seed (no model call).
+- Not verified: the two gitignored local seeds under `evals/fixtures/real/` (personal data, not read).

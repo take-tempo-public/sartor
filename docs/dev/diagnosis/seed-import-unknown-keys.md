@@ -155,7 +155,29 @@ E   AssertionError: assert [('BS', None)] == [('BS', 'Computer Science')]   (tes
 
 ## The fix
 
-(Filled in once the red test has been recorded; see the next sections.)
+- `evals/seed_import.py`: a new `EDUCATION_SEED_KEYS` set (the keys the importer's education loop
+  reads and the exporter writes) and a check in `validate_seed` that raises `ValueError` naming any
+  other key found in `seed["educations"]`. `import_seed` and `load_seed` both call `validate_seed`,
+  so every caller listed under `## Observed` gets the check.
+- **Education only**, for the reason in `## Inferred`: all 133 committed seeds pass for every entity
+  except the synthetic seed's skills, which carry five unread keys that are real `Skill` columns.
+- The set is hand-maintained beside the importer's reads, not derived from them (deriving it would
+  mean re-plumbing every `ed.get(...)` call, a refactor beyond this item). The cost is possible
+  drift; `test_the_known_keys_are_exactly_what_the_exporter_writes` pins it equal to the exporter's
+  `_education_row`, and the export-import-export round trip proves every exported key is read.
+- `evals/fixtures/synthetic/corpus/role-summary-drafting/seed.json`: `area` renamed `field`
+  (value "Computer Science"); `study_type` (`null`) removed. Mapping reason in `## Inferred`.
+- `tests/test_golden_set.py::TestSeed::test_a_key_the_importer_does_not_read_would_be_caught`
+  (a consumer found in the enumeration) now asserts the refusal instead of a differing round trip.
+  `evals/golden_set.py` module docstring updated to match. No file under `evals/golden/` changed.
+
+---
+
+## Acceptance results
+
+Recorded in `docs/dev/diagnosis/unattended-run-2026-12-09/p2-implementer.md`: red and green runs,
+the probe loader check (`evals/corpus_drafting_probe.py:_load_fixture` loads the renamed seed, no
+model call), 133 of 133 committed seeds validating, and each check's exit code.
 
 ---
 
