@@ -67,3 +67,21 @@ report is under `docs/dev/diagnosis/unattended-run-2026-12-09/`. The orchestrato
   no field of study and no certification issuer. Recorded as a decision the owner owes.
 - A narrow re-review of the fix round was dispatched, because the education line gained a ` — `
   joiner after the first tenure comparison.
+- Re-review (Sonnet): on all 135 seeds no difference in tenure, role count, the claims report,
+  fabricated specifics, grounding overlap or date grounding; keyword overlap shifts in 95 seeds, as
+  disclosed; hostile rows (dates inside a field or an issuer) are not read as roles or ranges. It
+  found three leftover sentences still saying product prompts read the text in corpus mode, and
+  that the "degree already names the field" rule made the judge's source differ from the product's
+  rendering and dropped real fields in edge cases.
+- Fix round 2 (final): **the orchestrator reversed its own instruction** and had the dedupe
+  removed. Red `a38fafd` (2 of 3 pinned rows failed), fix `88cb5e8` (the line calls
+  `json_resume.education_position_text` directly; the helper is deleted; the shared function is
+  unchanged), docs `a621d44`. Targeted pytest 776 passed; ruff, format, mypy exit 0. The
+  orchestrator read the final diff of `db/build_context.py` and the shared function.
+- Observed, not changed: the product rendering prints the field twice when the degree already
+  names it. In item 202 and the dossier.
+- Wiki: `db/build_context.py` and `evals/TUNING_LOG.md` are wiki-relevant. A read-only triage
+  found no stale sentence and no line cite of the file; `python -m scripts.wiki_cites` exit 0.
+  Logged in `docs/wiki/log.md` as verified no-edit, with its limits stated.
+- Item 202 filed (the `career_corpus` block lacks field and issuer); board regenerated, Open 27;
+  `work_items check` OK (202 files).

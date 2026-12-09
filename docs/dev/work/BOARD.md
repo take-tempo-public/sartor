@@ -2,7 +2,7 @@
 
 Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-edited. Regenerate with `python -m scripts.work_items board --write`.
 
-**Open 26 / 10 ceiling -- OVER** | Blocked 4 | Deferred 9 | Watching 46 | Epics 7 | Closed 103
+**Open 27 / 10 ceiling -- OVER** | Blocked 4 | Deferred 9 | Watching 46 | Epics 7 | Closed 103
 
 ## Open
 
@@ -26,6 +26,7 @@ Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-e
 - **199** -- The monthly capture-smoke workflow has never passed: it needs an Anthropic API key and the repo has none (`user`) -- capture-smoke failed all 5 scheduled runs: no ANTHROPIC_API_KEY secret. Add a key, or build a key-free demo import?
 - **200** -- CI gaps found in the 2026-12-08 release-readiness review that no branch has taken (`user`) -- Tests run on Linux only; CodeQL findings never block and 46 high alerts are untracked; Docker base digest never bumped.
 - **201** -- A one-time repair for candidate profile rows that went stale before item 130's fix (`user`) -- Rows stale before item 130's fix are repaired only when Settings is saved again; whether to repair once is undecided.
+- **202** -- The career_corpus block the product prompts read carries no field of study and no certification issuer (`user`) -- In corpus mode the product prompts read career_corpus, which has no study field and no cert issuer. Should it?
 
 ## Blocked
 

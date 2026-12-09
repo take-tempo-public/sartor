@@ -17,12 +17,16 @@ Re-read it after any compaction, then this file, then `git log --oneline -8`, `g
   Implementer (Opus): dossiers `c875a49`, red `62e84e4`, fix `51464e5`, docs `3702053`, report
   `dac42db`. Review round 1 (Sonnet) found four things; fix round 1: red `0963b74`, dossier
   `e2ba44d`, fix `e1b64c2`, docs `389372a` (777 targeted tests passed; ruff, format, mypy 0).
-  **Now:** a narrow re-review of the fix round is running (the education line gained a ` — `
-  joiner after the first review's tenure comparison, so that comparison is being redone). This is
-  the last review round: after it, at most one more fix round, then rule and move on.
-- **Next for P1:** wiki check (`db/build_context.py` is probably wiki-relevant: scribe then
-  auditor), gate, handoff (Sonnet; adapt `build_handoff_p0.py`, model on
-  `docs/dev/handoffs/board-closes.md`, carry its ledger), push, PR, `ci_wait`. Then P2
+  Re-review (Sonnet): tenure, role count, claims report, specifics and grounding identical on all
+  135 seeds; found three leftover wrong sentences and that the field dedupe diverged from the
+  product rendering. Fix round 2 (final): red `a38fafd`, dedupe removed `88cb5e8` (the line now
+  calls `json_resume.education_position_text` directly), docs `a621d44`; 776 targeted tests, ruff,
+  format, mypy all 0. **Review closed.** Wiki: verified no-edit, logged in `docs/wiki/log.md`.
+  Item 202 filed (board Open 27). **Now:** the full gate is running on this branch; log
+  `gate-p1.log` in the session scratchpad, marker `GATE_EXIT=`.
+- **Next for P1:** read the gate marker and `gate --result`; handoff (Sonnet; adapt
+  `build_handoff_p0.py`, model on `docs/dev/handoffs/board-closes.md`, carry its ledger; new owed
+  bullets are under "Owed, new this run" below), push, PR, `ci_wait`. Then P2
   `fix/seed-import-unknown-keys` (Sonnet).
 - **P0 `chore/board-closes`: DONE.** Gate passed at `7e8576f` (4400 passed, 9 skipped; UX 190
   passed, 2 xpassed; 0 reruns; `gate --result` PASSED). Handoff `3f28bce`, validated
@@ -84,7 +88,10 @@ plan the next long session and its handoff. So:
   `<career_corpus>`, which carries no field of study and no certification issuer, and
   `<candidate_profile>` has certification names and institutions only. So the product model is
   never shown those two facts. Should it be? (A prompt-input change: its own branch, consumer
-  list and eval.) Not filed as an item yet; file it in the P1 handoff step.
+  list and eval.) **Filed as item 202.**
+- Also in item 202 and the P1 dossier: the product rendering prints the field twice when the
+  degree already names it, and the degree placeholder in `static/app.js` invites that input. Fix,
+  or leave?
 - **Correction owed to the owner (said in chat already):** the orchestrator's question for item
   196 said the shared fix "changes product prompt input". That was wrong for corpus mode. The real
   readers of `resume.text`: the eval judge, the grounding/claims sources, keyword overlap, and

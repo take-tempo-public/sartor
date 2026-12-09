@@ -1,0 +1,30 @@
+```toml
+schema = 1
+id = 202
+kind = "item"
+title = "The career_corpus block the product prompts read carries no field of study and no certification issuer"
+status = "open"
+decision_owner = "user"
+branches = ["fix/judge-source-field-issuer"]
+refs = [
+  "analyzer.py",
+  "db/build_context.py",
+  "docs/dev/diagnosis/judge-source-field-issuer.md",
+  "docs/dev/work/items/0196-judge-source-drops-study-field-and-issuer.md",
+]
+summary = "In corpus mode the product prompts read career_corpus, which has no study field and no cert issuer. Should it?"
+```
+
+Found while fixing item 196 (2026-12-09), by building the prompt prefix for a corpus-mode context with no model call (evidence and the script's output: `docs/dev/diagnosis/judge-source-field-issuer.md`).
+
+- When `career_corpus` is populated, `analyzer._stable_user_prefix` sends `<career_corpus>` in place of `<resume>`, so the product prompts do not read `context_set["resume"]["text"]` at all in corpus mode. Item 196's fix therefore reaches the eval judge, the grounding and keyword checks and the fallback paths, and not the main product prompts.
+- `<career_corpus>` carries no field of study and no certification issuer. `<candidate_profile>` carries certification names and institutions only.
+- So the product model is never shown those two facts for a corpus-mode candidate. A résumé assembled from the database still prints them, because rendering reads the rows directly.
+
+Open question for the owner: should the product prompts be shown the field of study and the issuer? It is a prompt-input change: its own branch, a consumer list for the block's builder, and an eval before and after. Whether the absence changes any output today was not measured.
+
+Also observed on the same branch and not changed: the product rendering prints the field twice when a degree already names it ("B.S. in Computer Science" with field "Computer Science"), and the degree placeholder in `static/app.js` invites that input. No golden seed has that shape. Recorded in the same dossier.
+
+## Updates
+
+### 2026-12-09 -- filed on fix/judge-source-field-issuer
