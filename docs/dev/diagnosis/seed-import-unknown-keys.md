@@ -140,6 +140,17 @@ role-summary-drafting seed must leave `Education.field == "Computer Science"`.
   key silently is confirmed; the fix may be built.
 - If it passed on HEAD, the defect would not exist and the branch would stop.
 
+Observed on HEAD (`fb25024`), `python -m pytest tests/test_seed_import.py -q -k UnknownEducationKeys`,
+exit 1, four failed:
+
+```text
+E   Failed: DID NOT RAISE ValueError            (test_validate_names_every_unknown_education_key)
+E   Failed: DID NOT RAISE ValueError            (test_import_refuses_before_inserting_anything)
+E   Failed: DID NOT RAISE ValueError            (test_load_seed_refuses_a_file_carrying_them)
+E   AssertionError: assert [('BS', None)] == [('BS', 'Computer Science')]   (test_the_committed_corpus_seed_keeps_its_education_discipline)
+================ 4 failed, 16 deselected in 4.39s ================
+```
+
 ---
 
 ## The fix

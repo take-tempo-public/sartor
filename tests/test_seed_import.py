@@ -411,6 +411,66 @@ class TestValidation:
             engine.dispose()
 
 
+class TestUnknownEducationKeys:
+    """Item 192: a seed education key the importer does not read must be refused
+    loudly, not dropped. The committed corpus seed used `area` / `study_type`
+    where the importer reads `field`, and the discipline vanished without a word."""
+
+    @staticmethod
+    def _seed_with_legacy_education_keys(db_session) -> dict:
+        _seed_candidate(db_session)
+        seed = export_seed(db_session, candidate_username="alex")
+        edu = seed["educations"][0]
+        edu["area"] = edu.pop("field")
+        edu["study_type"] = None
+        return seed
+
+    def test_validate_names_every_unknown_education_key(self, db_session) -> None:
+        seed = self._seed_with_legacy_education_keys(db_session)
+        with pytest.raises(ValueError, match="education") as err:
+            validate_seed(seed)
+        assert "area" in str(err.value)
+        assert "study_type" in str(err.value)
+
+    def test_import_refuses_before_inserting_anything(self, db_session) -> None:
+        from db.models import Candidate
+
+        seed = self._seed_with_legacy_education_keys(db_session)
+        fresh, engine = _fresh_session()
+        try:
+            with pytest.raises(ValueError, match="area"):
+                import_seed(fresh, seed)
+            assert fresh.query(Candidate).count() == 0
+        finally:
+            fresh.close()
+            engine.dispose()
+
+    def test_load_seed_refuses_a_file_carrying_them(self, tmp_path: Path, db_session) -> None:
+        seed = self._seed_with_legacy_education_keys(db_session)
+        p = tmp_path / "seed.json"
+        p.write_text(json.dumps(seed), encoding="utf-8")
+        with pytest.raises(ValueError, match="study_type"):
+            load_seed(p)
+
+    def test_the_committed_corpus_seed_keeps_its_education_discipline(self) -> None:
+        """The seed the corpus drafting probe loads: its education discipline must
+        survive an import (it was dropped before item 192)."""
+        from db.models import Education
+
+        path = (
+            Path(__file__).resolve().parents[1]
+            / "evals"
+            / "fixtures"
+            / "synthetic"
+            / "corpus"
+            / "role-summary-drafting"
+            / "seed.json"
+        )
+        with seeded_session(path) as (session, _username):
+            rows = session.query(Education).all()
+            assert [(r.degree, r.field) for r in rows] == [("BS", "Computer Science")]
+
+
 class TestLoadSeed:
     def test_load_seed_reads_and_validates(self, tmp_path: Path, db_session) -> None:
         _seed_candidate(db_session)
