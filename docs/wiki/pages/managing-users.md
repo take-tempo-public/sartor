@@ -8,6 +8,11 @@
 > (`#userSelect`, `#newUserForm`) driven by `static/app.js` (`loadUsers`,
 > `createUser`, `onUserSelect`, `_slugify`); the deterministic `create_user` /
 > `list_users` / `get_config` / `candidate_roster` routes in `blueprints/users.py`.
+> The candidate search list: [`static/app.js`](../../../static/app.js)'s
+> `loadCandidateRoster` and
+> [`blueprints/users.py:candidate_roster`](../../../blueprints/users.py). The Settings
+> pointer: `needs_onboarding` on
+> [`blueprints/users.py:get_config`](../../../blueprints/users.py).
 
 ---
 
@@ -27,19 +32,15 @@ profile — their corpus, their settings, their tailored applications — and le
 untouched. Once you have several people set up, a searchable list of candidates appears
 above the dropdown so you can find someone by name instead of scrolling a plain list —
 it's just a faster way to reach the same dropdown underneath, so nothing about switching
-changes `[synthesis]` (grounded in
-[`static/app.js`](../../../static/app.js)'s `loadCandidateRoster`, which shows the
-search list once there are several candidates on the machine, and
-[`blueprints/users.py:candidate_roster`](../../../blueprints/users.py)).
+changes `[synthesis]`.
 
 ## Settings stay honest about where your data lives
 Before you've imported anything or touched your Career corpus, the Settings drawer's
 Skills / Certifications / Education fields are where that information lives. The moment
 you do either, your [[career-corpus]] becomes the real home for that data, and Settings
 replaces those fields with a pointer to the Career corpus tab instead of a second,
-silently-stale copy — grounded in `needs_onboarding` on
-[`blueprints/users.py:get_config`](../../../blueprints/users.py), which the Settings
-drawer reads to decide which state you're in.
+silently-stale copy. Saving your profile in Settings also updates the record the AI
+writing and the document header read, so an edit there is not left behind.
 
 ## Everyone's data stays separate
 Each user's information is kept apart and **never shared between users** — the same
@@ -49,6 +50,7 @@ machine.
 ## Tracking more than one candidate
 Once you're managing more than one person, the [[recruiter-pipeline-tab]] gives you a
 single board of every candidate's applications grouped by status, instead of switching
-users one at a time to check on each.
+users one at a time to check on each. Retired applications stay off the board unless
+you tick **Show retired** there.
 
 See [[using-sartor]] for the whole first run.

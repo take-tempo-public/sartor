@@ -5,10 +5,11 @@ kind = "item"
 title = "The career_corpus block the product prompts read carries no field of study and no certification issuer"
 status = "open"
 decision_owner = "user"
-branches = ["fix/judge-source-field-issuer"]
+branches = ["fix/judge-source-field-issuer", "fix/corpus-prompt-field-issuer"]
 refs = [
   "analyzer.py",
   "db/build_context.py",
+  "docs/dev/diagnosis/corpus-prompt-field-issuer.md",
   "docs/dev/diagnosis/judge-source-field-issuer.md",
   "docs/dev/work/items/0196-judge-source-drops-study-field-and-issuer.md",
 ]
@@ -28,3 +29,24 @@ Also observed on the same branch and not changed: the product rendering prints t
 ## Updates
 
 ### 2026-12-09 -- filed on fix/judge-source-field-issuer
+
+### 2026-12-10 -- built on fix/corpus-prompt-field-issuer; paid A/B pending
+
+Owner decision (2026-12-10): yes, show the stored field and issuer. Built, status stays `open` until the owner closes it.
+
+- `<candidate_profile>` now prints `Certifications:` and `Education:` followed by one line per row (`name — issuer, issued`; `degree — field, institution (dates)`) when the context carries the new `candidate["certification_lines"]` / `["education_lines"]`; legacy contexts keep the old lines byte for byte. `PROMPT_VERSION` is `2026-12-10.1`.
+- The shared joiner prints a field the degree already names once, in every renderer.
+- Evidence, the consumer list and a before/after prefix diff for seven golden seeds (only the two profile lines change): `docs/dev/diagnosis/corpus-prompt-field-issuer.md`. Implementer report: `docs/dev/diagnosis/corpus-prompt-field-issuer-implementer.md`.
+- Not yet measured: the effect on outputs. The paid A/B is the orchestrator's (`evals/TUNING_LOG.md`, entry for `2026-12-10.1`).
+- Follow-on, optional and deferred: item 204 (JSON Resume alignment, and retired education and certification rows reaching the context).
+
+### 2026-12-10 -- reviewed, wiki pass, gate green, paid A/B run (orchestrator)
+
+- Reviewer findings fixed in `46e6eeeb` (red tests) and `63cad259` (fold Unicode forms; skip blank profile lines).
+- `python -m scripts.gate` passed on `fd8cecf5` (`python -m scripts.gate --result`: PASSED, exit 0, no rerun in the log).
+- Paid A/B, 16 runs, $2.76 of a $3 cap: the composite did not move (3.79 before, 3.77 after, six cells); no rubric
+  difference is larger than the spread between two runs of the same arm. Table and reading: `evals/TUNING_LOG.md`,
+  entry for `2026-12-10.1`.
+- Open observation, not settled: `analyze_extraction` was retried in 4 of 8 after-arm runs and 1 of 8 before-arm runs
+  (the item 140 handle guard). Recorded on item 140 for its probe.
+- Status stays `open` until the owner closes it.

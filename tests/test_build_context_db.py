@@ -595,6 +595,69 @@ class TestStudyFieldAndIssuerRendered:
         assert [r["start"] for r in out["tenure"]["roles"]] == ["2015-03"]
 
 
+class TestCandidateProfileCarriesFieldAndIssuer:
+    """Item 202: in corpus mode the product prompts read `<candidate_profile>`, not the résumé
+    text, so the field of study and the issuer must reach that block too
+    (`docs/dev/diagnosis/corpus-prompt-field-issuer.md`)."""
+
+    @staticmethod
+    def _section_lines(text: str, heading: str) -> list[str]:
+        """The `- ` lines under one `## heading` of the synthesized résumé, marker removed."""
+        lines = text.splitlines()
+        start = lines.index(f"## {heading}") + 1
+        out: list[str] = []
+        for ln in lines[start:]:
+            if ln.startswith("## "):
+                break
+            if ln.startswith("- "):
+                out.append(ln[2:])
+        return out
+
+    def test_prefix_profile_shows_field_issuer_and_date(self, db_session):
+        from analyzer import _stable_user_prefix
+
+        TestStudyFieldAndIssuerRendered._seed(db_session)
+        ctx, _app, _run = build_context_set_from_db(
+            db_session, candidate_username="riley", jd_text="Backend role", run_id="r202"
+        )
+        assert ctx.get("career_corpus"), "the corpus branch of the prefix must be the one tested"
+        prefix = _stable_user_prefix(ctx)
+        profile = prefix[prefix.index("<candidate_profile>") :]
+        assert (
+            "Certifications:\n"
+            "- Phlebotomy Certificate — Clinical Skills Council, 2013\n"
+            "- Bare Credential\n"
+            "Education:\n"
+            "- B.S. — Computer Science, Lakeshore University (2013)\n"
+            "Notes: "
+        ) in profile
+
+    def test_candidate_lines_equal_the_resume_text_lines(self, db_session):
+        """One helper per line kind feeds both, so the prompt and the résumé text cannot drift."""
+        TestStudyFieldAndIssuerRendered._seed(db_session)
+        ctx, _app, _run = build_context_set_from_db(
+            db_session, candidate_username="riley", jd_text="Backend role", run_id="r202e"
+        )
+        text = ctx["resume"]["text"]
+        assert ctx["candidate"]["education_lines"] == self._section_lines(text, "Education")
+        assert ctx["candidate"]["certification_lines"] == self._section_lines(
+            text, "Certifications"
+        )
+        # The older keys keep their shapes.
+        assert ctx["candidate"]["certifications"] == ["Phlebotomy Certificate", "Bare Credential"]
+        assert ctx["candidate"]["education_summary"] == "Lakeshore University"
+
+    def test_no_rows_gives_empty_lists(self, db_session):
+        c = Candidate(username="bare", name="Bare Row")
+        db_session.add(c)
+        db_session.commit()
+        ctx, _app, _run = build_context_set_from_db(
+            db_session, candidate_username="bare", jd_text="Any role", run_id="r202n"
+        )
+        assert ctx["candidate"]["education_lines"] == []
+        assert ctx["candidate"]["certification_lines"] == []
+
+
 class TestEducationAndCertificationLineEdges:
     """Item 196, fix round 1: the education and certification lines' edge cases."""
 
@@ -625,8 +688,9 @@ class TestEducationAndCertificationLineEdges:
         "degree, field",
         [
             ("B.S.", "Computer Science"),
-            # The degree already names the field: the product prints it twice, and so does this
-            # line (an observation for the owner, docs/dev/diagnosis/judge-source-field-issuer.md).
+            # The degree already names the field. Item 202 changed the shared joiner to print
+            # it once (docs/dev/diagnosis/corpus-prompt-field-issuer.md); this row pins that
+            # the corpus line and the product rendering still agree on it.
             ("B.S. in Computer Science", "Computer Science"),
             ("B.A.", "A"),
         ],

@@ -14,6 +14,8 @@ from __future__ import annotations
 
 import re
 
+import pytest
+
 from json_resume import (
     EDUCATION_FIELD_SEPARATOR,
     SCHEMA_URI,
@@ -460,6 +462,81 @@ class TestEducationStudyTypeRoundTrip:
         assert md_to_json_resume(_normalize_markdown(md))["education"][0]["studyType"] == (
             "Computer Science"
         )
+
+
+class TestEducationFieldNotRepeated:
+    """Item 202: a field the degree already names is not printed a second time.
+
+    The Degree box invites "B.S. Computer Science" while the separate field box holds
+    "Computer Science" (`static/app.js`, degree placeholder), so the joiner printed
+    "B.S. in Computer Science — Computer Science". The rule: `studyType` is dropped when its
+    casefolded, whitespace-collapsed text appears in `area`'s as a whole run, bounded by
+    neither a word character nor a dot on either side. `area` is never changed.
+    """
+
+    @pytest.mark.parametrize(
+        "area, study_type, expected",
+        [
+            ("B.S. in Computer Science", "Computer Science", "B.S. in Computer Science"),
+            # Case and whitespace do not matter for the comparison; `area` prints as stored.
+            ("B.S. in  computer\tscience", " Computer  Science ", "B.S. in  computer\tscience"),
+            ("MS, Computer Science", "computer science", "MS, Computer Science"),
+            ("Computer Science", "Computer Science", "Computer Science"),
+            # The same letters in a different Unicode form are the same text: a decomposed
+            # "é" (pasted from macOS) against a precomposed one, a full-width letter.
+            ("Licence en génie civil", "Génie civil", "Licence en génie civil"),
+            ("B.S. in Computer Science", "Ｃomputer Science", "B.S. in Computer Science"),
+        ],
+    )
+    def test_field_the_degree_names_is_dropped(self, area, study_type, expected):
+        assert education_position_text({"area": area, "studyType": study_type}) == expected
+
+    @pytest.mark.parametrize(
+        "area, study_type",
+        [
+            ("B.S.", "Computer Science"),
+            # A short field inside a longer word is not a repeat ("CS" in "Physics").
+            ("B.S. Physics", "CS"),
+            # A single letter inside the degree's abbreviation is not a repeat.
+            ("B.A.", "A"),
+            # Only `studyType` is ever dropped, never `area`.
+            ("Computer Science", "B.S. Computer Science"),
+            ("B.S. in Computer Science", "Computer Engineering"),
+        ],
+    )
+    def test_distinct_field_is_still_joined(self, area, study_type):
+        assert education_position_text({"area": area, "studyType": study_type}) == (
+            f"{area.strip()}{EDUCATION_FIELD_SEPARATOR}{study_type.strip()}"
+        )
+
+    def test_field_alone_is_kept(self):
+        assert education_position_text({"area": "", "studyType": "Computer Science"}) == (
+            "Computer Science"
+        )
+        assert education_position_text({"area": "  ", "studyType": "Computer Science"}) == (
+            "Computer Science"
+        )
+
+    def test_markdown_carries_the_degree_once(self):
+        """`json_resume_to_markdown` uses the same joiner, so the .md shows the field once.
+
+        Read back, the entry has `area` only: the dropped text is inside `area` already.
+        """
+        doc = {
+            "basics": {"name": "Jane Doe"},
+            "education": [
+                {
+                    "institution": "State University",
+                    "area": "B.S. in Computer Science",
+                    "studyType": "Computer Science",
+                }
+            ],
+        }
+        md = json_resume_to_markdown(doc)
+        assert "### State University, B.S. in Computer Science" in md
+        assert md.count("Computer Science") == 1
+        back = md_to_json_resume(md)["education"][0]
+        assert back == {"institution": "State University", "area": "B.S. in Computer Science"}
 
 
 # ---------------------------------------------------------------------

@@ -144,7 +144,9 @@ runtime CDN; lazy-init on open):
   ([`_groundedness_trend`](../../../dashboard/routes.py) via
   [`_dedup_by_run`](../../../dashboard/routes.py)) plus the latest run's
   `fabricated_specifics` drill-down
-  ([`_latest_groundedness_detail`](../../../dashboard/routes.py)).
+  ([`_latest_groundedness_detail`](../../../dashboard/routes.py)). The drill-down also
+  lists the flagged lines outside the bullets (summary, role intros, cover letter) in
+  a separate fold-out labelled as not in the score.
 - **Tuning** — runs an A/B pair (baseline vs. candidate override) from the browser via
   `POST /api/tune/run` ([`blueprints/diagnostics.py:tune_run_stream`](../../../blueprints/diagnostics.py)),
   writing eval results via SSE; the prompt picker in [`dashboard/templates/dashboard.html`](../../../dashboard/templates/dashboard.html)
@@ -341,8 +343,9 @@ Errors on LLM calls are now captured with redaction and size limits. Every error
 `error_type` (the exception class name) and `error_message` (the exception text, redacted
 and capped). The redaction is deterministic, run by
 [`analyzer._redact_error_message`](../../../analyzer.py) in the exception handlers of
-[`analyzer._call_llm_streaming`](../../../analyzer.py) (the `finally` block then writes
-the row), and masks API keys, header values, and caps the message at 500 characters
+[`analyzer._call_llm_streaming`](../../../analyzer.py) (its `finally` block then builds
+the row and writes it, or hands it to the parse loop to write through
+[`analyzer._emit_deferred_row`](../../../analyzer.py) when a `row_sink` was passed), and masks API keys, header values, and caps the message at 500 characters
 with a `…[truncated]` marker `[synthesis]`. See
 [`SECURITY.md` §User data residency](../../../SECURITY.md) for the telemetry contract.
 

@@ -73,7 +73,8 @@ Playwright API is a regression, not a cleanup [`preflight.py` module docstring](
 **Semantic recall index:** [`vector_index_capability()`](../../../preflight.py)
 checks for the presence of `embeddings.npy`, `chunks.json`, and `model/` in `db/vector_index/`.
 This is a degraded-feature case: the assistant runs on lexical tiers without this
-`[synthesis]`. Consumed by `--doctor` and `--setup` (the setup step rebuilds it if missing).
+`[synthesis]`. Consumed by `--doctor`. `--setup` does not call the probe: from a source
+checkout it runs the index build step every time.
 
 **API key:** [`api_key_capability()`](../../../preflight.py)
 mirrors the app's own resolution order — `ANTHROPIC_API_KEY` env var first, then
@@ -128,8 +129,9 @@ deterministic-boundary list names eight modules and `preflight.py` is not one of
 
 **Stated limits (C-0):**
 - The `INSTALLATION_COMPLETE` sentinel checked by `chromium_capability()` is an internal
-  Playwright layout detail, not a documented API. If Playwright stops using it,
-  the probe degrades to `None` rather than guessing.
+  Playwright layout detail, not a documented API. If Playwright stops writing it,
+  the probe reports the artifacts as missing (`ok=False`); it returns `None` only
+  when the browsers root or the revisions cannot be resolved.
 - The 0o600 file mode used by [`_write_api_key()`](../../../app.py) is largely inert on
   Windows — the ACL is the real control there, and this does not attempt to set one.
 

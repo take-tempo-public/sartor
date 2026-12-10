@@ -73,7 +73,8 @@ MACOS_CHROMIUM_FLOOR = (13, 0)
 #: the browsers root carries one; its presence distinguishes a *complete* install from
 #: an interrupted one, which plain directory existence cannot
 #: (diagnosis O-4). Stated limit (C-0): this is an internal Playwright layout detail,
-#: not a documented API — `chromium_capability()` degrades to `None` if it stops holding.
+#: not a documented API — if Playwright stops writing it, `chromium_capability()` reports
+#: the artifacts as missing (`ok=False`), not as unknown (`None`).
 _INSTALL_MARKER = "INSTALLATION_COMPLETE"
 
 

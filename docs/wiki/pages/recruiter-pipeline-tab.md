@@ -10,6 +10,10 @@
 > `#pipelineBoard`) driven by `static/app.js` (`refreshPipeline`,
 > `_renderPipelineBoard`, `_renderPipelineRow`), backed by the aggregate
 > `GET /api/candidates/roster` route (`blueprints/users.py:candidate_roster`).
+> Show retired: `static/app.js:togglePipelineRetired` reloads the board with
+> `?include_retired=1`; `static/app.js:_renderPipelineRow` marks a retired card,
+> `static/app.js:_renderAppDetailAdminRow` offers Restore, and
+> `static/app.js:refreshPipeline` writes the header count.
 
 ---
 
@@ -26,8 +30,7 @@ stands:
 - **Withdrawn**
 
 Each card in a column shows the candidate's name, the job title, the
-company (when known), and how long ago it last changed
-(`static/app.js:_renderPipelineRow`). It's the same five statuses your
+company (when known), and how long ago it last changed. It's the same five statuses your
 individual application list uses per candidate — see [[tailoring-a-resume]]
 — just laid out across everyone at once instead of one person at a time.
 
@@ -62,13 +65,10 @@ becomes a real question instead of one you can answer by memory.
    the active candidate and opens that specific application's detail view, so
    you land exactly where you'd need to act next, not just on the candidate's
    general list.
-4. **Tick "Show retired"** to also list applications you retired
-   (`static/app.js:togglePipelineRetired`). The board reloads with
-   `?include_retired=1` (`blueprints/users.py:candidate_roster`); a retired
-   card carries a **Retired** marker (`static/app.js:_renderPipelineRow`), and
-   opening it offers **Restore** (`static/app.js:_renderAppDetailAdminRow`).
-   The header count stays the number of live applications and adds
-   ", N retired" (`static/app.js:refreshPipeline`). The box is off by default.
+4. **Tick "Show retired"** to also list applications you retired. The board
+   reloads; a retired card carries a **Retired** marker, and opening it offers
+   **Restore**. The header count stays the number of live applications and adds
+   ", N retired". The box is off by default.
 
 ## What it doesn't do (yet)
 

@@ -180,6 +180,85 @@ class TestStableUserPrefixDispatch:
         assert "Name: Casey" in prefix
 
 
+class TestCandidateProfileEducationAndCertifications:
+    """Item 202: `education_lines` / `certification_lines` (corpus contexts) replace the
+    names-only `Education:` / `Certifications:` lines; without them the block is unchanged."""
+
+    #: The block's tail exactly as it was before item 202, for a context with names only.
+    _NAMES_ONLY_TAIL = (
+        "Skills: Python\n"
+        "Certifications: Phlebotomy Certificate, Bare Credential\n"
+        "Education: Lakeshore University; Ridgeway College\n"
+        "Notes: \n"
+        "</candidate_profile>"
+    )
+
+    @staticmethod
+    def _ctx(**candidate_extra) -> dict:
+        ctx = _make_corpus_context()
+        ctx["candidate"]["certifications"] = ["Phlebotomy Certificate", "Bare Credential"]
+        ctx["candidate"]["education_summary"] = "Lakeshore University; Ridgeway College"
+        ctx["candidate"].update(candidate_extra)
+        return ctx
+
+    @pytest.mark.parametrize("factory", [_make_legacy_context, _make_corpus_context])
+    def test_without_the_new_keys_the_lines_are_unchanged(self, factory):
+        """Legacy and pre-202 contexts: the old format, byte for byte."""
+        ctx = factory()
+        ctx["candidate"]["certifications"] = ["Phlebotomy Certificate", "Bare Credential"]
+        ctx["candidate"]["education_summary"] = "Lakeshore University; Ridgeway College"
+        assert self._NAMES_ONLY_TAIL in _stable_user_prefix(ctx)
+
+    def test_empty_new_keys_are_byte_identical_to_absent(self):
+        baseline = _stable_user_prefix(self._ctx())
+        assert _stable_user_prefix(self._ctx(education_lines=[], certification_lines=[])) == (
+            baseline
+        )
+
+    def test_new_keys_replace_the_names_only_lines(self):
+        prefix = _stable_user_prefix(
+            self._ctx(
+                certification_lines=[
+                    "Phlebotomy Certificate — Clinical Skills Council, 2013",
+                    "Bare Credential",
+                ],
+                education_lines=[
+                    "B.S. — Computer Science, Lakeshore University (2013)",
+                    "Ridgeway College",
+                ],
+            )
+        )
+        assert (
+            "Skills: Python\n"
+            "Certifications:\n"
+            "- Phlebotomy Certificate — Clinical Skills Council, 2013\n"
+            "- Bare Credential\n"
+            "Education:\n"
+            "- B.S. — Computer Science, Lakeshore University (2013)\n"
+            "- Ridgeway College\n"
+            "Notes: \n"
+            "</candidate_profile>"
+        ) in prefix
+        assert "Certifications: Phlebotomy Certificate, Bare Credential" not in prefix
+        assert "Education: Lakeshore University; Ridgeway College" not in prefix
+
+    def test_blank_lines_are_not_printed(self):
+        """A row with no text (no institution, no degree) gives an empty line; the prompt
+        skips it, and a list of only blank lines behaves as absent."""
+        prefix = _stable_user_prefix(
+            self._ctx(education_lines=["", "B.S. — Physics, X", "  "], certification_lines=[""])
+        )
+        assert "Education:\n- B.S. — Physics, X\nNotes: " in prefix
+        assert "- \n" not in prefix
+        assert "Certifications: Phlebotomy Certificate, Bare Credential\n" in prefix
+
+    def test_each_key_replaces_only_its_own_line(self):
+        prefix = _stable_user_prefix(self._ctx(education_lines=["B.S. — Physics, X"]))
+        assert "Certifications: Phlebotomy Certificate, Bare Credential\nEducation:\n- B.S." in (
+            prefix
+        )
+
+
 class TestWebPresenceBlock:
     """PX-02 — the opt-in profile/website/portfolio scrape rides a DEDICATED
     <candidate_web_presence> block, separate from profile_text (the β.6

@@ -103,13 +103,15 @@
   {% for ed in education %}
   <article class="degree">
     <header class="degree-header">
+      {# Field of study, or "" when area already names it — see classic.html (item 202). #}
+      {% set study = education_study_type(ed) %}
       <h3>
         {% if ed.institution %}<span class="institution">{{ ed.institution }}</span>{% endif %}
-        {% if ed.institution and (ed.area or ed.studyType) %}<span class="sep">, </span>{% endif %}
+        {% if ed.institution and (ed.area or study) %}<span class="sep">, </span>{% endif %}
         {% if ed.area %}<span class="area">{{ ed.area }}</span>{% endif %}
         {# Render both — see classic.html's note. Never flips the mapping. #}
-        {% if ed.area and ed.studyType %}<span class="sep">—</span>{% endif %}
-        {% if ed.studyType %}<span class="area">{{ ed.studyType }}</span>{% endif %}
+        {% if ed.area and study %}<span class="sep">—</span>{% endif %}
+        {% if study %}<span class="area">{{ study }}</span>{% endif %}
       </h3>
       {% if ed.startDate or ed.endDate %}
       <span class="dates">{{ date_range(ed.startDate, ed.endDate) }}</span>

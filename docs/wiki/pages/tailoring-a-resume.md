@@ -7,7 +7,8 @@
 > `#panelOutput`) driven by `static/app.js` (`_WIZARD_PANELS`, `_WIZARD_STEP_LABELS`, `_wizardRender`,
 > `_renderAnalysis`, `loadComposition`, `_renderGenerateStepCopy`,
 > `_refreshLiveEditPreview`, `_submitSurgicalRefinement`); mirrors the in-app step
-> help. The Compose/Generate mechanics are the user-facing view of
+> help. The month check before generating: `blueprints/generation.py:_month_imprecise_roles`
+> and `blueprints/generation.py:_month_block_response`. The Compose/Generate mechanics are the user-facing view of
 > [`docs/dev/archive/generation-experience-rearchitecture.md`](../../dev/archive/generation-experience-rearchitecture.md)
 > (see [[frontend-wizard]] for the developer's account).
 
@@ -60,8 +61,7 @@ way earlier versions worked — the wizard tells you plainly which of the two is
 about to happen.) `[synthesis]`
 
 Before generating, sartor checks that every included work role has both a start month
-and an end month — a requirement for ATS compatibility (blueprints/generation.py:`_month_imprecise_roles`,
-`_month_block_response`). If any role shows only a year without the month, you'll see a
+and an end month — a requirement for ATS compatibility. If any role shows only a year without the month, you'll see a
 message naming it and asking you to add start/end months in the Career Corpus. Roles that
 need month precision carry a **MONTH NEEDED** badge in the corpus view, making the fix
 one click away; add the months and click Generate again. Education entries are exempt

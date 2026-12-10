@@ -91,9 +91,13 @@ keyword tagging a bullet/title), per the `SkillTag` docstring.
 
 ## The `is_active` soft-retire pattern spreads beyond the four items
 
-Three non-Corpus-Item tables borrowed just the `is_active` half of the shape
-(soft-retire, never hard-delete a row other rows reference), not the full
-four-column lifecycle — none gained `is_pending_review`/`source`/`display_order`:
+Three non-Corpus-Item tables gained just the `is_active` half of the shape by a
+later migration (soft-retire, never hard-delete a row other rows reference), not
+the full four-column lifecycle — those migrations added no `is_pending_review`,
+`source` or `display_order` (`Experience` already had `display_order`, and
+`ExperienceTitle` carries its own `is_pending_review` and `source`). [`Education`](../../../db/models.py)
+and [`Certification`](../../../db/models.py) carry `is_active` and
+`display_order` too, as do `Project` and `Publication`. The three:
 
 - [`Experience`](../../../db/models.py) — migration `0016` adds `is_active`
   "parity with `Bullet.is_active`": the corpus DELETE on a role used to be
@@ -152,7 +156,13 @@ recommend set, per the [`Skill`](../../../db/models.py) docstring). The iteratio
 ID set is frozen by [`_select_corpus_snapshot`](../../../db/build_context.py) using
 the deterministic [`score_corpus_bullet`](../../../db/build_context.py) fit score
 (P1 hardening — no LLM), so the cached prompt prefix is reproducible across an
-application's iterations `[synthesis]`. (The hardening / no-LLM boundary itself is
+application's iterations `[synthesis]`.
+[`build_context_set_from_db`](../../../db/build_context.py) formats each `Education` and
+`Certification` row into one line
+([`_education_line`](../../../db/build_context.py),
+[`_certification_line`](../../../db/build_context.py)) for both the synthesized résumé
+text and the candidate's `education_lines` / `certification_lines`; it reads those two
+tables without an `is_active` filter `[synthesis]`. (The hardening / no-LLM boundary itself is
 canonical in [`AGENTS.md`](../../../AGENTS.md) — cited, not restated, per
 [`SCHEMA.md`](../SCHEMA.md) D5.)
 

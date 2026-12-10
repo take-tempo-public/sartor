@@ -36,3 +36,10 @@ only callers are `evals/runner.py` and `evals/corpus_drafting_probe.py` (enumera
 before and after; 125 years claims (all in summaries, all within the dates) skipped, which without `as_of` would flag in
 99 fixtures. Declared limits in the diagnosis. Evidence: `docs/dev/diagnosis/specifics-check-nonbullet-lines.md`;
 numbers in `evals/TUNING_LOG.md` (2026-12-09, item 197).
+
+### 2026-12-10 -- the prose signal on 16 kept texts (item 202's A/B)
+
+First measurement on kept generated texts (`evals/TUNING_LOG.md`, entry `2026-12-10.1`). Bullets flagged: 0 in 16 runs.
+Prose lines flagged: 2 of 16 runs, 4 samples, all false positives on reading: `CPA`, `BLS` and `ACLS` (abbreviations of
+certifications the seed holds under their full names) and `90` in "the first 90 days". So the prose rule flags
+abbreviations of held certifications. The calibration run's kept texts give the larger sample.

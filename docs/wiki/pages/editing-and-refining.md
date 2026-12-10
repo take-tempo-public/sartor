@@ -22,7 +22,7 @@ shape it two ways: edit the words yourself, or ask sartor to refine it for you.
 
 ## Editing the text yourself
 The preview is editable. Click into it (or open the edit drawer) and fix wording
-directly. As you type, the styled page preview alongside it updates too, so what you
+directly. For a résumé built in Compose, the styled page preview alongside it updates as you type, so what you
 see there tracks what Download would actually produce — it no longer waits for a
 refine or an explicit save to catch up `[synthesis]`. Your edits become the **starting
 point for the next version**, so your changes carry forward when you regenerate or
@@ -48,7 +48,7 @@ same way Clarify did earlier; those answers are kept in your [[candidate-memory]
 
 ## Refreshing suggested bullets in Compose
 While you're in Compose, sartor may suggest extra bullets for roles that look thin —
-these are optional, marked so, and you choose to accept or ignore each one (see
+these are optional, marked so, and you choose to accept or retire each one (see
 [[career-corpus]]). If you want a fresh set, a **Regenerate suggestions** control
 drafts new ones; any suggestion you've already dismissed stays dismissed even after
 you regenerate.

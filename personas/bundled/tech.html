@@ -128,9 +128,11 @@
   <h2>Education</h2>
   {% for ed in education %}
   <article class="item">
+    {# Field of study, or "" when area already names it — see classic.html (item 202). #}
+    {% set study = education_study_type(ed) %}
     <div class="item-header">
       <div class="item-header-title">{{ ed.institution or "" }}</div>
-      <div class="item-header-subtitle">{{ ed.area or "" }}{% if ed.studyType %} — {{ ed.studyType }}{% endif %}</div>
+      <div class="item-header-subtitle">{{ ed.area or "" }}{% if study %} — {{ study }}{% endif %}</div>
     </div>
     <div class="item-details">
       {% if ed.startDate or ed.endDate %}

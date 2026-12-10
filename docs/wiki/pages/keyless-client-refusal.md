@@ -33,9 +33,9 @@ required check, 3/3 in CI, from `POST /api/applications/<id>/draft-summary` (cit
 
 ## The gate — check before the network call
 
-[`analyzer.py:_assert_client_has_credential`](../../../analyzer.py) runs at the top of
-every LLM call, inside `_call_llm_streaming`'s try block but **before**
-`client.messages.stream(...)` is opened at [`analyzer.py:_call_llm_streaming`](../../../analyzer.py).
+[`analyzer.py:_assert_client_has_credential`](../../../analyzer.py) runs inside
+`_call_llm_streaming`'s try block but **before** `client.messages.stream(...)` is opened
+at [`analyzer.py:_call_llm_streaming`](../../../analyzer.py).
 It performs a **positive determination only** — when both credential slots are present AND
 falsy (the keyless case), it raises [`analyzer.py:LLMConfigurationError`](../../../analyzer.py)
 `[synthesis]`. The message it carries is [`analyzer.py:_NO_CREDENTIAL_DETAIL`](../../../analyzer.py),
@@ -63,10 +63,15 @@ no ordinary `TypeError` (a real programming error) can be swallowed.
 ## Telemetry and observability
 
 The failure still emits its telemetry row exactly as every failed call has always done.
-Inside the `finally` block of [`analyzer.py:_call_llm_streaming`](../../../analyzer.py), a
-single JSONL record is written with `status="error"`, `call=<call_kind>`, `error_type` set
-to the exception class name, and `error_message` (redacted) — so observability is a
-property of the funnel, not of each caller `[synthesis]`. Pinned in
+The `finally` block of [`analyzer.py:_call_llm_streaming`](../../../analyzer.py) builds a
+single JSONL record with `status="error"`, `call=<call_kind>`, `error_type` set
+to the exception class name, and `error_message` (redacted). It writes the record itself
+when the caller passed no `row_sink`; when one was passed (the parse loops,
+[`analyzer.py:_parse_or_retry`](../../../analyzer.py), do so since item 181) it hands
+the record over and [`analyzer.py:_emit_deferred_row`](../../../analyzer.py) writes it,
+stamped with the parse outcome when one was reached and unstamped when the send itself
+failed, as it does for a keyless client. Either way one row is written, so observability is a
+property of the funnel, not of each route `[synthesis]`. Pinned in
 [`tests/test_llm_credential_gate.py:test_the_failure_still_emits_its_telemetry_row`](../../../tests/test_llm_credential_gate.py).
 
 ## Known limit — HTTP status stays 502

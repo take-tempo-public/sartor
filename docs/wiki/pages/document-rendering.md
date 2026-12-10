@@ -157,6 +157,11 @@ transform. [`json_resume.py:format_date_range`](../../../json_resume.py) is the 
 canonical helper called by `.docx` (generator.py), `.md` (json_resume_to_markdown),
 and PDF templates (registered to `pdf_render.py` as a global), so preview / download /
 PDF never disagree on date formatting `[synthesis]`.
+[`pdf_render.py:_register_date_range_global`](../../../pdf_render.py) registers a
+second global the same way,
+[`json_resume.py:education_study_type`](../../../json_resume.py), which the four
+bundled templates call so a field of study the degree already names is printed
+once on every surface (see [[education-degree-field-rendering]]) `[synthesis]`.
 
 **Font conformance.** Three approved fonts are enforced end-to-end:
 [`json_resume.py:APPROVED_FONTS`](../../../json_resume.py) = `("Arial", "Calibri",

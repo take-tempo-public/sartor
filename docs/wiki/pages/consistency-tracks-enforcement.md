@@ -96,7 +96,7 @@ over the same flake, item 30 recurring in CI five days after closure, and three 
 changing a contract) complete the family; the charter's clause range is now
 **C-0…C-12** and the amendment ceremony covers all of them.
 
-Three concrete escalations from "convention" to "gate" are worth naming, because they
+Four concrete escalations from "convention" to "gate" are worth naming, because they
 land on rows this table graded on convention:
 
 - **The C-11 closure bar** — `status = "closed"` on a work item now requires a
@@ -122,6 +122,12 @@ land on rows this table graded on convention:
   `offenders` half, because a curated list with only a stale check rots in the *safe*
   direction and gives false confidence
   ([`docs/governance/enforcement.md`](../../governance/enforcement.md) §C2).
+- **The system-prompt lock** (item 181, added after the three above) — a test
+  recomputes a hash for each system prompt `analyzer.py` sends and compares it with
+  the committed `evals/prompt_hashes.json`; a changed hash under an unchanged
+  `PROMPT_VERSION` fails. It covers system prompts only
+  ([`docs/governance/enforcement.md`](../../governance/enforcement.md) §C3;
+  [[prompt-version-discipline]]).
 - **The "LLM instrumentation — every call routes through `_call_llm`" row above was
   optimistic when written.** `check_refinement_scope` opened its own
   `client.messages.create` until item 21 (2026-08-02). The row is left as the
@@ -137,7 +143,7 @@ git-hook adapter is tool-agnostic (Codex, Cursor, Aider, a human on the CLI);
 `ci_backstop.py` + `scripts/gate.py` bind everyone even with no hooks installed; but
 `require_evidence_before_fix` (C-7), `require_consumer_enumeration` (C-10), `interrogative_witness` (work item 87), the C-8/C-12
 context hooks, `verify_binary_on_path`, `block_subagent_git_stash` (`scripts/enforcement/guards/block_subagent_git_stash.py:claude_check`), `block_doubled_backslash`, and `block_long_bash_command` are **Claude Code only**. Unlike C-7/C-10, `interrogative_witness` is by *nature* — it depends on Claude's *session* prompt/turn structure, which git hooks cannot access; see [`docs/governance/enforcement.md` §"The gap, named"](../../governance/enforcement.md). Of the C-11/C-12
-mechanisms, only the closure bar binds every agent.
+mechanisms, the closure bar and the system-prompt lock bind every agent.
 
 So the honest statement of this page's thesis at HEAD is narrower than it looks:
 consistency tracks enforcement, **and enforcement tracks which agent you are**. That

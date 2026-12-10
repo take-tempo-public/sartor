@@ -214,6 +214,11 @@ def build_context_set_from_db(
             "skills": skills,
             "certifications": certifications,
             "education_summary": education_summary,
+            # Item 202: the same lines the résumé text prints (field of study, issuer and
+            # issued date included), for the prompt's <candidate_profile>; the two keys
+            # above keep their shapes for every other reader.
+            "education_lines": [_education_line(ed) for ed in educations],
+            "certification_lines": [_certification_line(c) for c in cert_rows],
             "notes": candidate.notes or "",
             "profile_text": profile_text,
             # PX-02: cached opt-in profile/website/portfolio scrape. Rides the
@@ -487,28 +492,46 @@ def _synthesize_resume_markdown(
     if educations:
         parts.append("")
         parts.append("## Education")
-        for ed in educations:
-            line = ed.institution
-            # Same join as the product's rendering of this row (`corpus_to_json_resume.
-            # _collect_education` maps degree -> area, field -> studyType).
-            study = education_position_text({"area": ed.degree, "studyType": ed.field})
-            if study:
-                line = f"{study}, {line}"
-            date_part = " — ".join(d for d in (ed.start_date, ed.end_date) if d)
-            if date_part:
-                line += f" ({date_part})"
-            parts.append(f"- {line}")
+        parts.extend(f"- {_education_line(ed)}" for ed in educations)
 
     if certifications:
         parts.append("")
         parts.append("## Certifications")
-        for c in certifications:
-            details = ", ".join(
-                p for p in ((c.issuer or "").strip(), (c.issued or "").strip()) if p
-            )
-            parts.append(f"- {c.name} — {details}" if details else f"- {c.name}")
+        parts.extend(f"- {_certification_line(c)}" for c in certifications)
 
     return "\n".join(parts)
+
+
+def _education_line(ed: Education) -> str:
+    """One education row as text: `<degree — field>, <institution> (<dates>)`, blank parts dropped.
+
+    The one formatter for this line: `_synthesize_resume_markdown` prints it after `- ` in the
+    résumé text, and `build_context_set_from_db` stores it in `candidate["education_lines"]`
+    for the prompt's `<candidate_profile>` (item 202), so the two cannot drift. Degree and
+    field go through `json_resume.education_position_text`, with the mapping
+    `corpus_to_json_resume._collect_education` uses (degree -> area, field -> studyType), so
+    the text equals the product's rendering of the same row, including leaving out a field the
+    degree already names.
+    """
+    line = ed.institution
+    study = education_position_text({"area": ed.degree, "studyType": ed.field})
+    if study:
+        line = f"{study}, {line}"
+    date_part = " — ".join(d for d in (ed.start_date, ed.end_date) if d)
+    if date_part:
+        line += f" ({date_part})"
+    return line
+
+
+def _certification_line(c: Certification) -> str:
+    """One certification row as text: `<name> — <issuer>, <issued>`, blank parts dropped.
+
+    The one formatter for this line, shared by the résumé text and
+    `candidate["certification_lines"]` exactly as `_education_line` is. `expires` is not
+    printed (it never was; see the deferred alignment item).
+    """
+    details = ", ".join(p for p in ((c.issuer or "").strip(), (c.issued or "").strip()) if p)
+    return f"{c.name} — {details}" if details else c.name
 
 
 def _pick_official_title(titles: Iterable[ExperienceTitle]) -> str:

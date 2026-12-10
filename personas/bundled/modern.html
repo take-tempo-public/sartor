@@ -135,6 +135,8 @@
   <h2>Education</h2>
   {% for ed in education %}
   <article class="degree">
+    {# Field of study, or "" when area already names it — see classic.html (item 202). #}
+    {% set study = education_study_type(ed) %}
     <header class="job-header">
       <h3>
         {% if ed.institution %}<span>{{ ed.institution }}</span>{% endif %}
@@ -145,7 +147,7 @@
       <span class="dates">{{ date_range(ed.startDate, ed.endDate) }}</span>
       {% endif %}
     </header>
-    {% if ed.studyType %}<p>{{ ed.studyType }}</p>{% endif %}
+    {% if study %}<p>{{ study }}</p>{% endif %}
   </article>
   {% endfor %}
 </section>

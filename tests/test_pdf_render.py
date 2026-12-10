@@ -258,6 +258,55 @@ class TestEducationStudyTypeRender:
         assert "Computer Science" in html
         assert "—" not in html
 
+    @pytest.mark.parametrize("persona", ["classic", "spacious", "modern", "tech"])
+    @pytest.mark.parametrize(
+        "area, study_type",
+        [
+            # Doubled: the degree already names the field (item 202).
+            ("B.S. in Computer Science", "computer science"),
+            # Distinct: both still render.
+            ("Bachelor of Science", "Computer Science"),
+        ],
+    )
+    def test_field_shown_exactly_when_the_joiner_shows_it(self, persona, area, study_type):
+        """Each persona shows the field iff `json_resume.education_position_text` does.
+
+        The joiner is the canonical rule (.docx, .md, the corpus résumé text); the templates
+        read the same rule through the `education_study_type` Jinja global, so the preview,
+        the PDF and the downloads print the same text.
+        """
+        from json_resume import EDUCATION_FIELD_SEPARATOR, education_position_text
+        from pdf_render import render_html_string
+
+        entry = {"institution": "State University", "area": area, "studyType": study_type}
+        html = render_html_string(
+            {"basics": {"name": "Jane Doe"}, "education": [entry]},
+            html_template_path=self._persona(persona),
+        )
+        joined = education_position_text(entry)
+        assert area in html
+        field_shown = EDUCATION_FIELD_SEPARATOR in joined
+        expected = area.casefold().count("computer science") + (1 if field_shown else 0)
+        assert html.casefold().count("computer science") == expected
+
+    @pytest.mark.parametrize("persona", ["classic", "spacious", "modern", "tech"])
+    def test_doubled_field_renders_once(self, persona):
+        """Item 202: "B.S. in Computer Science" with field "Computer Science" shows it once."""
+        from pdf_render import render_html_string
+
+        entry = {
+            "institution": "State University",
+            "area": "B.S. in Computer Science",
+            "studyType": "Computer Science",
+        }
+        html = render_html_string(
+            {"basics": {"name": "Jane Doe"}, "education": [entry]},
+            html_template_path=self._persona(persona),
+        )
+        assert "B.S. in Computer Science" in html
+        assert html.count("Computer Science") == 1
+        assert "—" not in html
+
     def test_handles_missing_sections_gracefully(self, classic_template_path):
         from pdf_render import render_html_string
 

@@ -32,13 +32,20 @@
    normal use.** It renders every PDF and the live in-browser preview, so output matches
    the preview byte-for-byte. Lives in the OS user cache, not the repo. *(The pip package
    `playwright` is a declared dependency; the browser binary it pulls is not — hence the
-   separate step.)* **Internally, a Chromium install downloads five artifacts:** `chromium-<rev>`, `chromium_headless_shell-<rev>`, `ffmpeg-<rev>` (twice), and `winldd-<rev>` (`preflight.py:chromium_capability` names the five-artifact install; `preflight.py:_parse_browsers_json` reads only the first two revisions). PDF rendering specifically needs the **headless shell**, not the headed binary (`pdf_render.py:render_pdf`); each artifact carries an `INSTALLATION_COMPLETE` sentinel to distinguish complete from interrupted installs (`preflight.py:_INSTALL_MARKER`). **On macOS 12 and earlier, PDF output is unavailable** — current Playwright releases ship no Chromium build for that OS (`preflight.py:MACOS_CHROMIUM_FLOOR`). `[synthesis]` **`sartor --doctor` reports whether both PDF-critical artifacts are installed, without downloading anything** (`preflight.py:chromium_capability`).
+   separate step.)* **Internally, a Chromium install downloads five artifacts:** `chromium-<rev>`, `chromium_headless_shell-<rev>`, `ffmpeg-<rev>` (twice), and `winldd-<rev>` (`preflight.py:chromium_capability` states the count of five; `docs/dev/diagnosis/install-onboarding-preflight.md` O-3 names them; `preflight.py:_parse_browsers_json` reads only the first two revisions). PDF rendering specifically needs the **headless shell**, not the headed binary (`pdf_render.py:render_pdf`); each artifact carries an `INSTALLATION_COMPLETE` sentinel to distinguish complete from interrupted installs (`preflight.py:_INSTALL_MARKER`). **On macOS 12 and earlier, PDF output is unavailable** — current Playwright releases ship no Chromium build for that OS (`preflight.py:MACOS_CHROMIUM_FLOOR`). `[synthesis]` **`sartor --doctor` reports whether both PDF-critical artifacts are installed, without downloading anything** (`preflight.py:chromium_capability`).
 4. **An Anthropic API key** — a *credential*, not a download, but required: all AI writing
    goes to Claude. `ANTHROPIC_API_KEY` env var or a `.api_key` file in the data root
    (`preflight.api_key_path` resolves it to `sartor_home.base_dir()`).
 5. **A modern browser** — the app is a local site at `http://localhost:5000`.
 6. **(Linux only) a few system libraries** Chromium needs (`libnss3`, `libatk1.0-0`,
    `libgbm1`, …) — surfaced by the Playwright installer if missing.
+
+**Optional, from a source checkout: the assistant's semantic-search model (~30 MB, one-time).**
+`sartor --setup` builds the index with `python -m scripts.build_vector_index`, which
+downloads the embedding model into the gitignored `db/vector_index/`
+(`app.py:_run_setup`; `pyproject.toml`'s `model2vec` comment). An installed package
+skips the step, and the assistant answers without it. This entry is not in the
+numbered list or the provenance table below.
 
 ## (b) To also run the full test + eval suite
 

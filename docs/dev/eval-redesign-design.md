@@ -135,7 +135,8 @@ result.
   threshold (`evals/TUNING_LOG.md:97`), and n = 3 is recorded as too thin to separate that
   from a real change (`:554-555`).
 - `evals/results/baseline_v1.json` aggregates one run (`runs_aggregated: 1`) at prompt
-  version `2026-07-08.4`; the current version is `2026-10-17.2`.
+  version `2026-07-08.4`; the version when this was written was `2026-10-17.2` (the current
+  one is `analyzer.PROMPT_VERSION`).
 - Exit code 2 means any score below 4.0 or any regression past 0.5 (`runner.py:2072`), and the
   TUNING_LOG calls it the expected result on full runs, so the exit code carries little signal.
 - The ds-junior persona scores bimodally (0.0 or 1.2 against 4.8 to 5.0 in assemble mode,

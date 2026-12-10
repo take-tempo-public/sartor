@@ -17,15 +17,15 @@
 
 The route surface is no longer one file. Sprint 8.3a–h (the WS-1
 monolith-to-blueprints split, see [[engineering-workstreams]]) moved every
-`@app.route` off `app.py` onto eight domain blueprints under
+`@app.route` off `app.py` onto seven domain blueprints under
 [`blueprints/`](../../../blueprints/) — `analysis.py`, `generation.py`,
 `corpus/` (a 7-submodule sub-package), `templates.py`, `applications.py`,
-`users.py`, `diagnostics.py`, `assistant.py` — plus the pre-existing read-only
-`dashboard/` blueprint. At HEAD, `app.py` carries **zero**
+`users.py`, `diagnostics.py` — beside `assistant.py` and the read-only
+`dashboard/` blueprint, which both predate the split. At HEAD, `app.py` carries **zero**
 `@app.route` decorators [`app.py`](../../../app.py); the route count that used
 to live in one file (93 at the walk's 2026-06-07 reading) is now **124**
 `@<bp>.route` decorators spread across ten blueprint modules — the eight domain
-blueprints named above, plus new `lifecycle.py` (items 146/147, adding three
+blueprints (the seven above and `assistant.py`), plus new `lifecycle.py` (items 146/147, adding three
 routes: `GET /healthz`, `POST /api/shutdown`, `POST /api/heartbeat`)
 [`blueprints/lifecycle.py`](../../../blueprints/lifecycle.py), plus the separate
 read-only `dashboard/` `[synthesis]`. The
@@ -130,13 +130,14 @@ sequence). Each gates on `_safe_username` at entry:
   `cover_letter_preview` is the letter the new child context holds: the generate's own when
   it produced one, otherwise the one already stored, and `edited_cover_letter_text` is the
   typed letter edit the child context carries: empty when a generate that produced a letter
-  consumed it, or when there was none (item 162;
+  consumed it (a re-assemble of the same résumé, `carry_edits`, keeps it instead), or when
+  there was none (item 162;
   [`resolve_cover_letter_after_generate`](../../../hardening.py)) `[synthesis]`.
   Both also share a hard block at 422 via
   [`_month_block_response`](../../../blueprints/generation.py) when an included
   experience role (work, not education) has year-only ISO dates; the block names
   the roles, hints to add months, and sets `needs_month_precision: true` +
-  `month_needed_roles: []` in the response so the UI surfaces them before any LLM
+  `month_needed_roles: [<role names>]` in the response so the UI surfaces them before any LLM
   spend `[synthesis]`. The month predicate
   ([`_month_imprecise_roles`](../../../blueprints/generation.py)) reads the
   frozen approved_composition's work entries when Compose froze one, else the
