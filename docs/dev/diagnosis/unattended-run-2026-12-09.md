@@ -377,3 +377,20 @@ report is under `docs/dev/diagnosis/unattended-run-2026-12-09/`. The orchestrato
 - This entry was committed after #230's checks passed, so #230's head moved by one docs commit
   and its checks ran again; that result is reported to the owner in chat, not here.
 - The run's window: started 2026-12-09T20:34Z; all building finished by 01:50Z; closed 02:56Z.
+
+## Landing the rest, and the two closes (2026-12-10, after 02:56Z)
+
+- **The owner said "merge them when CI is green"** (chat). #225 `2a17125`, #226 `529c2cc`, #227
+  `3f8cbb5`, #228 `a4184cf` and #229 `54a25eb` were merged in that order with merge commits,
+  each reading `MERGEABLE CLEAN` at the time.
+- **#230 read `BEHIND`.** Its branch was updated from `main` on GitHub's side
+  (`gh pr update-branch 230`; head `e6097826`), on the orchestrator's reading that the owner's
+  instruction covered it; said to the owner in chat. `ci_wait 230` then exited 0 (GREEN, no
+  absorbed reruns) and it merged as `d54e548`.
+- Local `main` fast-forwarded to `d54e548`. Pointer, printed by the script and checked (exit 0):
+  `Handoff: docs/dev/handoffs/handoff-template-drift.md @ main (d54e5484)`. That handoff was
+  written before these merges, so its "merge the six PRs" line is done.
+- **The owner said "prune them and close 196 and 192"** (chat). Nine merged local branches were
+  deleted with `git branch -d`. Items 196 and 192 are closed on `chore/close-196-192`, each with
+  the tests named in its `verified_by` (19 passed on `d54e548`). The plan gate had retired the
+  run's approval when its last branch merged; a short plan for this change was approved first.

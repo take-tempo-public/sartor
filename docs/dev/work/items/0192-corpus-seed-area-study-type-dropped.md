@@ -3,7 +3,7 @@ schema = 1
 id = 192
 kind = "item"
 title = "The committed corpus seed uses area / study_type for educations; the importer reads field, so the discipline is dropped"
-status = "watching"
+status = "closed"
 decision_owner = "agent"
 branches = ["feat/eval-dataset-format", "fix/seed-import-unknown-keys"]
 refs = [
@@ -12,7 +12,13 @@ refs = [
   "scripts/export_corpus_seed.py",
   "docs/dev/blast-radius/eval-dataset-format.md",
 ]
-summary = "The committed corpus seed's educations use area/study_type; the importer reads field, so the discipline is lost."
+summary = "Fixed (PR #224): the seed validator refuses an education key the importer does not read; the seed file uses field."
+resolution = "Built and merged as PR #224 (9c02af9); closed on the owner's decision of 2026-12-10 (chat). Education only: the refusal is not widened to other entities, and the skills keys nothing reads are left as recorded in the updates below."
+verified_by = [
+  "tests/test_seed_import.py::TestUnknownEducationKeys (passed 2026-12-10 on chore/close-196-192 cut from main d54e548; red on fb25024 before the fix)",
+  "tests/test_golden_set.py::TestSeed::test_the_round_trip_comparison_still_notices_a_dropped_key (passed 2026-12-10 on the same tree)",
+  "PR #224 merge 9c02af9",
+]
 ```
 
 Found while designing the golden set's seed round trip (item 183, step 3a), and then checked directly on 2026-10-22:
@@ -40,3 +46,9 @@ Observed first: importing the committed seed into an in-memory database gave `Ed
 - Found, **not addressed and not filed as an item**, for the owner to decide: the synthetic seed's skills write `display_order`, `is_active`, `is_pending_review`, `source` and `tag_links`, and neither the exporter nor the importer reads them, though the `Skill` model has all five.
 - Declared limit: the new check skips an `educations` value that is not a list and entries that are not dicts. `validate_seed` accepts those shapes; `import_seed` fails on them with a raw `TypeError` (nothing dropped silently). Not widened here; observed in the dossier.
 - Decision: a hand-made seed carrying `candidate_id` on an education (a column the importer sets itself) is now refused; the error lists the allowed keys.
+
+### 2026-12-10 -- closed on chore/close-196-192 (owner's decision, chat)
+
+- PR #224 merged as `9c02af9`. The tests named in `verified_by` were run on `main`'s tree
+  (`d54e548`) and passed. The questions recorded above (widening the refusal beyond education;
+  the skills keys nothing reads; the `candidate_id` refusal) are not settled by this close.
