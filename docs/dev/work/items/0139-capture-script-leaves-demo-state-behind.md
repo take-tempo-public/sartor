@@ -56,3 +56,13 @@ Not verified: a real capture run. Open limits: a killed process runs no cleanup;
 The re-review found that a default run still modified pre-existing demo state: the seed copy overwrote `resumes/demo/priya_master.docx`, a pre-existing demo directory kept this run's new files, a pre-existing candidate got new rows, a failed stat counted as "absent", and argparse prefixes enabled the purge. The contract is now simpler and true: **a default run refuses to start when any demo state exists** (the `demo` candidate row, any demo path, the scratch directory, the seed copy, or anything that cannot be checked with certainty), exits 2, and has written and deleted nothing. Over existing state you choose `--keep-user` (reuse it as before this branch, delete nothing; it may overwrite the seed and add files and rows) or `--purge-demo` (delete the exact-keyed demo state first, stop if that cannot finish, then run a normal capture whose cleanup removes what it created). Flags must be typed in full. `cleanup()` keeps the snapshot check as a second guard. Docs: `docs/dev/screenshot-capture.md`, the script docstring and help text, `CHANGELOG.md`, the dossier (Observed 10). 59 tests; 17 failed first.
 
 Not verified: a real capture run (none made). Open limits: a killed process leaves state, which the next default run refuses on and names; the files are looked for under the checkout and the database at `SARTOR_HOME` when it is set; file names match case-insensitively on Windows while the database match is exact.
+
+### 2026-12-10 -- caveats from the final read-only safety check (orchestrator)
+
+A third reviewer read the final code (`26d64ba2`) and ran only `tests/test_capture_cleanup.py` (59 passed; its fixtures redirect every path and the database to a temp directory). It confirmed: every statement before the refusal is a read; an unreadable check counts as present; the purge is keyed on the exact username and five fixed paths and cannot be enabled by default, by abbreviation or by an environment variable; `--keep-user` deletes nothing. Caveats, none fixed here:
+
+- The snapshot's database read opens a normal connection, not a read-only one, and the app's database runs in WAL mode. Whether that read can create or touch a WAL sidecar file was **not verified**; the tests would not see it. "Written nothing" in the script and the docs rests on this.
+- No runtime guard stops an empty `DEMO_USER`; only a test pins the constant.
+- A symlink or junction at a demo path is not tested.
+- A second Ctrl-C during cleanup skips the remaining steps.
+- Still not verified by a real run of the script, by design on this machine.

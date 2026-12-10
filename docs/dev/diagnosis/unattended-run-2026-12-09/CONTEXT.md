@@ -21,7 +21,20 @@ Re-read it after any compaction, then this file, then `git log --oneline -8`, `g
 | P3 item 197 | `fix/specifics-check-nonbullet-lines` | **review closed** after two fix rounds (`109535b` + wiki commit) | none yet; the P4 tip gate is to cover it | none | none |
 | P4 item 194 prep | `feat/eval-keep-generated-text` | cut from P3's tip; Opus implementer dispatched | none yet | none | none |
 
-- **CURRENT STEP, 2026-12-10T00:45Z (supersedes everything below in this list):** S1
+- **CURRENT STEP, 2026-12-10T01:35Z (supersedes everything below in this list):** S2
+  `fix/capture-cleanup-demo-state` (item 139) is built on S1's tip and accepted after two fix
+  rounds and a final safety check (run log, "Stretch 2"; caveats on item 139). Stack:
+  `main` <- #222 <- #223 <- #224 <- P3 <- P4 <- S1 <- S2; **P3, P4, S1, S2 are ungated and
+  unpushed** because free memory has stayed under 2.5 GB since 00:10Z (1.96 to 2.45). **Next:**
+  S3 `fix/corpus-count-retired` (item 60, Sonnet; its UX regression test needs Chromium, so run
+  only that one test, not the suite), then S4 (template drift, last). Re-read memory at each
+  hand-back; the moment it reads 2.5 GB or more with no agent running, run ONE gate at the
+  current tip (`gate.sh gate-tip.log`), then one Sonnet agent writes every owed handoff (each on
+  its own branch, merged forward docs-only), push, PRs, `ci_wait`. If no gate can run before the
+  window closes (04:34Z): push nothing more, write the final handoff saying so, tell the owner.
+  **Owed by the owner, new from S2:** decide whether the snapshot's database read should open
+  read-only (WAL sidecar effect not verified); nothing else.
+- **OLDER STEP, 00:45Z:** S1
   `fix/console-smoke-cost-copy` (item 134) is built on P4's tip and its review is closed (run
   log, "Stretch 1"). The stack is now `main` <- P0 #222 <- P1 #223 <- P2 #224 <- P3 <- P4 <- S1,
   and P3, P4, S1 are **ungated and unpushed**. **Next: ONE gate at S1's tip covering all three**
