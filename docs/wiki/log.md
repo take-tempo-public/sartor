@@ -3698,3 +3698,11 @@ unfixed certification-requirement defect (item 194).
 **Page edited:** `eval-harness`, one sentence added after the sentence that says where result records are written. The wording came from the branch's implementer and was placed by the orchestrator; a fresh `wiki-grounding-auditor` checked it against `evals/runner.py`: **SUPPORTED 6 / DRIFTED 0 / UNSUPPORTED 0**, including that "each fixture's" does not overstate (the sentence says what the directory holds; an empty or missing text writes no file).
 
 **Pages read, verified no-edit:** no other page describes the layout of a run's output directory; the `diagnostics-console` page reads result records through the dashboard and names none of the new keys. `python -m scripts.wiki_cites`: `OK (0 violation(s), 0 removed cite(s) listed)`, exit 0. **Not verified:** a read of every page that cites `evals/runner.py` for sentences about the judge's parse path.
+
+## 2026-12-10 — scoped close-out check, `fix/console-smoke-cost-copy` (verified no-edit)
+
+**Trigger:** branch close-out wiki obligation, scoped to this branch's own diff; mode **diff, scoped**. **`.last_ingest_sha` not advanced.** No scribe or auditor ran.
+
+**Wiki-relevant paths (per `scripts/wiki_relevance.py`, `is_wiki_relevant()`):** `dashboard/templates/dashboard.html` (item 134: the console's eval cost figures come from one table and say "from about"), `blueprints/diagnostics.py` (a docstring's figures) and `evals/README.md` (call counts and figures corrected).
+
+**Pages read, verified no-edit:** a grep of `docs/wiki/pages` for a dollar figure on a line that mentions smoke, synthetic, eval, tuning or rubric returned nothing, so no page states the figures this branch corrected. `python -m scripts.wiki_cites`: `OK (0 violation(s), 0 removed cite(s) listed)`, exit 0. **Not verified:** a read of the `diagnostics-console` page for sentences about the confirm dialogs' wording.

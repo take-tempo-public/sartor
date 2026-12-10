@@ -21,7 +21,20 @@ Re-read it after any compaction, then this file, then `git log --oneline -8`, `g
 | P3 item 197 | `fix/specifics-check-nonbullet-lines` | **review closed** after two fix rounds (`109535b` + wiki commit) | none yet; the P4 tip gate is to cover it | none | none |
 | P4 item 194 prep | `feat/eval-keep-generated-text` | cut from P3's tip; Opus implementer dispatched | none yet | none | none |
 
-- **CURRENT STEP, 2026-12-10T00:15Z (supersedes everything below in this list):** P4 is built
+- **CURRENT STEP, 2026-12-10T00:45Z (supersedes everything below in this list):** S1
+  `fix/console-smoke-cost-copy` (item 134) is built on P4's tip and its review is closed (run
+  log, "Stretch 1"). The stack is now `main` <- P0 #222 <- P1 #223 <- P2 #224 <- P3 <- P4 <- S1,
+  and P3, P4, S1 are **ungated and unpushed**. **Next: ONE gate at S1's tip covering all three**
+  (`gate.sh gate-s1.log`; start only at 2.5 GB free; marker `GATE_EXIT=`; then
+  `python -m scripts.gate --result`). After a pass: one Sonnet agent writes the three handoffs
+  (P3 on its branch, merged forward; P4 on its branch, merged forward; S1), adapting
+  `build_handoff_p2.py`; push the three; PRs into `main`; `ci_wait` each. Then S2 (item 139), S3
+  (item 60), S4 (template drift, last), final handoff. If memory stays under 2.5 GB, go on to S2
+  with targeted checks and say so.
+  **New owed item for the owner from S1:** paste the corrected cost figures into `AGENTS.md:274`
+  and `docs/dev/architecture.md:980` (text on item 134); the one-fixture cost bands are not
+  verified for a real seeded fixture.
+- **OLDER STEP, 00:15Z:** P4 is built
   and its review is closed after two fix rounds (tip: the wiki-and-run-log commit after
   `604eb2a`; detail in the run log, "Package 4"). **Next: ONE gate at this tip covering P3 and
   P4** (`gate.sh gate-p4.log` in the scratchpad; marker `GATE_EXIT=`; then
