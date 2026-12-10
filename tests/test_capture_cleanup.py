@@ -258,6 +258,7 @@ def _drive(
     *argv: str,
     fail: BaseException | None = None,
     fail_before_setup: bool = False,
+    fail_before_any_write: bool = False,
     create_files: bool = True,
     create_rows: bool = True,
 ) -> tuple[int | None, BaseException | None, Run]:
@@ -281,6 +282,14 @@ def _drive(
             raise fail
 
     monkeypatch.setattr(sys, "argv", ["capture_screenshots", "--smoke", *argv])
+    if fail_before_any_write:
+        assert fail is not None
+
+        def _boom(_args: object) -> None:
+            raise fail
+
+        # The capture body fails on its very first line: nothing was created by this run.
+        monkeypatch.setattr(cap, "_run_capture", _boom)
     if fail_before_setup:
         assert fail is not None
         monkeypatch.setattr(cap, "sync_playwright", lambda: _RaisingPlaywright(fail))
@@ -314,54 +323,193 @@ def _preexisting_demo(sb: Sandbox) -> None:
     _seed_db(sb.db_file, (cap.DEMO_USER,))
 
 
-class TestPreexistingDemoSurvives:
-    @pytest.mark.parametrize(
-        "scenario", ["success", "exception", "keyboard-interrupt", "before-setup"]
-    )
-    def test_content_unchanged(
+def _only_candidate(sb: Sandbox) -> None:
+    _seed_db(sb.db_file, (cap.DEMO_USER,))
+
+
+def _only_config(sb: Sandbox) -> None:
+    (sb.repo / "configs" / f"{cap.DEMO_USER}.config").write_text(REAL, encoding="utf-8")
+
+
+def _only_dir(sub: str) -> Callable[[Sandbox], None]:
+    def make(sb: Sandbox) -> None:
+        d = sb.repo / sub / cap.DEMO_USER
+        d.mkdir(parents=True)
+        (d / "real.txt").write_text(REAL, encoding="utf-8")
+
+    return make
+
+
+def _only_seed(sb: Sandbox) -> None:
+    d = sb.repo / "resumes" / cap.DEMO_USER
+    d.mkdir(parents=True)
+    (d / "priya_master.docx").write_bytes(b"a real resume that happens to share the name")
+
+
+def _only_tmp(sb: Sandbox) -> None:
+    cap.TMP.mkdir(parents=True)
+    (cap.TMP / "leftover.txt").write_text(REAL, encoding="utf-8")
+
+
+PREEXISTING = {
+    "candidate-only": _only_candidate,
+    "config-only": _only_config,
+    "resumes-dir-only": _only_dir("resumes"),
+    "output-dir-only": _only_dir("output"),
+    "personas-dir-only": _only_dir("personas/owned"),
+    "seed-file-only": _only_seed,
+    "tmp-only": _only_tmp,
+    "everything": _preexisting_demo,
+}
+
+
+class TestDefaultRunRefusesWhenDemoStateExists:
+    """A default run starts only from a clean slate: it writes and deletes NOTHING otherwise."""
+
+    @pytest.mark.parametrize("name", PREEXISTING)
+    def test_refuses_and_touches_nothing(
         self,
         _sandbox: Sandbox,
         monkeypatch: pytest.MonkeyPatch,
         capsys: pytest.CaptureFixture[str],
-        scenario: str,
+        name: str,
+    ) -> None:
+        _seed_db(_sandbox.db_file, SURVIVORS)
+        PREEXISTING[name](_sandbox)
+        files_before = _dump_files(_sandbox.repo)
+        db_before = _dump_db(_sandbox.db_file)
+
+        code, raised, run = _drive(_sandbox, monkeypatch)
+
+        assert raised is None
+        assert code == 2
+        assert run.seen_counts == []  # the capture body never ran
+        assert _dump_files(_sandbox.repo) == files_before  # no seed written, no TMP, nothing gone
+        assert _dump_db(_sandbox.db_file) == db_before
+        out = capsys.readouterr().out
+        assert "Refusing to start" in out
+        assert "--keep-user" in out
+        assert "--purge-demo" in out
+        assert "removed" not in out
+
+    def test_refusal_names_what_it_found(
+        self,
+        _sandbox: Sandbox,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        _preexisting_demo(_sandbox)
+        _drive(_sandbox, monkeypatch)
+        out = capsys.readouterr().out
+        assert "demo.config" in out
+        assert "database candidate 'demo' exists" in out
+
+    def test_an_unreadable_database_refuses(
+        self, _sandbox: Sandbox, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        broken = _sandbox.repo.parent / "broken.sqlite"
+        broken.write_bytes(b"this is not a sqlite database" * 50)
+        monkeypatch.setattr(db_session_mod, "DEFAULT_DB_PATH", broken)
+        files_before = _dump_files(_sandbox.repo)
+
+        code, _, run = _drive(_sandbox, monkeypatch, create_rows=False)
+
+        assert code == 2
+        assert run.seen_counts == []
+        assert _dump_files(_sandbox.repo) == files_before
+        assert broken.read_bytes() == b"this is not a sqlite database" * 50
+
+    def test_a_failed_stat_counts_as_present_not_absent(
+        self,
+        _sandbox: Sandbox,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        real_lstat = Path.lstat
+
+        def flaky(self: Path, *a: Any, **k: Any) -> Any:
+            if self.name == f"{cap.DEMO_USER}.config":
+                raise PermissionError("cannot stat")
+            return real_lstat(self, *a, **k)
+
+        monkeypatch.setattr(Path, "lstat", flaky)
+        files_before = _dump_files(_sandbox.repo)
+        db_before = _dump_db(_sandbox.db_file)
+
+        code, _, run = _drive(_sandbox, monkeypatch)
+
+        assert code == 2
+        assert run.seen_counts == []
+        assert "could not be checked" in capsys.readouterr().out
+        assert _dump_files(_sandbox.repo) == files_before
+        assert _dump_db(_sandbox.db_file) == db_before
+
+    def test_a_failure_before_any_write_leaves_a_clean_slate_clean(
+        self, _sandbox: Sandbox, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        _seed_db(_sandbox.db_file, SURVIVORS)
+        files_before = _dump_files(_sandbox.repo)
+        db_before = _dump_db(_sandbox.db_file)
+        exc = RuntimeError("early")
+
+        _, raised, _ = _drive(_sandbox, monkeypatch, fail=exc, fail_before_any_write=True)
+
+        assert raised is exc
+        assert _dump_files(_sandbox.repo) == files_before
+        assert _dump_db(_sandbox.db_file) == db_before
+
+    def test_the_cleanup_guard_alone_also_leaves_preexisting_state(
+        self,
+        _sandbox: Sandbox,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        """The second guard: even if cleanup were handed pre-existing state, it deletes none."""
+        _seed_db(_sandbox.db_file, SURVIVORS)
+        _preexisting_demo(_sandbox)
+        files_before = _dump_files(_sandbox.repo)
+        db_before = _dump_db(_sandbox.db_file)
+        snapshot = cap.snapshot_demo_state()
+
+        problems = cap.cleanup(snapshot, keep_user=False)
+
+        assert problems == []
+        assert _dump_files(_sandbox.repo) == files_before
+        assert _dump_db(_sandbox.db_file) == db_before
+        assert "left in place" in capsys.readouterr().out
+
+
+class TestKeepUser:
+    """`--keep-user` reuses whatever exists, as before this branch, and deletes nothing."""
+
+    @pytest.mark.parametrize("make_exc", [None, *FAILURES], ids=["success", *FAILURE_IDS])
+    def test_preexisting_state_is_never_deleted(
+        self,
+        _sandbox: Sandbox,
+        monkeypatch: pytest.MonkeyPatch,
+        make_exc: Callable[[], BaseException] | None,
     ) -> None:
         _seed_db(_sandbox.db_file, SURVIVORS)
         _preexisting_demo(_sandbox)
         files_before = _dump_files(_sandbox.repo)
         db_before = _dump_db(_sandbox.db_file)
-        exc: BaseException | None = {
-            "success": None,
-            "exception": RuntimeError("boom"),
-            "keyboard-interrupt": KeyboardInterrupt(),
-            "before-setup": RuntimeError("early"),
-        }[scenario]
+        exc = make_exc() if make_exc else None
 
-        code, raised, _ = _drive(
-            _sandbox, monkeypatch, fail=exc, fail_before_setup=scenario == "before-setup"
-        )
+        code, raised, _ = _drive(_sandbox, monkeypatch, "--keep-user", fail=exc)
 
         assert raised is exc
         if exc is None:
             assert code == 0
-        assert _dump_files(_sandbox.repo) == files_before
+        # Nothing existing is gone or altered, except the seed copy this mode may overwrite, and
+        # the scratch files it may add; the database is identical in every row of every table.
+        after = _dump_files(_sandbox.repo)
+        seed = "resumes/demo/priya_master.docx"
+        for path, content in files_before.items():
+            assert path in after, path
+            assert after[path] == content, path
+        assert after[seed] is not None
+        added = set(after) - set(files_before)
+        assert added <= {seed, "scripts/_tmp_capture", "scripts/_tmp_capture/priya_master.docx"}
         assert _dump_db(_sandbox.db_file) == db_before
-        out = capsys.readouterr().out
-        assert "left in place" in out
-        assert "existed before this run" in out
-        assert "removed configs" not in out
-
-    def test_a_seed_file_this_run_wrote_into_a_preexisting_directory_is_removed(
-        self, _sandbox: Sandbox, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        _preexisting_demo(_sandbox)
-        before = _dump_files(_sandbox.repo)
-
-        code, raised, _ = _drive(_sandbox, monkeypatch)
-
-        assert (code, raised) == (0, None)
-        # write_priya_docx put priya_master.docx into resumes/demo; the directory is not ours,
-        # the file is.
-        assert _dump_files(_sandbox.repo) == before
 
 
 # --- state this run created is removed, and only that ------------------------
@@ -408,11 +556,23 @@ class TestCreatedStateIsRemoved:
     def test_keep_user_keeps_what_the_run_created_even_when_the_body_raises(
         self, _sandbox: Sandbox, monkeypatch: pytest.MonkeyPatch
     ) -> None:
+        _seed_db(_sandbox.db_file, SURVIVORS)
+        survivors_before = _dump_db(_sandbox.db_file)
+        counts_before = _counts(_sandbox.db_file)
+
         _, raised, _ = _drive(_sandbox, monkeypatch, "--keep-user", fail=RuntimeError("boom"))
 
         assert isinstance(raised, RuntimeError)
         assert all(p.exists() for p in _demo_paths(_sandbox.repo))
         assert cap.DEMO_USER in _usernames(_sandbox.db_file)
+        # The survivors are untouched row for row, and the run's rows were kept, not removed.
+        after = _dump_db(_sandbox.db_file)
+        for table, rows in survivors_before.items():
+            assert set(rows) <= set(after[table]), table
+        counts_after = _counts(_sandbox.db_file)
+        assert all(
+            counts_after[t.name] > counts_before[t.name] for t in m.Base.metadata.sorted_tables
+        )
 
     def test_no_database_file_is_not_created_by_cleanup(
         self, _sandbox: Sandbox, monkeypatch: pytest.MonkeyPatch
@@ -500,22 +660,20 @@ class TestCleanupFailuresAreReportedNotRaised:
         assert "resumes" in out
         assert "still present" in out
 
-    def test_unreadable_database_at_the_snapshot_is_left_alone_and_reported(
-        self,
-        _sandbox: Sandbox,
-        monkeypatch: pytest.MonkeyPatch,
-        capsys: pytest.CaptureFixture[str],
+    def test_a_failure_at_the_browser_after_the_seed_was_written_still_cleans_up(
+        self, _sandbox: Sandbox, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        broken = _sandbox.repo.parent / "broken.sqlite"
-        broken.write_bytes(b"this is not a sqlite database" * 50)
-        monkeypatch.setattr(db_session_mod, "DEFAULT_DB_PATH", broken)
+        # The seed copy resumes/demo/priya_master.docx is written before the browser starts.
+        _seed_db(_sandbox.db_file, SURVIVORS)
+        files_before = _dump_files(_sandbox.repo)
+        db_before = _dump_db(_sandbox.db_file)
+        exc = RuntimeError("no browser")
 
-        code, _, _ = _drive(_sandbox, monkeypatch, create_rows=False)
+        _, raised, _ = _drive(_sandbox, monkeypatch, fail=exc, fail_before_setup=True)
 
-        assert code == 1
-        assert broken.read_bytes() == b"this is not a sqlite database" * 50
-        assert "could not be checked" in capsys.readouterr().out
-        assert not (_sandbox.repo / "configs" / f"{cap.DEMO_USER}.config").exists()
+        assert raised is exc
+        assert _dump_files(_sandbox.repo) == files_before
+        assert _dump_db(_sandbox.db_file) == db_before
 
     def test_foreign_key_guard_refuses_to_delete_and_reports(
         self,
@@ -543,25 +701,89 @@ class TestCleanupFailuresAreReportedNotRaised:
 
 
 class TestPurgeFlag:
-    def test_purge_demo_removes_preexisting_state_and_says_so(
+    """`--purge-demo` purges at the START, then runs a normal capture that cleans up its own."""
+
+    @pytest.mark.parametrize("name", PREEXISTING)
+    @pytest.mark.parametrize("make_exc", [None, *FAILURES], ids=["success", *FAILURE_IDS])
+    def test_purges_then_captures_then_cleans_up_what_it_created(
+        self,
+        _sandbox: Sandbox,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+        name: str,
+        make_exc: Callable[[], BaseException] | None,
+    ) -> None:
+        _seed_db(_sandbox.db_file, SURVIVORS)
+        db_survivors = _dump_db(_sandbox.db_file)
+        files_survivors = _dump_files(_sandbox.repo)
+        PREEXISTING[name](_sandbox)
+        exc = make_exc() if make_exc else None
+
+        code, raised, run = _drive(_sandbox, monkeypatch, "--purge-demo", fail=exc)
+
+        assert raised is exc
+        if exc is None:
+            assert code == 0
+        assert len(run.seen_counts) == 1  # the capture really ran, from the purged clean slate
+        # Pre-existing state and what the run made are both gone; survivors identical in content.
+        assert _dump_db(_sandbox.db_file) == db_survivors
+        assert _dump_files(_sandbox.repo) == files_survivors
+        out = capsys.readouterr().out
+        assert "--purge-demo" in out
+
+    def test_a_purge_that_cannot_finish_stops_before_the_capture(
         self,
         _sandbox: Sandbox,
         monkeypatch: pytest.MonkeyPatch,
         capsys: pytest.CaptureFixture[str],
     ) -> None:
-        _seed_db(_sandbox.db_file, SURVIVORS)
-        db_survivors = _dump_db(_sandbox.db_file)
-        files_survivors = _dump_files(_sandbox.repo)
         _preexisting_demo(_sandbox)
+        real_unlink = Path.unlink
 
-        code, raised, _ = _drive(_sandbox, monkeypatch, "--purge-demo")
+        def locked(self: Path, *a: Any, **k: Any) -> None:
+            if self.name == f"{cap.DEMO_USER}.config":
+                raise PermissionError("locked by another process")
+            real_unlink(self, *a, **k)
 
-        assert (code, raised) == (0, None)
-        assert _dump_db(_sandbox.db_file) == db_survivors
-        assert _dump_files(_sandbox.repo) == files_survivors
-        out = capsys.readouterr().out
-        assert "--purge-demo" in out
-        assert "removed" in out
+        monkeypatch.setattr(Path, "unlink", locked)
+
+        code, raised, run = _drive(_sandbox, monkeypatch, "--purge-demo")
+
+        assert raised is None
+        assert code == 1
+        assert run.seen_counts == []  # no capture ran on top of half-purged state
+        assert not (_sandbox.repo / "resumes" / cap.DEMO_USER / "priya_master.docx").exists()
+        assert "cleanup problems" in capsys.readouterr().out
+
+    def test_purge_demo_with_an_unreadable_database_stops(
+        self, _sandbox: Sandbox, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        broken = _sandbox.repo.parent / "broken.sqlite"
+        broken.write_bytes(b"this is not a sqlite database" * 50)
+        monkeypatch.setattr(db_session_mod, "DEFAULT_DB_PATH", broken)
+
+        code, _, run = _drive(_sandbox, monkeypatch, "--purge-demo", create_rows=False)
+
+        assert code == 1
+        assert run.seen_counts == []
+        assert broken.read_bytes() == b"this is not a sqlite database" * 50
+
+    @pytest.mark.parametrize("flag", ["--purge", "--p", "--keep", "--purge-dem"])
+    def test_an_abbreviated_flag_is_rejected_and_nothing_is_touched(
+        self, _sandbox: Sandbox, monkeypatch: pytest.MonkeyPatch, flag: str
+    ) -> None:
+        _seed_db(_sandbox.db_file, SURVIVORS)
+        _preexisting_demo(_sandbox)
+        files_before = _dump_files(_sandbox.repo)
+        db_before = _dump_db(_sandbox.db_file)
+
+        _, raised, run = _drive(_sandbox, monkeypatch, flag)
+
+        assert isinstance(raised, SystemExit)
+        assert raised.code == 2
+        assert run.seen_counts == []
+        assert _dump_files(_sandbox.repo) == files_before
+        assert _dump_db(_sandbox.db_file) == db_before
 
     def test_purge_demo_and_keep_user_are_mutually_exclusive(
         self, _sandbox: Sandbox, monkeypatch: pytest.MonkeyPatch
@@ -576,15 +798,6 @@ class TestPurgeFlag:
         assert isinstance(raised, SystemExit)
         assert _dump_files(_sandbox.repo) == files_before
         assert _dump_db(_sandbox.db_file) == db_before
-
-    def test_default_run_never_purges(
-        self, _sandbox: Sandbox, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        _preexisting_demo(_sandbox)
-        _, raised, _ = _drive(_sandbox, monkeypatch)
-        assert raised is None
-        assert cap.DEMO_USER in _usernames(_sandbox.db_file)
-        assert (_sandbox.repo / "configs" / f"{cap.DEMO_USER}.config").read_text() == REAL
 
 
 def test_demo_user_is_one_fixed_exact_name() -> None:
