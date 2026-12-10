@@ -232,3 +232,25 @@ report is under `docs/dev/diagnosis/unattended-run-2026-12-09/`. The orchestrato
   and the log entry are in `docs/wiki/log.md`. `python -m scripts.wiki_cites` exit 0.
 - **Gate:** free memory read 1.99 GB at 2026-12-10T00:10Z, under the 2.5 GB start rule; no
   process of this session was running. The gate waits for memory.
+
+## Stretch 1 — `fix/console-smoke-cost-copy` (item 134)
+
+- Started while the gate for packages 3 and 4 waited on memory (1.96 to 2.08 GB free).
+- Implementer (Sonnet): dossier and red test `441afe3`, fix `053ee43`, docs `17c638a`. Figures
+  from `evals/runner.py --estimate` (no client, key or network call; confirmed by the reviewer at
+  `runner.py:3069`): smoke floor $0.3431, full $0.5406; the Tuning run is the same plan twice.
+- **Review (Sonnet):** confirmed the floors and the 2x; found a lost space in the help text
+  ("groundingsignals"), the one-fixture Tuning confirm overstated about threefold, the annotate
+  confirm unverified, no "floor" wording and under 2% headroom on one figure, stale
+  `evals/README.md` figures.
+- **Fix round 1:** red `cc92ada` (15 of 16 failed), fix `45bd137`, docs `78868bb`. One template
+  table `window.SARTOR_EVAL_COST`, one wording ("from about $A to $B"), bands at the floor plus
+  10% rounded up; the test derives the table from `estimate_spend`.
+- **Re-review (Sonnet):** no high or medium finding; all seven bands hold against their floors,
+  the worst-case fixture included; the table script runs clean in node; no selector the UX suite
+  uses changed. Low: the tests read the template as text and do not run the script; an unread
+  table entry has equal bounds; the one-fixture bands rest on synthetic fixtures while those
+  actions run on a real seeded fixture (caveat restored on item 134).
+- **Owed by the owner:** `AGENTS.md:274` and `docs/dev/architecture.md:980` still carry the old
+  figures; paste-ready text is in the dossier and on item 134.
+- Wiki: verified no-edit, logged. Targeted checks exit 0 (ruff, format, mypy, pytest 249).
