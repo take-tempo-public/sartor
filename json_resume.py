@@ -687,9 +687,41 @@ def education_position_text(entry: Mapping[str, Any]) -> str:
     helper" arrangement `format_date_range` has, and for the same reason: Classic,
     Spacious, the `.docx` writer and the markdown round-trip had each silently
     dropped `studyType` before this helper existed — Modern and Tech had not.
+
+    **A field the degree already names is printed once** (item 202): `studyType` is left
+    out when `education_study_type` says it repeats `area`. Only `studyType` is ever
+    dropped; `area` prints as stored.
     """
-    parts = [str(entry.get(key) or "").strip() for key in ("area", "studyType")]
+    area = str(entry.get("area") or "").strip()
+    parts = [area, education_study_type(entry)]
     return EDUCATION_FIELD_SEPARATOR.join(p for p in parts if p)
+
+
+def _fold_collapsed(text: str) -> str:
+    """Casefold and collapse every whitespace run to one space."""
+    return " ".join(text.casefold().split())
+
+
+def education_study_type(entry: Mapping[str, Any]) -> str:
+    """The `studyType` to show beside `area`, or `""` when `area` already names it.
+
+    The rule (item 202): `studyType` is dropped when its casefolded, whitespace-collapsed
+    text occurs in `area`'s casefolded, whitespace-collapsed text as a whole run — the
+    characters on each side of the match are neither a word character nor a dot. So
+    `"B.S. in Computer Science"` with `"computer  science"` drops it, while `"B.S. Physics"`
+    with `"CS"` and `"B.A."` with `"A"` keep it. An empty `area` drops nothing. The returned
+    value is `studyType` stripped, never re-cased.
+
+    The one definition of the rule: `education_position_text` (`.docx`, `.md`, the corpus
+    résumé text) calls it, and the persona templates call it as the `education_study_type`
+    Jinja global (`pdf_render._register_date_range_global`), so every surface agrees.
+    """
+    study = str(entry.get("studyType") or "").strip()
+    area = _fold_collapsed(str(entry.get("area") or ""))
+    folded = _fold_collapsed(study)
+    if study and area and re.search(rf"(?<![\w.]){re.escape(folded)}(?![\w.])", area):
+        return ""
+    return study
 
 
 def split_education_position(position: str) -> tuple[str, str]:

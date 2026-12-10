@@ -21,7 +21,7 @@ from collections.abc import Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from datetime import date, datetime
 from pathlib import Path
-from typing import Any, TypedDict
+from typing import Any, NotRequired, TypedDict
 from urllib.parse import urlparse
 
 from json_resume import md_to_json_resume
@@ -40,6 +40,12 @@ class CandidateInfo(TypedDict):
     skills: list[str]
     certifications: list[str]
     education_summary: str
+    # Item 202: corpus contexts only (`db.build_context`). One line per education or
+    # certification row, with the field of study and the issuer; when present and non-empty
+    # the prompt's <candidate_profile> prints them in place of the two names-only lines.
+    # Absent on legacy file-based contexts, which keep the old lines byte for byte.
+    education_lines: NotRequired[list[str]]
+    certification_lines: NotRequired[list[str]]
     notes: str
     profile_text: str
     # PX-02: cached opt-in profile/website/portfolio scrape — a DISTINCT channel

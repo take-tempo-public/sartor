@@ -81,10 +81,15 @@ def _register_date_range_global(env: Environment) -> None:
     user-uploaded persona's auto-generated HTML companion
     (`docx_to_persona_html.generate_companion`) is a verbatim copy of
     `classic.html`'s skeleton, so it inherits this automatically.
+
+    Also registers `education_study_type` (item 202): the persona templates read an
+    education entry's field of study through it, so a field the degree already names is
+    left out exactly as `json_resume.education_position_text` leaves it out.
     """
-    from json_resume import format_date_range
+    from json_resume import education_study_type, format_date_range
 
     env.globals["date_range"] = format_date_range
+    env.globals["education_study_type"] = education_study_type
 
 
 def render_pdf(

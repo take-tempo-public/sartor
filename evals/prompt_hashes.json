@@ -1,6 +1,6 @@
 {
   "avatar_prompt_version": "2026-09-29.1",
-  "prompt_version": "2026-10-17.2",
+  "prompt_version": "2026-12-10.1",
   "prompts": {
     "AVATAR_SYSTEM_PROMPT": "sha256:60f5f7df9086f89c20a5707e56511f2257757c10d2b2428231252f97340c6f83",
     "CLARIFY_ITERATION_SYSTEM_PROMPT": "sha256:52fed52b1a9b8cd4d13be1b321efcce6557afd0b0851e49b054af3807bb2c9f3",
