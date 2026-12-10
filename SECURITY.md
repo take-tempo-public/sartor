@@ -179,7 +179,7 @@ user-data folder for an installed wheel. Everything below, including the
   identity fields (item 181): `prompt_sha256`, a SHA-256 of the system prompt as sent (a
   hash, never the prompt text), and `producer_id`, a SHA-256 over the call
   kind, that hash, the model and the settings; plus, only on rows written by
-  the response-parsing paths, `parse_outcome`, and, only on rows written
+  the response-parsing paths, `parse_outcome`, and, only on such a row whose reply failed validation, `rejection` (item 203: the error class, the failing field paths, pydantic's error codes, the id-handle guard's name and the handle ids it matched, such as `b12`; capped. A path is made only of field names the response model's own schema declares or names from a fixed list of keys our own prompts ask for (such as `how`), with array indexes folded to `[]`; any other name, such as a dict key the model's reply chose, becomes `?` and ends the path. A handle id is an id the prompt itself shipped (a corpus row id or a clarification question id), re-checked against the id shape `b12` / `id 44`. No reply text, no pydantic `input` or `msg`, and no candidate text is written), and, only on rows written
   inside an eval run, random `trace_id` / `span_id` / `parent_span_id` and
   `case_id`, the suite and the fixture name (`synthetic/pm-senior`); plus, on failed calls only (`status: "error"`), two more:
   `error_type` and a free-text `error_message`. That message is the
@@ -188,7 +188,9 @@ user-data folder for an installed wheel. Everything below, including the
   `x-api-key`/`Authorization` header values masked, and a 500-character cap
   (`analyzer.py`'s `_redact_error_message`). The eval judges write rows too,
   under `judge_grade` / `judge_distinctiveness`. No request or response content
-  (prompts, résumé text, model output) is written: the request settings are
+  (prompts, résumé text, model output) is written; the one field that describes a
+  rejected reply, `rejection`, holds only schema field names, key names our own prompts ask for, error codes and ids the
+  prompt shipped (above), never text the model wrote. The request settings are
   every request parameter except `system` and `messages`. The record is built in
   `analyzer.py`'s `_call_llm_streaming` and written by `_emit_call_log`.
 

@@ -66,7 +66,9 @@ via `_emit_call_log` (stamped with the call kind under the JSON key
 immediately in the `finally` of [`analyzer.py:_call_llm_streaming`](../../../analyzer.py)
 (the default), or deferred to the parse loop via [`analyzer.py:_emit_deferred_row`](../../../analyzer.py)
 when a caller passes `row_sink` — the deferred path stamps the row with `parse_outcome`
-after JSON validation completes `[synthesis]` (item 181).
+after JSON validation completes `[synthesis]` (item 181), and, when the reply failed validation,
+with a `rejection` field naming the error class, failing field paths and (for the handle guard)
+the matched handle ids; a path holds only names the response schema declares or a fixed list of keys our own prompts ask for, so the matched handle ids are the only strings the row takes from the reply `[synthesis]` (item 203).
 Each row carries provenance fields via [`analyzer.py:_provenance_fields`](../../../analyzer.py),
 which merges [`analyzer.py:_identity_fields`](../../../analyzer.py) (`prompt_sha256` from
 [`call_identity.py:text_sha256`](../../../call_identity.py), `producer_id`, and inside
