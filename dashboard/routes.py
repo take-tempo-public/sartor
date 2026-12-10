@@ -1172,9 +1172,10 @@ def run_detail(run_id: str) -> ResponseReturnValue:
 
     The "errors" list carries call kind, timestamp, model, stop_reason,
     latency, and now (Epic C C1c) ``error_type``/``error_message`` when the
-    row has them -- ``analyzer._emit_call_log`` (called from the single
-    ``finally`` block in ``analyzer._call_llm_streaming``) writes both on
-    every ``status="error"`` row since C1c, already redacted and size-capped
+    row has them -- the ``finally`` block in ``analyzer._call_llm_streaming``
+    puts both on every ``status="error"`` row since C1c (the row is written
+    there, or by ``analyzer._emit_deferred_row`` when a parse loop passed a
+    ``row_sink``, item 181), already redacted and size-capped
     by ``analyzer._redact_error_message``. Rows written before C1c (and any
     ``status="ok"`` row, which never carries these keys) surface as
     ``None`` here -- never fabricated, never an empty string standing in for
