@@ -13,71 +13,71 @@ Re-read it after any compaction, then this file, then `git log --oneline -8`, `g
 
 ## State
 
-- **Package:** P1 `fix/judge-source-field-issuer` (item 196), cut from P0's tip `3f28bce`.
-  Implementer (Opus): dossiers `c875a49`, red `62e84e4`, fix `51464e5`, docs `3702053`, report
-  `dac42db`. Review round 1 (Sonnet) found four things; fix round 1: red `0963b74`, dossier
-  `e2ba44d`, fix `e1b64c2`, docs `389372a` (777 targeted tests passed; ruff, format, mypy 0).
-  Re-review (Sonnet): tenure, role count, claims report, specifics and grounding identical on all
-  135 seeds; found three leftover wrong sentences and that the field dedupe diverged from the
-  product rendering. Fix round 2 (final): red `a38fafd`, dedupe removed `88cb5e8` (the line now
-  calls `json_resume.education_position_text` directly), docs `a621d44`; 776 targeted tests, ruff,
-  format, mypy all 0. **Review closed.** Wiki: verified no-edit, logged in `docs/wiki/log.md`.
-  Item 202 filed (board Open 27).
-- **P1 IS NOT GATED AND NOT PUSHED.** Its gate at `25c20a3` was stopped by the harness for low
-  memory one minute in; the orphaned run finished red (153 failed, 45 errors, almost all in tests
-  that spawn git or shell subprocesses); six of the failed files (76 tests) pass in a normal
-  shell, so that run is not evidence. The harness said not to restart unasked. **Do not start a
-  gate on P1's own tip.** Plan fallback in force: build P2 with targeted checks, then ONE gate at
-  the stack tip (start only at 2.5 GB free or more; if it is stopped again, stop gating, leave the
-  ungated branches unpushed, and say so in the handoff and to the owner).
-- **Still owed for P1 once a tip gate passes:** its handoff `docs/dev/handoffs/judge-source-field-issuer.md`
-  on the P1 branch (Sonnet; adapt `build_handoff_p0.py`; model on `board-closes.md`; say the
-  branch is gated at a descendant tip, not its own), merged forward docs-only into the later
-  branches; push; PR; `ci_wait`.
-- **P2 `fix/seed-import-unknown-keys` (item 192): built and reviewed.** Cut from P1's tip
-  `a9f989c`. Implementer (Sonnet): dossier `fb25024`, red `71b7e5a`, fix `dfcfba0`, docs
-  `a154c86`; reviewer found five things; fix round 1 `ef1d881` (an every-key import test that
-  catches a removed read; the golden round-trip control restored on a skill key; limits stated).
-  446 targeted tests, ruff, format, mypy all 0. Wiki: verified no-edit, logged. Education only.
-- **Now:** ONE gate at P2's tip, covering P1 and P2 (log `gate-p2.log`, marker `GATE_EXIT=`;
-  after any memory stop look for the orphaned gate process first). If it passes: handoffs for P1
-  (on the P1 branch, then merged forward docs-only) and P2, push both, PRs, `ci_wait` each. If it
-  is stopped or fails for the environment again: stop gating, push nothing more, keep building
-  P3 and P4 locally with targeted checks, and tell the owner.
-- **Then:** P3 `fix/specifics-check-nonbullet-lines` (Opus, item 197), P4
-  `feat/eval-keep-generated-text` (Opus) plus the extraction-retry look (Sonnet), then stretch.
-- After a memory stop, check for orphaned `python -m scripts.gate` / pytest processes
-  (`Get-CimInstance Win32_Process`) before doing anything else; the wrapper dies, the gate does not.
-- **P0 `chore/board-closes`: DONE.** Gate passed at `7e8576f` (4400 passed, 9 skipped; UX 190
-  passed, 2 xpassed; 0 reruns; `gate --result` PASSED). Handoff `3f28bce`, validated
-  (`generated`, fingerprint `dc4355025c46`). Pushed; **PR #222**; `ci_wait 222` exit 0
-  (`CIWAIT_EXIT=0`, GREEN, no absorbed reruns).
-- Helper scripts in the session scratchpad: `gate.sh <log>` (writes `GATE_EXIT=`),
-  `build_handoff_p0.py` (the handoff assembler to adapt per branch).
-- Older P0 notes follow.
-- **P0 detail:** cut from `main` `7f9fc66`.
-- **Last completed step:** implementer `1c99e3a` (seven closes, item 201, board Open 26 / Closed
-  103); reviewer re-ran the evidence tests (all passed) and found three text errors; fix round 1
-  `6e9b69b` corrected them (item 191's stale "not covered" text, which came from the orchestrator's
-  own brief; item 198's "installs" wording; item 184's `blocked_on`). Review closed, no open findings.
-- **Next action:** wiki-relevance check on the branch diff, full gate (log marker `GATE_EXIT=`),
-  then the handoff (Sonnet, script-assembled), push, PR, `ci_wait`. Then cut P1 from this tip.
-- **Stack so far:** none pushed. **PRs:** none. **Gates:** none run.
+| Package | Branch | Tip | Gate | PR | CI |
+|---|---|---|---|---|---|
+| P0 closes | `chore/board-closes` | `3f28bce` | passed at `7e8576f` | #222 | `ci_wait` 0 |
+| P1 item 196 | `fix/judge-source-field-issuer` | `0fa1f6b` | covered by the tip gate at `0704747`, not its own tip | #223 | `ci_wait` 0 |
+| P2 item 192 | `fix/seed-import-unknown-keys` | `ba5588c` | passed at `0704747` | #224 | `ci_wait` 0 |
+| P3 item 197 | `fix/specifics-check-nonbullet-lines` | **review closed** after two fix rounds (`109535b` + wiki commit) | none yet; the P4 tip gate is to cover it | none | none |
+| P4 item 194 prep | `feat/eval-keep-generated-text` | cut from P3's tip; Opus implementer dispatched | none yet | none | none |
 
-## End of session (owner, chat, 2026-12-09)
+- **CURRENT STEP (supersedes the "Now" bullet below):** P3 is finished except gate, handoff, push
+  and PR (detail in the run log, "Package 3"). P4 is with an Opus implementer (the plan's P4
+  brief); the extraction-retry look (Sonnet, read-only, writes
+  `docs/dev/diagnosis/extraction-retry-rate.md`) runs after the implementer hands back, on the
+  same branch. Then reviewer, ruling, wiki check, ONE gate at P4's tip, handoffs for P3 (on the
+  P3 branch, merged forward docs-only) and P4, push both, PRs, `ci_wait`.
 
-The owner will review the still-owed decisions **at the end of this session, after the merges**, to
-plan the next long session and its handoff. So:
+- **Now:** P3 built by Opus (dossiers `8f9c99b`, red `2ff8211`, fix `3e61777`, docs `f8816da`,
+  report `c96128d`; detail in the run log). A Sonnet reviewer is running. **The open question for
+  the ruling:** the fix skips every years claim, and the claims report runs only for golden cases,
+  so an inflated years claim outside the golden set may be flagged by nothing. If the reviewer
+  confirms it and says the tenure computation is callable here, send back: skip a years claim only
+  when the source's dates support it, flag otherwise; if that is not cheap, keep the skip and
+  record the hole as a decision the owner owes. Then: at most two fix rounds, wiki check (`python -m scripts.wiki_relevance` via `is_wiki_relevant` on
+  `git diff --name-only <base>...HEAD`, then `python -m scripts.wiki_cites`, then a log entry in
+  `docs/wiki/log.md`), update this file and the run log, commit.
+- **Then P4** `feat/eval-keep-generated-text` (Opus) plus the extraction-retry look (Sonnet,
+  read-only), built on P3's tip with targeted checks; then ONE gate at P4's tip covering P3 and P4.
+- **Then stretch,** in order: S1 item 134, S2 item 139, S3 item 60, S4 template drift (LAST), then
+  the final handoff, which deletes this file. Briefs are in the plan.
+- **Gate rules:** start only at 2.5 GB free or more; `gate.sh <log>` in the session scratchpad
+  writes `GATE_EXIT=`; evidence is that marker plus `python -m scripts.gate --result`. If the
+  harness stops a gate for memory: look for the orphaned `python -m scripts.gate` process first
+  (`Get-CimInstance Win32_Process`); the wrapper dies, the gate does not, and its red result on
+  subprocess tests is not evidence. Do not restart on that tip; build on and gate at a later tip.
+  If a tip gate is also stopped, stop gating, push nothing more, and tell the owner.
+- **Per-branch close:** handoff by a Sonnet agent adapting `build_handoff_p2.py` in the
+  scratchpad (model: the previous branch's handoff; carry its ledger byte-for-byte; validate last
+  with `--event generated`; never edit after validating); a handoff written on an earlier branch
+  is merged forward docs-only. Push, `gh pr create --base main`, `ci_wait` in the background with
+  its own log and `CIWAIT_EXIT=` marker. A red required check is recorded, not re-run.
+- **Subagent pattern that works:** the implementer writes dossiers first, red test, fix, targeted
+  checks, a report file under this folder, and replies in 150 words; findings go back to the same
+  implementer with SendMessage. The witness hook pauses the first Edit or Write after every
+  hand-back (item 169): re-run the identical call.
+- **Compactions:** the ledger recorded one at 2026-12-09T22:17:25Z (auto). State was re-read from
+  git, `gh pr list` and this file; they agreed.
 
-- Keep the owed list current as the run goes: the plan's "Still owed" section is the starting set;
-  add every new decision, open question or filed item a package produces to "Owed, new this run"
-  below, in the turn it appears.
-- The final handoff carries the full list (the plan's set plus this run's additions), under
-  "Decisions the owner owes".
-- When the run ends, present that list to the owner in chat, grouped by what each one unblocks.
-- Merges are the owner's go, PR by PR; nothing here authorizes one.
+## Owner decisions (chat, 2026-12-09)
 
-## Owed at the start of the run (copied from the plan so it lives in the repo)
+1. Item 196: fix the shared rendering in `db/build_context.py`. (Done, P1.)
+2. Close 130, 131, 198, 195, 175, 179, 191 with a named test each. (Done, P0.)
+3. Push each branch with a PR into `main`; merge nothing.
+4. Stretch allowed: 134; 139 and 60; template drift (135, 177 point 11). Plan approval is the
+   sign-off for editing the handoff template, two sites only. The charter is not edited.
+5. Keep this file current.
+6. The owner reviews the still-owed decisions **at the end of this session, after the merges**, to
+   plan the next long session and its handoff. Present the full list in chat then, grouped by what
+   each decision unblocks. Merges are the owner's go, PR by PR.
+
+## Prohibitions
+
+No paid model call. No merge, tag, workflow dispatch or Dependabot PR. No golden cell, facts file
+or manifest hash edited. No model pin or prompt template change. No hook bypass. Production files
+are edited with Edit and Write only.
+
+## Owed at the start of the run
 
 - **Before the paid calibration run:** its mode (assemble, generate, both); `scenario_misaligned`
   (accept about 1 cell in 5, or re-derive); the spend cap (floor $22.25 / $25.21); whether to look
@@ -87,78 +87,112 @@ plan the next long session and its handoff. So:
   install smoke" a required check.
 - **Item 7:** six remaining memory-consolidation decisions. **Epic 19:** close it, or keep it for
   items 30 and 57 (both watching).
-- **Item 130 follow-up:** the held Notes user doc (the stale-row repair is item 201, below).
+- **Item 130 follow-up:** the held Notes user doc.
 - **Close, keep or re-file:** item 140; item 25 (its premise is false); item 129; item 133.
-- **CI and dependencies:** item 199 (API key secret, key-free demo import, or drop the schedule);
-  item 200 (Windows/macOS jobs, 46 CodeQL alerts, Docker digest); item 171 (Dependabot policy; 19
-  PRs open).
+- **CI and dependencies:** item 199; item 200; item 171 (19 Dependabot PRs open).
 - **Launcher (item 145 branch 2):** the C-2 wording, the PEP 668 fallback, bare `sartor`, whether
   the name is free on PyPI.
 - **Item 177** points 3, 8, 10, 12, 13. **Item 135's** charter line (`charter.md:206`).
 - **Sequencing:** may item 184's run-size flags start before golden-v1 is frozen? Not verified.
-- The previous handoff's longer carried list (`docs/dev/handoffs/repo-defects-sweep.md`,
-  "Decisions the owner owes") still stands and is carried byte-for-byte into each handoff.
+- The longer carried list in the handoffs ("Decisions the owner owes") still stands.
 
-## Owed, new this run
+## Owed, new this run (all of these are also in the P1 or P2 handoff)
 
-- Item 201 (filed in P0): a one-time repair for profile rows stale before item 130's fix. Build
-  it, and when?
-- **From P1 (item 196), observed by the implementer by building the prompt prefix with no model
-  call:** in corpus mode the product prompts do not read `resume.text`; they read
-  `<career_corpus>`, which carries no field of study and no certification issuer, and
-  `<candidate_profile>` has certification names and institutions only. So the product model is
-  never shown those two facts. Should it be? (A prompt-input change: its own branch, consumer
-  list and eval.) **Filed as item 202.**
-- Also in item 202 and the P1 dossier: the product rendering prints the field twice when the
-  degree already names it, and the degree placeholder in `static/app.js` invites that input. Fix,
-  or leave?
-- **Correction owed to the owner (said in chat already):** the orchestrator's question for item
-  196 said the shared fix "changes product prompt input". That was wrong for corpus mode. The real
-  readers of `resume.text`: the eval judge, the grounding/claims sources, keyword overlap, and
-  fallback paths only (`analyzer.py:1616-1626`, `:3311-3312`, `blueprints/generation.py:1906-1912`,
-  `blueprints/analysis.py:763-766`). In the `primary_fallback` case `specificity_density` moves
-  (0.556 to 0.667 on one sample).
-- **From P2 (item 192), not addressed and not filed:** the synthetic seed's skills carry five keys
-  (`display_order`, `is_active`, `is_pending_review`, `source`, `tag_links`) that neither the
-  exporter nor the importer reads; the new refusal covers education only. Widen it to every
-  entity? Also a declared limit: `validate_seed` accepts a non-list `educations` or a non-dict
-  entry and `import_seed` then raises a raw `TypeError`. And a stated decision: a hand-made seed
-  carrying `candidate_id` in an education is now refused.
-- Item 192 is `watching`; close it after its PR merges?
-- Close item 196 after its PR merges? (`verified_by`: the tests in
-  `tests/test_build_context_db.py` added on this branch.)
+- Merges of PRs #222, #223, #224, in order.
+- Item 201: the repair for profile rows stale before item 130's fix. Build it, and when?
+- Item 202: the `<career_corpus>` block the product prompts read carries no field of study and no
+  certification issuer. Should it? Also there: the product rendering prints the field twice when
+  the degree already names it, and the form placeholder invites that input.
+- Close item 196 and item 192 (`watching`) after their PRs merge?
+- Item 192's scope: widen the unknown-key refusal beyond education (the synthetic seed's skills
+  carry five keys nothing reads; not filed)? Declared limit: malformed education shapes pass
+  `validate_seed` and raise a raw `TypeError` in `import_seed`.
+- Grounding and keyword-overlap figures from before P1 are not comparable with figures after it.
+- Two orchestrator briefs this run carried a wrong fact (item 191's stale "not covered" text; "the
+  product prompts read `resume.text`"), both caught by the independent reviewer. No fail-closed
+  mechanism exists for that; declared gap.
+- Memory: free RAM sat between 2.2 and 2.9 GB all run and one gate was stopped by the harness.
 
-## Owner decisions (chat, 2026-12-09)
+## To discuss with the owner later: package 3 (item 197), the orchestrator's concerns
 
-1. Item 196: fix the shared rendering in `db/build_context.py`.
-2. Close 130, 131, 198, 195, 175, 179, 191 with a named test each.
-3. Push each branch with a PR into `main`; merge nothing.
-4. Stretch allowed: 134; 139 and 60; template drift (135, 177 point 11). Plan approval is the
-   sign-off for editing the handoff template, two sites only. The charter is not edited.
-5. Keep this file current.
+The owner asked (chat, 2026-12-09) for these to be captured for a later discussion. They go into
+P3's handoff under "Decisions the owner owes" and are raised in chat at the end-of-session review.
+Update each line as the reviewer and the fix rounds settle it; do not delete a concern because it
+was fixed, mark it settled and say how.
 
-## Prohibitions
+1. **Years claims may now be checked by nothing outside the golden set.** The fix makes
+   `compute_fabricated_specifics` skip every years-of-experience figure, on the item's own
+   suggestion ("leave years figures to the claims report"). The claims report runs only for golden
+   cases. Before the fix this check flagged an inflated "15 years" whenever "15" was not in the
+   source; it also flagged true ones, which was the defect. Trading a false alarm for a blind spot
+   is not obviously a gain. Where exactly the blind spot is (which eval suites, any product
+   surface) is with the reviewer; **not yet verified**.
+2. **This came from the orchestrator's brief, the third time this run.** The brief repeated the
+   item's candidate fix as the design without asking where the claims report runs. The implementer
+   noticed and said so. Same class as the two wrong facts in the P0 and P1 briefs: a planning
+   statement taken from an item's text and not checked against the code.
+3. **The better rule may be a design choice, not a bug fix.** Skipping a years figure only when
+   the source's dates support it needs a tenure computation and a date to count to (`as_of`, item
+   195's subject). In an eval the date comes from the payload; anywhere else it is "today". That
+   is a behaviour decision about a shared deterministic check, and it may be more than this branch
+   should decide unattended.
+4. **The prose-line rule is a heuristic.** "Not a bullet or heading, ends in `.`, `!` or `?`, at
+   least four words" will miss a summary with no final full stop and may scan a date or contact
+   line that happens to end in one. How often either happens on real generated text is unmeasured:
+   the golden fixtures' stored résumés showed no flag change at all (0 before, 0 after), which may
+   mean the measurement cannot show anything, and cover letters were not measured.
+5. **Comparability breaks again.** `fabricated_specifics` counts change from this commit (264 more
+   lines read, 125 years claims skipped on the golden set), on top of P1's break in grounding and
+   keyword-overlap figures. The paid calibration run should come after both, and nothing measured
+   before today should be compared with it.
+6. **Is this worth landing before the calibration run at all?** The check is warn-only and item
+   197 is `watching`. If the narrower rule is not cheap, the options are: land the prose-line half
+   only and leave years figures flagged as before; land both with the blind spot declared; or hold
+   the branch. The orchestrator's lean, before the review is in: the prose-line half is a clear
+   gain; the years half should land only with the narrower rule.
 
-No paid model call. No merge, tag, workflow dispatch or Dependabot PR. No golden cell, facts file
-or manifest hash edited. No model pin or prompt template change. No hook bypass. Production files
-are edited with Edit and Write only.
+**After the review (reviewer's report, at `c96128d`; uncommitted note, commit with the next step):**
+
+- Concern 1 is **confirmed**: `compute_claims_report` has one caller (`evals/runner.py` about
+  2109, golden-v1 only) and is not a metric; `compute_fabricated_specifics` runs for every suite
+  (`runner.py` about 419) and in `evals/corpus_drafting_probe.py`; no product or dashboard code
+  calls it. A direct call showed an inflated "15 years" going from flagged to unflagged.
+- New from the review: the skip also dropped non-tenure durations ("5 years of data"); the
+  implementer's "0 before, 0 after" was two effects cancelling (99 of 132 fixtures flag with the
+  skip off); prose false scans on address lines and numbered lists; prose misses on a summary with
+  no final stop and on a wrapped paragraph's first line; the dashboard drops the prose results;
+  five of nine red tests failed on a missing key, not on behaviour.
+- **Ruling sent as fix round 1** (the principle: only remove false alarms and add separate signal;
+  no blind spot; existing keys keep their meaning): (A) skip a years figure only when
+  `hardening._claims_tenure` returns `ok` and the claim is within it, with `as_of` an optional
+  keyword threaded from the runner and a default that means the old behaviour; (B) the old
+  top-level keys stay bullet-only and prose results live only in the new keys, so the existing
+  metric and trend stay comparable; (C) small prose fixes only, the rest written down as declared
+  limits; (D) the dashboard tells the truth about what it shows; (E) a measurement that can show
+  something. If any part is not small, the implementer stops that part and keeps the old
+  behaviour. After the reply: one narrow re-review, at most one more fix round.
+- Still for the owner: concern 3 (the narrow rule is a behaviour choice about a shared check;
+  it is being built safe-by-default, but the owner may prefer to hold the years half), concern 4's
+  remaining limits, concern 6 (land before the calibration run or not).
+
+**Fix round 1 came back (implementer's report, not yet independently checked):** dossier
+`43e2ab3`, red `0784b89` (16 failed), fix `fa74348`, docs and report `e69ef17`. Rule A built as
+specified, sharing one helper with the claims report (`CLAIMS_TENURE_TOLERANCE_YEARS`); `as_of`
+passed for every suite but tenure is readable only for seeded and golden fixtures; bullet keys
+pinned by `test_top_level_keys_equal_the_pre_branch_result`; bullet keys identical on 132/132
+golden fixtures, 125 summary years claims verified and skipped, prose 264 paragraphs and 0 flags.
+Declared limits: "5 years of data" within tenure is skipped; full-stop addresses are read; a
+summary with no final stop is missed; job-ad facts in a letter can flag. ruff, format, mypy, 661
+tests exit 0. Wiki and help-text wording proposed in `p3-implementer.md`. **A Sonnet re-review
+of `c96128d..e69ef17` is running.** Next: rule on it (one more fix round at most), then the wiki
+check (the wiki page `generation-and-grounding.md:120` says bullets only: needs a scoped
+scribe-and-auditor pass), run log, commit, then P4.
 
 ## Facts with no permanent home yet
 
-- PR #216's red py3.13 check went green on attempt 2 of run `48255618096`: a pass on retry, so the
-  item 46 timing flake is unproven and live.
-- PR #218 merged with two failed non-required checks: the docs-site build job and the CodeQL
-  results check. Why the docs-site build failed on that PR was not examined; it passed on `main`.
-- PRs #216 to #218 merged a minute apart without `update-branch` (each merge commit's second
-  parent is the branch's own tip). Under `strict: true` that needs an admin; `enforce_admins` is
-  off. Inferred from the parents, not confirmed.
-- The other agent's local branches (`chore/repo-defects-sweep`, `fix/retired-applications-findable`)
-  were gone at the start of this run; only `main` existed.
+- PR #216's red py3.13 check went green on attempt 2 of run `48255618096` (in the handoffs).
+- Nothing else: everything from P0 to P2 is in the run log, the dossiers or the handoffs.
 
 ## Open reviewer findings
 
 None.
-
-## Ruled out
-
-Nothing yet.

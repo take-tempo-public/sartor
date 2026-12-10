@@ -10,7 +10,7 @@ import time
 import traceback
 from collections.abc import Callable
 from pathlib import Path
-from typing import ClassVar
+from typing import Any, ClassVar
 
 import pytest
 
@@ -612,6 +612,234 @@ class TestFabricatedSpecifics:
         generated = "- " + " ".join(f"{i}%" for i in range(20))
         out = compute_fabricated_specifics(generated, source)
         assert len(out["flagged_samples"]) <= 10
+
+    # --- item 197: prose lines (separate keys), and verified years claims ------------------
+    # The clinic is the one recorded in docs/dev/diagnosis/grounding-judge-date.md ("Facts
+    # verified while planning the report"), written as the corpus rendering writes role headers
+    # (em dash), so `_claims_tenure` can read it: 2013-07 to 2026-10 is 13.25 years, limit 13.75.
+    # Its numbers, for choosing test figures: 2019, 11, 40, 2013, 7, 2015, 12.
+    _CLINIC_SOURCE_TEXT = (
+        "### Cedar Hollow Hospice, Clinic Supervisor 2019-11 — Present\n"
+        "- Took vital signs for 40 patients a day\n"
+        "### Harborview, Medical Assistant 2013-07 — 2015-12"
+    )
+    _AS_OF = "2026-10"
+
+    def _clinic(self, generated: str, **kwargs: Any) -> dict:
+        return compute_fabricated_specifics(generated, [self._CLINIC_SOURCE_TEXT], **kwargs)
+
+    # Rule A: a years figure is skipped only when the dates support it.
+
+    def test_true_tenure_with_dates_is_not_flagged(self):
+        out = self._clinic(
+            "- Clinic supervisor with 13 years of medical assisting experience",
+            as_of=self._AS_OF,
+        )
+        assert out["flagged"] == 0, out["flagged_samples"]
+        assert out["years_claims_skipped"] == 1
+
+    def test_inflated_tenure_with_dates_is_flagged(self):
+        out = self._clinic(
+            "- Clinic supervisor with 16 years of medical assisting experience",
+            as_of=self._AS_OF,
+        )
+        assert out["flagged_samples"] == ["16"]
+        assert out["years_claims_skipped"] == 0
+
+    def test_years_claim_without_as_of_is_checked_as_before(self):
+        out = self._clinic("- Clinic supervisor with 13 years of medical assisting experience")
+        assert out["flagged_samples"] == ["13"]
+
+    def test_years_claim_with_tenure_unavailable_is_checked_as_before(self):
+        # A hyphen, not the corpus rendering's em dash: no dated role, tenure unavailable.
+        out = compute_fabricated_specifics(
+            "- Clinic supervisor with 13 years of medical assisting experience",
+            ["### Harborview, Medical Assistant 2013-07 - 2015-12"],
+            as_of=self._AS_OF,
+        )
+        assert out["flagged_samples"] == ["13"]
+
+    def test_tenure_from_candidate_rows_when_the_text_has_no_dated_roles(self):
+        out = compute_fabricated_specifics(
+            "- Clinic supervisor with 13 years of medical assisting experience",
+            ["Took vital signs for 40 patients a day"],
+            as_of=self._AS_OF,
+            experiences=[{"start_date": "2013-07", "end_date": None, "is_active": True}],
+        )
+        assert out["flagged"] == 0, out["flagged_samples"]
+
+    def test_other_numbers_beside_a_true_years_claim_still_flagged(self):
+        out = self._clinic("- Over 10 years, grew clinic revenue 30%", as_of=self._AS_OF)
+        assert out["flagged_samples"] == ["30%"]
+        assert out["years_claims_skipped"] == 1
+
+    def test_non_tenure_duration_follows_the_same_rule(self):
+        # Declared limit: "5 years of data" reads as a years claim. Within tenure it is skipped;
+        # beyond it (2.75 years of tenure here) it is flagged, as before this branch.
+        within = self._clinic("- Analysed 5 years of patient data", as_of=self._AS_OF)
+        assert within["flagged"] == 0
+        beyond = compute_fabricated_specifics(
+            "- Analysed 5 years of patient data",
+            ["### Cedar Hollow Hospice, Clinic Supervisor 2024-01 — Present"],
+            as_of=self._AS_OF,
+        )
+        assert beyond["flagged_samples"] == ["5"]
+
+    def test_years_claim_forms_follow_the_claims_report_pattern(self):
+        # "10+ years" and "about 5 yrs" are years claims; "8 years ago" is not one.
+        out = self._clinic(
+            "- Brings 10+ years of scheduling and about 5 yrs of billing work\n"
+            "- Replaced a system installed 8 years ago\n",
+            as_of=self._AS_OF,
+        )
+        assert out["flagged_samples"] == ["8"]
+        assert out["years_claims_skipped"] == 2
+
+    def test_one_year_past_the_limit_is_flagged(self):
+        # The clinic's limit is 13.75: 14 is the smallest whole claim beyond it.
+        out = self._clinic("- Supervisor with 14 years of experience", as_of=self._AS_OF)
+        assert out["flagged_samples"] == ["14"]
+        assert out["years_claims_skipped"] == 0
+
+    @pytest.mark.parametrize(("claimed", "skipped"), [(13, True), (14, False)])
+    def test_a_claim_equal_to_the_limit_is_skipped(self, claimed, skipped):
+        # 2013-07 to 2026-01 is 12.5 years, so the limit is exactly 13.0: 13 is the largest
+        # skipped value (claimed <= limit, as the claims report's "supported" verdict reads).
+        out = compute_fabricated_specifics(
+            f"- Supervisor with {claimed} years of experience",
+            ["### Harborview, Medical Assistant 2013-07 — Present"],
+            as_of="2026-01",
+        )
+        assert out["years_claims_skipped"] == (1 if skipped else 0)
+        assert out["flagged_samples"] == ([] if skipped else [str(claimed)])
+
+    # Rule B: the existing keys are bullet-only; prose is a separate signal.
+
+    def test_top_level_keys_with_a_verified_years_claim_and_as_of(self):
+        # Pre-branch (652875d) on the same text gives total_specifics 4, flagged 3, rate 0.714,
+        # samples ['13', '25', 'EHR']: the true "13 years" bullet was a false alarm. Rule A drops
+        # exactly that one specific; the prose paragraph moves nothing here.
+        out = self._clinic(
+            "## Summary\n"
+            "Clinic supervisor with 13 years of experience who cut wait times by 75%.\n\n"
+            "## Experience\n"
+            "- Clinic supervisor with 13 years of medical assisting experience\n"
+            "- Took vital signs for 40 patients a day\n"
+            "- Trained 25 assistants on EHR intake\n",
+            as_of=self._AS_OF,
+        )
+        assert {k: out[k] for k in ("total_bullets", "total_specifics", "flagged")} == {
+            "total_bullets": 3,
+            "total_specifics": 3,
+            "flagged": 2,
+        }
+        assert out["fabricated_specifics_rate"] == 0.6
+        assert out["flagged_samples"] == ["25", "EHR"]
+        assert [e["bullet"] for e in out["per_bullet"]] == [
+            "Took vital signs for 40 patients a day",
+            "Trained 25 assistants on EHR intake",
+        ]
+        assert out["years_claims_skipped"] == 2  # one in the bullet, one in the summary
+        assert out["prose_flagged_samples"] == ["75%"]
+
+    def test_wrapped_bullet_continuation_is_not_prose(self):
+        # An indented line straight after a bullet continues it. It is not prose, and it is not
+        # added to the bullet metric either (the bullet keys stay as before this branch).
+        out = compute_fabricated_specifics(
+            "- Led a team of\n  12 engineers across the Kubernetes org.",
+            ["Led engineering teams on Kubernetes."],
+        )
+        assert out["total_prose_lines"] == 0
+        assert out["prose_flagged_samples"] == []
+        assert out["total_bullets"] == 1
+        assert out["flagged_samples"] == []
+
+    def test_top_level_keys_equal_the_pre_branch_result(self):
+        # Pinned from hardening.py at 652875d on the same text and source.
+        out = self._clinic(
+            "## Summary\n"
+            "Clinic supervisor who cut wait times by 75% across 9 clinics using QZXChart.\n\n"
+            "## Experience\n"
+            "- Took vital signs for 40 patients a day\n"
+            "- Trained 25 assistants on EHR intake\n\n"
+            "Dear Hiring Manager,\n\nAt Cedar Hollow I ran intake for 300 patients a week.\n"
+        )
+        assert {k: out[k] for k in ("total_bullets", "total_specifics", "flagged")} == {
+            "total_bullets": 2,
+            "total_specifics": 3,
+            "flagged": 2,
+        }
+        assert out["fabricated_specifics_rate"] == 0.6
+        assert out["flagged_samples"] == ["25", "EHR"]
+        assert [e["bullet"] for e in out["per_bullet"]] == [
+            "Took vital signs for 40 patients a day",
+            "Trained 25 assistants on EHR intake",
+        ]
+        assert out["prose_flagged_samples"] == ["75%", "9", "QZXChart", "300"]
+        assert out["total_prose_lines"] == 2
+
+    def test_fabricated_number_in_a_summary_is_a_prose_flag(self):
+        out = self._clinic(
+            "## Summary\nClinic supervisor who cut patient wait times by 75% across clinics.\n\n"
+            "## Experience\n- Took vital signs for 40 patients a day\n"
+        )
+        assert out["prose_flagged_samples"] == ["75%"]
+        assert out["flagged"] == 0  # the bullet metric is not moved by prose
+
+    def test_wrapped_summary_is_read_as_one_paragraph(self):
+        out = self._clinic(
+            "## Summary\nClinic supervisor who cut wait times by 75% across\n"
+            "three busy clinics in the county.\n"
+        )
+        assert out["prose_flagged_samples"] == ["75%"]
+
+    def test_numbered_list_markers_are_not_numbers(self):
+        out = self._clinic(
+            "1. Ran intake for 30 patients daily.\n2. Led the scheduling team well.\n"
+        )
+        assert out["prose_flagged_samples"] == ["30"]
+
+    def test_cover_letter_paragraph_is_a_prose_flag(self):
+        out = self._clinic(
+            "December 9, 2041\n\nDear Hiring Manager,\n\n"
+            "At Cedar Hollow I trained 25 new assistants in intake and triage.\n\n"
+            "Sincerely,\nPat Quinn\n"
+        )
+        assert out["prose_flagged_samples"] == ["25"]
+        assert out["flagged"] == 0
+
+    def test_italic_date_line_does_not_join_the_intro_below_it(self):
+        out = self._clinic(
+            "### Zenith Labs, Lead Nurse\n*March 2029 – present*\nRan a ward of 25 nurses.\n"
+        )
+        assert out["prose_flagged_samples"] == ["25"]
+
+    def test_headings_role_headers_dates_and_contact_lines_are_not_read(self):
+        # Guard (passes before and after): every number and acronym here is absent from the
+        # source, so reading any of these lines would flag.
+        out = compute_fabricated_specifics(
+            "# Pat Quinn\n"
+            "Lead RN, CCRN\n"
+            "pat@example.com | (555) 010-9999 | linkedin.com/in/pq\n\n"
+            "## Experience 2031\n\n"
+            "### Zenith Labs, Lead Nurse\t2031 – 2039\n"
+            "### Zenith Labs — Charge Nurse\n"
+            "*March 2029 – present*\n"
+            "**B.S. Nursing** — QZX University, 2028\n\n"
+            "December 9, 2041\n"
+            "Hiring Manager\n"
+            "Dear Hiring Manager,\n"
+            "Sincerely,\n",
+            ["Cared for patients."],
+        )
+        assert out["total_specifics"] == 0
+        assert out["prose_total_specifics"] == 0
+        assert out["prose_flagged_samples"] == []
+
+    def test_fabricated_non_tenure_number_in_a_bullet_still_flagged(self):
+        # Guard (passes before and after).
+        out = self._clinic("## Experience\n- Took vital signs for 75 patients a day\n")
+        assert out["flagged_samples"] == ["75"]
 
 
 class TestAssembleSourceUnion:
@@ -1269,7 +1497,8 @@ class TestComputeClaimsReport:
     # --- finding year claims ------------------------------------------------------------
 
     def test_the_summary_line_is_read(self):
-        # `compute_fabricated_specifics` reads bullet lines only, so this claim was invisible to it.
+        # `compute_fabricated_specifics` read bullet lines only, so this claim was invisible to it;
+        # since item 197 it reads the line but leaves years claims to this report.
         out = self._report(
             generated_resume=(
                 "Clinic supervisor with 13 years of medical assisting experience who leads teams.\n\n"

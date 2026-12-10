@@ -834,6 +834,25 @@ class TestLatestGroundednessDetail:
         assert "$5M" in out["flagged_samples"]
         assert out["per_bullet"][0]["flagged"] == ["$5M"]
 
+    def test_prose_line_count_passes_through_and_defaults_to_zero(self):
+        # Item 197: the check reads prose lines too, so the tile must be able to say so.
+        # Records written before it carry no such key.
+        old = _make_grounded("r1", score=5.0, timestamp="2026-06-06T00:00:00Z")
+        assert _latest_groundedness_detail([old])["total_prose_lines"] == 0
+        assert _latest_groundedness_detail([old])["prose_flagged"] == 0
+        assert _latest_groundedness_detail([old])["per_prose_line"] == []
+        new = _make_grounded("r2", score=4.0, timestamp="2026-06-08T00:00:00Z")
+        line = {"line": "Cut waits by 75%.", "n_specifics": 1, "flagged": ["75%"]}
+        new["deterministic_metrics"]["fabricated_specifics"].update(
+            total_prose_lines=3, prose_total_specifics=4, prose_flagged=1, per_prose_line=[line]
+        )
+        out = _latest_groundedness_detail([old, new])
+        assert out["total_prose_lines"] == 3
+        assert out["prose_total_specifics"] == 4
+        assert out["prose_flagged"] == 1
+        assert out["per_prose_line"] == [line]
+        assert out["total_bullets"] == 10
+
 
 class TestCostByCallKind:
     def _call(self, kind: str, out_tokens: int) -> dict:

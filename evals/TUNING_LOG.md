@@ -196,6 +196,45 @@ prevent re-running them.
 
 ---
 
+## 2026-12-09 — fix/specifics-check-nonbullet-lines (item 197): the L0 fabricated-specifics check skips date-verified years claims; prose is a separate signal (metric change where rule A applies; NO `PROMPT_VERSION` bump)
+
+**What changed.** `hardening.compute_fabricated_specifics(..., *, as_of=None, experiences=())`. **Rule A:** with `as_of`,
+a number inside an "N years" claim (`_YEARS_CLAIM_RE`, the claims report's pattern) is skipped (not counted, not
+flagged) only when `_claims_tenure` is `ok` and the claim is at most `_years_claim_limit` (span plus
+`CLAIMS_TENURE_TOLERANCE_YEARS`, the limit `compute_claims_report` uses for its `supported` verdict, now one shared
+helper). Beyond the dates, with no readable dates, or with no `as_of`, it is checked exactly as before. **Prose:**
+paragraphs outside the bullets (summary, role intros, cover-letter paragraphs) are scored into separate keys
+(`total_prose_lines`, `prose_total_specifics`, `prose_flagged`, `per_prose_line`, `prose_flagged_samples`).
+
+**Comparability.** The existing keys (`total_bullets`, `total_specifics`, `flagged`, `fabricated_specifics_rate`,
+`per_bullet`, `flagged_samples`) and the `groundedness` composite stay bullet-only and change **only by rule A**: a
+years claim in a bullet that the dates support is no longer counted. The runner passes `as_of` for every suite (golden
+`ASOF`, else the run date), but tenure is readable only from a corpus-rendered source (any fixture run with a seed) or, for
+a golden fixture in file mode, from its `seed.json`. So figures stay comparable for file-based fixtures of other suites
+(e.g. `--suite synthetic` without a seed) and may move for seeded and golden runs whose bullets state their tenure. The
+prose keys are new; there is nothing earlier to compare them with. The judge sees the new keys as data in
+`deterministic_analysis.post_generation`; no rubric or prompt text changed.
+
+**Measured (no model call).** Old (`652875d`) vs new with `as_of = ASOF`, as the runner calls it for golden fixtures,
+over all 132 `golden-v1` fixtures paired as the runner pairs them in assemble mode (`resume.md` as the generated text,
+empty letter, source = `assemble_source_union` of `runner._build_context_from_seed(seed.json)`): tenure `ok` on 132;
+the six bullet keys are **identical on 132 of 132**; the fixtures hold **0** years claims in bullets, so rule A skipped
+none there. Prose: 264 paragraphs (one Summary, one Skills per fixture), 114 specifics, **0 flagged**; 125 years claims,
+all in Summary paragraphs, all within the dates and skipped. Without `as_of` those 125 would flag in 99 fixtures, which is
+the false alarm rule A removes. **What this can and cannot show:** this is authored text scored against its own seed, so
+it shows rule A agrees with the dates and the prose reading raises no false flag on 264 clean paragraphs; it says nothing
+about recall (no planted invention), and no generated résumé or cover letter is committed, so the effect on real output is
+**not measured**.
+
+**Declared limits.** A non-tenure duration within the dates is skipped ("Analysed 5 years of data" with 12 years of
+tenure). Prose only: an address ending in a full stop is read ("Austin, TX 78701. Open to relocation, 2 weeks notice."
+flags `78701`, `2`, `TX`); a summary with no closing full stop is not read; a letter's remarks about the employer, from
+the JD, can flag; a wholly bold or italic line is not read; a numbered list is read only if its last item ends in a full
+stop; a line starting with an em dash, "+" or ">" is read; a wrapped bullet's indented continuation is read by neither
+signal (as before). Evidence: `docs/dev/diagnosis/specifics-check-nonbullet-lines.md`.
+
+---
+
 ## 2026-12-09 — fix/judge-source-field-issuer (item 196): the corpus rendering carries the study field and the certification issuer and date (judge input change; NO `PROMPT_VERSION` bump)
 
 **What changed.** `db/build_context.py:_synthesize_resume_markdown` writes each education line as

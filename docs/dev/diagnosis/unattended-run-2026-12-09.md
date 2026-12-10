@@ -124,3 +124,80 @@ report is under `docs/dev/diagnosis/unattended-run-2026-12-09/`. The orchestrato
   passed; ruff, format, mypy exit 0. No second review (small, test-only round).
 - Wiki: three wiki-relevant paths; one page mentions the fixture directory only;
   `python -m scripts.wiki_cites` exit 0. Logged as verified no-edit.
+
+## One gate at the stack tip, covering packages 1 and 2
+
+- **Gate at `0704747` (`fix/seed-import-unknown-keys`): passed, first attempt** (2.71 GB free by
+  the gate's preflight). `gate: all steps passed.`, `GATE_EXIT=0`; `pytest -m "not ux" -n auto`
+  4419 passed, 9 skipped; `pytest -m ux` 190 passed, 2 xpassed; 0 `RERUN` lines; `gate --result`
+  PASSED on this tree, HEAD `0704747`. Package 1 is **not** gated at its own tip; this tree holds
+  every one of its commits, and its handoff says so.
+- Handoffs (Sonnet, script-assembled, each validated last): package 1 `0fa1f6b` on its own branch
+  (`generated`, fingerprint `407f65c0008d`), merged forward docs-only as `43d8b83`; package 2
+  `ba5588c` (`generated`, fingerprint `60beb3c5b6ff`). The handoff agent took the list of
+  `resume.text` readers from `CONTEXT.md`, and worded package 2's control-arm recurrence from the
+  commit and the report.
+- Pushed both. **PR #223** (`fix/judge-source-field-issuer`), **PR #224**
+  (`fix/seed-import-unknown-keys`). `ci_wait` started for each.
+- **A context compaction** is in the ledger at 2026-12-09T22:17:25Z (`trigger: auto`). State was
+  re-read from `git log`, `git status`, `gh pr list` and `CONTEXT.md` before going on; they agreed.
+  `CONTEXT.md` was then rewritten in compact form.
+
+## Package 3 — `fix/specifics-check-nonbullet-lines` (item 197)
+
+- Branch cut from package 2's tip `ba5588c`.
+- PR #223 and PR #224: `ci_wait` exit 0 for each by its own marker (`CIWAIT_EXIT=0`, GREEN, no
+  absorbed reruns).
+- Implementer (Opus): dossiers `8f9c99b`, red tests `2ff8211` (10 failed), fix `3e61777`, docs
+  `f8816da`, report `c96128d`. The check now also reads prose lines (not a bullet or heading, ends
+  in `.`, `!` or `?`, at least four words) and skips years claims matched by the claims report's
+  `_YEARS_CLAIM_RE`; `total_bullets` still counts bullets only; new keys `total_prose_lines`,
+  `per_prose_line`, `years_claims_skipped`; one dashboard tile's text changed. Targeted pytest 629
+  passed; ruff, format, mypy exit 0. Measured with no model call: no flag changes on the 132
+  golden fixtures (0 before, 0 after), 264 prose lines now read, 125 years claims skipped; cover
+  letters not measured.
+- **Raised by the implementer, and following from the orchestrator's brief:** the claims report
+  runs only for golden cases, so an inflated years claim outside the golden set may now be flagged
+  by nothing. Sent to the reviewer as its first attack point.
+- The implementer signed its commits `Co-Authored-By: Claude Opus 5.5`, not the Fable line the
+  brief gave. Left as is: it is the accurate attribution.
+- Reviewer (Sonnet, read-only) dispatched.
+- **Review round 1 (Sonnet, at `c96128d`)** confirmed the implementer's concern and found more:
+  `compute_claims_report` has one caller (`evals/runner.py`, golden-v1 only) and is not a metric,
+  so an inflated "15 years" outside the golden set went from flagged to unflagged; the skip also
+  dropped non-tenure durations; the "0 before, 0 after" measurement was two effects cancelling
+  (99 of 132 fixtures flag with the skip off); prose false scans (address lines, numbered lists)
+  and misses (a summary with no final stop, a wrapped paragraph's first line); the dashboard
+  dropped the prose results; five of nine red tests failed on a missing key. No product code
+  calls the check.
+- **Ruling:** the change may only remove false alarms and add separate signal. **Fix round 1:**
+  dossier `43e2ab3`, red `0784b89` (16 failed), fix `fa74348`, docs `e69ef17`. A years figure is
+  skipped only when `_claims_tenure` returns `ok` and the claim is within the claims report's own
+  limit (one shared helper); `as_of` and `experiences` are optional keywords, and without `as_of`
+  behaviour is as before the branch; the pre-existing keys are bullet-only and prose results sit
+  in new keys.
+- **Re-review (Sonnet, `c96128d..e69ef17`):** rule A sound on every boundary tried (no inflated
+  claim skipped; without `as_of` every case equals pre-branch); pre-existing keys identical to
+  the pre-branch function on 438 text pairs; the doc figures reproduce (125 skipped, 264
+  paragraphs, 0 prose flags). Left: no test of the runner's wiring; the limit pinned loosely;
+  vacuous `.get` assertions; a wrapped bullet's continuation line read as prose; four undeclared
+  prose limits.
+- **Fix round 2 (final):** tests `41626c8`, fix `6fb87d6`, docs `109535b`. All six items landed
+  (implementer's report; this round was not independently re-reviewed, the plan's cap being two
+  rounds): a stubbed `run_suite` wiring test, 14 flagged against a limit of 13.75, a sibling pin
+  with `as_of`, direct key indexing, the continuation-line fix, four limits declared. ruff,
+  format, mypy exit 0; targeted pytest 667 passed.
+- **Declared limits that stay:** a non-tenure duration within tenure ("5 years of data") is
+  skipped; an address line ending in a full stop is read; a summary with no final stop is missed;
+  job-ad facts in a letter can flag; a wholly bold or italic line is not read; a numbered list is
+  read only if its last item ends in a full stop; a line starting with an em dash, `+` or `>` is
+  read as prose.
+- Wiki: one page edited (`generation-and-grounding`, one bullet), audited SUPPORTED 6 of 6 by a
+  fresh auditor; `python -m scripts.wiki_cites` exit 0; logged in `docs/wiki/log.md`.
+- Two more context compactions are in the ledger for this branch. State was re-read from git
+  each time.
+- **Not gated yet.** One gate at package 4's tip is to cover packages 3 and 4.
+
+## Package 4 — `feat/eval-keep-generated-text` (item 194 preparation)
+
+- Branch cut from package 3's tip.

@@ -3678,3 +3678,13 @@ unfixed certification-requirement defect (item 194).
 **Wiki-relevant paths (per `scripts/wiki_relevance.py`, `is_wiki_relevant()`):** `evals/seed_import.py` (item 192: `validate_seed` refuses an education key the importer does not read), `evals/golden_set.py` (one docstring sentence) and `evals/fixtures/synthetic/corpus/role-summary-drafting/seed.json` (an education key renamed).
 
 **Pages read, verified no-edit:** a grep of `docs/wiki/pages` for `seed_import`, `validate_seed`, `import_seed` and `role-summary-drafting` returned one hit, `eval-harness.md:306`, which names the fixture's directory and says nothing about its keys or about seed validation. `python -m scripts.wiki_cites`: `OK (0 violation(s), 0 removed cite(s) listed)`, exit 0. **Not verified:** a read for contradiction, not a grounding audit; no page describes seed validation at all, so the new refusal is uncovered, not misstated.
+
+## 2026-12-09 — scoped close-out pass, `fix/specifics-check-nonbullet-lines` (one page edited)
+
+**Trigger:** branch close-out wiki obligation, scoped to this branch's own diff; mode **diff, scoped**. **`.last_ingest_sha` not advanced.**
+
+**Wiki-relevant paths (per `scripts/wiki_relevance.py`, `is_wiki_relevant()`):** `hardening.py` (item 197: `compute_fabricated_specifics` also reads prose paragraphs into separate keys and skips a date-verified years figure when the caller passes `as_of`), `evals/runner.py` (passes `as_of` and the role dates), `evals/corpus_drafting_probe.py` (a comment), `dashboard/routes.py` and `dashboard/templates/dashboard.html` (the tile's wording and detail), `evals/TUNING_LOG.md` (one entry).
+
+**Page edited:** `generation-and-grounding`, the `compute_fabricated_specifics` bullet only. The `wiki-scribe` pass produced an edit with line-number cites in prose and a sentence that tied the years skip to `as_of` alone; the orchestrator replaced it with wording in the page's symbol-cite style. A fresh `wiki-grounding-auditor` then checked the final bullet: **SUPPORTED 6 / DRIFTED 0 / UNSUPPORTED 0**, including that "checked the same way" does not overstate (one scoring function serves bullets and prose).
+
+**Pages read, verified no-edit:** `eval-harness` (the `fabricated_specifics` sentences near its `_post_generation_metrics` cite) and `diagnostics-console` (the drill-down mention) describe the metric without saying it reads bullets only; `context-set-contract` and `deterministic-llm-boundary` name the check and say nothing about what lines it reads. `python -m scripts.wiki_cites`: `OK (0 violation(s), 0 removed cite(s) listed)`, exit 0. **Not verified:** the dashboard help text against the wiki's `diagnostics-console` page beyond that one mention.

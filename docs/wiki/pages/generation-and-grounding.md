@@ -121,7 +121,15 @@ so they can run on every generation. They share constants (`BULLET_LINE_RE`,
   (numbers / %, $, dates, durations, entity tokens), checks each against the source
   union with numeric tolerance + entity alias-normalization, and returns a
   severity-weighted `fabricated_specifics_rate` (numeric > entity) plus
-  `flagged_samples`. A flag-for-review signal, not a hard gate (UNCALIBRATED).
+  `flagged_samples`. Those keys are computed from bullets only. Non-bullet prose
+  paragraphs ([`hardening.py:_prose_paragraphs`](../../../hardening.py)) are
+  checked the same way and reported in separate keys (`total_prose_lines`,
+  `prose_total_specifics`, `prose_flagged`, `per_prose_line`,
+  `prose_flagged_samples`). When the caller passes `as_of` and the source's role
+  dates yield a tenure, a years-of-experience figure within
+  [`hardening.py:_years_claim_limit`](../../../hardening.py) is skipped and counted
+  in `years_claims_skipped`; without `as_of` every such figure is checked like any
+  other number. A flag-for-review signal, not a hard gate (UNCALIBRATED).
 - [`hardening.py:compute_date_grounding`](../../../hardening.py) — the KW6 guard:
   bullet scans miss `### Company, Title\tStart – End` heading dates, so this
   multiset-compares heading year ranges against true corpus ranges, catching both

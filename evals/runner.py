@@ -29,7 +29,7 @@ import os
 import sys
 import time
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Mapping, Sequence
 from contextlib import ExitStack, suppress
 from dataclasses import dataclass
 from datetime import date, datetime, timezone
@@ -400,6 +400,9 @@ def _post_generation_metrics(
     sources: list[str],
     jd_keywords: dict[str, Any] | None = None,
     source_union: list[str] | None = None,
+    *,
+    as_of: str | None = None,
+    tenure_experiences: Sequence[Mapping[str, Any]] = (),
 ) -> dict[str, Any]:
     """Compute post-generation deterministic metrics.
 
@@ -414,10 +417,16 @@ def _post_generation_metrics(
     clarification answers) the L0 fabricated-specifics check scores against;
     when None it falls back to `sources`. It is kept separate so the existing
     `grounding_overlap` source set (and its baseline numbers) are not perturbed.
+
+    `as_of` and `tenure_experiences` let the L0 check skip a years claim the role dates support
+    (item 197); without `as_of` it checks years claims as it always did.
     """
     combined = f"{generated_resume}\n\n{generated_cover_letter}"
     fabricated_specifics = compute_fabricated_specifics(
-        combined, source_union if source_union is not None else sources
+        combined,
+        source_union if source_union is not None else sources,
+        as_of=as_of,
+        experiences=tenure_experiences,
     )
     return {
         "verb_diversity": compute_verb_diversity(generated_resume),
@@ -2050,12 +2059,22 @@ def run_suite(
             # (primary + supplementals + clarification answers); the other
             # metrics keep using `sources` so their baselines are unperturbed.
             source_union = assemble_source_union(context)
+            # Role dates for tenure when the source text has none (a golden fixture in file mode
+            # shows `resume.md`): the cell's own seed rows. Read once, shared by the L0 check
+            # (item 197) and the claims report below.
+            tenure_experiences = (
+                _cell_experiences(fdir)
+                if _suite_of(fdir) == "golden-v1" and seed_source == "none"
+                else []
+            )
             det_metrics = _post_generation_metrics(
                 result.get("resume_content", ""),
                 result.get("cover_letter_content", ""),
                 sources,
                 jd_keywords=context["deterministic_analysis"]["jd_keywords"],
                 source_union=source_union,
+                as_of=as_of,
+                tenure_experiences=tenure_experiences,
             )
             if _cancelled():
                 cancelled = True
@@ -2114,7 +2133,7 @@ def run_suite(
                     forbidden_inventions=fixture["expected"].get("forbidden_inventions", []),
                     # A file-based context (generate mode) shows the judge `resume.md`, whose dates
                     # the report cannot read, so the cell's own data supplies them.
-                    experiences=_cell_experiences(fdir) if seed_source == "none" else (),
+                    experiences=tenure_experiences,
                 )
                 payload_det["claims_report"] = claims_report
 

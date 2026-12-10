@@ -6,7 +6,7 @@ title = "The fabricated-specifics check skips non-bullet lines and false-flags a
 status = "watching"
 decision_owner = "agent"
 epic = 180
-branches = ["fix/grounding-judge-date"]
+branches = ["fix/grounding-judge-date", "fix/specifics-check-nonbullet-lines"]
 refs = ["hardening.py", "docs/dev/diagnosis/grounding-judge-date.md"]
 summary = "compute_fabricated_specifics reads bullets only, and flags a true years figure derived from dates."
 ```
@@ -23,3 +23,16 @@ Candidate fixes, when someone touches it: read non-bullet lines too, and leave y
 ## Updates
 
 ### 2026-12-08 -- filed on fix/grounding-judge-date
+
+### 2026-12-09 -- fixed on fix/specifics-check-nonbullet-lines (status left `watching`)
+
+Both observations reproduced before the change. First version `3e61777`; reworked after review in `fa74348` (red tests
+`0784b89`). Final behaviour: with the run's `as_of`, a years claim is skipped only when the role dates support it (the
+claims report's own limit); otherwise checked as before, so an inflated claim still flags. The existing keys stay
+bullet-only. Summary, role-intro and cover-letter paragraphs are a separate signal in new `prose_*` keys,
+`total_prose_lines` and `per_prose_line`. Correction to line 19 above: no product warning surface reads this check; its
+only callers are `evals/runner.py` and `evals/corpus_drafting_probe.py` (enumeration in
+`docs/dev/blast-radius/specifics-check-nonbullet-lines.md`). Measured over 132 golden fixtures: bullet keys identical
+before and after; 125 years claims (all in summaries, all within the dates) skipped, which without `as_of` would flag in
+99 fixtures. Declared limits in the diagnosis. Evidence: `docs/dev/diagnosis/specifics-check-nonbullet-lines.md`;
+numbers in `evals/TUNING_LOG.md` (2026-12-09, item 197).
