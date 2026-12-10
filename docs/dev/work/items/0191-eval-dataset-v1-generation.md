@@ -3,13 +3,20 @@ schema = 1
 id = 191
 kind = "item"
 title = "Eval redesign step 3b-ii: facts, paid generation of the golden cells, calibration run, retire synthetic"
-status = "open"
+status = "closed"
 depends_on = [193]
 decision_owner = "agent"
 epic = 180
 branches = ["feat/eval-dataset-v1"]
 refs = ["docs/dev/eval-redesign-design.md", "docs/dev/blast-radius/eval-dataset-format.md", "docs/dev/blast-radius/eval-golden-breadth.md"]
-summary = "Step 3b-ii: facts for about 24 professions, paid generation, capped calibration run, pairs, retire synthetic/."
+summary = "Step 3b-ii built (PR #204): facts, 96 generated cells, 36 pairs. Calibration, freeze, retire synthetic: item 194."
+resolution = "Built and merged as PR #204 (b62c704); closed on the owner's decision of 2026-12-09 (chat). Evidence: the golden-set tests on main's tree (re-run 2026-12-09): tests/test_golden_set.py::TestCommittedSuite (the committed 96-cell suite passes its own checker, no pilot or waiver left, every pair's traps) and tests/test_golden_facts.py (the committed facts build the whole matrix); python -m evals.golden_set check printed OK (96 cells). Not covered, per item 194's updates (2026-10-28 to 2026-12-08), which supersede this item's own 2026-10-28 note: the certification-requirement defect was fixed there and 40 cells regenerated (26 more on 2026-10-29 for two further credential faults); item 194 counts 23 of 96 cells hand-read whole by 2026-10-28, plus three more read whole on 2026-10-29, and says 73 of the original 96 were never read whole; a 28-fixture calibration subset was run (24 cells and 4 pairs, assemble mode, 2026-10-31) but the FULL calibration run has not been, and no run has scored all 132 fixtures. What is left (the full calibration run, tier sizes, retiring evals/fixtures/synthetic/, the freeze) is item 194's, which stays open."
+verified_by = [
+  "tests/test_golden_set.py::TestCommittedSuite",
+  "tests/test_golden_facts.py",
+  "python -m evals.golden_set check (exit 0, golden_set: OK (96 cells), 2026-12-09)",
+  "PR #204 merge b62c704",
+]
 ```
 
 Step 3b of the eval redesign build order, second half: docs/dev/eval-redesign-design.md section 9, row 3 (split by the owner on 2026-10-22; 3a is item 183; split again on 2026-10-27, 3b-i is item 193). Per owner decision 2 this half blocks the v1.1.0 cut with 3a, so item 10 depends on it.
@@ -24,6 +31,10 @@ Step 3b of the eval redesign build order, second half: docs/dev/eval-redesign-de
 - Freeze `golden-v1`: the manifest goes to `frozen` and `pilot_waivers` must be empty. A check against git history so a frozen cell cannot be rewritten in place.
 
 ## Updates
+
+### 2026-12-09 -- closed on the owner's decision (chat), on chore/board-closes
+
+The branch merged as PR #204 (`b62c704`). On this tree `python -m pytest tests/test_golden_set.py::TestCommittedSuite tests/test_golden_facts.py -q` gave 81 passed (exit 0) and `python -m evals.golden_set check` printed `golden_set: OK (96 cells)` (exit 0). **Not covered, stated (corrected the same day against item 194's updates; the first wording repeated this item's own 2026-10-28 note, which 194 has since overtaken):** per item 194, the certification-requirement defect was fixed and 40 cells regenerated on 2026-10-28 (26 more on 2026-10-29 for two further credential faults); 23 of the 96 cells had been hand-read whole by 2026-10-28, plus three more on 2026-10-29, and 194 says 73 of the original 96 were never read whole; a 28-fixture calibration subset was run on 2026-10-31 (24 cells and 4 pairs, assemble mode) but the FULL calibration run has not been. What is left (the full calibration run, tier sizes, retiring `evals/fixtures/synthetic/`, the freeze) is item 194's, which stays open. Item 10 lists this item in `depends_on`; that is sequencing, not a closure gate, and was not edited.
 
 ### 2026-10-22 -- filed during feat/eval-dataset-format
 
