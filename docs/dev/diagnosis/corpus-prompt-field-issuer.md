@@ -187,6 +187,94 @@ See `docs/dev/diagnosis/corpus-prompt-field-issuer-implementer.md`.
 
 ---
 
+## End-to-end, before and after (no model call)
+
+The same script and seven seeds, run again on `5f20de8` (the fix commit), whole prefixes saved
+to `i202/after/*.prefix.txt`; then `i202/diff202.py` (exit 0) diffs each pair line by line and
+counts any changed line that is not a `Certifications:` / `Education:` line or a new `- ` line
+under them. Output, exit 0 (each file's `--- before` / `+++ after` header pair left out here):
+
+```diff
+=== accounting-senior--distributor.prefix.txt: 59 -> 62 lines
+@@ -55,4 +55,7 @@
+ Skills: Accounts payable, Accounts receivable, Audit support, Financial statements, Fixed asset tracking, Microsoft Excel, Month-end close, QuickBooks
+-Certifications: Bookkeeping Certificate, Certified Public Accountant Licence
+-Education: State University
++Certifications:
++- Bookkeeping Certificate — Accounting Training Council, 2019
++- Certified Public Accountant Licence — State Board of Accountancy, 2024
++Education:
++- B.S. — Accounting, State University (2019)
+ Notes: 
+=== data-ml-mid--health-research.prefix.txt: 49 -> 50 lines
+@@ -46,3 +46,4 @@
+ Certifications: 
+-Education: Ridgeway College
++Education:
++- B.S. — Statistics, Ridgeway College (2023)
+ Notes: 
+=== electrician-senior--industrial-contractor.prefix.txt: 58 -> 63 lines
+@@ -54,4 +54,9 @@
+ Skills: Blueprint reading, Circuit testing, Code compliance, Conduit bending, Grounding and bonding, Lighting installation, Load calculations, Troubleshooting
+-Certifications: Apprentice Registration Card, Construction Safety Card, Journeyman Electrician Licence, Master Electrician Licence
+-Education: Northern Plains Electrical Training Center
++Certifications:
++- Apprentice Registration Card — State Apprenticeship Council, 2017
++- Construction Safety Card — Safety Training Council, 2017
++- Journeyman Electrician Licence — State Licensing Board, 2017
++- Master Electrician Licence — State Licensing Board, 2019
++Education:
++- Apprenticeship Certificate — Electrical Construction, Northern Plains Electrical Training Center (2017)
+ Notes: 
+=== hr-mid--community-hospital.prefix.txt: 51 -> 53 lines
+@@ -47,4 +47,6 @@
+ Skills: ADP Workforce Now, Applicant tracking, Compliance reporting, Interview scheduling, Job postings, New hire onboarding, Payroll coordination, Workday
+-Certifications: HR Practitioner Certificate
+-Education: Lakeshore University
++Certifications:
++- HR Practitioner Certificate — Workforce Practice Society, 2024
++Education:
++- B.S. — Human Resource Management, Lakeshore University (2022)
+ Notes: 
+=== hvac-technician-mid--residential-hvac.prefix.txt: 51 -> 54 lines
+@@ -47,4 +47,7 @@
+ Skills: Brazing and soldering, Building automation, Electrical testing, Furnace repair, Leak testing, Load calculations, Preventive maintenance, Thermostat installation
+-Certifications: Refrigerant Compliance Certificate, HVAC Technician Licence
+-Education: Northern Plains Technical College
++Certifications:
++- Refrigerant Compliance Certificate — Environmental Compliance Board, 2022
++- HVAC Technician Licence — State Licensing Board, 2023
++Education:
++- Certificate — Heating and Cooling Technology, Northern Plains Technical College (2022)
+ Notes: 
+=== medical-assistant-lead--medical-group.prefix.txt: 59 -> 62 lines
+@@ -55,4 +55,7 @@
+ Skills: Blood draws, EKG testing, Epic Systems, Injections, Medical coding, Prior authorizations, Specimen handling, Vital signs
+-Certifications: Certified Medical Assistant Credential, Phlebotomy Certificate
+-Education: Lakeshore Career College
++Certifications:
++- Certified Medical Assistant Credential — Medical Assisting Certification Board, 2013
++- Phlebotomy Certificate — Clinical Skills Council, 2013
++Education:
++- Certificate — Medical Assisting, Lakeshore Career College (2013)
+ Notes: 
+=== web-backend-lead--freight-startup.prefix.txt: 59 -> 60 lines
+@@ -56,3 +56,4 @@
+ Certifications: 
+-Education: Lakeshore University
++Education:
++- B.S. — Computer Science, Lakeshore University (2013)
+ Notes: 
+lines changed outside the two profile lines: 0
+```
+
+Nothing else in any of the seven prefixes changed: the `<job_description>`, `<career_corpus>`
+and the rest of `<candidate_profile>` are byte-identical before and after. A seed with no
+certifications keeps the old empty `Certifications: ` line (the empty-list rule). None of the
+new lines shows doubled text, an empty part, a stray separator or `None`.
+
+---
+
 ## Acceptance bar
 
 The red tests pass after the change with no rerun; a legacy context's prefix is byte-identical;
