@@ -5,7 +5,7 @@ kind = "item"
 title = "Diagnostics console: the Tuning smoke cost estimate contradicts the Quality smoke estimate"
 status = "open"
 decision_owner = "agent"
-branches = ["feat/dev-docs"]
+branches = ["feat/dev-docs", "fix/console-smoke-cost-copy"]
 refs = [
   "dashboard/templates/dashboard.html:2346",
   "dashboard/templates/dashboard.html:2410",
@@ -39,3 +39,9 @@ figures; it points at the console's own `confirm()` dialogs.
 ### 2026-10-02 — re-parented out of epic 39 (`chore/release-v1.1.0`)
 
 Epic 39 merged as PR #150 and closed. The owner directed its open children to stand on their own under Open, rather than hold the epic open.
+
+### 2026-12-09 — fixed on `fix/console-smoke-cost-copy` (unattended run; status left open for the owner)
+
+The Tuning smoke figure was the wrong one. Established with no model call: `python evals/runner.py --suite synthetic --subset smoke --estimate` prices one smoke run at $0.3431 (a floor) from `evals/catalog/costs.json`, so two runs cannot cost $0.20; the Quality smoke band $0.35-0.40 stands (recorded measurement ~$0.37, `evals/README.md:1164`). The full figures were wrong too: `--subset full --estimate` is $0.5406 (seven rubrics, not four), against the copy's $0.30 (the pre-upgrade figure, `CHANGELOG.md:8829`). Copy now: Quality smoke $0.35-0.40 (unchanged), Quality full about $0.55, Tuning smoke $0.70-0.80, Tuning full about $1.10, in the Quality help body, both `updateCost()` captions, both `confirm()` strings and the `/api/eval/run` docstring. `tests/test_dashboard_cost_copy.py` derives the floors from `estimate_spend` and fails on any stated figure below its floor. Dossier: `docs/dev/diagnosis/console-smoke-cost-copy.md`.
+
+Still open for the owner: the full-run figures are estimate floors, not a measured run (not verified; no full run has been measured since the Sonnet 5 upgrade). The same stale full figure, "about $0.30 ... all 4 rubrics", remains in `AGENTS.md:274`, `docs/dev/architecture.md:980` and `evals/README.md:1160`; none was edited here. `dashboard.html` (Annotate "Run this fixture" confirm) still says `~$0.30` for one real fixture at full; the same estimate for a synthetic fixture is $0.1711, not verified for a real one.
