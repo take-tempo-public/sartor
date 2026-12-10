@@ -73,3 +73,10 @@ yet. Click + Import résumé..." although retired roles exist; arguably misleadi
 scope and not decided here. `docs/wiki/pages/frontend-wizard.md` lines 96-101 describe the count as
 "N experiences" live-only and should gain the suffix (wiki step owed to the close-out pass; not edited
 by this change). Status left as it was (`watching`).
+
+### 2026-12-10 -- two neighbouring states left as found, for the owner (orchestrator, from the review)
+
+Read from the code by an independent reviewer; neither was changed on `fix/corpus-count-retired`, because each is a user-facing copy decision.
+
+- "Show retired" unticked, every role retired: the server sends no roles, so the count reads "0 experiences" and the hint reads "No experiences yet", and nothing says retired roles exist.
+- "Show retired" ticked, every role retired: the onboarding banner tests the total list length and can read "Your career corpus is ready" with a "Start tailoring" button beside "0 experiences · N retired". Predates the branch.

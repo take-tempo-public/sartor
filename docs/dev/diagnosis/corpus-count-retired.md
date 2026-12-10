@@ -40,7 +40,7 @@ FAILED ...::test_corpus_count_names_the_retired_cards_the_list_shows[retired-onl
 
 ## Falsified
 
-_(Nothing yet.)_
+Nothing was falsified on this branch: the first reading of the two code sites matched what the red test showed.
 
 ---
 
@@ -58,7 +58,12 @@ A UX test that seeds a candidate whose only roles are retired, ticks "Show retir
 
 ## The fix
 
-_Only after the test has failed._
+Commit `58ab55d1`, after the red test `46c9b224` (2 of 5 cases failed): `_corpusLiveCountText` in `static/app.js` appends " · N retired" when the loaded list holds retired roles. The count stays live-only. Nothing else changed.
+
+**Left as found, for the owner** (read from the code by the reviewer, not changed here):
+
+- With "Show retired" unticked and every role retired, the server sends no roles, so the count reads "0 experiences" and the hint reads "No experiences yet", and nothing says retired roles exist.
+- With the box ticked and every role retired, the onboarding banner tests the total list length, so it can read "Your career corpus is ready" beside "0 experiences · N retired". That behaviour predates this branch.
 
 ---
 

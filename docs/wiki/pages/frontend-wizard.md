@@ -98,7 +98,9 @@ by [`app.js:_corpusLiveCountText`](../../../static/app.js), which counts only
 *active* experiences (those with `is_active !== false`). This is intentional: with
 "Show retired" ticked, the list carries both active and retired roles, but the count
 reflects only the roles that can reach a résumé during generation, so the count never
-overstates the usable corpus size `[synthesis]`.
+overstates the usable corpus size `[synthesis]`. When the loaded list holds retired
+roles, the same function appends their number as a suffix ("N experiences · M retired"),
+so a list of retired cards is not shown beside a bare "0 experiences".
 
 Retired role cards render with a `retired` CSS class (set by [`app.js:_renderCorpusSummary`](../../../static/app.js)
 when `is_active === false`) and carry a `RETIRED` flag. The styling applies `opacity: 0.6` to

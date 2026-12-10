@@ -3714,3 +3714,11 @@ unfixed certification-requirement defect (item 194).
 **Wiki-relevant paths (per `scripts/wiki_relevance.py`, `is_wiki_relevant()`):** `scripts/capture_screenshots.py` (item 139: a default run refuses to start over existing demo state and removes only what it created; `--keep-user` and `--purge-demo` are the explicit ways through).
 
 **Pages read, verified no-edit:** a grep of `docs/wiki/pages` for `capture_screenshots`, `purge-demo` and `keep-user` returned one hit, the `ui_pages/` row of `code-module-map`, which names the script as a consumer of the page objects and says nothing about its demo state or cleanup. `python -m scripts.wiki_cites`: `OK (0 violation(s), 0 removed cite(s) listed)`, exit 0.
+
+## 2026-12-10 — scoped close-out pass, `fix/corpus-count-retired` (one page edited)
+
+**Trigger:** branch close-out wiki obligation, scoped to this branch's own diff; mode **diff, scoped**. **`.last_ingest_sha` not advanced.** No scribe ran.
+
+**Wiki-relevant paths (per `scripts/wiki_relevance.py`, `is_wiki_relevant()`):** `static/app.js` (item 60: `_corpusLiveCountText` appends " · N retired" when the loaded list holds retired roles).
+
+**Page edited:** `frontend-wizard`, one sentence added to the paragraph on the experience count. Written by the orchestrator from the function's four lines; a fresh `wiki-grounding-auditor` checked it and the paragraph's earlier sentences: **SUPPORTED 6 / DRIFTED 0 / UNSUPPORTED 0**. `python -m scripts.wiki_cites` was run after the edit; its result is in the run log.
