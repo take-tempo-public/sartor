@@ -20,19 +20,24 @@ Usage:
     python -m scripts.capture_screenshots --keep-user
     python -m scripts.capture_screenshots --headless --smoke
 
-Cleanup: this run deletes only the demo state THIS RUN created. Before any
-setup it snapshots what exists (the `demo` candidate row and each demo path);
-afterwards it removes the on-disk artefacts and the database candidate row
-(with every row that hangs off it, by foreign-key cascade) only if they were
-absent at the snapshot. Anything that already existed (a real `demo` profile,
-or leftovers of an earlier failed run) is left untouched and named in one
-line. It runs when the capture fails or is interrupted too. The demo user is
-the one fixed username DEMO_USER, matched exactly. Pass --keep-user to retain
-everything (useful when iterating on capture states), or --purge-demo to
-delete ALL demo state, pre-existing included. A killed process (SIGKILL,
-closing the console window) runs no cleanup. Limit: a run against a
-pre-existing `demo` candidate adds rows to it (applications, runs); cleanup
-cannot tell those from the user's own and leaves them.
+Cleanup: a default run deletes only what it creates, and it starts only from a
+clean slate. Before it writes anything it looks for existing demo state (the
+`demo` candidate row, `configs/demo.config`, `resumes/demo`, `output/demo`,
+`personas/owned/demo`, the scratch directory, the seed copy). If any exists,
+or any of it cannot be checked with certainty, it prints what it found and
+exits 2, having written and deleted nothing. Otherwise it captures and, on
+success, on an exception and on Ctrl-C, removes the files and the candidate
+row (with every row under it, by foreign-key cascade) it created. The demo
+user is the one fixed username DEMO_USER, matched exactly. To proceed over
+existing state: --keep-user reuses it as before item 139 (it may overwrite the
+seed copy and add files and rows; it deletes nothing), or --purge-demo first
+deletes the exact-keyed demo state, then runs a normal capture and cleans up
+what that run created. Flags must be typed in full. Limits: a killed process
+(SIGKILL, closing the console window) runs no cleanup, and the next default run
+refuses on what it left; the demo files are found under this checkout while the
+database is the one at `sartor_home` (the same in a development checkout, but
+not when SARTOR_HOME is set); file names match case-insensitively on Windows
+while the database match is exact.
 
 --smoke: stop after Step 1 (setup + Job/Analyze) instead of running
 the full 10-shot pass. This is the periodic drift check driven by
@@ -48,7 +53,6 @@ from __future__ import annotations
 
 import argparse
 import contextlib
-import os
 import shutil
 import sqlite3
 import sys
@@ -461,12 +465,27 @@ def _delete_demo_candidate() -> int:
 class DemoSnapshot:
     """What demo state existed BEFORE this run's setup. Cleanup removes only what is absent here.
 
+    `existing_paths` holds every path that is present OR whose stat failed (`unknown_paths`, a
+    subset): a check that cannot say "absent" with certainty never counts as absent.
     `candidate` is True/False for "the `demo` candidate row existed", or None when the database
-    could not be read (then the row is never deleted: unknown is treated as "not ours").
+    could not be read (also never treated as absent).
     """
 
     existing_paths: frozenset[Path]
+    unknown_paths: frozenset[Path]
     candidate: bool | None
+
+    def findings(self) -> list[str]:
+        """Human-readable list of every piece of demo state found (empty means a clean slate)."""
+        out = [
+            _rel(p) + (" (could not be checked)" if p in self.unknown_paths else "")
+            for p in sorted(self.existing_paths)
+        ]
+        if self.candidate is True:
+            out.append(f"database candidate {DEMO_USER!r} exists")
+        elif self.candidate is None:
+            out.append(f"database candidate {DEMO_USER!r} (could not be checked)")
+        return out
 
 
 def _seed_file() -> Path:
@@ -513,11 +532,28 @@ def _demo_candidate_exists() -> bool | None:
     return row is not None
 
 
+def _stat_state(path: Path) -> str:
+    """Return "absent" only when the OS says so, "unknown" when the stat itself failed."""
+    try:
+        path.lstat()
+    except (FileNotFoundError, NotADirectoryError):
+        return "absent"
+    except OSError:
+        return "unknown"
+    return "present"
+
+
+def _present(path: Path) -> bool:
+    """True unless the path is certainly absent: a failed stat counts as present."""
+    return _stat_state(path) != "absent"
+
+
 def snapshot_demo_state() -> DemoSnapshot:
-    """Record what exists now. Call it BEFORE any setup writes anything."""
-    paths = [*_cleanup_paths(), _seed_file()]
+    """Record what exists now, without writing anything. Call it BEFORE any setup."""
+    states = {p: _stat_state(p) for p in [*_cleanup_paths(), _seed_file()]}
     return DemoSnapshot(
-        existing_paths=frozenset(p for p in paths if os.path.lexists(p)),
+        existing_paths=frozenset(p for p, s in states.items() if s != "absent"),
+        unknown_paths=frozenset(p for p, s in states.items() if s == "unknown"),
         candidate=_demo_candidate_exists(),
     )
 
@@ -532,7 +568,7 @@ def _remove_path(path: Path) -> str | None:
             path.unlink(missing_ok=True)
     except OSError as exc:
         error = f"{type(exc).__name__}: {exc}"
-    if os.path.lexists(path):
+    if _present(path):
         return f"{_rel(path)} is still present ({error or 'removal had no effect'})"
     print(f"    · removed {_rel(path)}")
     return None
@@ -557,35 +593,29 @@ def _step(problems: list[str], label: str, fn: Callable[[], str | None]) -> None
 def cleanup(snapshot: DemoSnapshot, *, keep_user: bool, purge: bool = False) -> list[str]:
     """Remove the demo state THIS RUN created; return the problems (empty when all went well).
 
-    A path, or the `demo` candidate row, that already existed at `snapshot` is left untouched
-    and named in one line, unless `purge` (the explicit `--purge-demo` opt-in) is set. Every
-    step runs on its own: a failure in one never skips the others, and none is raised, so the
-    capture's own exception or Ctrl-C is the one that propagates. A path is reported "removed"
-    only after it is checked to be gone.
+    A default run starts only from a clean slate (`main` refuses otherwise), so everything
+    present now was created by this run. This is the second guard: a path, or the `demo`
+    candidate row, that already existed at `snapshot` (or could not be checked) is left
+    untouched and named in one line. `purge=True` is used only by `--purge-demo`, once, at
+    the START of the run: it removes the exact-keyed demo state whatever the snapshot says.
+    Every step runs on its own: a failure in one never skips the others, and none is raised,
+    so the capture's own exception or Ctrl-C is the one that propagates. A path is reported
+    "removed" only after it is checked to be gone.
     """
     if keep_user:
         print(f"  · keeping {DEMO_USER!r} user + corpus per --keep-user flag")
         return []
     print(
-        f"  · purging ALL {DEMO_USER!r} demo state, pre-existing or not (--purge-demo)…"
+        f"  · --purge-demo: removing ALL {DEMO_USER!r} demo state, pre-existing or not…"
         if purge
         else "  · cleaning up demo user artefacts this run created…"
     )
     problems: list[str] = []
     left: list[str] = []
-    seed = _seed_file()
     for path in _cleanup_paths():
         if not purge and path in snapshot.existing_paths:
             left.append(_rel(path))
-            # The seed copy is the one file this run itself writes inside a directory it did not
-            # create; remove that file alone, never the directory.
-            if (
-                path == seed.parent
-                and seed not in snapshot.existing_paths
-                and os.path.lexists(seed)
-            ):
-                _step(problems, _rel(seed), partial(_remove_path, seed))
-        elif os.path.lexists(path):
+        elif _present(path):
             _step(problems, _rel(path), partial(_remove_path, path))
     if purge or snapshot.candidate is False:
         _step(problems, "database", _remove_demo_candidate)
@@ -618,21 +648,26 @@ def main() -> int:
         with contextlib.suppress(AttributeError, ValueError):
             _stream.reconfigure(encoding="utf-8")  # type: ignore[union-attr]
 
-    ap = argparse.ArgumentParser(description=__doc__)
+    # allow_abbrev=False: a destructive flag must be typed in full, never matched from a prefix.
+    ap = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     ap.add_argument("--headless", action="store_true", help="run Chromium headless")
     keep = ap.add_mutually_exclusive_group()
     keep.add_argument(
         "--keep-user",
         action="store_true",
-        help="don't delete the demo user + on-disk artefacts after capture",
+        help=(
+            "reuse existing demo state, as before item 139, and delete nothing: it may "
+            "overwrite resumes/demo/priya_master.docx, add files, and add rows to an existing "
+            "demo candidate. A default run refuses to start when any demo state exists"
+        ),
     )
     keep.add_argument(
         "--purge-demo",
         action="store_true",
         help=(
-            "after capture, delete ALL demo state, including state that existed before this run "
-            "(an earlier run's leftovers, or a real 'demo' profile); default is to delete only "
-            "what this run created"
+            "FIRST delete all existing demo state (the exact 'demo' candidate row and the fixed "
+            "demo paths: do not use if 'demo' is a real profile), THEN run a normal capture "
+            "whose cleanup removes what that run created"
         ),
     )
     ap.add_argument(
@@ -645,8 +680,25 @@ def main() -> int:
     )
     args = ap.parse_args()
 
-    # Snapshot BEFORE any setup writes anything: cleanup deletes only what is absent here.
+    # Snapshot BEFORE any setup writes anything. A default run proceeds only from a clean slate;
+    # anything found (or not checkable with certainty) refuses it with nothing written or deleted.
     snapshot = snapshot_demo_state()
+    if args.purge_demo:
+        problems = cleanup(snapshot, keep_user=False, purge=True)
+        snapshot = snapshot_demo_state()
+        leftovers = snapshot.findings()
+        if problems or leftovers:
+            print()
+            print("Purge did not finish; not starting the capture. Still present:")
+            for item in leftovers:
+                print(f"  - {item}")
+            return 1
+        print()
+    elif not args.keep_user:
+        found = snapshot.findings()
+        if found:
+            _print_refusal(found)
+            return 2
     # Cleanup runs on every way out of the capture: success, an exception, Ctrl-C. A failed run
     # used to leave configs/resumes/output/DB rows behind (item 139). The capture's own
     # exception still propagates (scripts/capture_stall_probe.py records it); cleanup problems
@@ -654,8 +706,23 @@ def main() -> int:
     try:
         _run_capture(args)
     finally:
-        problems = cleanup(snapshot, keep_user=args.keep_user, purge=args.purge_demo)
+        problems = cleanup(snapshot, keep_user=args.keep_user)
     return 1 if problems else 0
+
+
+def _print_refusal(found: list[str]) -> None:
+    print(f"Refusing to start: {DEMO_USER!r} demo state already exists, and a default run")
+    print("deletes only what it creates itself, so it starts only from a clean slate.")
+    print("Found:")
+    for item in found:
+        print(f"  - {item}")
+    print("Nothing was written or deleted. To proceed, either:")
+    print("  --keep-user    reuse the existing state (may overwrite the seed copy, add files and")
+    print("                 database rows; deletes nothing)")
+    print("  --purge-demo   delete the existing demo state first (the exact 'demo' candidate and")
+    print("                 the paths above; NOT if 'demo' is a real profile), then capture and")
+    print("                 clean up what the run creates")
+    print("or remove it by hand: delete the paths above and the 'demo' candidate row.")
 
 
 def _run_capture(args: argparse.Namespace) -> None:
