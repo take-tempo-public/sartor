@@ -34,6 +34,7 @@ _SCAN_DIRS = ("tests", "scripts")
 ALLOWED_WALK_SITES: dict[str, tuple[int, str]] = {
     "tests/test_tree_walk_gate.py": (1, "this gate's own listing of tests/ and scripts/"),
     "tests/test_annotation_routes.py": (1, "walks the annotation root of a temp-dir app"),
+    "tests/test_capture_cleanup.py": (1, "walks the tmp_path sandbox repo it builds"),
     "tests/test_confirm_overwrite_edits.py": (1, "walks the rig's temp output dir"),
     "tests/test_data_root.py": (1, "walks named packages below the repo root"),
     "tests/test_egress_allowlist.py": (1, "globs the template directories below the repo root"),
