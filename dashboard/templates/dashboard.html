@@ -1310,7 +1310,7 @@
         + 'scale. The Suite picks which fixtures: "synthetic" grades the committed '
         + 'sample fixtures; "anchor" grades a frozen, versioned copy of them. The '
         + 'Subset picks which rubrics: "smoke" runs the grounding rubric only '
-        + '(≈$0.35–0.40 under Sonnet 5); "full" runs every rubric (≈$0.30). The "grounding '
+        + '(≈$0.35–0.40 under Sonnet 5); "full" runs every rubric (≈$0.55). The "grounding'
         + 'signals" checkbox additionally runs the heavier DeBERTa/MiniCheck '
         + 'scorers. Every run makes paid Sonnet + Haiku calls. The panel is empty '
         + 'until you run an eval here or from the CLI; results land in '
@@ -2411,12 +2411,12 @@
   function updateCost() {
     cost.textContent = subsetSel.value === 'smoke'
       ? '≈ $0.35–0.40 — 3 fixtures × grounding, Sonnet 5 (paid Sonnet + Haiku, ~1–2 min).'
-      : '≈ $0.30 — 3 fixtures × 4 rubrics (paid Sonnet + Haiku, ~4–6 min).';
+      : '≈ $0.55 — 3 fixtures × every rubric (paid Sonnet + Haiku, ~4–6 min).';
   }
   subsetSel.addEventListener('change', updateCost); updateCost();
   btn.addEventListener('click', function () {
     var suite = suiteSel.value, subset = subsetSel.value;
-    var estimate = subset === 'smoke' ? '~$0.35-0.40' : '~$0.30';
+    var estimate = subset === 'smoke' ? '~$0.35-0.40' : '~$0.55';
     if (!window.confirm('Run the ' + suite + ' / ' + subset + ' eval now?\n\nThis makes paid Sonnet + Haiku API calls (' + estimate + ') and takes a few minutes.')) return;
     run({ suite: suite, subset: subset, grounding_signals: grounding.checked }, prog, btn, function () {
       prog.textContent += ' Reloading…';
@@ -2474,8 +2474,8 @@
   }
   function updateCost() {
     cost.textContent = subsetSel.value === 'smoke'
-      ? '≈ $0.20 — two runs (baseline + candidate) × 3 fixtures × grounding (paid, ~2–4 min).'
-      : '≈ $0.60 — two runs (baseline + candidate) × 3 fixtures × 4 rubrics (paid, ~8–12 min).';
+      ? '≈ $0.70–0.80 — two runs (baseline + candidate) × 3 fixtures × grounding (paid, ~2–4 min).'
+      : '≈ $1.10 — two runs (baseline + candidate) × 3 fixtures × every rubric (paid, ~8–12 min).';
   }
   subsetSel.addEventListener('change', updateCost); updateCost();
 
@@ -2498,7 +2498,7 @@
     var slug = (slugEl.value || '').trim();
     if (slug) { params.suite = 'real'; params.fixture = slug; params.slug = slug; params.username = (userEl.value || '').trim(); }
     else { params.suite = suiteSel.value; }
-    var est = subsetSel.value === 'smoke' ? '~$0.20' : '~$0.60';
+    var est = subsetSel.value === 'smoke' ? '~$0.70-0.80' : '~$1.10';
     var scope = slug ? 'real / seed:' + slug : params.suite + ' / ' + params.subset;
     if (!window.confirm('Run a candidate-vs-baseline A/B on ' + scope + ' now?\n\nThis runs TWO eval suites (baseline + candidate) — paid Sonnet + Haiku (' + est + ') and takes several minutes.')) return;
     // Item 119: a null token means a run is already live — start nothing.
