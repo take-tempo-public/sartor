@@ -198,3 +198,73 @@ unreadable database at the snapshot is reported and the row left alone.
 - Wiki: unchanged conclusion (`docs/wiki/pages/code-module-map.md:136` does not describe cleanup); no
   `/wiki-self-update` run.
 - `docs/dev/ledger/*.jsonl`: not touched, nothing staged.
+
+---
+
+# Fix round 2 (final)
+
+Commits: `4ae32515` (red tests: 17 failed, 42 passed on `2505e916`), `448c301c` (the fix), and the docs commit
+carrying this section, the screenshot-capture doc, CHANGELOG, dossier and item 139 (hash in the final
+message). No amend, no push. Same safety rules; the script's `main` ran only against the sandbox in tests
+(temp database, `tmp_path`, mock `sync_playwright`, stubbed steps). `--help` was run once (argparse exits
+before any snapshot or write).
+
+## Ruling implemented: a default run refuses to start when any demo state exists
+
+Findings verified first: 1 (seed overwrite) by reading `shutil.copyfile` at `scripts/capture_screenshots.py:200`
+with no existence check; 2 and the candidate-gets-rows part by the same reading (the run writes into whatever
+exists, which no snapshot rule can undo); 3 NOT independently verified (`os.path.lexists` is a C builtin here,
+I could not read its source), but the snapshot no longer uses it and a test patches `Path.lstat` to fail;
+4 by reading the old tests (before-setup raised after the seed was written); 5 by `argparse` default
+`allow_abbrev=True` (the new tests, red on `2505e916`, show `--purge`, `--p`, `--keep`, `--purge-dem` accepted);
+6 already stated in the dossier, now also in the docstring and `docs/dev/screenshot-capture.md`.
+
+- **Refusal conditions** (any of): the `demo` candidate row exists; `configs/demo.config`, `resumes/demo`,
+  `output/demo`, `personas/owned/demo`, `scripts/_tmp_capture` or the seed copy exists; any `lstat` fails with
+  anything other than not-found (counts as present, labelled "could not be checked"); the database cannot be
+  read (counts as present). It prints each finding and the ways to proceed, returns 2, and has written and
+  deleted nothing (tests compare a full file listing with bytes, and every row of every table, before and after).
+- **`--keep-user`**: as before this branch; reuses existing state; deletes nothing; help text says it may
+  overwrite the seed copy and add files and rows.
+- **`--purge-demo`**: small, so built: purges at the START (exact-keyed candidate row and the five fixed paths,
+  each verified gone), re-snapshots, stops with exit 1 before any capture if a step failed or anything is
+  still present, otherwise runs a normal capture whose cleanup removes what that run created. One command
+  recovers from leftovers.
+- `ArgumentParser(allow_abbrev=False)`.
+- Cleanup keeps the snapshot check as a second guard (tested alone: handed pre-existing state it deletes none).
+- A default run with pre-existing demo state can write or delete: nothing.
+
+## Tests (finding 4 addressed)
+
+`tests/test_capture_cleanup.py`, 59 tests: refusal for candidate-only, config-only, each of resumes/output/
+personas directory alone, seed-file-only, TMP-only, everything, unreadable database, failed stat, each asserting
+no write and no delete; a true before-any-write failure (`_run_capture` stubbed to raise) on a clean slate; a
+failure at the browser after the seed was written still cleans up; `--keep-user` with pre-existing state
+(success, exception, Ctrl-C) deletes nothing, comparing every row of every table and every existing file's bytes;
+`--keep-user` on a clean slate with a failing body compares survivors' rows by content and shows the run's rows
+kept; `--purge-demo` over each pre-existing shape on success, exception and Ctrl-C, ending equal to the
+survivors-only state by content; a purge that cannot finish (locked file; unreadable database) stops before the
+capture; abbreviated flags rejected with exit 2 and nothing touched.
+
+## Checks (each by its own exit code, to a log, no pipe)
+
+- `python -m ruff check .` exit 0; `python -m ruff format --check .` exit 0.
+- `python -m mypy .` exit 0 (`Success: no issues found in 474 source files`).
+- `PYTHONUTF8=1 python -m pytest tests/test_capture_cleanup.py -q -p no:cacheprovider` exit 0, `59 passed`.
+- No other test file covers the script (docstring mention only, `tests/ux/conftest.py`). Not run, as instructed:
+  the full gate, `pytest -m ux`.
+- `python -m scripts.work_items check` and `python scripts/check_doc_links.py`: both exit 0, run after
+  the docs edits.
+
+## Not verified
+
+- A real capture run; no real database, `configs/`, `resumes/` or `output/` was touched.
+- `os.path.lexists` behaviour on a failed stat (the re-review's claim); my code does not rely on it.
+- My own mutation check of the new tests (not run); the reviewer's earlier mutation results, recorded in the
+  dossier, were against the first fix.
+- That the stubbed `ensure_demo_user` matches the app's real user creation (my reading of
+  `blueprints/users.py:128-153` and `onboarding/corpus_import.py:176-190`).
+- Declared gaps: a killed process leaves state, which the next default run refuses on and names; the files are
+  looked for under the checkout and the database at `sartor_home` (differs when `SARTOR_HOME` is set); file
+  names match case-insensitively on Windows while the database match is exact.
+- `docs/dev/ledger/*.jsonl`: untouched, nothing staged.

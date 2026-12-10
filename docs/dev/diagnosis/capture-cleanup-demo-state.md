@@ -147,6 +147,21 @@ All citations are at HEAD `a592f26` of this branch. The item's own line numbers 
    `assert 0 == 1` (a leftover directory reported nothing and exited 0);
    `assert (None, SystemExit(2)) == (0, None)` (`--purge-demo` did not exist). The sandbox
    held again: only repo files changed.
+10. **Round 2 red run** (tests rewritten for the refuse-to-start contract, on `2505e916`):
+    the same command printed `EXIT=1` and `17 failed, 42 passed in 64.53s`. The failures:
+    all eight `test_refuses_and_touches_nothing[...]` shapes (the default run proceeded and
+    changed the tree or the database instead of exiting 2), `test_refusal_names_what_it_found`,
+    `test_an_unreadable_database_refuses`, `test_a_failed_stat_counts_as_present_not_absent`,
+    `test_a_purge_that_cannot_finish_stops_before_the_capture`,
+    `test_purge_demo_with_an_unreadable_database_stops`, and the four abbreviation cases
+    (`--purge`, `--p`, `--keep`, `--purge-dem` were accepted). Source reading for the findings,
+    by command: `sed -n` of `write_priya_docx` shows `shutil.copyfile(str(path),
+    str(seed_path))` with no existence check (`scripts/capture_screenshots.py:200`).
+    `os.path.lexists` returning False when the stat fails is the re-review's claim: on this
+    machine it is a C builtin (`inspect.getsource` raises `TypeError`), so I did not read its
+    source and did not verify it; the code no longer uses it, and the test that patches
+    `Path.lstat` to raise `PermissionError` shows the default run now refuses instead.
+    The sandbox held; the script's `main` was never run against real data.
 
 ---
 
@@ -237,22 +252,53 @@ before setup. The rule is now: THIS RUN DELETES ONLY WHAT THIS RUN CREATED.
   state regardless of the snapshot and says so; it was a small change, so it was built.
   The default run can never delete pre-existing state.
 
-What a default run can delete, exactly: the five paths and the `candidate` row with
-`username = 'demo'` (plus its cascade), each only if absent before the run. What it cannot
-delete: anything that existed at the snapshot.
+**Fix round 2 (the re-review's ruling; final).** Round 1 still let a default run MODIFY
+pre-existing demo state, which the re-review confirmed by reading the code: `write_priya_docx`
+copies the seed onto `resumes/demo/priya_master.docx` unconditionally (the `shutil.copyfile`
+in `scripts/capture_screenshots.py`, so a pre-existing file there was overwritten and then
+"left"); a pre-existing `output/demo` or other demo directory received this run's new files
+and kept them, so the "left in place" line misdescribed it; a pre-existing candidate received
+new rows; `os.path.lexists` returns False when the stat itself fails (the re-review's
+finding; not independently verified, see Observed 10), so an unstattable path counted as
+absent; and argparse accepted prefixes, so `--purge` enabled
+the purge. A snapshot rule cannot fix "the run writes into what exists", so the contract is
+now simpler: **a default run refuses to start when any demo state exists.**
+
+- `snapshot_demo_state()` writes nothing. A path is "absent" only when `lstat` raises
+  `FileNotFoundError`/`NotADirectoryError`; any other `OSError` is "unknown" and counts as
+  present. The candidate row is True, False or None (the database could not be read), and
+  None counts as present too.
+- `main()`, default run: if the snapshot has any finding (candidate, any of the five paths,
+  the seed copy, anything unknown), it prints each finding and the ways to proceed and returns
+  2, before `_run_capture`: nothing written, nothing deleted. With the slate clean, everything
+  present at cleanup was created by this run; `cleanup()` keeps the snapshot check anyway as
+  a second guard (tested alone).
+- `--keep-user`: reuses existing state exactly as the script did before this branch; it may
+  overwrite the seed copy and add files and rows; it deletes nothing. The help text says so.
+- `--purge-demo`: purges at the START (`cleanup(purge=True)`: the exact-keyed candidate row
+  and the five fixed paths, each verified gone), re-snapshots, and stops with exit 1 before
+  any capture if anything is still present or any step failed; then it runs a normal capture
+  whose cleanup removes what that run created (so one command recovers from leftovers, and a
+  failing capture after a purge leaves no state). It was a small change, so it was built.
+- `ArgumentParser(allow_abbrev=False)`.
+
+What a default run can write or delete when demo state pre-exists: nothing. When it does
+proceed (clean slate): it deletes only the five paths and the `candidate` row with
+`username = 'demo'` (plus its cascade), each of which it created.
 
 Known limits, stated rather than papered over (C-0):
 - A killed process (SIGKILL, closing the console window) runs no `finally`; nothing here
-  covers it.
-- A run against a pre-existing `demo` user reuses it and adds rows to it (an application
-  per run). Cleanup leaves those rows: it cannot tell them from the user's own.
-  `write_priya_docx` also overwrites a pre-existing `resumes/demo/priya_master.docx` (the
-  script's pre-existing behaviour; the file is the fixed synthetic one).
+  covers it. The next default run refuses on what it left and names it.
+- Under `--keep-user`, a run against a pre-existing `demo` user adds rows to it (an
+  application per run) and may overwrite `resumes/demo/priya_master.docx`; nothing is
+  deleted. That is the point of the flag.
 - File names match case-insensitively on Windows (`Demo` and `demo` are one file), while the
   database match is exact.
 - The script's file paths come from `REPO`, while the database path follows
   `sartor_home.data_path` (`db/session.py:32`). They are the same in a development
-  checkout; with `SARTOR_HOME` set they differ (pre-existing, not changed).
+  checkout; with `SARTOR_HOME` set the files are looked for under the checkout and the
+  database at `SARTOR_HOME`, so the refusal checks two different places (pre-existing, not
+  changed; declared here, in the script docstring and in `docs/dev/screenshot-capture.md`).
 - Not verified: a real capture run (needs the app, a browser, `.api_key` and paid calls).
 - **Mutation check, the reviewer's result, not mine** (I could not run it: the harness
   declined the temporary edit). Against the first fix the reviewer changed the predicate to
@@ -264,6 +310,12 @@ Known limits, stated rather than papered over (C-0):
 
 ## Acceptance bar
 
+- Round 2: the fifty-nine tests pass (exit 0, `59 passed`); seventeen failed on `2505e916`
+  first (Observed 10). The refusal tests compare a full file listing (bytes) and every row of
+  every table before and after, for candidate-only, each path alone, seed-only, TMP-only,
+  everything, an unreadable database and a failed stat; `--keep-user` with pre-existing state
+  compares the whole database; `--purge-demo` is tested on success, exception and Ctrl-C for
+  each pre-existing shape, and on a purge that cannot finish.
 - The twenty tests in `tests/test_capture_cleanup.py` pass (exit 0, `20 passed`). Round 0:
   four failed on HEAD first (Observed 8). Round 1: twelve failed on `f80c4b97` first, for
   the reviewer's findings (pre-existing demo destroyed on every exit path, a locked file
