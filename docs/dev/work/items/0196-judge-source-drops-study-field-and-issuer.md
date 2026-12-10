@@ -3,12 +3,18 @@ schema = 1
 id = 196
 kind = "item"
 title = "The judge's source résumé drops the study field and the certification issuer, so true details read as invented"
-status = "open"
+status = "closed"
 decision_owner = "user"
 epic = 180
 branches = ["fix/grounding-judge-date", "fix/judge-source-field-issuer"]
 refs = ["db/build_context.py", "docs/dev/diagnosis/grounding-judge-date.md", "docs/dev/work/items/0189-eval-judge-calibration.md"]
-summary = "The judge's source text omits study field and cert issuer; it flags true ones as invented."
+summary = "Fixed (PR #223): the corpus rendering the judge reads carries the field of study and the certification issuer."
+resolution = "Built and merged as PR #223 (33b4503); closed on the owner's decision of 2026-12-10 (chat). The effect on judge scores is not measured (no model call); item 202 holds the separate question of the product prompts."
+verified_by = [
+  "tests/test_build_context_db.py::TestStudyFieldAndIssuerRendered (passed 2026-12-10 on chore/close-196-192 cut from main d54e548; test_field_and_issuer_reach_the_resume_text failed on 62e84e4 before the fix)",
+  "tests/test_build_context_db.py::TestEducationAndCertificationLineEdges (passed 2026-12-10 on the same tree; red first on 0963b74)",
+  "PR #223 merge 33b4503",
+]
 ```
 
 Found while testing the judge on item 195's branch (2026-12-08).
@@ -38,3 +44,8 @@ Related, not the same: item 192 (an importer drops the discipline from a seed's 
 - No template changed, no `PROMPT_VERSION` bump; grounding scores before and after are not comparable (`evals/TUNING_LOG.md`, 2026-12-09).
 - Not verified: the effect on judge scores (no model call). Not rendered: `Certification.expires`. Dossiers: `docs/dev/diagnosis/judge-source-field-issuer.md`, `docs/dev/blast-radius/judge-source-field-issuer.md`.
 - Left open for the owner to close.
+
+### 2026-12-10 -- closed on chore/close-196-192 (owner's decision, chat)
+
+- PR #223 merged as `33b4503`. The two test classes named in `verified_by` were run on `main`'s
+  tree (`d54e548`) and passed. Not measured: the effect on judge scores. Item 202 stays open.
