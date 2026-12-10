@@ -111,3 +111,17 @@ Read from existing logs, no model call (`docs/dev/diagnosis/extraction-retry-rat
 - **Not verified:** whether the prompt changes this item measured (`b` handles in the analysis in 0 of 4 new-arm runs) were in `prompt_version` `2026-10-17.2`. If they were, the fix does not hold for `keyword_placement` in the extraction pass on the golden cells; if they were not, the sweep ran before it. Check before deciding anything.
 - **Owner's decision, and its timing:** reduce the leak at the source (a prompt change with a `PROMPT_VERSION` bump, its own branch, an eval before and after), or accept roughly one extraction retry per two cells and budget for it. A prompt change after the paid calibration run (item 194) would make that run's baseline stale, so the choice belongs before it.
 - Item 203 covers the logging gap that made the 13th unreadable.
+
+### 2026-12-10 -- two facts from item 202's session (orchestrator)
+
+- **The prompt fix was in the sweep's version.** A read-only check during planning found item 140's prompt change in
+  `2026-10-17.2` (commit `692a392f`), with the leak still present on the readable cases. This is an agent's report with
+  file cites; the orchestrator did not re-read every cite. By the owner's decision 4 the fix is a prompt or schema
+  change on its own branch, with a version bump and a paid before-and-after.
+- **Item 202's A/B (16 assemble runs, `evals/TUNING_LOG.md` entry `2026-12-10.1`):** the handle guard rejected
+  `analyze_extraction` in 4 of 8 runs on `2026-12-10.1` and 1 of 8 on `2026-10-17.2`; all four were on two cells run
+  twice (`electrician-senior--industrial-contractor`, `registered-nurse-lead--childrens-hospital`), where the old
+  version had none in 4 runs. One `recommend` rationale was rejected the same way. Too few runs to say the new
+  `<candidate_profile>` lines raise the rate. **The probe on the 28 sweep fixtures should compare the retry rate by
+  prompt version before any prompt change**, so the calibration run's retry budget rests on a measured rate.
+- Handles of the `q1` kind in `clarify.reasoning` reached shipped output on 5 of the 16 runs (4 old, 1 new).

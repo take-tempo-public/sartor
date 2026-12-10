@@ -234,7 +234,54 @@ after are therefore attributed to different versions.
 
 **Result.**
 
-A/B result: pending (orchestrator)
+Paid A/B, 2026-12-10 (orchestrator). Six golden-v1 cells that have a field of study and a certification issuer, assemble
+mode, one run per cell per arm, then a second run of two cells on both arms: 16 runs. Before = a detached worktree at
+`main` `b3fef7de` (`2026-10-17.2`); after = this branch at `fd8cecf5` (`2026-12-10.1`). Every record's `prompt_version`
+and `eval_mode` was asserted (0 mismatches). Spend from the call log: **$2.76** (247 rows; cap $3). The run directories
+were in the session scratchpad and are not kept; the figures below are the record.
+
+Cells: `medical-assistant-lead--medical-group`, `electrician-senior--industrial-contractor`,
+`hvac-technician-mid--residential-hvac`, `accounting-senior--distributor`, `hr-mid--community-hospital`,
+`registered-nurse-lead--childrens-hospital`.
+
+First pass, mean of six cells, one run each:
+
+| Rubric | Before | After | Delta |
+|---|---|---|---|
+| `ats_format` | 4.12 | 4.15 | +0.03 |
+| `callback_likelihood` | 3.73 | 3.55 | -0.18 |
+| `clarification_quality` | 4.03 | 4.03 | 0.00 |
+| `grounding` | 4.10 | 4.55 | +0.45 |
+| `iteration_quality` | 4.02 | 3.33 | -0.68 |
+| `keyword_coverage` | 3.80 | 3.60 | -0.20 |
+| `tone` | 3.15 | 3.45 | +0.30 |
+| `eval_composite` | 3.79 | 3.77 | -0.02 |
+
+**Reading.** No measurable effect on the composite at this size. The `iteration_quality` drop is not attributable to
+the change: on the two cells that dropped most, a second run gave `electrician-senior` before 4.1 then 2.8, after 2.8
+then a judge error (reply was not valid JSON, scored 0), and `registered-nurse-lead` before 4.2 then 4.2, after 2.8
+then 4.2. The spread inside one arm is as large as the difference between arms. The `grounding` rise (three cells up
+by 1.1 to 1.6, one down by 1.6) has the same limit. Six cells with one run each cannot show a change smaller than
+about a point on one rubric; this A/B shows that nothing broke, and no more than that.
+
+**Retries.** `rejected_retried` rows: before 1 (`analyze_extraction`), after 6 (`analyze_extraction` 4,
+`analyze_synthesis` 1, `recommend` 1), over 8 runs per arm. All four after-arm extraction retries were on the two
+repeated cells (`electrician-senior`, `registered-nurse-lead`), where the before arm had none in 4 runs. Five of the
+six after-arm retries and the one before-arm retry are the item 140 guard firing (`Prose contains internal id
+handle(s)`, in `keyword_placement` or a `recommend` rationale); the sixth is malformed JSON from
+`analyze_synthesis`. Every retry succeeded. Whether the new profile lines raise the extraction leak rate is **not
+settled**: 4 of 8 against 1 of 8 is not enough to say, and it is the first thing the item 140 probe (28 fixtures) should
+read by prompt version. `leaked_handles` in shipped output: `q1`-style handles in `clarify.reasoning` on 4 of 8 before
+runs and 1 of 8 after runs (5 findings each); the same known class, on both arms.
+
+**Hand-read.** The first after-arm cell (`medical-assistant-lead`): résumé and letter clean, 15 calls, all
+`2026-12-10.1`, no retry, $0.18. Certification issuers are in the prompt, not in the assembled document; the
+document's certification lines are unchanged by this branch.
+
+**Item 197 prose signal on the 16 kept texts.** Bullets flagged: 0 in 16 runs. Prose lines flagged: 2 of 16 runs, 4
+samples, all false positives on reading: `CPA` (the seed holds "Certified Public Accountant Licence"), `BLS` and `ACLS`
+(the seed holds "Basic Life Support Card" and "Advanced Cardiac Life Support Card"), and `90` in "the first 90 days" (a
+plan, not a claim). So on this sample the prose rule flags abbreviations of held certifications.
 
 ---
 
