@@ -37,6 +37,7 @@ ALLOWED_WALK_SITES: dict[str, tuple[int, str]] = {
     "tests/test_confirm_overwrite_edits.py": (1, "walks the rig's temp output dir"),
     "tests/test_data_root.py": (1, "walks named packages below the repo root"),
     "tests/test_egress_allowlist.py": (1, "globs the template directories below the repo root"),
+    "tests/test_eval_runner.py": (3, "walks the tmp_path output dir a run leaves behind"),
     "tests/test_evidence_gate.py": (1, "walks scripts/enforcement"),
     "tests/test_recall_boundary.py": (3, "walks the recall/ package and its sources dir"),
     "tests/test_route_containment_gate.py": (1, "walks blueprints/"),

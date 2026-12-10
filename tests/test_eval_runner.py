@@ -2046,3 +2046,545 @@ class TestCandidateRuns:
         monkeypatch.setattr(runner, "run_suite", boom)
 
         assert runner.main(argv) == 1
+
+
+class TestGeneratedTextSidecars:
+    """Item 194 preparation (P4, `feat/eval-keep-generated-text`): a run leaves, under its own
+    `out_dir`, the exact text each fixture generated, and the judge's raw reply whenever it failed
+    to parse; the records point at those files by paths relative to `out_dir`.
+
+    Every LLM hop is stubbed (no paid call), `LLM_LOG_PATH` is redirected, and each run gets its
+    own tmp `out_dir`.
+    """
+
+    RESUME = "- Led a project\n- Built a system\n"
+    LETTER = "Dear team,\r\nThank you.\n"  # a CR LF pair must survive byte-for-byte
+    RAW_REPLY = "I would score this a 4 because the bullets are grounded."
+
+    def _stub(self, runner, monkeypatch, tmp_path, *, resume: str | None = None) -> None:
+        monkeypatch.setattr(runner, "LLM_LOG_PATH", tmp_path / "llm_calls.jsonl")
+        TestRunSuite()._stub_pipeline(runner, monkeypatch, tmp_path)
+        text = self.RESUME if resume is None else resume
+        monkeypatch.setattr(
+            runner,
+            "generate",
+            lambda *a, **k: {"resume_content": text, "cover_letter_content": self.LETTER},
+        )
+
+    @staticmethod
+    def _records(out_path: Path) -> list[dict]:
+        return [
+            json.loads(ln) for ln in out_path.read_text(encoding="utf-8").splitlines() if ln.strip()
+        ]
+
+    @staticmethod
+    def _read_exact(out_dir: Path, rel: str) -> bytes:
+        """The file's bytes, read in binary: a newline translation fails on every platform."""
+        assert isinstance(rel, str) and not Path(rel).is_absolute(), rel
+        path = (out_dir / rel).resolve()
+        assert path.is_relative_to(out_dir.resolve()), rel
+        return path.read_bytes()
+
+    @staticmethod
+    def _frozen_datetime() -> type:
+        from datetime import UTC, datetime
+
+        class _Frozen(datetime):
+            @classmethod
+            def now(cls, tz=None):
+                return datetime(2026, 12, 9, 1, 2, 3, tzinfo=UTC)
+
+        return _Frozen
+
+    def test_generated_text_sits_beside_its_record(self, tmp_path, monkeypatch):
+        import evals.runner as runner
+
+        self._stub(runner, monkeypatch, tmp_path)
+        out_dir = tmp_path / "run"
+        result = runner.run_suite(
+            suite="synthetic", subset="smoke", out_dir=out_dir, client=MagicMock()
+        )
+
+        recs = self._records(result.out_path)
+        assert {r["fixture"] for r in recs} == {
+            "data-scientist-junior",
+            "pm-senior",
+            "sre-mid-level",
+        }
+        for rec in recs:  # the grounding records and each fixture's eval_composite
+            assert rec["sidecar_errors"] == {}
+            assert self._read_exact(out_dir, rec["generated_resume_path"]) == self.RESUME.encode()
+            assert self._read_exact(out_dir, rec["generated_cover_letter_path"]) == (
+                self.LETTER.encode()
+            )
+            # A successful parse keeps no raw reply.
+            assert "judge_raw_reply_path" not in rec
+            assert "distinctiveness_raw_reply_path" not in rec
+        # One résumé file per fixture: three fixtures, three distinct paths.
+        assert len({r["generated_resume_path"] for r in recs}) == 3
+        # No raw-reply file, and the run's only results file is its own JSONL.
+        assert not list(out_dir.rglob("*.txt"))
+        assert [p.name for p in out_dir.glob("*.jsonl")] == [result.out_path.name]
+
+    def test_a_judge_reply_that_fails_to_parse_is_kept(self, tmp_path, monkeypatch):
+        """The REAL `_grade` and `_score_distinctiveness` run against a client whose reply is not
+        JSON; the iteration phase runs too (its scripted edit lands in the stub résumé)."""
+        import evals.runner as runner
+
+        target = "error budget burn by tightening retry semantics in the ingress layer"
+        monkeypatch.setattr(runner, "LLM_LOG_PATH", tmp_path / "llm_calls.jsonl")
+        monkeypatch.setattr(runner, "RESULTS_DIR", tmp_path)
+        monkeypatch.setattr(runner, "BASELINE_JSON", tmp_path / "baseline_v1.json")
+        monkeypatch.setattr(runner, "analyze", lambda *a, **k: {"overall_strategy": "ok"})
+        monkeypatch.setattr(runner, "clarify", lambda *a, **k: {"questions": [], "reasoning": ""})
+        monkeypatch.setattr(
+            runner,
+            "generate",
+            lambda *a, **k: {"resume_content": f"- Cut {target}\n", "cover_letter_content": "Hi"},
+        )
+        monkeypatch.setattr(
+            runner,
+            "clarify_iteration",
+            lambda **k: {"questions": [{"id": "q1", "text": "Which SLO?"}], "reasoning": ""},
+        )
+        msg = MagicMock()
+        msg.content = [MagicMock(text=self.RAW_REPLY)]
+        client = MagicMock()
+        client.messages.create.return_value = msg
+
+        out_dir = tmp_path / "run"
+        result = runner.run_suite(
+            suite="synthetic",
+            subset="full",
+            fixture_name="sre-mid-level",
+            out_dir=out_dir,
+            client=client,
+        )
+
+        recs = self._records(result.out_path)
+        judged = [r for r in recs if r.get("status") == "judge_error"]
+        assert judged, "every judge reply was unparseable, so every graded record is judge_error"
+        assert "iteration_quality" in {r["rubric"] for r in judged}
+        for rec in judged:
+            assert self._read_exact(out_dir, rec["judge_raw_reply_path"]) == self.RAW_REPLY.encode()
+            assert rec["sidecar_errors"] == {}
+        assert len({r["judge_raw_reply_path"] for r in judged}) == len(judged)
+        for rec in recs:
+            raw_path = rec["distinctiveness_raw_reply_path"]
+            assert self._read_exact(out_dir, raw_path) == self.RAW_REPLY.encode()
+            # The raw text never rides inside the record itself.
+            distinct = rec.get("deterministic_metrics", {}).get("distinctiveness", {})
+            assert "raw" not in distinct
+
+    def test_two_runs_in_one_out_dir_in_one_second_do_not_overwrite(self, tmp_path, monkeypatch):
+        import evals.runner as runner
+
+        monkeypatch.setattr(runner, "datetime", self._frozen_datetime())
+        out_dir = tmp_path / "run"
+        texts = ["- First run\n", "- Second run\n"]
+        for text in texts:
+            self._stub(runner, monkeypatch, tmp_path, resume=text)
+            result = runner.run_suite(
+                suite="synthetic",
+                subset="smoke",
+                fixture_name="pm-senior",
+                out_dir=out_dir,
+                client=MagicMock(),
+            )
+        recs = self._records(result.out_path)  # one file: the second run appended to it
+        by_trace: dict[str, set[str]] = {}
+        for rec in recs:
+            by_trace.setdefault(rec["trace_id"], set()).add(rec["generated_resume_path"])
+        assert len(by_trace) == 2
+        contents = []
+        for paths in by_trace.values():
+            assert len(paths) == 1
+            contents.append(self._read_exact(out_dir, next(iter(paths))))
+        assert sorted(contents) == sorted(t.encode() for t in texts)
+
+    def test_a_sidecar_write_failure_keeps_the_record(self, tmp_path, monkeypatch):
+        """A FILE where the run's sidecar directory belongs makes every sidecar write fail."""
+        import evals.runner as runner
+
+        monkeypatch.setattr(runner, "datetime", self._frozen_datetime())
+        self._stub(runner, monkeypatch, tmp_path)
+        out_dir = tmp_path / "run"
+        out_dir.mkdir()
+        (out_dir / "20261209_010203Z.texts").write_text("in the way", encoding="utf-8")
+
+        result = runner.run_suite(
+            suite="synthetic", subset="smoke", out_dir=out_dir, client=MagicMock()
+        )
+
+        assert result.n_pass == 3 and result.n_fail == 0
+        recs = self._records(result.out_path)
+        grounding = [r for r in recs if r["rubric"] == "grounding"]
+        assert len(grounding) == 3
+        assert all(r["score"] == 4.5 and r["status"] == "ok" for r in grounding)
+        for rec in recs:
+            assert rec["generated_resume_path"] is None
+            assert rec["generated_cover_letter_path"] is None
+            assert set(rec["sidecar_errors"]) == {"resume", "cover_letter"}
+            for err in rec["sidecar_errors"].values():
+                assert isinstance(err, str) and 0 < len(err) <= 200
+
+    @pytest.mark.parametrize(
+        "kwargs",
+        [
+            {"model_overrides_map": {"SONNET_MODEL": "claude-sonnet-5-5"}},
+            {"prompt_overrides_map": {"SYSTEM_PROMPT": "candidate system prompt"}},
+        ],
+        ids=["model", "prompt"],
+    )
+    def test_candidate_runs_keep_text_and_stay_candidates(self, tmp_path, monkeypatch, kwargs):
+        import evals.runner as runner
+        from hardening import is_candidate_record
+
+        self._stub(runner, monkeypatch, tmp_path)
+        out_dir = tmp_path / "run"
+        result = runner.run_suite(
+            suite="synthetic",
+            subset="smoke",
+            out_dir=out_dir,
+            client=MagicMock(),
+            **kwargs,
+        )
+
+        recs = self._records(result.out_path)
+        assert recs
+        for rec in recs:
+            assert is_candidate_record(rec)
+            assert self._read_exact(out_dir, rec["generated_resume_path"]) == self.RESUME.encode()
+        # The regression baseline still skips them, sidecar directory and all.
+        monkeypatch.setattr(runner, "RESULTS_DIR", out_dir)
+        monkeypatch.setattr(runner, "BASELINE_JSON", out_dir / "baseline_v1.json")
+        assert runner._load_baseline_scores(out_dir / "20000101_000000Z.jsonl") == {}
+
+    def test_baseline_loader_ignores_the_new_keys_and_the_sidecar_directory(
+        self, tmp_path, monkeypatch
+    ):
+        """No-change consumer (dossier row 5): the same map with and without the new keys/files."""
+        import evals.runner as runner
+
+        results = tmp_path / "results"
+        results.mkdir()
+        monkeypatch.setattr(runner, "RESULTS_DIR", results)
+        monkeypatch.setattr(runner, "BASELINE_JSON", results / "baseline_v1.json")
+        old = {
+            "fixture": "a",
+            "rubric": "grounding",
+            "score": 4.0,
+            "status": "ok",
+            "prompt_version": "v1",
+            "timestamp": "2026-12-01T00:00:00+00:00",
+        }
+        run = results / "20261201_000000Z.jsonl"
+        run.write_text(json.dumps(old) + "\n", encoding="utf-8")
+        current = results / "20261209_000000Z.jsonl"
+        before = runner._load_baseline_scores(current)
+
+        new = dict(
+            old,
+            generated_resume_path="20261201_000000Z.texts/t/a.resume.md",
+            generated_cover_letter_path=None,
+            sidecar_errors={"cover_letter": "OSError: disk full"},
+            judge_raw_reply_path="20261201_000000Z.texts/t/a.judge.grounding.txt",
+        )
+        run.write_text(json.dumps(new) + "\n", encoding="utf-8")
+        texts = results / "20261201_000000Z.texts" / "t"
+        texts.mkdir(parents=True)
+        (texts / "a.resume.md").write_text("- x\n", encoding="utf-8")
+        (texts / "a.judge.grounding.txt").write_text("not json", encoding="utf-8")
+        after = runner._load_baseline_scores(current)
+
+        assert after.keys() == before.keys()
+        assert after[("a", "grounding")]["score"] == before[("a", "grounding")]["score"]
+
+    def test_sidecar_stems_are_sanitised_and_unique(self, tmp_path):
+        from evals.runner import _RunSidecars
+
+        sidecars = _RunSidecars(tmp_path, "20261209_010203Z.texts/abc")
+        names = ("pm-senior", "PM-Senior", "../etc/passwd", "a/b", "", "pm-senior")
+        stems = [sidecars.fixture_stem(name) for name in names]
+        assert len({s.casefold() for s in stems}) == len(stems)
+        for stem in stems:
+            assert stem
+            assert not stem.startswith(".")
+            assert all(ch.isalnum() or ch in "._-" for ch in stem), stem
+
+    # --- fix round 1 ------------------------------------------------------------------------
+
+    def _real_judges(self, runner, monkeypatch, tmp_path, reply: str):
+        """Stub the pipeline but let the REAL `_grade` / `_score_distinctiveness` parse ``reply``."""
+        self._stub(runner, monkeypatch, tmp_path)
+        monkeypatch.setattr(runner, "_grade", _REAL_GRADE)
+        monkeypatch.setattr(runner, "_score_distinctiveness", _REAL_DISTINCTIVENESS)
+        msg = MagicMock()
+        msg.content = [MagicMock(text=reply)]
+        client = MagicMock()
+        client.messages.create.return_value = msg
+        return client
+
+    @pytest.mark.parametrize(
+        ("reply", "score", "reasons"),
+        [
+            # Shapes that raise inside `_grade` today: the outcome must stay exactly this.
+            ("```", None, ["list index out of range"]),
+            ("[1,2]", None, ["'list' object has no attribute 'get'"]),
+            # Not JSON after the fence is stripped: the existing score-0 outcome, unchanged.
+            ("```json\nnot json\n```", 0, ["judge response was not valid JSON"]),
+        ],
+        ids=["bare-fence", "json-list", "fenced-not-json"],
+    )
+    def test_every_unusable_reply_is_kept_as_received(
+        self, tmp_path, monkeypatch, reply, score, reasons
+    ):
+        import evals.runner as runner
+
+        client = self._real_judges(runner, monkeypatch, tmp_path, reply)
+        out_dir = tmp_path / "run"
+        result = runner.run_suite(
+            suite="synthetic",
+            subset="smoke",
+            fixture_name="pm-senior",
+            out_dir=out_dir,
+            client=client,
+        )
+
+        (rec,) = [r for r in self._records(result.out_path) if r["rubric"] == "grounding"]
+        assert rec["status"] == "judge_error"
+        assert rec["score"] == score
+        assert rec["reasons"] == reasons
+        # The reply as received, before any fence stripping.
+        assert self._read_exact(out_dir, rec["judge_raw_reply_path"]) == reply.encode()
+        assert self._read_exact(out_dir, rec["distinctiveness_raw_reply_path"]) == reply.encode()
+
+    def test_clarify_skip_record_carries_the_text_keys(self, tmp_path, monkeypatch):
+        """The reviewer's item 2: the clarification_quality skip record (clarify failed)."""
+        import evals.runner as runner
+
+        self._stub(runner, monkeypatch, tmp_path)
+
+        def boom(*a, **k):
+            raise RuntimeError("simulated clarify failure")
+
+        monkeypatch.setattr(runner, "clarify", boom)
+        out_dir = tmp_path / "run"
+        result = runner.run_suite(
+            suite="synthetic",
+            subset="full",
+            fixture_name="pm-senior",
+            out_dir=out_dir,
+            client=MagicMock(),
+        )
+
+        (rec,) = [
+            r for r in self._records(result.out_path) if r["rubric"] == "clarification_quality"
+        ]
+        assert rec["status"] == "pipeline_error"
+        assert self._read_exact(out_dir, rec["generated_resume_path"]) == self.RESUME.encode()
+        assert rec["sidecar_errors"] == {}
+
+    def test_a_lone_surrogate_is_escaped_not_lost(self, tmp_path, monkeypatch):
+        import evals.runner as runner
+
+        self._stub(runner, monkeypatch, tmp_path, resume="- Led a\ud800 launch\n")
+        out_dir = tmp_path / "run"
+        result = runner.run_suite(
+            suite="synthetic",
+            subset="smoke",
+            fixture_name="pm-senior",
+            out_dir=out_dir,
+            client=MagicMock(),
+        )
+
+        for rec in self._records(result.out_path):
+            body = self._read_exact(out_dir, rec["generated_resume_path"])
+            assert body == b"- Led a\\ud800 launch\n"
+            assert "escaped" in rec["sidecar_errors"]["resume"]
+        assert not [p for p in out_dir.rglob("*") if p.is_file() and p.stat().st_size == 0]
+
+    @pytest.mark.parametrize("letter", [None, ""], ids=["none", "empty"])
+    def test_missing_or_empty_text_writes_no_file(self, tmp_path, monkeypatch, letter):
+        import evals.runner as runner
+
+        self._stub(runner, monkeypatch, tmp_path)
+        monkeypatch.setattr(
+            runner,
+            "generate",
+            lambda *a, **k: {"resume_content": self.RESUME, "cover_letter_content": letter},
+        )
+        out_dir = tmp_path / "run"
+        result = runner.run_suite(
+            suite="synthetic",
+            subset="smoke",
+            fixture_name="pm-senior",
+            out_dir=out_dir,
+            client=MagicMock(),
+        )
+
+        for rec in self._records(result.out_path):
+            assert rec["generated_cover_letter_path"] is None
+            assert rec["sidecar_errors"] == {}
+            assert self._read_exact(out_dir, rec["generated_resume_path"]) == self.RESUME.encode()
+        assert not list(out_dir.rglob("*.cover_letter.md"))
+
+    def test_stems_are_stable_and_distinct_for_any_id(self, tmp_path):
+        from evals.runner import _RunSidecars
+
+        names = ["日本語", "日本語2", "中文", "pm-senior", "x" * 300]
+        first = [_RunSidecars(tmp_path, "a").fixture_stem(n) for n in names]
+        again = _RunSidecars(tmp_path, "b")
+        assert [again.fixture_stem(n) for n in names] == first  # stable across runs
+        assert len({s.casefold() for s in first}) == len(names)  # distinct
+        assert first[3] == "pm-senior"  # an ordinary id stays as it is
+        assert all(len(s) <= 60 for s in first)
+
+    def test_a_write_error_keeps_its_reason_ahead_of_a_long_path(self):
+        from evals.runner import _sidecar_error
+
+        long_path = Path("C:/" + "d" * 300 + "/x.resume.md")
+        exc = FileNotFoundError(206, "The filename or extension is too long", str(long_path))
+        error = _sidecar_error(exc, long_path)
+        assert error.startswith("FileNotFoundError: The filename or extension is too long")
+        assert len(error) <= 200
+
+    def test_a_run_that_wrote_no_record_leaves_no_texts(self, tmp_path, monkeypatch):
+        """Cancelled after generation, before any record: the JSONL is deleted, and so is the
+        run's text directory."""
+        import evals.runner as runner
+
+        self._stub(runner, monkeypatch, tmp_path)
+        generated: list[int] = []
+
+        def generate_once(*a, **k):
+            generated.append(1)
+            return {"resume_content": self.RESUME, "cover_letter_content": self.LETTER}
+
+        monkeypatch.setattr(runner, "generate", generate_once)
+
+        def cancel_after_generate() -> bool:
+            # Cancel at the first poll after generation, however many polls precede it.
+            return bool(generated)
+
+        out_dir = tmp_path / "run"
+        result = runner.run_suite(
+            suite="synthetic",
+            subset="smoke",
+            fixture_name="pm-senior",
+            out_dir=out_dir,
+            client=MagicMock(),
+            cancel_check=cancel_after_generate,
+        )
+
+        assert result.cancelled is True
+        assert not result.out_path.exists()
+        assert not list(out_dir.glob("*.texts"))
+
+    # --- fix round 2 ------------------------------------------------------------------------
+
+    def test_a_write_that_fails_midway_leaves_no_file(self, tmp_path, monkeypatch):
+        """The file is created, then the write fails (a full disk): the partial file is removed."""
+        from evals.runner import _RunSidecars
+
+        real_open = Path.open
+
+        class _FailingWrite:
+            def __init__(self, f):
+                self._f = f
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *exc):
+                self._f.close()
+                return False
+
+            def write(self, data):
+                raise OSError(28, "No space left on device")
+
+        def open_failing_on_write(self, mode="r", *args, **kwargs):
+            handle = real_open(self, mode, *args, **kwargs)
+            return _FailingWrite(handle) if mode == "xb" else handle
+
+        monkeypatch.setattr(Path, "open", open_failing_on_write)
+        out_dir = tmp_path / "run"
+        sidecars = _RunSidecars(out_dir, "20261209_010203Z.texts/abc")
+        rel, error = sidecars.write("pm-senior.resume.md", self.RESUME)
+
+        assert rel is None
+        assert error is not None and error.startswith("OSError: No space left on device")
+        assert not (sidecars.run_dir / "pm-senior.resume.md").exists()
+
+    def test_rubric_label_and_stem_prefix_are_capped_at_40(self, tmp_path):
+        from evals.runner import _RunSidecars
+
+        out_dir = tmp_path / "run"
+        sidecars = _RunSidecars(out_dir, "t")
+        stem = sidecars.fixture_stem("y" * 300)
+        assert stem.split("-")[0] == "y" * 40  # the sanitised prefix of a hashed stem
+        errors: dict[str, str] = {}
+        fields = sidecars.judge_raw(
+            stem, "r" * 100, {"status": "judge_error", "raw_reply": "not json"}, errors
+        )
+        name = Path(fields["judge_raw_reply_path"]).name
+        assert name == f"{stem}.judge.{'r' * 40}.txt"
+        assert errors == {}
+
+    def test_a_hashed_stem_is_pinned(self, tmp_path):
+        """SHA-256, not Python's per-process `hash()`: the same id names the same file in every
+        process and every run."""
+        from evals.runner import _RunSidecars
+
+        assert _RunSidecars(tmp_path, "t").fixture_stem("日本語") == "fixture-77710aed"
+
+    @pytest.mark.parametrize(
+        ("reply", "reasons"),
+        [
+            ("```", ["list index out of range"]),
+            ("[1,2]", ["'list' object has no attribute 'get'"]),
+        ],
+        ids=["bare-fence", "json-list"],
+    )
+    def test_iteration_judge_unusable_reply_is_kept(self, tmp_path, monkeypatch, reply, reasons):
+        """`_run_iteration_phase` calls `_grade`: an unusable reply records the same judge_error
+        as before and the reply is kept."""
+        import evals.runner as runner
+
+        target = "error budget burn by tightening retry semantics in the ingress layer"
+        client = self._real_judges(runner, monkeypatch, tmp_path, reply)
+        monkeypatch.setattr(
+            runner,
+            "generate",
+            lambda *a, **k: {"resume_content": f"- Cut {target}\n", "cover_letter_content": "Hi"},
+        )
+        monkeypatch.setattr(
+            runner,
+            "clarify_iteration",
+            lambda **k: {"questions": [{"id": "q1", "text": "Which SLO?"}], "reasoning": ""},
+        )
+        out_dir = tmp_path / "run"
+        result = runner.run_suite(
+            suite="synthetic",
+            subset="full",
+            fixture_name="sre-mid-level",
+            out_dir=out_dir,
+            client=client,
+        )
+
+        (rec,) = [r for r in self._records(result.out_path) if r["rubric"] == "iteration_quality"]
+        assert rec["status"] == "judge_error"
+        assert rec["score"] is None
+        assert rec["reasons"] == reasons
+        assert self._read_exact(out_dir, rec["judge_raw_reply_path"]) == reply.encode()
+        assert rec["sidecar_errors"] == {}
+
+
+def _real_judge(name: str):
+    import evals.runner as runner
+
+    return getattr(runner, name)
+
+
+_REAL_GRADE = _real_judge("_grade")
+_REAL_DISTINCTIVENESS = _real_judge("_score_distinctiveness")

@@ -15,6 +15,12 @@
 `evals/runner.py` loads fixtures, runs the **real** analyze → clarify → generate pipeline
 against each, then dispatches per-rubric grading to a Haiku judge and writes one JSONL
 record per grading to `evals/results/{timestamp}.jsonl` ([`evals/runner.py:run_suite`](../../../evals/runner.py)).
+Beside that file it writes `{timestamp}.texts/{trace_id}/`, holding each fixture's generated
+résumé and cover letter and any judge reply that yielded no usable grade
+([`evals/runner.py:_RunSidecars`](../../../evals/runner.py)); records point to these files by
+paths relative to the output directory (`generated_resume_path`,
+`generated_cover_letter_path`, `judge_raw_reply_path`, `distinctiveness_raw_reply_path`), with
+write problems in `sidecar_errors`.
 Result records are at **`schema_version 3`** — v2's float scores plus
 `fixture_hash` / `anchor_version` / `suite` / `rubric_version` / `model_snapshots` /
 `baseline_comparison` / `phase_latencies_ms` / `grounding_signals`, and (F-14) a
