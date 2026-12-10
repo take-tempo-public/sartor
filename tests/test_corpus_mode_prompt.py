@@ -242,6 +242,16 @@ class TestCandidateProfileEducationAndCertifications:
         assert "Certifications: Phlebotomy Certificate, Bare Credential" not in prefix
         assert "Education: Lakeshore University; Ridgeway College" not in prefix
 
+    def test_blank_lines_are_not_printed(self):
+        """A row with no text (no institution, no degree) gives an empty line; the prompt
+        skips it, and a list of only blank lines behaves as absent."""
+        prefix = _stable_user_prefix(
+            self._ctx(education_lines=["", "B.S. — Physics, X", "  "], certification_lines=[""])
+        )
+        assert "Education:\n- B.S. — Physics, X\nNotes: " in prefix
+        assert "- \n" not in prefix
+        assert "Certifications: Phlebotomy Certificate, Bare Credential\n" in prefix
+
     def test_each_key_replaces_only_its_own_line(self):
         prefix = _stable_user_prefix(self._ctx(education_lines=["B.S. — Physics, X"]))
         assert "Certifications: Phlebotomy Certificate, Bare Credential\nEducation:\n- B.S." in (

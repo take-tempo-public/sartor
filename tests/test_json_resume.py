@@ -482,6 +482,10 @@ class TestEducationFieldNotRepeated:
             ("B.S. in  computer\tscience", " Computer  Science ", "B.S. in  computer\tscience"),
             ("MS, Computer Science", "computer science", "MS, Computer Science"),
             ("Computer Science", "Computer Science", "Computer Science"),
+            # The same letters in a different Unicode form are the same text: a decomposed
+            # "é" (pasted from macOS) against a precomposed one, a full-width letter.
+            ("Licence en génie civil", "Génie civil", "Licence en génie civil"),
+            ("B.S. in Computer Science", "Ｃomputer Science", "B.S. in Computer Science"),
         ],
     )
     def test_field_the_degree_names_is_dropped(self, area, study_type, expected):
