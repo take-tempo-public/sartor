@@ -34,8 +34,18 @@ Re-read it after any compaction, then this file, then `git log --oneline -8`, `g
   on the P1 branch (Sonnet; adapt `build_handoff_p0.py`; model on `board-closes.md`; say the
   branch is gated at a descendant tip, not its own), merged forward docs-only into the later
   branches; push; PR; `ci_wait`.
-- **Now:** P2 `fix/seed-import-unknown-keys` (item 192), cut from P1's tip; Sonnet implementer
-  dispatched with the plan's P2 brief. Then reviewer, then the tip gate.
+- **P2 `fix/seed-import-unknown-keys` (item 192): built and reviewed.** Cut from P1's tip
+  `a9f989c`. Implementer (Sonnet): dossier `fb25024`, red `71b7e5a`, fix `dfcfba0`, docs
+  `a154c86`; reviewer found five things; fix round 1 `ef1d881` (an every-key import test that
+  catches a removed read; the golden round-trip control restored on a skill key; limits stated).
+  446 targeted tests, ruff, format, mypy all 0. Wiki: verified no-edit, logged. Education only.
+- **Now:** ONE gate at P2's tip, covering P1 and P2 (log `gate-p2.log`, marker `GATE_EXIT=`;
+  after any memory stop look for the orphaned gate process first). If it passes: handoffs for P1
+  (on the P1 branch, then merged forward docs-only) and P2, push both, PRs, `ci_wait` each. If it
+  is stopped or fails for the environment again: stop gating, push nothing more, keep building
+  P3 and P4 locally with targeted checks, and tell the owner.
+- **Then:** P3 `fix/specifics-check-nonbullet-lines` (Opus, item 197), P4
+  `feat/eval-keep-generated-text` (Opus) plus the extraction-retry look (Sonnet), then stretch.
 - After a memory stop, check for orphaned `python -m scripts.gate` / pytest processes
   (`Get-CimInstance Win32_Process`) before doing anything else; the wrapper dies, the gate does not.
 - **P0 `chore/board-closes`: DONE.** Gate passed at `7e8576f` (4400 passed, 9 skipped; UX 190
@@ -108,6 +118,13 @@ plan the next long session and its handoff. So:
   fallback paths only (`analyzer.py:1616-1626`, `:3311-3312`, `blueprints/generation.py:1906-1912`,
   `blueprints/analysis.py:763-766`). In the `primary_fallback` case `specificity_density` moves
   (0.556 to 0.667 on one sample).
+- **From P2 (item 192), not addressed and not filed:** the synthetic seed's skills carry five keys
+  (`display_order`, `is_active`, `is_pending_review`, `source`, `tag_links`) that neither the
+  exporter nor the importer reads; the new refusal covers education only. Widen it to every
+  entity? Also a declared limit: `validate_seed` accepts a non-list `educations` or a non-dict
+  entry and `import_seed` then raises a raw `TypeError`. And a stated decision: a hand-made seed
+  carrying `candidate_id` in an education is now refused.
+- Item 192 is `watching`; close it after its PR merges?
 - Close item 196 after its PR merges? (`verified_by`: the tests in
   `tests/test_build_context_db.py` added on this branch.)
 

@@ -1449,11 +1449,33 @@ class TestSeed:
         assert self._stable(self._roundtrip(seed)) == self._stable(seed)
 
     def test_a_key_the_importer_does_not_read_would_be_caught(self) -> None:
-        # The control arm: the committed corpus seed's `area` / `study_type` are dropped on import,
-        # which is exactly what this round trip exists to expose.
+        # The control arm: the old committed corpus seed's `area` / `study_type` were dropped on
+        # import. Since item 192 the importer refuses an unread education key, so the control arm
+        # is now a loud failure instead of a round trip that differs.
         profile, prose = _built()
         seed = gs.render_seed(profile, prose["slots"])
         seed["educations"][0]["area"] = seed["educations"][0].pop("field")
+        with pytest.raises(ValueError, match="area"):
+            self._roundtrip(seed)
+
+    def test_the_round_trip_comparison_still_notices_a_dropped_key(self) -> None:
+        # The control arm for the comparator itself, off the education path (which the importer now
+        # refuses outright). A skill's `source` is written by nothing and read by nothing today
+        # (item 192: the skill-lifecycle gap), so it is dropped on import and the comparison must
+        # notice. If a later branch makes the importer read skill `source`, this arm fails and needs
+        # another key that is still ignored. Drive steps raise ControlFailed (tests/_controls.py).
+        profile, prose = _built()
+        clean = gs.render_seed(profile, prose["slots"])
+        control(
+            self._stable(self._roundtrip(clean)) == self._stable(clean),
+            "an untouched seed must round-trip unchanged, or the comparison below proves nothing",
+        )
+        seed = copy.deepcopy(clean)
+        seed["skills"][0]["source"] = "llm_proposed"
+        control(
+            set(seed["skills"][0]) - set(clean["skills"][0]) == {"source"},
+            "the only change to the seed must be the one extra skill key",
+        )
         assert self._stable(self._roundtrip(seed)) != self._stable(seed)
 
     def test_the_seed_feeds_the_real_context_builder(self) -> None:

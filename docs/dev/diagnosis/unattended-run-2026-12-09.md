@@ -107,3 +107,20 @@ report is under `docs/dev/diagnosis/unattended-run-2026-12-09/`. The orchestrato
 ## Package 2 — `fix/seed-import-unknown-keys` (item 192)
 
 - Branch cut from P1's tip (ungated; stated, not hidden).
+- Implementer (Sonnet): dossier with its own observation and a key table over 133 committed seeds
+  (`fb25024`), red tests (`71b7e5a`), fix (`dfcfba0`), docs (`a154c86`). `validate_seed` refuses an
+  education key the importer does not read; the synthetic seed's `area` ("Computer Science")
+  became `field` and its null `study_type` was removed. Education only: the same seed's skills
+  carry five keys nothing reads, left alone and not filed. No golden file changed
+  (`evals/golden_set.py` is one docstring sentence).
+- Reviewer (Sonnet, read-only): the allowed-key set is a hand-copied literal checked only against
+  the exporter (it deleted an importer read in a scratch copy and no test failed); the golden
+  round-trip control had lost its proof; `candidate_id` is now refused; malformed education
+  shapes are skipped by the check; one wrong commit label. Sound: an exported seed with every
+  education column filled validates; all 135 seed files validate; the rename is right.
+- Fix round 1, `ef1d881`: a test that fills every allowed education key and asserts each lands
+  (shown to fail when the `notes` or `display_order` read is removed from a scratch importer);
+  the control restored on a skill `source` key; the limits written down. Targeted pytest 446
+  passed; ruff, format, mypy exit 0. No second review (small, test-only round).
+- Wiki: three wiki-relevant paths; one page mentions the fixture directory only;
+  `python -m scripts.wiki_cites` exit 0. Logged as verified no-edit.
