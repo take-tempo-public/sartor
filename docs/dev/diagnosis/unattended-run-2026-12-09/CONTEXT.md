@@ -21,7 +21,21 @@ Re-read it after any compaction, then this file, then `git log --oneline -8`, `g
 | P3 item 197 | `fix/specifics-check-nonbullet-lines` | **review closed** after two fix rounds (`109535b` + wiki commit) | none yet; the P4 tip gate is to cover it | none | none |
 | P4 item 194 prep | `feat/eval-keep-generated-text` | cut from P3's tip; Opus implementer dispatched | none yet | none | none |
 
-- **CURRENT STEP, 2026-12-10T01:35Z (supersedes everything below in this list):** S2
+- **CURRENT STEP, 2026-12-10T01:45Z (supersedes everything below in this list):** S3
+  `fix/corpus-count-retired` (item 60) is built on S2's tip and accepted with no fix round (run
+  log, "Stretch 3"). Stack: `main` <- #222 <- #223 <- #224 <- P3 <- P4 <- S1 <- S2 <- S3;
+  **P3, P4, S1, S2, S3 are ungated and unpushed** (memory 1.96 to 2.45 GB since 00:10Z, rule is
+  2.5). **Now:** S4 `chore/handoff-template-drift` (Sonnet; items 135 and 177 point 11; it must
+  STOP if the template change would make earlier handoffs fail a `consumed` check). **Then, in
+  this order:** (1) the gate at the tip the moment memory reads 2.5 GB or more with no agent
+  running (`gate.sh gate-tip.log`); (2) one Sonnet agent writes the five or six owed handoffs,
+  each on its own branch and merged forward docs-only, adapting `build_handoff_p2.py`; (3) push,
+  PRs into `main`, `ci_wait`; (4) the final handoff on the tip, which carries the full owed list
+  and deletes this file. If no gate has run by 04:34Z: push nothing more, write ONE final
+  handoff on the tip that says every branch after #224 is built, reviewed, ungated and unpushed,
+  and tell the owner. **Owed by the owner, new from S3:** the two neighbouring corpus-count
+  states recorded on item 60.
+- **OLDER STEP, 01:35Z:** S2
   `fix/capture-cleanup-demo-state` (item 139) is built on S1's tip and accepted after two fix
   rounds and a final safety check (run log, "Stretch 2"; caveats on item 139). Stack:
   `main` <- #222 <- #223 <- #224 <- P3 <- P4 <- S1 <- S2; **P3, P4, S1, S2 are ungated and
