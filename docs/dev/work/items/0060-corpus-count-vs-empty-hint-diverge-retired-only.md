@@ -45,3 +45,31 @@ a reading, not an observation (C-7).
 ## Updates
 
 ### 2026-08-08 — filed on `fix/experience-soft-retire` (sprint A1b review finding, non-blocking)
+
+### 2026-12-09 — reproduced in a browser and fixed on `fix/corpus-count-retired` (unattended run, package S3)
+
+Reproduced in headless Chromium (UX tier, temp DB, no model call): with every role retired and
+"Show retired" ticked, the screen shows the retired cards (flagged `RETIRED`), the non-empty hint
+("Click a card to expand...") and the count "0 experiences". The same seam shows in a mix: one live and
+one retired role reads "1 experience" above two cards. Evidence: `docs/dev/diagnosis/corpus-count-retired.md`.
+
+Two corrections to the filing. The hint is not an "empty hint" in this case: it branches on the total
+list length (`static/app.js` `_renderCorpusList`), so with retired rows present it shows the non-empty
+text, which is right because the list is not empty. And the count is deliberately live-only
+(comment above `_corpusLiveCountText`), so neither reading was wrong; the count simply had no word for
+the retired cards beside it.
+
+Fix, the candidate this item proposed: `_corpusLiveCountText()` appends ` · N retired` when the loaded
+list carries retired roles ("0 experiences · 2 retired"). The suffix can only appear with the box ticked,
+because the route drops retired roles otherwise; the count is still live-only, so it never overstates
+what can reach a résumé. No-roles, retired-only with the box unticked and live-only text are unchanged
+(pinned by the same test). Test:
+`tests/ux/regression/test_20261209_corpus_count_retired.py` (5 cases; 2 red on HEAD, 5 green after).
+This item also closes the "no UX-tier test covers role-level retire" gap for the count and card list
+(not for retiring or restoring a role itself, which stays untested at this tier).
+
+Not changed, and noticed: with the box unticked and only retired roles, the hint reads "No experiences
+yet. Click + Import résumé..." although retired roles exist; arguably misleading, outside this item's
+scope and not decided here. `docs/wiki/pages/frontend-wizard.md` lines 96-101 describe the count as
+"N experiences" live-only and should gain the suffix (wiki step owed to the close-out pass; not edited
+by this change). Status left as it was (`watching`).
