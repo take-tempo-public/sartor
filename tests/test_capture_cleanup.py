@@ -18,6 +18,7 @@ the real `main()`.
 
 from __future__ import annotations
 
+import shutil
 import sqlite3
 import sys
 from dataclasses import dataclass
@@ -488,7 +489,7 @@ class TestCleanupFailuresAreReportedNotRaised:
         capsys: pytest.CaptureFixture[str],
     ) -> None:
         # `rmtree(..., ignore_errors=True)` used to swallow exactly this and print "removed".
-        monkeypatch.setattr(cap.shutil, "rmtree", lambda *_a, **_k: None)
+        monkeypatch.setattr(shutil, "rmtree", lambda *_a, **_k: None)
 
         code, _, _ = _drive(_sandbox, monkeypatch)
 
