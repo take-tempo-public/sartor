@@ -5,13 +5,14 @@ kind = "item"
 title = "LLM output leaks internal bullet ids (b173, b180) into user text, and the cover letter invents its date"
 status = "open"
 decision_owner = "agent"
-branches = ["feat/docs-assets-enforcement", "fix/llm-handle-leak-and-letter-date", "fix/capture-generate-stall", "fix/ds-junior-score-drop"]
+branches = ["feat/docs-assets-enforcement", "fix/llm-handle-leak-and-letter-date", "fix/capture-generate-stall", "fix/ds-junior-score-drop", "fix/extraction-placement-handle-leak"]
 refs = [
   "analyzer.py:_corpus_block",
   "analyzer.py:generate_cover_letter_against_resume",
   "docs/dev/diagnosis/llm-handle-leak-and-letter-date.md",
   "docs/dev/diagnosis/capture-generate-stall.md",
   "docs/dev/diagnosis/ds-junior-score-drop.md",
+  "docs/dev/diagnosis/extraction-placement-handle-leak.md",
   "docs/dev/blast-radius/llm-handle-leak-and-letter-date.md",
   "docs/screenshots/readme_hero_wizard-step1-filled.png",
   "docs/screenshots/walkthrough_coverletter_first-generation.png",
@@ -125,3 +126,34 @@ Read from existing logs, no model call (`docs/dev/diagnosis/extraction-retry-rat
   `<candidate_profile>` lines raise the rate. **The probe on the 28 sweep fixtures should compare the retry rate by
   prompt version before any prompt change**, so the calibration run's retry budget rests on a measured rate.
 - Handles of the `q1` kind in `clarify.reasoning` reached shipped output on 5 of the 16 runs (4 old, 1 new).
+
+### 2026-12-10 -- the extraction-pass leak is fixed by measurement; the item is not
+
+On `fix/extraction-placement-handle-leak` (`docs/dev/diagnosis/extraction-placement-handle-leak.md`,
+`evals/TUNING_LOG.md` entry `2026-12-10.2`).
+
+- **Before** (`2026-12-10.1`, probe of one first-pass `analyze_extraction` call per fixture, the 28 sweep
+  fixtures, two repeats): 27 of 56 replies rejected by the handle guard, all in `keyword_placement`. Reading
+  the 28 rejected replies: the id was a parenthetical after a description the model had already written (29
+  fields), the bullet's name (29), or evidence in reasoning (9).
+- **Change:** prompt text only, in `_analyze_extraction_prompt`: the two fields are sentences the candidate
+  reads, corpus ids are for machine id fields, point at a bullet by company, role title and its own words in
+  quotes, one NOT OK / OK pair. `PROMPT_VERSION` `2026-12-10.2`. The shared `_NO_HANDLES_IN_PROSE_RULE` and
+  the guard are unchanged.
+- **After:** 1 of 56, the parenthetical kind, in `keyword_placement[].how`. The owner's landing rule (13 or
+  fewer, no new rejection reason) is met. Probe spend $0.8728.
+- **Not measured:** rubric scores under the new wording (no judge was run; unmeasured until the calibration
+  run); the net cost (retries the before arm would have paid were not sent); why the model added ids (H1 to
+  H3 not separated). 4 of 222 quoted bullet phrases in after-arm replies are not verbatim, and nothing
+  downstream verifies a quoted phrase: `keyword_placement` is passed as JSON into the synthesis, clarify and
+  generate prompts and shown in the UI, so a misquote can travel. Not measured further.
+- **Corpus contexts only.** The new wording is sent only when the context has a `career_corpus`; a legacy
+  (file-based) context gets the `2026-12-10.1` extraction prompt byte for byte (hash-pinned in
+  `tests/test_handle_prompts.py`). Legacy contexts are unchanged by construction and were not measured; the
+  leak cannot occur there, because no handles are shipped and the guard is inert.
+- **Still open on this item, so this is not the whole item fixed:** (1) the original `b180` cover-letter
+  carrier, never reproduced (the guard makes a handle in `cover_letter_content` a hard error); (2) `q1`-style
+  handles in `clarify.reasoning` reaching shipped output (5 of 16 runs on 2026-12-10); (3) handle leaks in
+  `recommend` rationales and the synthesis pass's `comparison.strengths`, seen in the 2026-11-01 sweep logs
+  (`customer-support-entry`, `hr-entry`, `security-mid` `recommendations[0].rationale`;
+  `carpenter-foreman-senior` `comparison.strengths[4]`) and once in item 202's A/B. Status stays `open`.

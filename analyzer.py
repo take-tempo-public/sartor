@@ -831,7 +831,7 @@ class RefinementScopeResponse(_LLMResponse):
 # Bump when SYSTEM_PROMPT, CLARIFY_SYSTEM_PROMPT, or any per-call prompt
 # template changes. Labels every JSONL telemetry record so quality regressions
 # can be attributed to a revision.
-PROMPT_VERSION = "2026-12-10.1"  # fix/corpus-prompt-field-issuer (item 202): the prefix's <candidate_profile> prints candidate["education_lines"] / ["certification_lines"] (degree — field, institution, dates; name — issuer, issued) in place of the names-only Education:/Certifications: lines when present and non-empty, so corpus-mode prompts see the field of study and the issuer; legacy contexts are byte-identical. Prompt input only, no instruction text changed. Supersedes 2026-10-17.2, whose entry follows: fix/llm-handle-leak-and-letter-date (item 140), second revision: the analyze extraction schema (keyword_placement suggested_location/how asked for a "bullet area", answered with the bullet id) and the synthesis schema (strengths/section/action) now say to name a bullet by company and role or a quote, never an id; measured cause: 4 of 6 analyses needed a guard retry on 2026-10-17.1. Supersedes 2026-10-17.1, whose entry follows: (1) _NO_HANDLES_IN_PROSE_RULE appended to 14 persona constants (SYSTEM_PROMPT, EXTRACTION, CLARIFY, CLARIFY_ITERATION, PROPOSAL_CRITIQUE, RECOMMEND, RECOMMEND_SUMMARIES, RECOMMEND_EXPERIENCE_SUMMARIES, RECOMMEND_SKILLS, SUGGEST_SKILLS, SUGGEST_SKILLS_FROM_CORPUS, DRAFT_GAP_FILL, DRAFT_EXPERIENCE_SUMMARIES, DRAFT_SURGICAL_REFINEMENT) with an OK/NOT OK pair; the critique prompt's "source bullet b41" example reworded; (2) both cover-letter prompts carry <letter_date> and _COVER_LETTER_RULES_BLOCK FORMAT says to copy it, with a DATE worked example. Prompt-template change -> bumped in the same commit per AGENTS.md "LLM prompts". Supersedes 2026-08-14.1 (Epic B sprint B2); that value's rationale, kept for the record: Epic B sprint B2 (feat/ats-conformance): EXTRACT_EXPERIENCES_SYSTEM_PROMPT start_date guidance changed — "year-only is fine" replaced with month-preferred wording (year-only still accepted so roles land flagged rather than dropped; blast-radius rows 36-38). Prompt-template change -> bumped in the same commit per AGENTS.md "LLM prompts". Supersedes 2026-08-09.1 (DRAFT_EXPERIENCE_SUMMARIES_SYSTEM_PROMPT addition).
+PROMPT_VERSION = "2026-12-10.2"  # fix/extraction-placement-handle-leak (item 140, third revision): for a corpus context only (a truthy career_corpus, the test _stable_user_prefix uses), the analyze extraction user prompt says keyword_placement suggested_location/how are sentences a person reads, that the <career_corpus> id attributes are for machine id fields only (none in this output, not even in parentheses), and to point at a bullet by company, role title and its own words in quotes, with an OK/NOT OK pair; the schema's negative-only "Never a bullet or experience id" clause is replaced by that positive recipe. Measured cause: 27 of 56 first-pass extraction replies rejected by the handle guard on 2026-12-10.1 (docs/dev/diagnosis/extraction-placement-handle-leak.md); 1 of 56 on 2026-12-10.2. A legacy (file-based) context ships no ids and its extraction prompt is byte-identical to 2026-12-10.1 (not measured). No system prompt changed. Supersedes 2026-12-10.1, whose entry follows: fix/corpus-prompt-field-issuer (item 202): the prefix's <candidate_profile> prints candidate["education_lines"] / ["certification_lines"] (degree — field, institution, dates; name — issuer, issued) in place of the names-only Education:/Certifications: lines when present and non-empty, so corpus-mode prompts see the field of study and the issuer; legacy contexts are byte-identical. Prompt input only, no instruction text changed. Supersedes 2026-10-17.2, whose entry follows: fix/llm-handle-leak-and-letter-date (item 140), second revision: the analyze extraction schema (keyword_placement suggested_location/how asked for a "bullet area", answered with the bullet id) and the synthesis schema (strengths/section/action) now say to name a bullet by company and role or a quote, never an id; measured cause: 4 of 6 analyses needed a guard retry on 2026-10-17.1. Supersedes 2026-10-17.1, whose entry follows: (1) _NO_HANDLES_IN_PROSE_RULE appended to 14 persona constants (SYSTEM_PROMPT, EXTRACTION, CLARIFY, CLARIFY_ITERATION, PROPOSAL_CRITIQUE, RECOMMEND, RECOMMEND_SUMMARIES, RECOMMEND_EXPERIENCE_SUMMARIES, RECOMMEND_SKILLS, SUGGEST_SKILLS, SUGGEST_SKILLS_FROM_CORPUS, DRAFT_GAP_FILL, DRAFT_EXPERIENCE_SUMMARIES, DRAFT_SURGICAL_REFINEMENT) with an OK/NOT OK pair; the critique prompt's "source bullet b41" example reworded; (2) both cover-letter prompts carry <letter_date> and _COVER_LETTER_RULES_BLOCK FORMAT says to copy it, with a DATE worked example. Prompt-template change -> bumped in the same commit per AGENTS.md "LLM prompts". Supersedes 2026-08-14.1 (Epic B sprint B2); that value's rationale, kept for the record: Epic B sprint B2 (feat/ats-conformance): EXTRACT_EXPERIENCES_SYSTEM_PROMPT start_date guidance changed — "year-only is fine" replaced with month-preferred wording (year-only still accepted so roles land flagged rather than dropped; blast-radius rows 36-38). Prompt-template change -> bumped in the same commit per AGENTS.md "LLM prompts". Supersedes 2026-08-09.1 (DRAFT_EXPERIENCE_SUMMARIES_SYSTEM_PROMPT addition).
 
 # The doc-grounded assistant ("avatar", Sprint 7.5) is a SEPARATE LLM subsystem from
 # the résumé pipeline: a different persona, a different model role, and — critically —
@@ -2638,6 +2638,24 @@ def analyze(
     return {**extraction, **synthesis}
 
 
+# Item 140 (2026-12-10.2), corpus contexts only. A corpus prompt ships `<career_corpus>` with id
+# handles, and the extraction pass wrote them into keyword_placement (27 of 56 first replies rejected
+# by the handle guard; 1 of 56 with this text: docs/dev/diagnosis/extraction-placement-handle-leak.md).
+# A legacy context ships no ids, so it keeps the 2026-12-10.1 lines byte for byte; not measured.
+_EXTRACTION_PLACEMENT_RULE_CORPUS = """In "keyword_placement", "suggested_location" and "how" are sentences the candidate reads. The id
+attributes in <career_corpus> (e7, t4, b12) are for machine id fields, and this output has none, so
+leave ids out of these sentences entirely, even in parentheses after a description. To point at one
+bullet, give the company, the role title and three to six of the bullet's own words in quotes.
+  NOT OK: "Northwind Freight, Dispatcher: the route-planning bullet (b12)"  /  "Expand b12 to name the keyword."
+  OK: "Northwind Freight, Dispatcher: the bullet 'Rebuilt the weekly route plan'"  /  "Add the keyword to the 'Rebuilt the weekly route plan' bullet."
+
+"""
+_EXTRACTION_PLACEMENT_FIELDS_CORPUS = """      "suggested_location": "Sentence: the résumé section, or the company and role title, plus the bullet's own words in quotes when it means one bullet",
+      "how": "Sentence: how to work the keyword in naturally, without keyword-stuffing; point at a bullet by its company, role title and own words in quotes\""""
+_EXTRACTION_PLACEMENT_FIELDS_LEGACY = """      "suggested_location": "Where in the résumé to add it: the section, or the company and role of the bullet area. Never a bullet or experience id",
+      "how": "How to incorporate naturally without keyword-stuffing. Name a bullet by its company and role or a short quote, never by id\""""
+
+
 def _analyze_extraction_prompt(context_set: ContextSet) -> str:
     """Build the Pass 1 (extraction) user prompt — Haiku target.
 
@@ -2646,7 +2664,16 @@ def _analyze_extraction_prompt(context_set: ContextSet) -> str:
     included so the model can classify matched vs missing with full context. The
     hidden_qualities schema matches the typed HiddenQualityItem contract that
     AnalyzeExtractionResponse enforces at parse time.
+
+    The keyword_placement wording depends on the mode, by the same test `_stable_user_prefix` uses
+    to emit `<career_corpus>` (a truthy ``career_corpus``): a corpus context gets the 2026-12-10.2
+    rule and field lines, a legacy context the 2026-12-10.1 text byte for byte (item 140).
     """
+    corpus = bool(context_set.get("career_corpus"))
+    placement_rule = _EXTRACTION_PLACEMENT_RULE_CORPUS if corpus else ""
+    placement_fields = (
+        _EXTRACTION_PLACEMENT_FIELDS_CORPUS if corpus else _EXTRACTION_PLACEMENT_FIELDS_LEGACY
+    )
     return f"""<task>Extract and classify the keyword and vocabulary signals in this job description. Output JSON only — no prose, no strategy, no positioning recommendations.</task>
 
 <deterministic_analysis>
@@ -2663,7 +2690,7 @@ one portable sentence describing the context an adjacent-background candidate co
 (e.g. "Builds for regulated, workflow-heavy environments where errors have real consequences").
 One concept per signal.
 
-Respond with valid JSON only. No markdown code fences. Use this exact structure:
+{placement_rule}Respond with valid JSON only. No markdown code fences. Use this exact structure:
 {{
   "essential_skills": ["atomic skill — ONE concept per item, named in minimum quals or clearly required"],
   "preferred_skills": ["atomic skill — ONE concept per item, named in preferred quals or nice-to-have"],
@@ -2675,8 +2702,7 @@ Respond with valid JSON only. No markdown code fences. Use this exact structure:
   "keyword_placement": [
     {{
       "keyword": "missing keyword (atomic)",
-      "suggested_location": "Where in the résumé to add it: the section, or the company and role of the bullet area. Never a bullet or experience id",
-      "how": "How to incorporate naturally without keyword-stuffing. Name a bullet by its company and role or a short quote, never by id"
+{placement_fields}
     }}
   ]
 }}

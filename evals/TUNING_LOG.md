@@ -196,6 +196,54 @@ prevent re-running them.
 
 ---
 
+## 2026-12-10 — fix/extraction-placement-handle-leak (item 140): `keyword_placement` says its two fields are sentences and how to point at a bullet without an id (prompt change; `2026-12-10.1` → `2026-12-10.2`)
+
+**What changed.** `analyzer._analyze_extraction_prompt` only (the user prompt of the Haiku extraction pass;
+no system prompt, so `evals/prompt_hashes.json` changed only its version label). A paragraph before the
+schema says `suggested_location` and `how` are sentences the candidate reads, that the `<career_corpus>`
+`id` attributes are for machine id fields (this output has none, so no id, not even in parentheses after a
+description), and that a bullet is pointed at by company, role title and three to six of its own words in
+quotes, with one NOT OK / OK pair. The two schema lines now start "Sentence:" and carry the same recipe; the
+negative-only "Never a bullet or experience id" / "never by id" clauses of `2026-10-17.2` are gone. About
+190 input tokens per call, measured (+8%). **Corpus contexts only** (a truthy `career_corpus`, the test
+`_stable_user_prefix` uses to emit `<career_corpus>`): a legacy (file-based) context gets the `2026-12-10.1`
+extraction prompt byte for byte, so the synthetic suite's legacy fixtures are unchanged by construction.
+Legacy contexts were not measured; the leak cannot occur there (no handles are shipped, so the guard is inert).
+
+**Why.** The handle guard rejected about half of all first-pass extraction replies on golden-v1 cells, each
+costing a retry. A read of the 28 rejected replies of the before arm (67 leaked fields) found the id used as
+a parenthetical after a description the model had already written (29), as the bullet's name (29), or as
+evidence in reasoning (9); every leak was in `keyword_placement`. Evidence:
+`docs/dev/diagnosis/extraction-placement-handle-leak.md`.
+
+**Result.** Paid probe, 2026-12-10 (orchestrator): one first-pass extraction call per fixture over the 28
+fixtures of the 2026-11-01 calibration sweep (24 cells, 4 pairs), two repeats per arm, same probe, same tree
+(`1a7df8d5`) except the change. Spend $0.8728 for the branch (cap $2).
+
+| Arm | `prompt_version` | Rejected first replies | Input tokens / 28 | Output tokens / 28 | First-pass cost / 28 |
+|---|---|---|---|---|---|
+| Before | `2026-12-10.1` | 27 of 56 (15, 12) | 66,118 | 27,439 / 26,076 | $0.2033 / $0.1965 |
+| After | `2026-12-10.2` | 1 of 56 (0, 1) | 71,410 | 32,330 / 32,241 | $0.2331 / $0.2326 |
+
+The owner's landing rule (half or fewer of the before count, so 13 or fewer of 56, and no new rejection
+reason) is met. The remaining rejection (`hardware-embedded-lead--robotics-startup`, `keyword_placement[].how`)
+is the parenthetical kind next to a correct quote. Of 222 quoted phrases in after-arm `suggested_location`
+fields, 214 are verbatim substrings of that fixture's bullets; 4 are presented as a bullet's words but are
+not verbatim (a dropped comma, a tense change, two rewordings); the rest are JD or section names.
+
+**Not measured.** No judge or rubric score was run on this change: rubric scores under the new wording are
+unmeasured until the calibration run. The net cost (the before arm's 27 retries were not sent by the probe)
+is bounded, not measured: first-pass cost rose about 16%, output tokens about 21%. H1 to H3 (why the model
+added ids) were not separated. One fixture still leaked once in 56.
+
+**Lesson.** Read the rejected replies before writing the fix. The first fix forbade the id; the replies showed
+the model adding the id as a cross-reference next to a description it had already written. With the new wording
+the rejection rate fell from 27 of 56 to 1 of 56 on these fixtures with this model; which part of the wording
+did it is not known. Nothing downstream verifies a quoted phrase, and `keyword_placement` travels into the
+synthesis, clarify and generate prompts and the UI, so the 4 misquotes in 222 can travel too.
+
+---
+
 ## 2026-12-10 — fix/corpus-prompt-field-issuer (item 202): `<candidate_profile>` shows the study field and the certification issuer and date (prompt input change; `2026-10-17.2` → `2026-12-10.1`)
 
 **What changed.** In `analyzer._stable_user_prefix`, the `<candidate_profile>` block's `Certifications:` and
