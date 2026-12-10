@@ -142,7 +142,9 @@ def _kinds_in(text: str) -> set[str]:
 
 
 def test_each_site_reads_the_kind_that_matches_what_it_runs():
-    quality = _slice(DASHBOARD_HTML, "getElementById('evalCost')", "btn.addEventListener('click'")
+    quality = _slice(
+        DASHBOARD_HTML, "getElementById('evalCost')", "run({ suite: suite, subset: subset"
+    )
     assert _kinds_in(quality) == {"run"}
     # The Quality caption and confirm each read it (two sites, so two calls at least).
     assert len(re.findall(r"sartorEvalCost\('run'", quality)) >= 2

@@ -1003,6 +1003,32 @@
      but kept `var` for the same defensive reason assistant.js uses it. -->
 <script>var currentUser = '';</script>
 
+<!-- ===== Eval cost bands: the ONE place the console states what a paid eval run costs (item 134).
+     Every caption, confirm() and help sentence reads it through window.sartorEvalCost(kind, subset);
+     none writes a figure of its own. Dollars, [low, high]:
+       run      one pass of the suite (what Quality runs)
+       tune     two passes of the suite: baseline + candidate (what Tuning runs)
+       runOne   one pass over a single fixture (what Annotate's "Run this fixture" runs)
+       tuneOne  two passes over a single fixture (Tuning with a fixture slug typed)
+     The bands are derived from evals/catalog/costs.json by `runner.estimate_spend` (a floor: retries and
+     cache misses are not in it), low = the floor rounded up to 5 cents, high = the floor plus 10% rounded
+     up to 5 cents. tests/test_dashboard_cost_copy.py recomputes them and fails when they drift; the rule
+     and the reason for the 10% are in docs/dev/diagnosis/console-smoke-cost-copy.md. The page does not
+     compute them per load: they depend on a fixture name typed after the page is served, and a static
+     table costs nothing per request. -->
+<script>
+  window.SARTOR_EVAL_COST = {
+    "run":     {"smoke": [0.35, 0.40], "full": [0.55, 0.60]},
+    "tune":    {"smoke": [0.70, 0.80], "full": [1.10, 1.20]},
+    "runOne":  {"smoke": [0.15, 0.15], "full": [0.20, 0.25]},
+    "tuneOne": {"smoke": [0.25, 0.30], "full": [0.35, 0.45]}
+  };
+  window.sartorEvalCost = function (kind, subset) {
+    var b = window.SARTOR_EVAL_COST[kind][subset];
+    return 'from about $' + b[0].toFixed(2) + ' to $' + b[1].toFixed(2);
+  };
+</script>
+
 <!-- ===== Detail store: server-rendered detail blocks, moved into the inline
          detail panel by JS on tile click. Without JS this container is visible and
          stacks inline. ===== -->
@@ -1310,7 +1336,10 @@
         + 'scale. The Suite picks which fixtures: "synthetic" grades the committed '
         + 'sample fixtures; "anchor" grades a frozen, versioned copy of them. The '
         + 'Subset picks which rubrics: "smoke" runs the grounding rubric only '
-        + '(≈$0.35–0.40 under Sonnet 5); "full" runs every rubric (≈$0.55). The "grounding'
+        + '('
+        + window.sartorEvalCost('run', 'smoke') + ' under Sonnet 5); "full" runs every rubric ('
+        + window.sartorEvalCost('run', 'full') + '; these are estimates from the call plan, and '
+        + 'retries add a little). The "grounding '
         + 'signals" checkbox additionally runs the heavier DeBERTa/MiniCheck '
         + 'scorers. Every run makes paid Sonnet + Haiku calls. The panel is empty '
         + 'until you run an eval here or from the CLI; results land in '
@@ -2409,14 +2438,15 @@
   var cost = document.getElementById('evalCost');
   var prog = document.getElementById('evalProgress');
   function updateCost() {
-    cost.textContent = subsetSel.value === 'smoke'
-      ? '≈ $0.35–0.40 — 3 fixtures × grounding, Sonnet 5 (paid Sonnet + Haiku, ~1–2 min).'
-      : '≈ $0.55 — 3 fixtures × every rubric (paid Sonnet + Haiku, ~4–6 min).';
+    cost.textContent = 'Estimated cost ' + window.sartorEvalCost('run', subsetSel.value) + ' — '
+      + (subsetSel.value === 'smoke'
+        ? 'every fixture in the suite × the grounding rubric, Sonnet 5 (paid Sonnet + Haiku, ~1–2 min).'
+        : 'every fixture in the suite × every rubric that applies (paid Sonnet + Haiku, ~4–6 min).');
   }
   subsetSel.addEventListener('change', updateCost); updateCost();
   btn.addEventListener('click', function () {
     var suite = suiteSel.value, subset = subsetSel.value;
-    var estimate = subset === 'smoke' ? '~$0.35-0.40' : '~$0.55';
+    var estimate = window.sartorEvalCost('run', subset);
     if (!window.confirm('Run the ' + suite + ' / ' + subset + ' eval now?\n\nThis makes paid Sonnet + Haiku API calls (' + estimate + ') and takes a few minutes.')) return;
     run({ suite: suite, subset: subset, grounding_signals: grounding.checked }, prog, btn, function () {
       prog.textContent += ' Reloading…';
@@ -2473,11 +2503,15 @@
     });
   }
   function updateCost() {
-    cost.textContent = subsetSel.value === 'smoke'
-      ? '≈ $0.70–0.80 — two runs (baseline + candidate) × 3 fixtures × grounding (paid, ~2–4 min).'
-      : '≈ $1.10 — two runs (baseline + candidate) × 3 fixtures × every rubric (paid, ~8–12 min).';
+    // A typed fixture slug scopes the A/B to that ONE fixture (the click handler sends suite 'real' + fixture).
+    var one = (slugEl.value || '').trim() !== '', sub = subsetSel.value;
+    var band = one ? window.sartorEvalCost('tuneOne', sub) : window.sartorEvalCost('tune', sub);
+    cost.textContent = 'Estimated cost ' + band + ' — two runs (baseline + candidate) over '
+      + (one ? 'this one fixture' : 'every fixture in the suite') + ', '
+      + (sub === 'smoke' ? 'the grounding rubric' : 'every rubric that applies')
+      + ' (paid, ' + (one ? 'a few minutes' : (sub === 'smoke' ? '~2–4 min' : '~8–12 min')) + ').';
   }
-  subsetSel.addEventListener('change', updateCost); updateCost();
+  subsetSel.addEventListener('change', updateCost); slugEl.addEventListener('input', updateCost); updateCost();
 
   function describeTune(ev, p) {
     var ph = p.phase ? '[' + p.phase + '] ' : '';
@@ -2498,7 +2532,7 @@
     var slug = (slugEl.value || '').trim();
     if (slug) { params.suite = 'real'; params.fixture = slug; params.slug = slug; params.username = (userEl.value || '').trim(); }
     else { params.suite = suiteSel.value; }
-    var est = subsetSel.value === 'smoke' ? '~$0.70-0.80' : '~$1.10';
+    var est = slug ? window.sartorEvalCost('tuneOne', subsetSel.value) : window.sartorEvalCost('tune', subsetSel.value);
     var scope = slug ? 'real / seed:' + slug : params.suite + ' / ' + params.subset;
     if (!window.confirm('Run a candidate-vs-baseline A/B on ' + scope + ' now?\n\nThis runs TWO eval suites (baseline + candidate) — paid Sonnet + Haiku (' + est + ') and takes several minutes.')) return;
     // Item 119: a null token means a run is already live — start nothing.
@@ -2855,7 +2889,7 @@
     var runLay = el('div', 'sub', 'Your labels are now a test case. “Run this fixture” grades it for real — paid Sonnet + Haiku calls, a few minutes; it asks to confirm first.');
     runBtn.addEventListener('click', function () {
       if (!window.sartorEval) { prog.textContent = 'Eval runner unavailable.'; return; }
-      if (!window.confirm('Run the eval for fixture "' + state.slug + '" now?\n\nThis makes paid Sonnet + Haiku API calls (~$0.30) against this fixture\'s corpus and takes a few minutes.')) return;
+      if (!window.confirm('Run the eval for fixture "' + state.slug + '" now?\n\nThis makes paid Sonnet + Haiku API calls (' + window.sartorEvalCost('runOne', 'full') + ') against this fixture\'s corpus and takes a few minutes.')) return;
       window.sartorEval.run(
         { suite: 'real', subset: 'full', fixture: state.slug, slug: state.slug, username: state.candidate, grounding_signals: false },
         prog, runBtn,
