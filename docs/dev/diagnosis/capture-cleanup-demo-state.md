@@ -1,7 +1,8 @@
 # Diagnosis — the capture script leaves its demo user behind: cleanup skips on failure, DB rows never removed
 
 > **Status:** both gaps PROVEN (`## Observed`: by reading the code, and by a test that ran
-> red on HEAD against a temporary database); fixed on this branch. The capture script
+> red on HEAD against a temporary database); fixed on this branch (round 1 changed the rule
+> to "delete only what this run created", see `## The fix`). The capture script
 > itself was **not run**, before or after the fix: it needs the app
 > server, a browser, `.api_key` and paid model calls, and this run forbids all four. Nothing
 > here was run against the real database, `configs/`, `resumes/` or `output/`.
@@ -134,6 +135,18 @@ All citations are at HEAD `a592f26` of this branch. The item's own line numbers 
    passes on HEAD only because HEAD never touches the database. After the red run
    `git status --short` showed only the new test file and `scripts/_tmp_capture` did not
    exist: the sandbox held. The capture script itself was not run.
+9. **Round 1 red run** (rewritten `tests/test_capture_cleanup.py`, driving the real `main()`
+   with a mock `sync_playwright` and stubbed wizard steps, on `f80c4b97`): the same pytest
+   command, redirected to a log, printed `EXIT=1` and `12 failed, 8 passed in 24.30s`.
+   Quoted failure lines: `AssertionError: assert {'configs': N...s': None, ...} ==
+   {'configs': N...r other', ...}` for the pre-existing-demo tests (the file tree changed:
+   `f80c4b97` deleted the pre-existing `demo` files); `assert 'demo' in set()` for
+   `test_default_run_never_purges` (the pre-existing candidate row was deleted);
+   `assert PermissionError('locked by another process') is RuntimeError('boom')` and the
+   `KeyboardInterrupt` twin (a failing file step replaced the body's exception);
+   `assert 0 == 1` (a leftover directory reported nothing and exited 0);
+   `assert (None, SystemExit(2)) == (0, None)` (`--purge-demo` did not exist). The sandbox
+   held again: only repo files changed.
 
 ---
 
@@ -198,33 +211,67 @@ If 1 and 2 pass on HEAD, the hypothesis is dead; stop and widen the instrument.
    and the manual remedy, and returns `False` instead of raising; files are removed
    either way. `--keep-user` is unchanged.
 
-What cleanup deletes, exactly: the four paths and temp dir it already removed, keyed on
-`DEMO_USER = "demo"` (`configs/demo.config`, `resumes/demo`, `output/demo`,
-`personas/owned/demo`, `scripts/_tmp_capture`), and the `candidate` row with `username =
-'demo'` plus its cascade.
+**Fix round 1 (the review's top finding, superseding the "what cleanup deletes" of the
+first commit).** The first fix keyed deletion on the name alone, so a real `demo` profile,
+or leftovers of an earlier failed run, were destroyed on any exit, even a run that failed
+before setup. The rule is now: THIS RUN DELETES ONLY WHAT THIS RUN CREATED.
+
+- `snapshot_demo_state()` runs in `main()` before `_run_capture`, so before any setup
+  writes anything. It records which of the five cleanup paths (plus the seed copy
+  `resumes/demo/priya_master.docx`) exist, and whether the `demo` candidate row exists, by a
+  read-only `SELECT` on the default database path (absent file or no `candidate` table
+  means no row; any other database error means "unknown", which is treated as not ours).
+- `cleanup(snapshot, keep_user=, purge=)` removes a path, or the candidate row, only if it
+  was absent at the snapshot. Anything that pre-existed is left untouched and named in one
+  line with the reason. One exception, still only what this run made: if `resumes/demo`
+  pre-existed but the seed copy did not, only that file is removed, never the directory. If
+  setup never ran, nothing new exists and nothing is deleted.
+- Each step is its own `try`: a failure is recorded and never skips another, and nothing is
+  raised, so the capture's exception or Ctrl-C is what escapes `main()`. A path is reported
+  "removed" only after `os.path.lexists` shows it gone (the `rmtree(ignore_errors=True)`
+  that printed "removed" over a leftover is gone). `_delete_demo_candidate` re-counts the
+  row inside its transaction and raises if it is still there. Problems are printed as a
+  list; a run whose body succeeded exits 1 if any exist. An unreadable database at the
+  snapshot is reported and the row left alone.
+- `--purge-demo` (mutually exclusive with `--keep-user`, default off) deletes all demo
+  state regardless of the snapshot and says so; it was a small change, so it was built.
+  The default run can never delete pre-existing state.
+
+What a default run can delete, exactly: the five paths and the `candidate` row with
+`username = 'demo'` (plus its cascade), each only if absent before the run. What it cannot
+delete: anything that existed at the snapshot.
 
 Known limits, stated rather than papered over (C-0):
 - A killed process (SIGKILL, closing the console window) runs no `finally`; nothing here
   covers it.
-- The identity is the name alone. If the owner has a real user called `demo`, a default
-  run now deletes that user's database rows as well as the files it already deleted; the
-  script has always treated `demo` as its own (`ensure_demo_user` selects an existing one).
-  On a case-insensitive filesystem the file paths also match `Demo`.
+- A run against a pre-existing `demo` user reuses it and adds rows to it (an application
+  per run). Cleanup leaves those rows: it cannot tell them from the user's own.
+  `write_priya_docx` also overwrites a pre-existing `resumes/demo/priya_master.docx` (the
+  script's pre-existing behaviour; the file is the fixed synthetic one).
+- File names match case-insensitively on Windows (`Demo` and `demo` are one file), while the
+  database match is exact.
 - The script's file paths come from `REPO`, while the database path follows
   `sartor_home.data_path` (`db/session.py:32`). They are the same in a development
   checkout; with `SARTOR_HOME` set they differ (pre-existing, not changed).
-- The tests prove the scoping at the SQL level in a temporary database. A mutation check
-  (loosening the predicate to a pattern and watching `demo2` get deleted) was proposed
-  and not run: the harness declined the temporary edit, so that is not verified.
+- Not verified: a real capture run (needs the app, a browser, `.api_key` and paid calls).
+- **Mutation check, the reviewer's result, not mine** (I could not run it: the harness
+  declined the temporary edit). Against the first fix the reviewer changed the predicate to
+  `LIKE 'demo%'`: 1 test failed; removed the `WHERE`: 4 failed; turned foreign keys off: 1
+  failed. That is how the scoping was seen to bite. This round added the foreign-key guard
+  test (it had none) and made the survivor control compare row content, not counts.
 
 ---
 
 ## Acceptance bar
 
-- The ten tests in `tests/test_capture_cleanup.py` pass (exit 0, `10 passed`), and tests 1
-  and 2 were seen failing on HEAD first (Observed 8).
-- The scoping control (second user untouched, row for row) is part of test 2, not a
-  separate claim.
+- The twenty tests in `tests/test_capture_cleanup.py` pass (exit 0, `20 passed`). Round 0:
+  four failed on HEAD first (Observed 8). Round 1: twelve failed on `f80c4b97` first, for
+  the reviewer's findings (pre-existing demo destroyed on every exit path, a locked file
+  masking the body's exception, a leftover reported "removed", an unreadable database not
+  reported, no `--purge-demo`).
+- The scoping control compares the full CONTENT of every table and every file under the
+  sandbox repo before and after (a pre-existing demo user, and two survivors `other` and
+  `demo2`), not counts.
 - `ruff check`, `ruff format --check`, `mypy .` clean, each by its own exit code.
 - **Not verified, and cannot be here:** that a real capture run now ends clean. That needs
   the app, a browser and paid calls, which this run does not use.

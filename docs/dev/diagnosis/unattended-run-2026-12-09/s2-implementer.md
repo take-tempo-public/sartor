@@ -121,3 +121,80 @@ cleanup, cleanup reports nothing, and a raising body skips cleanup for both exce
 - Item 139's status is left `open`, as asked. Its toml `branches`/`refs` were not edited (its `refs` line
   numbers `:408` and `:536` have drifted to about `:411` and `:542` before this change, and shifted again).
 - `docs/dev/ledger/*.jsonl` was not modified and nothing of it is staged.
+
+---
+
+# Fix round 1
+
+Commits: `639471c0` (red tests: 12 failed, 8 passed on `f80c4b97`), `a5f494e7` (the fix), and the docs commit
+carrying this section, the screenshot-capture doc, the CHANGELOG, the dossier and item 139 (hash in the final
+message). No amend, no push. Same safety: the script, a server and a browser were never run, nothing touched
+the real database or `configs/`, `resumes/`, `output/`; the tests run in `tmp_path` with a migrated copy of
+the template database.
+
+## Reviewer findings, and how each was verified first and answered
+
+1. **Pre-existing demo destroyed.** Verified before changing anything: the rewritten tests drive the real
+   `main()` with a pre-existing `demo` (files plus a fully seeded candidate row) and failed on `f80c4b97` on
+   all four exit paths (success, exception, Ctrl-C, fail before setup): the file tree and the database differed
+   after. Fixed by the snapshot rule below.
+2. **File error skipped the DB step and replaced the body's exception.** Verified red:
+   `PermissionError('locked by another process') is RuntimeError('boom')` (and the `KeyboardInterrupt` twin).
+   Fixed: each step in its own `try`, nothing raised from `cleanup`.
+3. **`rmtree(ignore_errors=True)` printed "removed" over a leftover.** Verified red (`assert 0 == 1`: exit 0
+   with the directory still there). Fixed: no `ignore_errors`; `_remove_path` prints "removed" only after
+   `os.path.lexists` says it is gone, else reports "is still present".
+4. **Docs.** `docs/dev/screenshot-capture.md` (the paragraph at old line 28), the CHANGELOG entry, the dossier
+   and item 139 now describe the final behaviour. No other doc in `docs/` (outside handoffs, diagnosis,
+   archive) states the old behaviour (`grep -rln "item 139\|merges into them\|keep-user" docs`).
+5. **Untested guard and count-only survivors.** Added the foreign-key guard test (the pragma listener is
+   removed for the test and restored in `finally`); the survivor control now compares full row content of every
+   table and every file's bytes before and after.
+
+## The snapshot, and what a default run can and cannot delete
+
+`snapshot_demo_state()` runs in `main()` before `_run_capture`. It records which of the five cleanup paths
+(`configs/demo.config`, `resumes/demo`, `output/demo`, `personas/owned/demo`, `scripts/_tmp_capture`) and the
+seed copy `resumes/demo/priya_master.docx` exist, and whether the `demo` candidate row exists (read-only
+`SELECT`; an absent file or table means absent, any other error means unknown, treated as not ours).
+
+- Can delete: a path, or the `candidate` row with `username = 'demo'` (plus its cascade), only if absent at the
+  snapshot. One narrow addition: when `resumes/demo` pre-existed but the seed copy did not, only that file is
+  removed.
+- Cannot delete: anything present at the snapshot. It is left untouched and named in one line ("left in place
+  (it existed before this run, so this run did not create it): ..."). If setup never ran, nothing new exists, so
+  nothing is deleted (tested: a failure before setup leaves a pre-existing demo identical, files and rows).
+
+`--purge-demo` was added (small: one argparse flag in a mutually exclusive group with `--keep-user`, and
+`purge=True` makes cleanup ignore the snapshot and print that it is purging). Default off.
+
+## How cleanup failures surface
+
+Printed, never raised: a "cleanup problems" list naming each leftover. If the capture raised, its exception or
+Ctrl-C is what escapes `main()`. If the capture succeeded and cleanup had problems, `main()` returns 1. An
+unreadable database at the snapshot is reported and the row left alone.
+
+## Checks (each by its own exit code, to a log, no pipe)
+
+- `python -m ruff check .` exit 0; `python -m ruff format --check .` exit 0.
+- `python -m mypy .` exit 0, `Success: no issues found in 474 source files` (a first run found 3 errors, two
+  untypable lambdas and a `cap.shutil` re-export; fixed with `functools.partial` and `import shutil`).
+- `PYTHONUTF8=1 python -m pytest tests/test_capture_cleanup.py -q -p no:cacheprovider`: exit 0, `20 passed`.
+- No other test file covers the script (only a docstring mention in `tests/ux/conftest.py`).
+- `python -m scripts.work_items check` exit 0; `python scripts/check_doc_links.py` exit 0.
+
+## Not verified
+
+- A real capture run; that the app's own user creation matches the stub's behaviour (the tests stub
+  `ensure_demo_user` to create the demo files and row when absent, which is my reading of
+  `blueprints/users.py:128-153` and `onboarding/corpus_import.py:176-190`, not a run).
+- My own mutation check (the harness declined the temporary edit in round 0 and I did not retry). The reviewer's
+  result is recorded in the dossier as theirs: `LIKE 'demo%'` failed 1 test, no `WHERE` failed 4, foreign keys
+  off failed 1, all against the first fix. I did not re-run those mutations against the new tests.
+- Limits: a killed process runs no cleanup; a run against a pre-existing `demo` user adds rows to it and cleanup
+  leaves them; `write_priya_docx` overwrites a pre-existing `resumes/demo/priya_master.docx` (pre-existing
+  behaviour, fixed synthetic content); Windows matches file names case-insensitively while the database match
+  is exact; file paths follow the repo root, the database path follows `SARTOR_HOME`.
+- Wiki: unchanged conclusion (`docs/wiki/pages/code-module-map.md:136` does not describe cleanup); no
+  `/wiki-self-update` run.
+- `docs/dev/ledger/*.jsonl`: not touched, nothing staged.

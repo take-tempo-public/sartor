@@ -25,9 +25,20 @@ python app.py                                        # in another shell
 python -m scripts.capture_screenshots --headless     # billed: a full wizard pass with the key in .api_key
 ```
 
-Stop the app afterwards. The script removes the demo user's files on success, but not its
-database rows, so a later run merges into them (item 139). The manual steps below are the
-fallback and the record of what each shot should show.
+Stop the app afterwards. The script takes a snapshot before it sets anything up and, when
+it finishes, deletes only the demo state **that run created**: the demo user's files and its
+database candidate row (the rows under it go with it). It does this when the capture fails
+or is interrupted too, not only on success. Anything that already existed is left untouched
+and named in one line: a real profile called `demo`, or leftovers of an earlier run that was
+killed. So a run against a pre-existing `demo` user reuses it and adds to it (each run adds
+an application), and cleanup does not undo that. To clear old leftovers deliberately, pass
+`--purge-demo` (deletes all demo state, pre-existing included, so never use it if `demo` is
+a real profile), or remove them by hand: delete `configs/demo.config`, `resumes/demo`,
+`output/demo`, and the `demo` candidate in the database. `--keep-user` keeps everything the
+run made, for iterating on a capture. A cleanup problem is printed, and a run that captured
+but could not clean up exits 1. A killed process (closing the console window) runs no
+cleanup. File names match case-insensitively on Windows; the database match is exact. The
+manual steps below are the fallback and the record of what each shot should show.
 
 ## Pre-capture setup
 
