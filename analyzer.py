@@ -1630,8 +1630,12 @@ def _stable_user_prefix(context_set: ContextSet) -> str:
     # `_education_line`, the same text as the résumé's). When present and non-empty they
     # replace the names-only line; when absent or empty (legacy contexts, no rows) the old
     # line is emitted byte for byte, so the cached prefix of those contexts is unchanged.
-    certification_lines = candidate.get("certification_lines") or []
-    education_lines = candidate.get("education_lines") or []
+    # A blank line (a row with no text at all) is skipped, so it can neither print an empty
+    # `- ` nor, alone, displace the old line.
+    certification_lines = [
+        line for line in candidate.get("certification_lines") or [] if line.strip()
+    ]
+    education_lines = [line for line in candidate.get("education_lines") or [] if line.strip()]
     parts.extend(
         [
             "<candidate_profile>",

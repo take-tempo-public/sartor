@@ -280,3 +280,47 @@ new lines shows doubled text, an empty part, a stray separator or `None`.
 The red tests pass after the change with no rerun; a legacy context's prefix is byte-identical;
 a free end-to-end print of the example seed's prefix differs from the one above only in the
 `Certifications:` and `Education:` lines.
+
+---
+
+## Review (2026-12-09, a fresh Sonnet reviewer told to refute the diff)
+
+The reviewer's report is its own account; the orchestrator re-ran only what the "Fixed" rows
+cite. No blocker was found in the code.
+
+**Fixed on this branch** (red tests first: `3 failed, 16 passed`, then `293 passed` over
+`tests/test_json_resume.py tests/test_corpus_mode_prompt.py tests/test_pdf_render.py
+tests/test_build_context_db.py tests/test_render_parity.py tests/test_prompt_hash_gate.py`,
+exit 0; `python -m mypy .` exit 0; `python -m scripts.prompt_lock --check` exit 0):
+
+- **The same field in another Unicode form was printed twice.** The comparison casefolded
+  and collapsed whitespace only, so a decomposed `é` or a full-width letter did not match.
+  `json_resume._fold_collapsed` now applies NFKC before and after the casefold
+  (`TestEducationFieldNotRepeated`, two new rows).
+- **A row with no text reached the prompt as an empty `- ` line**, and a list holding only
+  such a line displaced the old names-only line. `analyzer._stable_user_prefix` now skips
+  blank lines (`test_blank_lines_are_not_printed`). `PROMPT_VERSION` stays `2026-12-10.1`:
+  that version has not been sent to a model or merged.
+- `docs/dev/eval-redesign-design.md` called `2026-10-17.2` "the current version".
+
+**Read and left as built:**
+
+- A trailing dot, a hyphen or a plural keeps the field (`Computer Science.` against
+  `Computer Science`; `Computer-Science`; `Computer Sciences`). The old behaviour printed
+  both, so nothing is lost.
+- A short generic field inside a longer degree is dropped (`Science` in `Computer Science`,
+  `Arts` in `Master of Arts`). The text is still in the degree.
+- `hardening.py` (the `CandidateInfo` keys) and `pdf_render.py` (the Jinja global) were
+  outside the plan's list and are both needed: the typed dict is assigned the new keys, and
+  the templates cannot import the function. Every persona `Environment` registers the global;
+  the cover-letter shell has no education section.
+- `assemble_source_union` reads `resume["text"]`, which already carries the same lines from
+  the same helpers, so the grounding metric sees the issuer and the field.
+- Retired education and certification rows now reach the prompt with their issuer, field and
+  dates (they reached it by name before). Recorded on item 204; not changed here.
+- `evals/schemas/context_set.schema.json` does not list the two new keys; it allows extra
+  candidate keys.
+
+**Not verified by the review:** the red commit's `14 failed` figure (the reviewer did not
+check it out); the full gate and the UX tier; the `render_pdf` path under Chromium (read, not
+run); any effect on model output.

@@ -35,6 +35,7 @@ Design constraints
 from __future__ import annotations
 
 import re
+import unicodedata
 from collections.abc import Mapping
 from typing import Any
 
@@ -698,15 +699,20 @@ def education_position_text(entry: Mapping[str, Any]) -> str:
 
 
 def _fold_collapsed(text: str) -> str:
-    """Casefold and collapse every whitespace run to one space."""
-    return " ".join(text.casefold().split())
+    """NFKC-normalize, casefold, and collapse every whitespace run to one space.
+
+    NFKC first, so a decomposed accent (text pasted from macOS) or a full-width letter
+    compares equal to its usual form; again after the casefold, which can decompose.
+    """
+    folded = unicodedata.normalize("NFKC", text).casefold()
+    return " ".join(unicodedata.normalize("NFKC", folded).split())
 
 
 def education_study_type(entry: Mapping[str, Any]) -> str:
     """The `studyType` to show beside `area`, or `""` when `area` already names it.
 
-    The rule (item 202): `studyType` is dropped when its casefolded, whitespace-collapsed
-    text occurs in `area`'s casefolded, whitespace-collapsed text as a whole run — the
+    The rule (item 202): `studyType` is dropped when its NFKC-normalized, casefolded,
+    whitespace-collapsed text occurs in `area`'s (folded the same way) as a whole run — the
     characters on each side of the match are neither a word character nor a dot. So
     `"B.S. in Computer Science"` with `"computer  science"` drops it, while `"B.S. Physics"`
     with `"CS"` and `"B.A."` with `"A"` keep it. An empty `area` drops nothing. The returned
