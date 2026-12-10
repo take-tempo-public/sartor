@@ -292,3 +292,88 @@ report is under `docs/dev/diagnosis/unattended-run-2026-12-09/`. The orchestrato
   banner can say the corpus is ready beside "0 experiences · N retired").
 - The orchestrator filled two stale placeholders in the diagnosis file and added one sentence to
   the wiki's `frontend-wizard` page, audited SUPPORTED 6 of 6.
+
+## Stretch 4 — `chore/handoff-template-drift` (items 135 and 177 point 11): STOPPED by the plan's rule
+
+- Implementer (Sonnet): `daa7a71c`, docs only. **The template was not edited.**
+- What it established: `verify_doc_template.py --event consumed` compares a handoff's verbatim
+  sections with whatever template path is passed (the working tree's file) and records no
+  template version. Probe on a scratch copy of the template with the two wanted edits
+  (`:320` step 1 to `python -m scripts.gate`; `:228` to the `AGENTS.md` section reference), with
+  the ledger directory pointed at a scratch copy: `board-closes`, `judge-source-field-issuer`,
+  `seed-import-unknown-keys` and `repo-defects-sweep` all pass against the unedited template and
+  are all BLOCKED (exit 1) against the edited one. `git status` clean after the probe.
+- So any edit to a verbatim line blocks every handoff written before it, including the ones this
+  run still has to write. Recorded for the owner on items 135 and 177, with four options
+  (re-stamp; edit last; check each handoff against the template at its own commit; leave it).
+- Not reviewed by a second agent: no production or contract file changed.
+- Wiki: the branch's diff is docs under `docs/dev/` only; nothing wiki-relevant.
+
+## State at 2026-12-10T01:50Z: all packages built; the gate has not been able to start
+
+- Built, reviewed and **ungated, unpushed**: P3 `fix/specifics-check-nonbullet-lines`, P4
+  `feat/eval-keep-generated-text`, S1 `fix/console-smoke-cost-copy`, S2
+  `fix/capture-cleanup-demo-state`, S3 `fix/corpus-count-retired`, S4
+  `chore/handoff-template-drift` (docs only). Each was cut from the one before.
+- Free memory read between 1.96 and 2.45 GB at every reading since 00:10Z; the start rule is
+  2.5 GB (the one gate started lower this run was stopped by the harness and its orphan finished
+  red on subprocess tests). No process of this session was running at any of those readings.
+- A background wait is watching for two readings of 2.6 GB a minute apart. When it reports, ONE
+  gate runs at the stack tip.
+
+## The gate at the stack tip, and the first three merges (2026-12-10, 01:54Z to 02:25Z)
+
+- **01:54Z, the owner said "run the gate now"** (chat). Started at `c9eacc3d` with 2.21 GB free,
+  under the 2.5 GB rule the orchestrator had been holding to. It ran to completion.
+- **Gate 1 at `c9eacc3d`: FAILED, one real failure.** `GATE_EXIT=1`; `pytest -m "not ux" -n auto`
+  1 failed, 4542 passed, 9 skipped; the UX tier did not run. The failure:
+  `tests/test_tree_walk_gate.py::test_every_walk_in_tests_and_scripts_is_listed_with_its_exact_count`,
+  `unlisted or wrong count: {'tests/test_capture_cleanup.py': 1, 'tests/test_eval_runner.py': 3}`.
+  Two packages added tests that walk a temp directory recursively and did not list the walks.
+  The implementers' targeted checks could not see it: the rule lives in its own gate test.
+- **Repair (Sonnet), on the branches that introduced the walks:** `4f780c22` on
+  `feat/eval-keep-generated-text` (3 walks listed), `9bcc3264` on
+  `fix/capture-cleanup-demo-state` (1 walk listed); merged forward by ordinary merges
+  (`be34f000`, `97c04d6b`, `3213f95f`, `dd38e924`). The rule and its scanner are unchanged. The
+  gate test passes on each of the six branches; 19 other list-style gate tests pass at the tip.
+- **Gate 2 at `dd38e924` (`chore/handoff-template-drift`): PASSED.** `gate: all steps passed.`,
+  `GATE_EXIT=0`; 2.93 GB free at its preflight; `pytest -m "not ux" -n auto` 4543 passed, 9
+  skipped; `pytest -m ux` 195 passed, 2 xpassed; 0 `RERUN` lines;
+  `gate --result: PASSED on this tree -- exit 0, failed step None, HEAD dd38e92`. This tree holds
+  every commit of P3, P4, S1, S2, S3 and S4; none of those branches was gated at its own tip.
+- **02:15Z, the owner said "merge 222, 223 and 224"** (chat). Each read `MERGEABLE CLEAN` and was
+  merged with a merge commit, in order: #222 `570c62c`, #223 `33b4503`, #224 `9c02af9`. `main`
+  is `9c02af9`. Local `main` was not touched while the gate ran.
+- The owner also said "keep going when the gate finishes" (chat): handoffs, pushes, PRs and CI
+  waits for the remaining six branches follow without a further check-in. Merges stay the
+  owner's, PR by PR.
+
+## Handoffs, pushes, PRs and CI (2026-12-10, 02:30Z to 02:56Z)
+
+- **A hook block, surfaced and not worked around.** The handoff agent's first step was to merge
+  `origin/main` into the oldest remaining branch. `block-merge-to-main` (bash-dispatcher) refused
+  it: "BLOCKED (block-merge-to-main): git merge/push targeting main or master. `main` is
+  PR-only ...". The agent stopped; the hatch was not used; the step was dropped (the stack's
+  content already includes everything #222 to #224 merged; it lacks only `main`'s three merge
+  commits). Reported to the owner in chat, with the question whether a merge of `main` INTO a
+  feature branch should match that hook.
+- **Six handoffs (Sonnet, script-assembled, each validated last with `--event generated`):**
+  `specifics-check-nonbullet-lines` (`af665a4e81ec`), `eval-keep-generated-text`
+  (`46fa0f6af8b8`), `console-smoke-cost-copy` (`5c0fc0d681da`), `capture-cleanup-demo-state`
+  (`ee46e2040dd9`), `corpus-count-retired` (`26c57d2f9215`), and the final one,
+  `handoff-template-drift` (`fea43491e435`), which carries the cumulative ledger and the full
+  owed list. Stamped `anthropic/claude-sonnet-5-5`, the agent that assembled them. `CONTEXT.md`
+  was deleted in the final handoff's commit after a line-by-line check against it.
+  `git diff --name-only dd38e924 chore/handoff-template-drift` lists no path outside `docs/`.
+- **Pushed six branches; six PRs into `main`, in stack order:** #225
+  `fix/specifics-check-nonbullet-lines` (`4b305202`), #226 `feat/eval-keep-generated-text`
+  (`d1b73adf`), #227 `fix/console-smoke-cost-copy` (`29f33daf`), #228
+  `fix/capture-cleanup-demo-state` (`8e07dce1`), #229 `fix/corpus-count-retired` (`6bf7f5df`),
+  #230 `chore/handoff-template-drift` (`8f8729df`).
+- **`python -m scripts.ci_wait` for each: exit 0** by its own marker (`CIWAIT_EXIT=0`, GREEN) on
+  all six. Each PR read `MERGEABLE CLEAN` at 02:56Z. On #225 every listed check passed,
+  including the non-required docs-site build and CodeQL.
+- **Nothing after #224 is merged.** The merges, in stack order, are the owner's.
+- This entry was committed after #230's checks passed, so #230's head moved by one docs commit
+  and its checks ran again; that result is reported to the owner in chat, not here.
+- The run's window: started 2026-12-09T20:34Z; all building finished by 01:50Z; closed 02:56Z.

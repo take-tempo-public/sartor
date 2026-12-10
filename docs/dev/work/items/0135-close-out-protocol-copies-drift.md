@@ -42,3 +42,23 @@ block and `maintainer-lane.md` agree on each step's command. The two are hand-sy
 ### 2026-10-02 — re-parented out of epic 39 (`chore/release-v1.1.0`)
 
 Epic 39 merged as PR #150 and closed. The owner directed its open children to stand on their own under Open, rather than hold the epic open.
+
+### 2026-12-09 - template edit probed and withheld (`chore/handoff-template-drift`, unattended run S4)
+
+The edit was NOT made. Probe, dossier `docs/dev/blast-radius/handoff-template-drift.md`: with step 1
+(`:320`) changed to `python -m scripts.gate` in a scratch copy of the template, `verify_doc_template.py
+--event consumed` BLOCKED all four handoffs tried (`board-closes`, `judge-source-field-issuer`,
+`seed-import-unknown-keys`, `repo-defects-sweep`), exit 1, on the two verbatim sections; the same
+four pass (exit 0) against the unedited template. The check compares the handoff's verbatim
+sections to whatever template path the consumer passes (the live working-tree file) and records
+no template version, so any edit to a verbatim line blocks every handoff written before it.
+
+**For the owner to decide:** (A) edit and re-stamp the handoffs still to be consumed; (B) edit last,
+after the stack's pointers are consumed, with the final handoff from the new text; (C) have the
+lane's consume step check each handoff against the template at its own commit (`git show
+<commit>:docs/dev/AGENT_HANDOFF_TEMPLATE.md`), which ends the class; (D) leave it. Also decide
+whether `:273` (the Hard constraints block, same stale gate text) goes with `:320`. Details and
+costs in the dossier's Deferred section.
+
+**Still owed to the owner:** `docs/governance/charter.md:206` is not edited (the charter has its
+own ceremony); the same sentence is now at `charter.md:239-241`. Item status unchanged.

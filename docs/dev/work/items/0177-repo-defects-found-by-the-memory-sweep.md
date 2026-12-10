@@ -77,6 +77,17 @@ rationale and on item 25); the rest are one-line corrections.
 (positive and negative controls, then `python app.py` in both debug modes; 10 of 10 runs); record
 `docs/dev/diagnosis/threaded-server-claim.md`. Corrected: the `context_transaction` docstring in `hardening.py`, and errata appended to the
 dossiers and reviews that repeated the claim; item 25 got an Updates entry. The two consequences are new points 12 and 13 above.
+
+### 2026-12-09 - point 11 probed, template edit withheld (`chore/handoff-template-drift`, unattended run S4)
+
+Point 11's template site (`docs/dev/AGENT_HANDOFF_TEMPLATE.md:228`, `feedback_hook_discipline`) is
+inside the `## Binding rules` verbatim section, so repointing it at a repo file blocks every
+handoff written from the current template on `--event consumed`. Probed on four real handoffs
+with a scratch copy of the template (all four BLOCKED; unedited template: all four pass): see
+`docs/dev/blast-radius/handoff-template-drift.md`. Not edited. It rides on the owner's choice
+recorded in item 135's 2026-12-09 update (options A to D). The candidate repoint tried in the
+probe was `AGENTS.md` §"Branch before code changes". The other pointer (`CLAUDE.local.md:30`,
+gitignored) was not touched. Point 11 stays open; item status unchanged.
 Points 2 to 11 are untouched. This item stays open for them.
 
 ### 2026-12-09 - points 2 to 7 corrected on `chore/repo-defects-sweep` (not merged)
