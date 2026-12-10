@@ -1,0 +1,163 @@
+# Diagnosis — the capture script leaves its demo user behind: cleanup skips on failure, DB rows never removed
+
+> **Status:** the two gaps are PROVEN BY READING THE CODE (`## Observed`); the test that
+> demonstrates the leftover rows in a temporary database is recorded below once it has run
+> red. The capture script itself was **not run** for this diagnosis: it needs the app
+> server, a browser, `.api_key` and paid model calls, and this run forbids all four. Nothing
+> here was run against the real database, `configs/`, `resumes/` or `output/`.
+> **Branch:** `fix/capture-cleanup-demo-state` (item 139)
+
+---
+
+## Symptom
+
+Item 139 (filed 2026-10-01, D4 step 4): two capture runs failed at Generate and each left
+`configs/demo.config`, `resumes/demo/` and `output/demo/` behind; the demo candidate's
+database rows persisted by design, and stale rows from an earlier import kept tripping the
+month-precision gate on every later run.
+
+---
+
+## Observed
+
+All citations are at HEAD `a592f26` of this branch. The item's own line numbers (`:408`,
+`:536`) have drifted; the current ones are used here.
+
+1. **Cleanup runs on exactly one path.** `cleanup(keep_user=args.keep_user)` is called once,
+   at `scripts/capture_screenshots.py:542`, as a plain statement after the `with
+   sync_playwright()` block closes at `:536` and after the `✓ capture complete` print at
+   `:539`. There is no `try`, `finally` or `except` anywhere in `main()`
+   (`scripts/capture_screenshots.py:434-550`; quoted command:
+   `grep -n "finally\|try:\|except" scripts/capture_screenshots.py` prints nothing, exit 1.
+   The only guard in `main()` is `contextlib.suppress` at `:441`, around the stdout
+   reconfigure, which is not a cleanup guard).
+2. **So every exit that leaves `main()` before `:542` skips cleanup.** Concretely, from the
+   code, each of these propagates out of `main()` with no handler:
+   - `raise RuntimeError(f"corpus_import reported errors: ...")` at `:240-241`, inside
+     `ensure_corpus_imported`, called from `main()` at `:505`;
+   - any Playwright timeout or assertion inside `run_step1` ... `run_cover_letter`
+     (`:509-533`), which is how item 139's two Generate failures happened;
+   - `KeyboardInterrupt` at any point after the first state is written (`:475`
+     `write_priya_docx`, which writes `resumes/demo/priya_master.docx` at `:179-182`);
+   - an exception from `write_priya_docx` itself, after `TMP.mkdir` (`:462`) and possibly
+     after `resumes/demo/` exists.
+   `--keep-user` also skips the removal, by design (`:412-414`); that path is not changed.
+3. **What the script creates, and what `cleanup()` removes** (`:411-431`). `cleanup()`
+   removes four paths and the temp dir: `configs/demo.config`, `resumes/demo`,
+   `output/demo`, `personas/owned/demo` (`:416-421`), plus `TMP`
+   (`scripts/_tmp_capture`, `:63`). Each is keyed on the constant `DEMO_USER = "demo"`
+   (`:65`) or on `TMP`. Creators of those: `configs/demo.config` and `resumes/demo/` by
+   `create_user` in `blueprints/users.py:150-151` (the picker's Create, called from
+   `ensure_demo_user` `:198-206`); `resumes/demo/priya_master.docx` by `:179-182`;
+   `output/demo/` by the generation routes (not read for this diagnosis beyond the name).
+   `personas/owned/demo` has no creator in the tree
+   (`grep -rn "personas.*owned" --include=*.py .` finds only `:420` of the script and an
+   unrelated `"owned"` response key in `blueprints/templates.py:599-608`).
+4. **The database rows are never removed, and the code says so.** The last lines of
+   `cleanup()` are a comment, `:429-431`: "Note: the demo user's rows remain in
+   db/resume.sqlite. That's fine for re-runs; the user can drop the row manually if they
+   want a truly clean DB." There is no database call in `cleanup()` or anywhere else in the
+   script (quoted command `grep -n "get_session\|init_db\|sqlite"
+   scripts/capture_screenshots.py` prints one line, `429:    # Note: the demo user's rows
+   remain in db/resume.sqlite...`; the only database-touching call is `run_import` at
+   `:239`, which writes).
+5. **The rows hang off one row, keyed by the username.** `db/models.py:42-48`: `Candidate`
+   has `username` `unique=True, nullable=False`. The script creates it through
+   `onboarding.corpus_import.run_import(DEMO_USER, with_llm=True)` (`:237-239`), which
+   matches `Candidate` on `username` (`onboarding/corpus_import.py:176`). Every other
+   table reaches it by a foreign key declared `ondelete="CASCADE"`
+   (`grep -n "ForeignKey" db/models.py`: every `candidate_id` FK, and the
+   `experience`, `bullet`, `application`, `application_run`, `skill`, `summary_item`
+   chains below it; the one exception is `application_bullet.bullet_id`,
+   `db/models.py:888`, a plain FK with no `ondelete`, which is itself reached by cascade
+   through `application_run`; quoted command `grep -n "ForeignKey" db/models.py | grep -v
+   CASCADE` lists the non-cascading ones, all `SET NULL` except `:888`). `db/session.py:62` turns `PRAGMA foreign_keys = ON` on
+   every connection, so a `DELETE FROM candidate WHERE username = 'demo'` is expected to
+   cascade at the database level. (This last sentence is the expectation; the test below
+   is what observes it.)
+6. **No existing deletion function to reuse.** `grep -rn
+   "delete_user\|remove_user\|def .*delete.*user" --include=*.py .` prints nothing. Item 133
+   states it: "No route, UI or
+   script removes a user"
+   (`docs/dev/work/items/0133-no-way-to-delete-a-candidate-profile.md`, status open,
+   decision owner the user). `session.delete(...)` calls that exist are for a corpus
+   source (`blueprints/corpus/experiences.py:414`), a tag link
+   (`blueprints/corpus/tags.py:262`), a template (`blueprints/templates.py:797`) and a
+   review-CLI experience (`onboarding/review_cli.py:222`); none deletes a candidate.
+   Item 133 is about a product-level delete of a real profile; the fix here is a
+   script-private removal of the one fixed demo username and does not build or pre-empt it.
+7. **Consumers of `main()` and `cleanup()`.** `grep -rln capture_screenshots --include=*.py .`
+   lists nine files; only two call into the module: the CI workflow runs
+   `python -m scripts.capture_screenshots --headless --smoke`
+   (`.github/workflows/capture-smoke.yml:93`), and `scripts/capture_stall_probe.py:232`
+   calls `capture_screenshots.main()`, expects an `int`, and catches `Exception` around it
+   (`:231-238`). The other hits are mentions (`evals/runner.py:2861` a comment,
+   `scripts/bench_corpus_scale.py:348` a comment, `scripts/wiki_relevance.py:130` a path
+   list, `tests/ux/conftest.py:283` a docstring, `ui_pages/selectors.py` and
+   `ui_pages/__init__.py` docstrings, `scripts/enforcement/blast_radius.py:145` a
+   rationale string). Nothing imports `cleanup`. The script is not a gated surface
+   (`scripts/enforcement/blast_radius.py` has no entry for it), so no
+   `docs/dev/blast-radius/` dossier is required; this list is the enumeration. Consequence
+   for the fix: `main()` must keep returning an `int` and must keep letting a body
+   exception propagate (the probe records it as `capture_raised`).
+
+*Test observation (filled in after the red run, below, once it exists).*
+
+---
+
+## Falsified
+
+- *The item's fix direction, "move `cleanup()` into a `finally`", is not enough on its own.*
+  It would clean the files on failure but would still leave every database row
+  (Observed 4). The item names the DB half as blocked on item 133's delete path; it is not
+  blocked, because the script needs only the removal of one fixed username, not a product
+  delete.
+
+---
+
+## Inferred
+
+- A `DELETE FROM candidate WHERE username = 'demo'` run against a migrated database with
+  foreign keys on removes the demo rows in every table (Observed 5 reads the schema; it
+  does not run it). The test below runs it against a temporary migrated database seeded in
+  every table that reaches `candidate`.
+- That the file half and the database half are independently survivable (a locked database
+  must not stop the files being removed) is a design decision, not an observation.
+
+---
+
+## Falsification
+
+The experiment, run against a temporary migrated SQLite file and `tmp_path` directories, no
+browser, no model call, no server, the capture body stubbed:
+
+1. `cleanup` does not run when the capture body raises. Stub the body to raise
+   `RuntimeError` (and a second case, `KeyboardInterrupt`) and assert that the demo files
+   are gone afterwards. **Fails on HEAD** if the hypothesis (Observed 1-2) is right.
+2. After `cleanup`, a temp database seeded with a fully populated `demo` candidate and a
+   second, fully populated, non-demo candidate holds no row of the demo candidate in any
+   table, and still holds every row of the second one (compared table by table to a
+   control database seeded with the second candidate alone). **Fails on HEAD** (the demo
+   rows are still there) if Observed 4 is right.
+3. The demo user's `configs/`, `resumes/`, `output/` entries are removed and a sibling
+   user's are untouched. Passes on HEAD today for the success path (it is the existing
+   behaviour); it is a regression guard for the scoping, not a red test.
+
+If 1 and 2 pass on HEAD, the hypothesis is dead; stop and widen the instrument.
+
+---
+
+## The fix
+
+*(Filled in after the red run.)*
+
+---
+
+## Acceptance bar
+
+- The three tests pass, and tests 1 and 2 were seen failing on HEAD first.
+- The scoping control (second user untouched, row for row) is part of test 2, not a
+  separate claim.
+- `ruff check`, `ruff format --check`, `mypy .` clean, each by its own exit code.
+- **Not verified, and cannot be here:** that a real capture run now ends clean. That needs
+  the app, a browser and paid calls, which this run does not use.
