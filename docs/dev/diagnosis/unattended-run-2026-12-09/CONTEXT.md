@@ -21,7 +21,29 @@ Re-read it after any compaction, then this file, then `git log --oneline -8`, `g
 | P3 item 197 | `fix/specifics-check-nonbullet-lines` | **review closed** after two fix rounds (`109535b` + wiki commit) | none yet; the P4 tip gate is to cover it | none | none |
 | P4 item 194 prep | `feat/eval-keep-generated-text` | cut from P3's tip; Opus implementer dispatched | none yet | none | none |
 
-- **CURRENT STEP, 2026-12-10T01:45Z (supersedes everything below in this list):** S3
+- **CURRENT STEP, 2026-12-10T01:50Z (supersedes everything below in this list): ALL PACKAGES
+  ARE BUILT. ONLY THE GATE, THE HANDOFFS AND THE PUSHES REMAIN.** S4
+  `chore/handoff-template-drift` stopped by the plan's rule at `daa7a71c` (docs only; the
+  template is unedited because the wanted edit blocks every older handoff on `consumed`; four
+  options for the owner are on items 135 and 177). Stack, each cut from the one before:
+  `main` <- #222 <- #223 <- #224 <- P3 <- P4 <- S1 <- S2 <- S3 <- S4 (tip, checked out).
+  **Ungated and unpushed: P3, P4, S1, S2, S3, S4.**
+  **Waiting on memory:** a background PowerShell wait reports `MEMWAIT_DONE` when free memory
+  reads 2.6 GB twice a minute apart (it may be cut off by the tool's own time limit; if its
+  output has no `MEMWAIT_DONE free=2.6+`, read memory by hand and relaunch it). **When memory
+  allows and no agent is running:** `bash <scratchpad>/gate.sh <scratchpad>/gate-tip.log` in the
+  background; evidence is `GATE_EXIT=0` in the log plus `python -m scripts.gate --result`; count
+  `RERUN` lines. **After a pass:** one Sonnet agent writes six handoffs (P3, P4, S1, S2, S3 each
+  on its own branch then merged forward docs-only up the stack; S4's is the FINAL handoff on the
+  tip, carrying the full owed list and deleting this file), adapting `build_handoff_p2.py` and
+  modelling on `docs/dev/handoffs/seed-import-unknown-keys.md`; each validated last with
+  `--event generated`. Then push the six branches, PRs into `main` in stack order, `ci_wait`
+  each (background, own log, `CIWAIT_EXIT=` marker). **If the gate fails for a real reason:**
+  bisect by running the failing tests at each branch tip, send the fix to a Sonnet agent on the
+  branch that introduced it, merge forward, gate again once. **If no gate has passed by
+  04:34Z:** push nothing; write the final handoff on the tip saying every branch after #224 is
+  built, reviewed, ungated and unpushed; present the owed list to the owner in chat.
+- **OLDER STEP, 01:45Z:** S3
   `fix/corpus-count-retired` (item 60) is built on S2's tip and accepted with no fix round (run
   log, "Stretch 3"). Stack: `main` <- #222 <- #223 <- #224 <- P3 <- P4 <- S1 <- S2 <- S3;
   **P3, P4, S1, S2, S3 are ungated and unpushed** (memory 1.96 to 2.45 GB since 00:10Z, rule is

@@ -292,3 +292,31 @@ report is under `docs/dev/diagnosis/unattended-run-2026-12-09/`. The orchestrato
   banner can say the corpus is ready beside "0 experiences · N retired").
 - The orchestrator filled two stale placeholders in the diagnosis file and added one sentence to
   the wiki's `frontend-wizard` page, audited SUPPORTED 6 of 6.
+
+## Stretch 4 — `chore/handoff-template-drift` (items 135 and 177 point 11): STOPPED by the plan's rule
+
+- Implementer (Sonnet): `daa7a71c`, docs only. **The template was not edited.**
+- What it established: `verify_doc_template.py --event consumed` compares a handoff's verbatim
+  sections with whatever template path is passed (the working tree's file) and records no
+  template version. Probe on a scratch copy of the template with the two wanted edits
+  (`:320` step 1 to `python -m scripts.gate`; `:228` to the `AGENTS.md` section reference), with
+  the ledger directory pointed at a scratch copy: `board-closes`, `judge-source-field-issuer`,
+  `seed-import-unknown-keys` and `repo-defects-sweep` all pass against the unedited template and
+  are all BLOCKED (exit 1) against the edited one. `git status` clean after the probe.
+- So any edit to a verbatim line blocks every handoff written before it, including the ones this
+  run still has to write. Recorded for the owner on items 135 and 177, with four options
+  (re-stamp; edit last; check each handoff against the template at its own commit; leave it).
+- Not reviewed by a second agent: no production or contract file changed.
+- Wiki: the branch's diff is docs under `docs/dev/` only; nothing wiki-relevant.
+
+## State at 2026-12-10T01:50Z: all packages built; the gate has not been able to start
+
+- Built, reviewed and **ungated, unpushed**: P3 `fix/specifics-check-nonbullet-lines`, P4
+  `feat/eval-keep-generated-text`, S1 `fix/console-smoke-cost-copy`, S2
+  `fix/capture-cleanup-demo-state`, S3 `fix/corpus-count-retired`, S4
+  `chore/handoff-template-drift` (docs only). Each was cut from the one before.
+- Free memory read between 1.96 and 2.45 GB at every reading since 00:10Z; the start rule is
+  2.5 GB (the one gate started lower this run was stopped by the harness and its orphan finished
+  red on subprocess tests). No process of this session was running at any of those readings.
+- A background wait is watching for two readings of 2.6 GB a minute apart. When it reports, ONE
+  gate runs at the stack tip.
