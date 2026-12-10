@@ -6,10 +6,10 @@
 **Base branch:** `main`
 
 > - **Session `713a6468-7d64-4c07-be92-393e4f1bce8a`** wrote this handoff. It consumed `docs/dev/handoffs/handoff-next-session.md` at `main` `b3fef7de`; its ledger file is `docs/dev/ledger/713a6468-7d64-4c07-be92-393e4f1bce8a.jsonl`, committed on this branch.
-> - **This session was compacted twice.** What it states about its own first half comes from the repo, git and a scratch findings file, not from memory. Where a fact could not be re-checked, the text says so.
+> - **This session was compacted four times.** What it states about its own first half comes from the repo, git and a scratch findings file, not from memory. Where a fact could not be re-checked, the text says so.
 > - **The next session is meant to run unattended.** The owner gave standing authority for it in chat on 2026-12-09 (late); the four answers are quoted in "What this branch should build". Read that block before planning: it is the only record of them.
-> - **THIS BRANCH IS NOT PUSHED AND NOT MERGED.** The gate passed on `fd8cecf5`. The re-run on the final tree was stopped by Claude Code on 2026-12-10 because the machine was critically low on memory (it stopped in the `pytest -m "not ux"` step; no test had failed; no orphaned process was left). `python -m scripts.gate --result` therefore reads STALE, and the session did not restart the gate on its own or push. The commits after `fd8cecf5` change docs only (`evals/TUNING_LOG.md`, three item files, this handoff, the ledger file). `origin/fix/corpus-prompt-field-issuer` is still at `45b3d838`; `main` is `b3fef7de`.
-> - **So the first job is to land this branch:** re-run `python -m scripts.gate` when memory allows (free memory read 3.1 GB of 15.7 GB after the stop), cite `--result`, then push, open the PR, bring it up to date with `gh pr update-branch`, `python -m scripts.ci_wait <n>`, and merge on exit 0. The owner authorised exactly that ("Push, PR, merge on clean CI"). Item 203 starts only after it.
+> - **Written before the push, so this file cannot state the PR number or the merge commit.** The gate passed on `fd8cecf5`. Its first re-run on the final tree was stopped by Claude Code on 2026-12-10 because the machine was critically low on memory (it stopped in the `pytest -m "not ux"` step; no test had failed; no orphaned process was left), and the session did not restart it on its own. The owner then directed, in chat on 2026-12-10: re-run the gate, and if it passes push, open the PR and merge on clean CI. This text was written before that re-run started. The commits after `fd8cecf5` change docs only (`evals/TUNING_LOG.md`, three item files, this handoff, the ledger file).
+> - **So check first whether this branch landed:** `git log --oneline -8 main` and `gh pr list --state merged --limit 3`. If it did not, landing it is the first job: `python -m scripts.gate`, cite `--result`, push, PR, `gh pr update-branch`, `python -m scripts.ci_wait <n>`, merge on exit 0 (the owner authorised exactly that: "Push, PR, merge on clean CI"). Item 203 starts only after it.
 
 ---
 
@@ -68,7 +68,7 @@ Nothing from this session was on `main` when this file was written: `main` is `b
 - `760e31bf` the paid A/B result in `evals/TUNING_LOG.md` (entry `2026-12-10.1`) and updates on items 202, 140 and 197.
 - This handoff and its ledger line.
 
-Gate: `python -m scripts.gate` passed on `fd8cecf5` (`--result`: PASSED, exit 0; no `RERUN` in the log). The re-run after the later, docs-only commits was stopped for low memory and did not finish; there is no gate result for the final tree. `PROMPT_VERSION` on the branch is `2026-12-10.1`.
+Gate: `python -m scripts.gate` passed on `fd8cecf5` (`--result`: PASSED, exit 0; no `RERUN` in the log). The first re-run after the later, docs-only commits was stopped for low memory and did not finish; the second re-run's result for the pushed tree is in the PR's checks, not in this file. `PROMPT_VERSION` on the branch is `2026-12-10.1`.
 
 ---
 
@@ -534,7 +534,7 @@ The full set is in `docs/dev/handoffs/gate-skips-linked-worktrees.md` and, behin
 
 1. **A correction written by the orchestrator was itself wrong, and only a second audit caught it.** Three of 23 corrected wiki pages needed a second fix, and one needed a third. Recognised as a recurrence: `docs/wiki/log.md` already records passes where review caught what the auditor passed. **No new mechanism authored.** The step that caught it (a fresh auditor on every correction) is prose in a saved working note, not a gate; it is unenforced. Told to the owner in this handoff and in the session report.
 2. **The scribe reported "no edit" on pages that had real omissions.** A recurrence of the same logged retune signal. **No mechanism authored;** the full auditor pass the owner chose is what found them. Declared gap.
-3. **Two compactions in one session.** Recognised from the previous handoff's item 4 (five compactions). The existing controls fired (the compaction ledger events and the context reminder), and the session handed off as its plan's stop rule says. No new mechanism authored; none is proposed.
+3. **Four compactions in one session.** Recognised from the previous handoff's item 4 (five compactions). The existing controls fired (the compaction ledger events and the context reminder), and the session handed off as its plan's stop rule says. No new mechanism authored; none is proposed.
 4. **`block-doubled-backslash` blocked a heredoc'd script once.** The guard worked as built; the way through (write the script to a file) was used. No new mechanism needed.
 5. **`block-merge-to-main` cannot tell a merge of `main` into a feature branch from a merge to `main`.** Third sighting across handoffs. **No mechanism authored on this branch;** the narrowing package is carried to the next session. Declared gap.
 
@@ -583,7 +583,7 @@ Scope is bounded to the items named above (203, 140, 194, 135, 177 point 11, 201
 
 ## First move
 
-Run the pointer check (the whole line, with its `Handoff:` prefix), then `--event consumed` on this handoff (template path `docs/dev/AGENT_HANDOFF_TEMPLATE.md`). Read this handoff. This branch is unpushed: check out `fix/corpus-prompt-field-issuer`, re-run the gate and land it first (the note at the top of this file). Then write a plan for the unattended session at `~/.claude/plans/<slug>.md` from "What this branch should build" and show it to the user before touching any code. **Do not code first.** Once it is approved, create branch `feat/call-log-rejection-reason` off `main` and land the consumed-event ledger file in its first commit.
+Run the pointer check (the whole line, with its `Handoff:` prefix), then `--event consumed` on this handoff (template path `docs/dev/AGENT_HANDOFF_TEMPLATE.md`). Read this handoff, then `git log --oneline -8 main` to confirm this branch merged (if it did not, land it first: the note at the top of this file). Then write a plan for the unattended session at `~/.claude/plans/<slug>.md` from "What this branch should build" and show it to the user before touching any code. **Do not code first.** Once it is approved, create branch `feat/call-log-rejection-reason` off `main` and land the consumed-event ledger file in its first commit.
 
 ---
 
