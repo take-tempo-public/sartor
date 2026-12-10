@@ -30,7 +30,7 @@ Five things compose an eval run:
 | **Runner** | `evals/runner.py` | Orchestrator. Loads fixtures, runs pipeline, dispatches grading, writes results. |
 | **Judge** | Claude Haiku 4.5, called from `runner.py` or via `eval-judge` subagent | Reads rubric + payload, emits JSON verdict. |
 | **Result** | `evals/results/{timestamp}.jsonl` | One line per `(fixture × rubric)`, structured for the dashboard. |
-| **Generated text** | `evals/results/{timestamp}.texts/{trace_id}/` | Per fixture, the exact résumé and cover letter the run graded, and any judge reply that failed to parse. Each record points at its files. See [Generated text and raw judge replies](#generated-text-and-raw-judge-replies). |
+| **Generated text** | `evals/results/{timestamp}.texts/{trace_id}/` | Per fixture, the exact résumé and cover letter the run graded, and any judge reply that yielded no usable grade. Each record points at its files. See [Generated text and raw judge replies](#generated-text-and-raw-judge-replies). |
 
 ---
 
@@ -1065,7 +1065,7 @@ Each line in `evals/results/{timestamp}.jsonl` (schema_version 3):
 | `grounding_signals` | `null` unless the run used `--grounding-signals`; otherwise the MiniCheck/NLI scorer output for this fixture. |
 | `generated_resume_path`, `generated_cover_letter_path` | On every record written after the fixture's generation succeeded (rubric records, including the `clarification_quality` record written when clarify failed, iteration records and `eval_composite`): the path, relative to the output directory, of the file holding the exact text graded. `null` when the text was empty or missing (no file, not an error) or the file could not be written. Absent on the `pipeline_error` record written when generation itself failed, and on older records. See below. |
 | `judge_raw_reply_path`, `distinctiveness_raw_reply_path` | Present only when that judge's reply arrived and yielded no usable grade (`status: judge_error` for a rubric): the path of the file holding the reply. `null` when the reply was empty or could not be written. |
-| `sidecar_errors` | `{}`, or `{name: "<error type>: <reason> (<path>)"}` for each of those files that could not be written, or was written with characters escaped (`resume`, `cover_letter`, `judge_raw`, `distinctiveness_raw`). At most 200 characters; the path is shortened from the left, never the reason. |
+| `sidecar_errors` | `{}`, or one entry per file (`resume`, `cover_letter`, `judge_raw`, `distinctiveness_raw`) that could not be written, as `"<error type>: <reason> (<path>)"` in at most 200 characters, the path shortened from the left and never the reason (dropped if the reason alone nearly fills the 200); or, for a file written with characters escaped, the fixed note `"UnicodeEncodeError: characters UTF-8 cannot encode were escaped (backslashreplace)"` (that file's path is set). |
 
 ### Generated text and raw judge replies
 

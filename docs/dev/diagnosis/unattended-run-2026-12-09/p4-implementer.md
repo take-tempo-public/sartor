@@ -206,3 +206,40 @@ row 4). No existing record outcome changed.
 `python -m ruff check .` 0; `python -m ruff format --check .` 0; `python -m mypy .` 0 (472
 files); the 12-file targeted pytest (same command as above) 0, 452 passed;
 `python -m scripts.work_items check` 0.
+
+## Fix round 2
+
+No production change. Tests and docs only.
+
+| Commit | What |
+|---|---|
+| `8f5a615` | Four new tests (one parametrised over 2 shapes); the no-record test made independent of the poll count |
+| (this commit) | Dossier, README, CHANGELOG title, this section |
+
+**Tests, each run against a temporary Edit mutation of `evals/runner.py` and then reverted
+(`git diff evals/runner.py` empty afterwards):**
+
+| # | Test | Mutation | Result under mutation |
+|---|---|---|---|
+| 1 | `test_a_write_that_fails_midway_leaves_no_file` (`Path.open` patched so the `"xb"` handle's `write` raises `OSError(28)` after the file exists) | `path.unlink()` replaced by `pass` | 1 failed (file exists) |
+| 2 | `test_rubric_label_and_stem_prefix_are_capped_at_40` | `[:_SIDECAR_LABEL_MAX]` removed | 1 failed (100-character label in the name) |
+| 3 | `test_a_hashed_stem_is_pinned` (`日本語` → `fixture-77710aed`) | SHA-256 replaced by `hash() & 0xFFFFFFFF` | 1 failed (`fixture-2114941e`) |
+| 4 | `test_iteration_judge_unusable_reply_is_kept` (bare fence, JSON list; `_run_iteration_phase` does call `_grade`) | iteration `except` back to the plain `judge_error` dict | 2 failed (`KeyError: 'judge_raw_reply_path'`) |
+| 5 | `test_a_run_that_wrote_no_record_leaves_no_texts`: now cancels at the first poll after the stubbed `generate` ran (a flag), not at poll 4 | `shutil.rmtree(...)` replaced by `pass` | 1 failed |
+
+On the unmutated runner: 23 passed in the class. Unit tests 1 to 3 call `_RunSidecars` directly
+and write nothing to the call log; the conftest autouse redirect covers `LLM_LOG_PATH` anyway.
+Test 4 redirects it through `_stub`. Each uses its own tmp `out_dir`.
+
+**Docs (items 6 to 8):** dossier Surface bullets (stem rule, empty text, `<reason> (<path>)`
+form, the escape note, "yielded no usable grade") and row 2 (iteration phase) rewritten to the
+code; README line 33 and the CHANGELOG title say "yielded no usable grade"; the README's
+`sidecar_errors` row now states both forms (the error form, whose path is dropped if the reason
+nearly fills 200 characters, and the fixed escape note ending `(backslashreplace)`).
+
+**Left stale, by the brief (no production change):** two code comments in `evals/runner.py` still
+say "failed to parse" (`run_suite` docstring, the distinctiveness `raw` comment). Wording only.
+
+**Checks (each its own exit code, read from the command's own `PYTEST=` marker, not the
+notification):** `ruff check` 0, `ruff format --check` 0, `mypy` 0 (472 files), the 12-file
+targeted pytest 0 (457 passed), `python -m scripts.work_items check` 0.
