@@ -2,7 +2,7 @@
 
 Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-edited. Regenerate with `python -m scripts.work_items board --write`.
 
-**Open 27 / 10 ceiling -- OVER** | Blocked 4 | Deferred 9 | Watching 45 | Epics 7 | Closed 105
+**Open 27 / 10 ceiling -- OVER** | Blocked 4 | Deferred 10 | Watching 45 | Epics 7 | Closed 105
 
 ## Open
 
@@ -47,6 +47,7 @@ Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-e
 - **113** -- Triage the 18 out-of-scope findings from the pre-Epic-C console UX audit (UX-23, UX-25..UX-41) (`user`) -- 18 console UX findings outside Epic C (6 major, 12 minor) await triage; UX-22 is item 112; UX-24 joined C1b. [blocked on: owner triage after Epic C lands: which findings become items, which fold into a later epic, which are dropped]
 - **114** -- commands/bench.md doesn't explicitly call out the new error_message/error_type fields (`agent`) -- bench.md already summarizes error rows generically; naming error_message/error_type explicitly is a nice-to-have. [blocked on: low value until logs/llm_calls.jsonl accumulates real status="error" rows with the new fields; revisit once there is real data to summarize]
 - **176** -- Fold the still-useful facts from memory that have no repo home into the docs that should hold them (`user`) -- 44 memory files hold facts with no repo home, plus leftovers of 69 deleted ones; fold them into docs. [blocked on: owner chose on 2026-10-18 to defer these 44 fold-ins to a later session; nothing here is started]
+- **204** -- Optional: align education and certificates with the JSON Resume fields (`user`) -- Education and certificates map to JSON Resume loosely (swapped area/studyType, unstored fields); optional alignment. [blocked on: owner chose on 2026-12-10 to write this up as an optional future item and not build it with item 202]
 
 ## Watching
 

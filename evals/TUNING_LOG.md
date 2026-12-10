@@ -196,6 +196,48 @@ prevent re-running them.
 
 ---
 
+## 2026-12-10 — fix/corpus-prompt-field-issuer (item 202): `<candidate_profile>` shows the study field and the certification issuer and date (prompt input change; `2026-10-17.2` → `2026-12-10.1`)
+
+**What changed.** In `analyzer._stable_user_prefix`, the `<candidate_profile>` block's `Certifications:` and
+`Education:` lines are replaced, when the context carries `candidate["certification_lines"]` /
+`candidate["education_lines"]` (non-empty), by the header alone followed by one `- ` line per row. The lines are the
+same text the corpus résumé carries since item 196 (`db/build_context.py:_certification_line` / `_education_line`, one
+formatter for both). Before and after, medical-assistant-lead seed:
+
+```text
+Certifications: Certified Medical Assistant Credential, Phlebotomy Certificate
+Education: Lakeshore Career College
+```
+
+```text
+Certifications:
+- Certified Medical Assistant Credential — Medical Assisting Certification Board, 2013
+- Phlebotomy Certificate — Clinical Skills Council, 2013
+Education:
+- Certificate — Medical Assisting, Lakeshore Career College (2013)
+```
+
+Also: the shared degree/field joiner (`json_resume.education_position_text`) now leaves out a field the degree already
+names (no golden seed has that shape: scan of all 132 golden-v1 seeds, `docs/dev/diagnosis/corpus-prompt-field-issuer.md`).
+
+**Who sees it.** Every product call that sends the stable prefix, for a corpus-mode candidate: the analyze passes,
+generate, and the other calls built on the prefix. Legacy (file-based) contexts carry no new keys, so their prefix is
+byte-identical. In assemble-mode eval runs, the two analyze calls read it. No system prompt or instruction text changed;
+`evals/prompt_hashes.json` was refreshed only for the version label.
+
+**Why a `PROMPT_VERSION` bump.** The prefix is the per-call prompt template the rule (AGENTS.md "LLM prompts") binds,
+and its printed text changes for every corpus-mode candidate with a certification or an education row. Results before and
+after are therefore attributed to different versions.
+
+**Verified free (no model call).** The prefix for seven golden seeds, before and after: only the two profile lines change
+(diff in the diagnosis file).
+
+**Result.**
+
+A/B result: pending (orchestrator)
+
+---
+
 ## 2026-12-09 — fix/specifics-check-nonbullet-lines (item 197): the L0 fabricated-specifics check skips date-verified years claims; prose is a separate signal (metric change where rule A applies; NO `PROMPT_VERSION` bump)
 
 **What changed.** `hardening.compute_fabricated_specifics(..., *, as_of=None, experiences=())`. **Rule A:** with `as_of`,
