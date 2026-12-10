@@ -21,7 +21,16 @@ Re-read it after any compaction, then this file, then `git log --oneline -8`, `g
 | P3 item 197 | `fix/specifics-check-nonbullet-lines` | **review closed** after two fix rounds (`109535b` + wiki commit) | none yet; the P4 tip gate is to cover it | none | none |
 | P4 item 194 prep | `feat/eval-keep-generated-text` | cut from P3's tip; Opus implementer dispatched | none yet | none | none |
 
-- **CURRENT STEP (supersedes the "Now" bullet below):** P3 is finished except gate, handoff, push
+- **CURRENT STEP, 2026-12-10T00:15Z (supersedes everything below in this list):** P4 is built
+  and its review is closed after two fix rounds (tip: the wiki-and-run-log commit after
+  `604eb2a`; detail in the run log, "Package 4"). **Next: ONE gate at this tip covering P3 and
+  P4** (`gate.sh gate-p4.log` in the scratchpad; marker `GATE_EXIT=`; then
+  `python -m scripts.gate --result`). Free memory read 1.99 GB at 00:10Z, under the 2.5 GB rule:
+  re-read it, start only at 2.5 GB or more, and if it stays low go on to stretch S1 with targeted
+  checks and gate later at a later tip. After a pass: Sonnet agent writes the P3 handoff on the
+  P3 branch (merge forward docs-only) and the P4 handoff, adapting `build_handoff_p2.py`; push
+  both; PRs into `main`; `ci_wait` each. Then stretch S1 to S4, then the final handoff.
+- **OLDER STEP:** P3 is finished except gate, handoff, push
   and PR (detail in the run log, "Package 3"). P4 is with an Opus implementer (the plan's P4
   brief); the extraction-retry look (Sonnet, read-only, writes
   `docs/dev/diagnosis/extraction-retry-rate.md`) runs after the implementer hands back, on the

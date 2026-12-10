@@ -202,3 +202,33 @@ report is under `docs/dev/diagnosis/unattended-run-2026-12-09/`. The orchestrato
 
 - Branch cut from package 3's tip.
 - **Extraction-retry look (Sonnet, read-only): `b53a4ff`,** `docs/dev/diagnosis/extraction-retry-rate.md`. 13 rejected of 28 first-pass extraction calls (24 cells plus 4 pairs; the plan's "13 of 24" counts cells only); 12 of 13 are the handle-leak guard on `keyword_placement` prose, the 13th has no run log; truncation ruled out. On the owner's word ("make it so"): item 203 filed (the call log omits the rejection reason), item 140 updated, the decision recorded in `CONTEXT.md`.
+- Implementer (Opus): dossier `8fc4a4c`, red tests `c5745e9` (7 failed, 2 passed), change
+  `93834d7`, docs `1881d88`, report `7f29206`. Each run writes
+  `<out_dir>/<timestamp>.texts/<trace_id>/` holding each fixture's generated résumé and cover
+  letter and any judge reply that gave no usable grade; records gain `generated_resume_path`,
+  `generated_cover_letter_path`, `sidecar_errors` and, when a reply is kept,
+  `judge_raw_reply_path` or `distinctiveness_raw_reply_path`. The two readers of the results
+  directory glob `*.jsonl` non-recursively and needed no change; the results tree is ignored
+  (`.gitignore:62`).
+- **Review round 1 (Sonnet):** consumers, stored paths, same-second runs and the write-failure
+  path sound. Found: `_grade` could raise before its raw reply was kept (a bare fence, a JSON
+  list); a lone surrogate lost the text and left a 0-byte file; an empty or missing text gave a
+  0-byte file with a path; a long `out_dir` lost every sidecar and the truncated error hid the
+  reason; non-ASCII ids collapsed to near-identical stems; a zero-record run left its texts; no
+  tests for these. One claim (the clarify-skip record lacks the keys) was wrong: under a stub it
+  carries them.
+- **Fix round 1:** red `e6db832`, fix `09f2b63`, docs `0a64f91`. **Re-review (Sonnet):** old and
+  new judge path identical in score, reasons, status and message on 24 reply shapes; the only
+  differences are the kept raw reply and the distinctiveness reply now unstripped; every call
+  site catches the new exception; cleanup removes only the run's own directory.
+- **Fix round 2 (final, tests and docs only):** tests `8f5a615`, docs `604eb2a`; each new test
+  shown to fail under its mutation (implementer's report). ruff, format, mypy exit 0; targeted
+  pytest 457 passed. The orchestrator then corrected two stale comments in `evals/runner.py`
+  (wording only; ruff and format exit 0).
+- **Declared limits:** relative sidecar path up to 167 characters, so a Windows `out_dir` longer
+  than about 90 characters can fail to write texts (the record survives, with the reason); text
+  left by a cancel mid-fixture has no record.
+- Wiki: one sentence added to `eval-harness` for the sidecar directory and keys; audit result
+  and the log entry are in `docs/wiki/log.md`. `python -m scripts.wiki_cites` exit 0.
+- **Gate:** free memory read 1.99 GB at 2026-12-10T00:10Z, under the 2.5 GB start rule; no
+  process of this session was running. The gate waits for memory.

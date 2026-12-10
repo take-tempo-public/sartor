@@ -3688,3 +3688,13 @@ unfixed certification-requirement defect (item 194).
 **Page edited:** `generation-and-grounding`, the `compute_fabricated_specifics` bullet only. The `wiki-scribe` pass produced an edit with line-number cites in prose and a sentence that tied the years skip to `as_of` alone; the orchestrator replaced it with wording in the page's symbol-cite style. A fresh `wiki-grounding-auditor` then checked the final bullet: **SUPPORTED 6 / DRIFTED 0 / UNSUPPORTED 0**, including that "checked the same way" does not overstate (one scoring function serves bullets and prose).
 
 **Pages read, verified no-edit:** `eval-harness` (the `fabricated_specifics` sentences near its `_post_generation_metrics` cite) and `diagnostics-console` (the drill-down mention) describe the metric without saying it reads bullets only; `context-set-contract` and `deterministic-llm-boundary` name the check and say nothing about what lines it reads. `python -m scripts.wiki_cites`: `OK (0 violation(s), 0 removed cite(s) listed)`, exit 0. **Not verified:** the dashboard help text against the wiki's `diagnostics-console` page beyond that one mention.
+
+## 2026-12-10 — scoped close-out pass, `feat/eval-keep-generated-text` (one page edited)
+
+**Trigger:** branch close-out wiki obligation, scoped to this branch's own diff; mode **diff, scoped**. **`.last_ingest_sha` not advanced.** No scribe ran.
+
+**Wiki-relevant paths (per `scripts/wiki_relevance.py`, `is_wiki_relevant()`):** `evals/runner.py` (item 194 preparation: each run keeps its generated texts and any judge reply that gave no usable grade under `{timestamp}.texts/{trace_id}/`, with relative paths on the record) and `evals/README.md` (the same, for readers of a run's output).
+
+**Page edited:** `eval-harness`, one sentence added after the sentence that says where result records are written. The wording came from the branch's implementer and was placed by the orchestrator; a fresh `wiki-grounding-auditor` checked it against `evals/runner.py`: **SUPPORTED 6 / DRIFTED 0 / UNSUPPORTED 0**, including that "each fixture's" does not overstate (the sentence says what the directory holds; an empty or missing text writes no file).
+
+**Pages read, verified no-edit:** no other page describes the layout of a run's output directory; the `diagnostics-console` page reads result records through the dashboard and names none of the new keys. `python -m scripts.wiki_cites`: `OK (0 violation(s), 0 removed cite(s) listed)`, exit 0. **Not verified:** a read of every page that cites `evals/runner.py` for sentences about the judge's parse path.

@@ -1796,7 +1796,7 @@ def run_suite(
     localhost ``POST /api/eval/run`` console route share one implementation, and
     writes per-grading JSONL records to ``out_dir/{timestamp}.jsonl`` exactly as
     before. Beside them, under ``out_dir/{timestamp}.texts/{trace_id}/``, it keeps each
-    fixture's generated résumé and cover letter and any judge reply that failed to parse
+    fixture's generated résumé and cover letter and any judge reply that gave no usable grade
     (`_RunSidecars`); the records carry those files' paths relative to ``out_dir``
     (``generated_resume_path``, ``generated_cover_letter_path``, ``judge_raw_reply_path``,
     ``distinctiveness_raw_reply_path``, ``sidecar_errors``).
@@ -2273,7 +2273,7 @@ def run_suite(
                 context["job_description"],
                 fixture_name=fixture["name"],
             )
-            # A distinctiveness reply that failed to parse comes back as `raw`: kept as a file,
+            # A distinctiveness reply that gave no usable grade comes back as `raw`: kept as a file,
             # removed before `det_metrics` is embedded in any record.
             distinct_raw = (
                 det_metrics["distinctiveness"].pop("raw", None)
