@@ -101,7 +101,39 @@ All citations are at HEAD `a592f26` of this branch. The item's own line numbers 
    for the fix: `main()` must keep returning an `int` and must keep letting a body
    exception propagate (the probe records it as `capture_raised`).
 
-*Test observation (filled in after the red run, below, once it exists).*
+8. **The red run, on HEAD `d6ea674` plus `tests/test_capture_cleanup.py` only**, in a sandbox
+   that points the script's `REPO`/`SHOTS`/`TMP` and `db.session.DEFAULT_DB_PATH` at
+   `tmp_path` (a migrated copy of the session template database) and makes
+   `db.session.get_engine`/`get_session` raise. Quoted command, exit code by itself:
+   `PYTHONUTF8=1 python -m pytest tests/test_capture_cleanup.py -q -p no:cacheprovider
+   --tb=line > red.log 2>&1; echo EXIT=$?` printed `EXIT=1`, and `red.log` ends
+   `4 failed, 6 passed in 12.24s` with:
+   ```
+   FAILED ...::TestCleanupScope::test_db_rows_for_demo_removed_and_every_other_row_untouched
+   FAILED ...::TestCleanupScope::test_unusable_database_does_not_stop_file_removal_and_is_reported
+   FAILED ...::TestCleanupRunsOnFailure::test_cleanup_runs_when_body_raises[exception]
+   FAILED ...::TestCleanupRunsOnFailure::test_cleanup_runs_when_body_raises[keyboard-interrupt]
+   ```
+   Failure lines quoted from the log:
+   - `AssertionError: assert {'demo', 'demo2', 'other'} == {'demo2', 'other'}`: after
+     `cleanup(keep_user=False)` the `demo` candidate row is still there. The seed had put
+     at least one row for it in every table (the test's own precondition passed before this
+     line), so this is the leftover-database-state observation, in a temporary database.
+   - `assert None is False`: `cleanup()` returns nothing and reports no database problem
+     (its files were removed: the log shows `removed configs\demo.config`, `resumes\demo`,
+     `output\demo`, `personas\owned\demo`).
+   - `assert not True ... any(<generator ...>)` for both `RuntimeError` and
+     `KeyboardInterrupt`: with the capture body raising out of `sync_playwright`, the log
+     shows the run reached `1) Generating synthetic Priya master .docx` and
+     `wrote resumes\demo\priya_master.docx`, no cleanup output follows, and the demo paths
+     still exist. This is the skipped-cleanup observation.
+   The six that passed on HEAD are the scoping and guard tests (`--keep-user` keeps
+   everything; a sibling user's files and a `demo2` user survive; no demo row and no
+   database file are not errors; `--keep-user` keeps state when the body raises; the fixed
+   name is `"demo"`) plus the "database failure does not mask the body error" test, which
+   passes on HEAD only because HEAD never touches the database. After the red run
+   `git status --short` showed only the new test file and `scripts/_tmp_capture` did not
+   exist: the sandbox held. The capture script itself was not run.
 
 ---
 
