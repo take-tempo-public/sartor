@@ -278,3 +278,17 @@ report is under `docs/dev/diagnosis/unattended-run-2026-12-09/`. The orchestrato
   and WAL sidecar effects are not verified; no runtime guard on an empty `DEMO_USER`; symlinked
   demo paths untested; a second Ctrl-C skips remaining cleanup).
 - Wiki: verified no-edit, logged.
+
+## Stretch 3 — `fix/corpus-count-retired` (item 60)
+
+- Implementer (Sonnet): diagnosis `fee5dc88`, red `46c9b224` (5 cases, 2 failed), fix
+  `58ab55d1`, docs `ea6603ca`. With every role retired and "Show retired" ticked the count read
+  "0 experiences" (live roles only, `static/app.js:_corpusLiveCountText`) beside visible cards.
+  The count now appends " · N retired". Green: 5 passed, no rerun; that one UX file was run
+  alone. ruff, format, mypy exit 0.
+- **Review (Sonnet, by reading; no browser run):** sound; no other reader of the count; the test
+  polls on conditions. No fix round. Two neighbouring states left as found and recorded on item
+  60 for the owner (unticked with every role retired says "No experiences yet"; the onboarding
+  banner can say the corpus is ready beside "0 experiences · N retired").
+- The orchestrator filled two stale placeholders in the diagnosis file and added one sentence to
+  the wiki's `frontend-wizard` page, audited SUPPORTED 6 of 6.

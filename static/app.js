@@ -4028,10 +4028,14 @@ function _corpusListQuery() {
 
 // "N experiences" counts LIVE roles only. With "Show retired" ticked the list
 // also carries retired roles, and counting those would tell the user they have
-// more experience in the corpus than can ever reach a résumé.
+// more experience in the corpus than can ever reach a résumé. The retired roles
+// the list IS showing are named after the live count ("0 experiences · 2 retired"),
+// so the count never sits above retired cards without saying why they are there
+// (item 60). With the box unticked the list holds no retired roles, so no suffix.
 function _corpusLiveCountText() {
   const n = _corpusExperiences.filter(e => e.is_active !== false).length;
-  return `${n} experience${n === 1 ? '' : 's'}`;
+  const retired = _corpusExperiences.length - n;
+  return `${n} experience${n === 1 ? '' : 's'}` + (retired ? ` · ${retired} retired` : '');
 }
 
 // Navigation generation (item 29, docs/dev/diagnosis/
