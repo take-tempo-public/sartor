@@ -38,3 +38,9 @@ reasons the script never sees.
 ### 2026-10-02 — re-parented out of epic 39 (`chore/release-v1.1.0`)
 
 Epic 39 merged as PR #150 and closed. The owner directed its open children to stand on their own under Open, rather than hold the epic open.
+
+### 2026-12-09 — fixed on `fix/capture-cleanup-demo-state` (unattended run; status left open for the owner)
+
+Both halves are built, and the delete path the fix direction waited on was not needed: item 133 is a product delete of a real profile; the script needs only to remove its one fixed username. `main()` runs the capture in `try`/`finally` (`scripts/capture_screenshots.py`, `main` and `_run_capture`), so cleanup runs on success, on an exception and on `KeyboardInterrupt`. `cleanup()` also runs `_delete_demo_candidate()`: one `DELETE` of the `candidate` row with `username = DEMO_USER` (`"demo"`), exact match; every dependent table cascades. Evidence: `docs/dev/diagnosis/capture-cleanup-demo-state.md` (Observed 8: four of the ten tests in `tests/test_capture_cleanup.py` failed on HEAD, in a temporary database; all ten pass now).
+
+Not verified: a real capture run (needs the app, a browser, `.api_key` and paid calls; none used). Open limits: a killed process runs no cleanup; the identity is the name alone, so a real profile named `demo` would lose its database rows on a default run; the script's file paths follow the repo root while the database path follows `SARTOR_HOME` when set. The "refuse at start if the demo candidate already holds roles" idea in the fix direction was not built: with cleanup running on failure, a default run no longer leaves rows, and `--keep-user` iteration depends on them persisting.
