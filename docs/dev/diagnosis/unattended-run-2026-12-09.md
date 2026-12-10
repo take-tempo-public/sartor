@@ -254,3 +254,27 @@ report is under `docs/dev/diagnosis/unattended-run-2026-12-09/`. The orchestrato
 - **Owed by the owner:** `AGENTS.md:274` and `docs/dev/architecture.md:980` still carry the old
   figures; paste-ready text is in the dossier and on item 134.
 - Wiki: verified no-edit, logged. Targeted checks exit 0 (ruff, format, mypy, pytest 249).
+
+## Stretch 2 — `fix/capture-cleanup-demo-state` (item 139)
+
+- Built while the gate still waited on memory (1.98 to 2.45 GB free through this package). The
+  script was never run, by rule: this machine holds the owner's real data.
+- Implementer (Sonnet): diagnosis `d6ea674c`, red `4534aa41`, fix `f80c4b97`, docs `bed773e5`:
+  cleanup in a `finally`, plus one exact-keyed delete of the demo candidate (database-level
+  cascades, confirmed by the reviewer across all 30 tables with two surviving users).
+- **Review 1 rejected it:** cleanup would destroy a pre-existing `demo` user, even on a run that
+  failed before creating anything; a file error skipped the database deletion and masked the
+  original error; a locked directory was reported removed.
+- **Fix round 1** (`639471c0`, `a5f494e7`, `2505e916`): snapshot before setup, delete only what
+  the run created, isolated cleanup steps, `--purge-demo`. **Review 2:** the run still modified
+  pre-existing state (seed overwritten, new files and rows added to existing ones); an unreadable
+  path counted as absent; the purge flag could be abbreviated.
+- **Fix round 2, final** (`4ae32515` red, 17 failed; `448c301c`; `26d64ba2`): a default run
+  refuses to start (exit 2, nothing written or deleted) when any demo state exists or a check
+  cannot be read; `--keep-user` reuses and deletes nothing; `--purge-demo` purges at the start
+  and stops if it cannot finish; `allow_abbrev=False`. ruff, format, mypy exit 0; 59 tests.
+- **Final read-only safety check (a third reviewer; not a fix round):** all seven points
+  confirmed; caveats recorded on item 139 (the snapshot's database read is not opened read-only
+  and WAL sidecar effects are not verified; no runtime guard on an empty `DEMO_USER`; symlinked
+  demo paths untested; a second Ctrl-C skips remaining cleanup).
+- Wiki: verified no-edit, logged.

@@ -38,3 +38,31 @@ reasons the script never sees.
 ### 2026-10-02 — re-parented out of epic 39 (`chore/release-v1.1.0`)
 
 Epic 39 merged as PR #150 and closed. The owner directed its open children to stand on their own under Open, rather than hold the epic open.
+
+### 2026-12-09 — fixed on `fix/capture-cleanup-demo-state` (unattended run; status left open for the owner)
+
+Both halves are built, and the delete path the fix direction waited on was not needed: item 133 is a product delete of a real profile; the script needs only to remove its one fixed username. `main()` runs the capture in `try`/`finally` (`scripts/capture_screenshots.py`, `main` and `_run_capture`), so cleanup runs on success, on an exception and on `KeyboardInterrupt`. `cleanup()` also runs `_delete_demo_candidate()`: one `DELETE` of the `candidate` row with `username = DEMO_USER` (`"demo"`), exact match; every dependent table cascades. Evidence: `docs/dev/diagnosis/capture-cleanup-demo-state.md` (Observed 8: four of the ten tests in `tests/test_capture_cleanup.py` failed on HEAD, in a temporary database; all ten pass now).
+
+Not verified: a real capture run (needs the app, a browser, `.api_key` and paid calls; none used). Open limits: a killed process runs no cleanup; the identity is the name alone, so a real profile named `demo` would lose its database rows on a default run; the script's file paths follow the repo root while the database path follows `SARTOR_HOME` when set. The "refuse at start if the demo candidate already holds roles" idea in the fix direction was not built: with cleanup running on failure, a default run no longer leaves rows, and `--keep-user` iteration depends on them persisting.
+
+### 2026-12-09 — fix round 1 on `fix/capture-cleanup-demo-state` (supersedes the limits above; status still open)
+
+The review's top finding stands: the first fix keyed deletion on the name alone and so destroyed a pre-existing `demo` profile (or an earlier failed run's leftovers) on every exit path. The rule is now that a run deletes only what it created. `main()` snapshots the `demo` candidate row and each demo path before any setup; `cleanup()` removes only what was absent then, and names what it left in one line. Each cleanup step is independent, a failure is printed and never raised over the capture's own exception or Ctrl-C, a path counts as removed only after it is checked gone, and a successful run that could not clean up exits 1. `--purge-demo` (default off, mutually exclusive with `--keep-user`) is the explicit opt-in to delete pre-existing demo state; without it a default run cannot delete any. `docs/dev/screenshot-capture.md` and the `CHANGELOG.md` entry state the behaviour. Evidence: `docs/dev/diagnosis/capture-cleanup-demo-state.md` (Observed 9; the reviewer's mutation check is recorded there as the reviewer's result).
+
+Not verified: a real capture run. Open limits: a killed process runs no cleanup; a run against a pre-existing `demo` user adds rows to it (applications, runs) and cleanup leaves them; Windows matches the file names case-insensitively while the database match is exact; file paths follow the repo root while the database path follows `SARTOR_HOME` when set.
+
+### 2026-12-09 — fix round 2 on `fix/capture-cleanup-demo-state` (final; supersedes round 1's "left in place" design; status still open)
+
+The re-review found that a default run still modified pre-existing demo state: the seed copy overwrote `resumes/demo/priya_master.docx`, a pre-existing demo directory kept this run's new files, a pre-existing candidate got new rows, a failed stat counted as "absent", and argparse prefixes enabled the purge. The contract is now simpler and true: **a default run refuses to start when any demo state exists** (the `demo` candidate row, any demo path, the scratch directory, the seed copy, or anything that cannot be checked with certainty), exits 2, and has written and deleted nothing. Over existing state you choose `--keep-user` (reuse it as before this branch, delete nothing; it may overwrite the seed and add files and rows) or `--purge-demo` (delete the exact-keyed demo state first, stop if that cannot finish, then run a normal capture whose cleanup removes what it created). Flags must be typed in full. `cleanup()` keeps the snapshot check as a second guard. Docs: `docs/dev/screenshot-capture.md`, the script docstring and help text, `CHANGELOG.md`, the dossier (Observed 10). 59 tests; 17 failed first.
+
+Not verified: a real capture run (none made). Open limits: a killed process leaves state, which the next default run refuses on and names; the files are looked for under the checkout and the database at `SARTOR_HOME` when it is set; file names match case-insensitively on Windows while the database match is exact.
+
+### 2026-12-10 -- caveats from the final read-only safety check (orchestrator)
+
+A third reviewer read the final code (`26d64ba2`) and ran only `tests/test_capture_cleanup.py` (59 passed; its fixtures redirect every path and the database to a temp directory). It confirmed: every statement before the refusal is a read; an unreadable check counts as present; the purge is keyed on the exact username and five fixed paths and cannot be enabled by default, by abbreviation or by an environment variable; `--keep-user` deletes nothing. Caveats, none fixed here:
+
+- The snapshot's database read opens a normal connection, not a read-only one, and the app's database runs in WAL mode. Whether that read can create or touch a WAL sidecar file was **not verified**; the tests would not see it. "Written nothing" in the script and the docs rests on this.
+- No runtime guard stops an empty `DEMO_USER`; only a test pins the constant.
+- A symlink or junction at a demo path is not tested.
+- A second Ctrl-C during cleanup skips the remaining steps.
+- Still not verified by a real run of the script, by design on this machine.

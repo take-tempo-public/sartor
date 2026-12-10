@@ -25,9 +25,32 @@ python app.py                                        # in another shell
 python -m scripts.capture_screenshots --headless     # billed: a full wizard pass with the key in .api_key
 ```
 
-Stop the app afterwards. The script removes the demo user's files on success, but not its
-database rows, so a later run merges into them (item 139). The manual steps below are the
-fallback and the record of what each shot should show.
+Stop the app afterwards. A default run **starts only from a clean slate and deletes only
+what it created**. Before it writes anything it looks for existing demo state: the `demo`
+candidate row in the database, `configs/demo.config`, `resumes/demo`, `output/demo`,
+`personas/owned/demo`, `scripts/_tmp_capture`, and the seed copy. If any exists, or any of it
+cannot be checked with certainty, the run prints what it found and exits 2 having written
+and deleted nothing (a real profile called `demo`, or leftovers of an earlier run that was
+killed, are therefore never touched). Otherwise it captures and, on success, on an exception
+and on Ctrl-C, removes the files and the candidate row (the rows under it go with it) that it
+created. To proceed over existing state you choose one of two flags, typed in full
+(abbreviations are rejected):
+
+- `--keep-user` reuses the existing state, as the script did before item 139, and deletes
+  nothing. It may overwrite `resumes/demo/priya_master.docx` and add files, and every run adds
+  an application and its rows to an existing `demo` candidate. Use it to iterate on a capture.
+- `--purge-demo` first deletes all existing demo state (the exact `demo` candidate row and the
+  fixed paths above; never use it if `demo` is a real profile), stops if that cannot finish,
+  then runs a normal capture whose cleanup removes what that run created. It is the one
+  command that recovers from leftovers.
+
+Or remove leftovers by hand: delete the paths above and the `demo` candidate in the database.
+A cleanup problem is printed, and a run that captured but could not clean up exits 1. A killed
+process (closing the console window) runs no cleanup; the next default run refuses on what it
+left and names it. The files are looked for under the checkout while the database is the one at
+the data root, which is the same place in a development checkout but not when `SARTOR_HOME` is
+set. File names match case-insensitively on Windows; the database match is exact. The manual
+steps below are the fallback and the record of what each shot should show.
 
 ## Pre-capture setup
 
