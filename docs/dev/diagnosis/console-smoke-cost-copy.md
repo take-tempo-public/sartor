@@ -112,6 +112,35 @@ Measured smoke cost on record: `evals/README.md:1164` and `CHANGELOG.md:5544` qu
 a fixture) from the 2026-07-07 UX review; I did not re-measure it, and the review's raw rows are not
 re-read here.
 
+**Fix round 1 observations (review findings, each checked):**
+
+- The first fix (`053ee43`) lost the space after `The "grounding` in the `dashQuality` help body, so it read
+  `"groundingsignals" checkbox`. Seen in the failing test of `cc92ada`: `two words run together where the pieces
+  join: ...'.55). The "grounding' + 'signals" checkbox ad'...` (the test joins the `'...' + '...'` pieces).
+- The Tuning route with a fixture slug runs ONE fixture: `dashboard.html` (the Tuning click handler) sets
+  `params.suite = 'real'; params.fixture = slug` when `slug` is non-empty, and `blueprints/diagnostics.py`
+  runs `run_suite` with that `fixture_name`. A fixture's plan is fixed by `_call_plan` (`evals/runner.py:1121`):
+  `_FIXTURE_CALLS["generate"]` (5 kinds) plus one `judge_grade` per rubric, plus `iterate_clarify` and one more
+  `judge_grade` only when the fixture has `iteration_scenarios` and `iteration_quality` is in the subset. So any
+  fixture's floor is one of two values. Commands (each exit 0, `--estimate`, synthetic fixtures):
+
+```
+data-scientist-junior smoke 6 calls 0.1144   full 11 calls 0.1711
+pm-senior             smoke 6 calls 0.1144   full 11 calls 0.1711
+sre-mid-level         smoke 6 calls 0.1144   full 13 calls 0.1984   (it has an iteration scenario)
+anchor suite (3 fixtures)  smoke 18 calls 0.3431   full 35 calls 0.5406   (the same as synthetic)
+```
+
+  One-fixture A/B floors are twice those: smoke 0.2288, full 0.3422 to 0.3968.
+- The Annotate "Run this fixture" confirm (`dashboard.html`, `Run the eval for fixture`) posts
+  `{ suite: 'real', subset: 'full', fixture: slug, ... }` and `blueprints/diagnostics.py` calls `run_suite`
+  without a `mode`, so it is a `generate`-mode, full-subset, one-fixture run: floor 0.1711 to 0.1984. Its copy,
+  `~$0.30`, was above that (a 1.5x to 1.75x overstatement of a floor).
+- Cost of deriving the figures per page load: `estimate_spend` over the three synthetic fixtures timed at about
+  4.5 ms per call, mean of five warm calls in one process (`python -c` with `time.perf_counter`, run once; the
+  first, cold call, which imports the runner, was not timed). It reads `costs.json`, one catalog entry per
+  planned kind and one small `expected.json` per fixture.
+
 ---
 
 ## Falsified
@@ -139,10 +168,12 @@ re-read here.
   `dashboard.html` was not walked.
 - The `$0.30` full figure and "4 rubrics" were last true when four rubrics existed; the three newer rubrics
   were added without the copy being restated. Not verified against the rubric files' history.
-- The `~$0.30` at `dashboard.html:2858` (one real fixture, full subset) is probably also stale: the same
-  estimate for the synthetic fixture `pm-senior` at full is $0.1711 (`python evals/runner.py --suite
-  synthetic --fixture pm-senior --subset full --estimate`, exit 0). A real fixture in seed mode is not the
-  same plan, so this is NOT verified and is left alone.
+- (Round 0 said the Annotate `~$0.30` was "a different plan" and left it alone. That was unsupported: the plan
+  is structural, see Observed, fix round 1. Struck.)
+- The 10% headroom is a judgment, not a measurement: the one measured smoke run (`~$0.37`, 2026-07-07) is
+  about 8% over its floor ($0.3431), and 10% is that rounded up. For full there is no measured run, so
+  the full headroom is an extrapolation of the smoke one (the run plan reports 13 of 24 extraction retries in the item 194 calibration; I did not re-read that
+  log, and a retry's cost was not computed here). If a measured full run lands above the high end, the band is wrong, not the rule.
 
 Gated surface check: `grep -niE 'dash|templates|blueprints|html' scripts/enforcement/blast_radius.py` returns
 only a docstring line (`:46`, noting templates are curation-only) and the registry entry
@@ -153,38 +184,73 @@ not gated surfaces, so no `docs/dev/blast-radius/` dossier is required.
 
 ## Falsification
 
-A test that must fail on HEAD: `tests/test_dashboard_cost_copy.py` derives the Quality and Tuning smoke and
-full floors from `evals.runner.estimate_spend` (catalog-priced, no key) and requires every figure the console
-and the `/api/eval/run` docstring state to be at or above that floor, within 25% of it, with the Tuning
-figure at least twice the Quality floor and full at least smoke.
+A test that must fail on HEAD: `tests/test_dashboard_cost_copy.py` derives the cost bands for four kinds of
+run (a suite, a suite A/B, one fixture, a one-fixture A/B) from `evals.runner.estimate_spend` (catalog-priced,
+no key) and requires the console to carry exactly that table in one place, to read it at every site, to state no
+figure of its own, and to say "from about". A second test joins the help text's pieces and fails where two
+words run together.
 
-- If it fails on HEAD for the Tuning smoke and the full figures: confirmed, build the fix.
+- If it fails on HEAD: confirmed, build the fix. (Round 0 failed 3 of 5; round 1's red run, `cc92ada`, failed
+  every table, site and help-text check.)
 - If it passes on HEAD: the copy is not wrong by this measure. Stop.
 
 ---
 
 ## The fix
 
-Correct the wrong copy; no catalog derivation (the template is static HTML and has no catalog loaded, so a
-derivation would be a new route plumbing change, not a one-line change).
+**Text, not derived at request time (decision and reason).** Round 0 corrected strings in place. Round 1 puts
+every figure in ONE table in the template, `window.SARTOR_EVAL_COST`, read at every site through
+`window.sartorEvalCost(kind, subset)`; the test recomputes the table from `estimate_spend`. The page does not
+compute the figures per load: the one-fixture figures depend on a slug typed after the page is served, so a
+render-time figure cannot be right for them without a new endpoint, and the static table costs nothing per
+request (deriving it would cost about 4.5 ms warm per load, see Observed, and import the runner into the
+dashboard route). The cost of the choice: re-measuring `costs.json` makes the table stale until someone edits
+it; the test fails when that happens, which is the intended signal.
 
-| Site | Before | After |
-|---|---|---|
-| Quality smoke (`dashboard.html:1313`, `:2413`, `:2419`; `diagnostics.py:1051`) | $0.35-0.40 | unchanged |
-| Quality full (`:1313`, `:2414`, `:2419`; `diagnostics.py:1051`) | $0.30, "4 rubrics" | ≈ $0.55, "every rubric" |
-| Tuning smoke (`:2477`, `:2501`) | $0.20 | ≈ $0.70-0.80 |
-| Tuning full (`:2478`, `:2501`) | $0.60, "4 rubrics" | ≈ $1.10, "every rubric" |
+**How a band is chosen.** The estimate is a floor (it leaves out retries and cache misses). Low end = the floor
+rounded UP to 5 cents. High end = the floor plus 10%, rounded UP to 5 cents. The 10% is the one measured
+overhead (smoke, ~$0.37 against a $0.3431 floor, about 8%) rounded up; it is a judgment, and for full there
+is no measured run (see Inferred). Wording at every site: "from about $A to $B", with "Estimated cost" in
+captions and, in the help text, "estimates from the call plan, and retries add a little".
 
-Left alone, and why: `AGENTS.md`, `CLAUDE.md` (the instruction forbids editing them; `AGENTS.md:274` has the
-stale full figure `~$0.30-0.40 ... all 4 rubrics`: a finding for the owner); `docs/dev/architecture.md:980`
-and `evals/README.md:1160` (outside the console copy; the same stale full figure, listed for the owner);
-`dashboard.html:2858` (a different plan, see Inferred); no wiki page cites these figures.
+| Kind (site) | Floor | Band shown | Before |
+|---|---|---|---|
+| `run` smoke (Quality caption, confirm, help body, `/api/eval/run` docstring) | $0.3431 | $0.35 to $0.40 | $0.35-0.40 |
+| `run` full (same sites) | $0.5406 | $0.55 to $0.60 | $0.30, "4 rubrics" |
+| `tune` smoke (Tuning caption, confirm) | $0.6862 | $0.70 to $0.80 | $0.20 |
+| `tune` full (same) | $1.0812 | $1.10 to $1.20 | $0.60, "4 rubrics" |
+| `tuneOne` smoke (Tuning caption and confirm with a slug typed) | $0.2288 | $0.25 to $0.30 | $0.20 / $0.70-0.80 as shown |
+| `tuneOne` full (same) | $0.3422 to $0.3968 | $0.35 to $0.45 | $0.60 / $1.10 as shown |
+| `runOne` full (Annotate "Run this fixture" confirm) | $0.1711 to $0.1984 | $0.20 to $0.25 | ~$0.30 |
+
+(`runOne` smoke, $0.15, is in the table for symmetry and is read by no site.) Round 0's "4 rubrics" and "3
+fixtures" counts are gone: captions say "every fixture in the suite" and "every rubric that applies", since
+`iteration_quality` grades only a fixture with an iteration scenario (1 of 3 now) and the counts go stale.
+
+Also in round 1: the lost space after `The "grounding` in the help body is restored (`signals" checkbox`), and
+the Tuning caption now follows the slug field (an `input` listener).
+
+`evals/README.md` (Quick start line 44, the 2x gate sentence, the Cost table and footnote, and the "2 pipeline
+calls" sentence) is corrected to the same bands and to the plan's real call counts (smoke 18, full 35).
+
+**Owed by the owner (not edited: the instruction forbids `AGENTS.md` and `CLAUDE.md`; `architecture.md` was
+held with them):**
+
+- `AGENTS.md:274`: replace `# ~$0.30-0.40, all 4 rubrics × 3 fixtures (down from ~$1.50 pre-Sonnet-5; see
+  evals/TUNING_LOG.md)` with `# from about $0.55 to $0.60, every rubric × 3 fixtures (down from ~$1.50
+  pre-Sonnet-5; see evals/TUNING_LOG.md)`. `AGENTS.md:273` (`~$0.35-0.40`) is correct; "from about $0.35 to $0.40"
+  would match the console's wording.
+- `docs/dev/architecture.md:980`: replace `~$0.30-0.40 per full run under Sonnet 5` with `from about $0.55 to
+  $0.60 per full run under Sonnet 5`.
+
+No wiki page cites these figures (grep, no hit).
 
 ---
 
 ## Acceptance bar
 
-The new test fails before the fix and passes after, shown in the commit log (red commit, then fix commit);
-`tests/test_dashboard_copy.py` and `tests/test_dashboard_routes.py` still pass; the full-subset figures are an
-estimate floor, not a measured run, and the copy says so ("estimated"). A real full run has not been
-measured: not verified.
+The new test fails before the fix and passes after, shown in the commit log (red commits `441afe3` and
+`cc92ada`, fix commits `053ee43` and the round 1 fix); `tests/test_dashboard_copy.py` and
+`tests/test_dashboard_routes.py` still pass; every console cost string says "from about" and none states a
+figure of its own. The full-run bands are estimates, not a measured run: not verified, and the one place a
+real run would settle it is a measured full run costing more than $0.60 (or one-fixture more than $0.25).

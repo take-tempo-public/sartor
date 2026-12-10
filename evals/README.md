@@ -41,7 +41,7 @@ pip install -e ".[dev]"  # if you haven't already
 python evals/runner.py --suite synthetic --subset smoke
 ```
 
-Runs the 3 committed synthetic fixtures × 1 rubric (`grounding`) — ~9 LLM calls, ~$0.35–0.40 under Sonnet 5 (was ~$0.10 pre-upgrade; see "Cost considerations" below). Exit code is `0` if every rubric scored ≥4 **and** nothing regressed past `REGRESSION_DELTA` (0.5) vs the committed baseline, otherwise `2`.
+Runs the 3 committed synthetic fixtures × 1 rubric (`grounding`) — 18 planned LLM calls, from about $0.35 to $0.40 under Sonnet 5 (was ~$0.10 pre-upgrade; see "Cost considerations" below). Exit code is `0` if every rubric scored ≥4 **and** nothing regressed past `REGRESSION_DELTA` (0.5) vs the committed baseline, otherwise `2`.
 
 Results land in `evals/results/{timestamp}.jsonl` and surface in the dashboard at `http://localhost:5000/_dashboard` while the app is running.
 
@@ -952,8 +952,8 @@ irreversible step that stays a human/agent's job:
    — then renders the per-`(fixture, rubric)` delta with the LLM-free
    [`evals/tune.py`](#evalstunepy) helpers. The candidate run self-stamps
    `prompt_version=candidate:<hash>`, so it is kept out of the baseline views
-   exactly like the `--prompt-overrides` CLI path. A 2×-cost `confirm()` gate (≈$0.70–0.80
-   smoke / ≈$0.60 full) guards the two paid runs. It mirrors `/api/eval/run`'s input
+   exactly like the `--prompt-overrides` CLI path. A 2×-cost `confirm()` gate (from about $0.70 to $0.80
+   smoke / $1.10 to $1.20 full; with a fixture slug typed, one fixture: $0.25 to $0.30 / $0.35 to $0.45) guards the two paid runs. It mirrors `/api/eval/run`'s input
    contract, including the optional corpus-seed mode (`slug` + `username` →
    `evals/fixtures/real/<slug>/seed.json`).
 6. **Promote** — **not** a console affordance, by design. Promoting a winning
@@ -1156,16 +1156,20 @@ Per-run cost (Claude Sonnet 5 + Haiku 4.5 pricing):
 
 | Subset | Pipeline calls | Grading calls | Total LLM calls | Approx. cost |
 |---|---|---|---|---|
-| `--subset smoke` (3 fixtures × 1 rubric) | 6 (3 analyze + 3 generate) | 3 | 9 | ~$0.35–0.40 |
-| `--subset full` (3 fixtures × 4 rubrics) | 6 | 12 | 18 | ~$0.30* |
+| `--subset smoke` (3 fixtures × the grounding rubric) | 15 (per fixture: 2 analyze, clarify, generate, distinctiveness judge) | 3 | 18 | from about $0.35 to $0.40 |
+| `--subset full` (3 fixtures × every rubric) | 15 | 20 (19 rubric gradings, 1 iteration question) | 35 | from about $0.55 to $0.60* |
 
-_* `full` hasn't been re-measured since the Sonnet 5 upgrade (2026-07-05); treat as
-approximate — the smoke figure above is a live post-upgrade measurement
-(2026-07-07 UX review, `docs/dev/reviews/2026-07-ux-review/`), 3 fixtures × ~$0.12 = ~$0.37._
+_* These are the `--estimate` floor (smoke $0.3431, full $0.5406, from `evals/catalog/costs.json`)
+rounded up to 5 cents, with the high end the floor plus 10% rounded up for retries and cache misses.
+The console's table of these bands is `window.SARTOR_EVAL_COST` in `dashboard/templates/dashboard.html`,
+pinned to the estimate by `tests/test_dashboard_cost_copy.py`. `full` has not been measured as a real
+run since the Sonnet 5 upgrade (2026-07-05); the smoke figure is checked by a live post-upgrade
+measurement (2026-07-07 UX review, `docs/dev/reviews/2026-07-ux-review/`), 3 fixtures × ~$0.12 = ~$0.37,
+about 8% over its floor._
 
 `python evals/runner.py <your flags> --estimate` prints the plan's cost for any selection before you spend it (see [The eval catalog](#the-eval-catalog---list---estimate-and---max-spend)); add `--max-spend USD` to cap it.
 
-Each new fixture adds 2 pipeline calls + N grading calls (where N = number of rubrics). The pipeline calls are the dominant cost (Sonnet input + output). Grading calls are cheap (Haiku, structured output, ~1024 max tokens).
+Each new fixture adds 5 pipeline calls + one grading call per rubric (`iteration_quality` only for a fixture with an iteration scenario, which adds one more question call). The pipeline calls are the dominant cost (Sonnet input + output). Grading calls are cheap (Haiku, structured output, ~1024 max tokens).
 
 To reduce cost:
 - Use `--subset smoke` for routine PR runs; only use `--subset full` for prompt-engineering iterations

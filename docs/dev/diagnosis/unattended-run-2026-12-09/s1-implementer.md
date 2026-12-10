@@ -82,3 +82,50 @@ route plumbing, not a one-line change. The test derives the floors instead.
 - `ruff format` was used only with `--check` and `--diff`; the formatting change to the new test was applied
   with Edit.
 - `docs/dev/ledger/*.jsonl` not touched.
+
+---
+
+# Fix round 1
+
+Each review claim was checked before acting.
+
+1. **Regression (confirmed).** `053ee43` left `The "grounding'` + `'signals"` with no space (seen with
+   `cat -A` on the template, and in the red test). Restored, and a test joins the `'...' + '...'` pieces of
+   the help body and fails where two letters meet at a join. Rendered text checked with a throwaway node
+   script in the scratchpad (not committed): `... The "grounding signals" checkbox additionally ...`.
+   Lesson: an Edit whose `old_string` ends in a space can lose that space; the fix anchors on the following
+   text.
+2. **Tuning seed mode (confirmed).** The click handler sends `suite: 'real', fixture: slug` when a slug is
+   typed, so the A/B is one fixture. Floors (from `--estimate`): smoke $0.2288, full $0.3422 to $0.3968.
+   Text per case, from one table: `tuneOne` $0.25 to $0.30 smoke, $0.35 to $0.45 full. The caption follows
+   the slug field (`input` listener). Not derived at request time: the figure depends on a slug typed after
+   the page is served, and deriving would add about 4.5 ms warm per load plus a runner import (measured once,
+   five warm calls, in-process); noted at the table in the template and in the dossier.
+3. **Annotate confirm (confirmed wrong).** One fixture, full, `generate` mode: floor $0.1711 (no iteration
+   scenario) to $0.1984 (with one); the copy said `~$0.30`. Now `from about $0.20 to $0.25` through the same
+   table; under the test. The dossier's "different plan" sentence was unsupported and is struck.
+4. **Wording and headroom.** One phrase at every site, "from about $A to $B" (built in one helper), with
+   "Estimated cost" in captions. Band = floor rounded up to 5 cents, to floor plus 10% rounded up to 5
+   cents. How 10% was chosen: the one measured smoke run is about 8% over its floor ($0.37 vs $0.3431);
+   10% is that rounded up. For full there is no measured run, so its headroom is an extrapolation (stated in
+   the dossier). Quality full is now $0.55 to $0.60, so a run at $0.551 is inside it.
+5. **Counts.** "3 fixtures" and "4 rubrics" are gone: captions say "every fixture in the suite" and
+   "every rubric that applies".
+6. **Test.** `tests/test_dashboard_cost_copy.py` now derives all four kinds (suite, suite A/B, one fixture,
+   one-fixture A/B) from `estimate_spend`, checks the anchor suite costs the same as synthetic, that the
+   console's table equals the derivation, that no site states a figure of its own, that every site reads the
+   kind it runs, that the Tuning caption follows the slug, that the route docstring states the run band, and
+   the help-text join. Red on `cc92ada` (15 of 16 failed), green after the fix.
+7. **evals/README.md.** Line 44 (18 planned calls, not 9), the 2x gate sentence, the Cost table and footnote
+   (15 + 3 = 18 calls smoke, 15 + 20 = 35 full; bands), and "each new fixture adds 2 pipeline calls" (it is 5).
+   `AGENTS.md:274` and `docs/dev/architecture.md:980` left alone, listed with paste-ready text in the dossier
+   and the item 134 update.
+
+Judgment calls to check: one table in the template (a bigger change than editing strings; it makes the
+sites impossible to drift apart and is what the test pins); `evals/README.md:1166-1168` sentence on pipeline
+calls corrected beyond the three lines named.
+
+Checks (each by its own exit code, output to files): `ruff check .` 0; `ruff format --check .` 0; `mypy .`
+0; `PYTHONUTF8=1 pytest tests/test_dashboard_cost_copy.py tests/test_dashboard_copy.py
+tests/test_dashboard_routes.py tests/test_eval_runner.py` 0 (249 passed). `tests/ux` not run (no Chromium
+run in this session); no test there pins these strings (grep).
