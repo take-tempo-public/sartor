@@ -94,7 +94,10 @@ then resolves `effective_model = _resolve_model(requested_model)` via
 argument unchanged in product calls; in eval-mode only, a
 [`analyzer.py:model_overrides`](../../../analyzer.py) context manager can
 replace a named pin (`SONNET_MODEL` or `HAIKU_MODEL`) with a candidate model id for A/B testing
-without editing the pins themselves `[synthesis]`. [`analyzer.py:SONNET_MODEL`](../../../analyzer.py)
+without editing the pins themselves `[synthesis]`. The funnel then asks
+[`analyzer.py:thinking_setting`](../../../analyzer.py) for the `thinking` value to send;
+it reads [`analyzer.py:THINKING_POLICY`](../../../analyzer.py) and raises
+`LLMConfigurationError` for a model with no entry there, before any request is sent. [`analyzer.py:SONNET_MODEL`](../../../analyzer.py)
 (`"claude-sonnet-5"`) is the default; a caller opts a cheap structured call into
 [`analyzer.py:HAIKU_MODEL`](../../../analyzer.py)
 (`"claude-haiku-4-5-20251001"`) by passing `model=HAIKU_MODEL`. Sonnet carries

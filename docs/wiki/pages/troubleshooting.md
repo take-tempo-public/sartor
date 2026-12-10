@@ -24,7 +24,9 @@ Before diving into specifics, try **`sartor --doctor`** — it runs instantly wi
 downloading anything and reports Python version, OS, whether an API key is found, whether
 PDF output can render, and whether the assistant's semantic search is built
 (see [[machine-capability-preflight]]). It will tell you which optional features are
-available and which need setup.
+available and which need setup. If you installed sartor as a package rather than from a
+source checkout, first-run setup skips building the semantic search index and says so; that
+is expected, and the assistant still works without it (`app.py:_run_setup`).
 
 - **"Chromium not found" or the PDF button is greyed out.** Run `sartor --doctor`
   first — it says definitively whether Chromium is installed (see `preflight.py:chromium_capability`).

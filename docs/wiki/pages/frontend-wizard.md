@@ -41,7 +41,9 @@ own smart-landing routing may have just navigated the newly-selected candidate t
 `corpus` or `tailor`, the same race the prior (now-removed) "switch to Tailor"
 behavior existed to override. The standalone "Prior applications" panel this used to
 open onto is gone entirely — Pipeline is now the sole surface for browsing past
-applications `[synthesis]`.
+applications `[synthesis]`. Pipeline has its own **Show retired** toggle
+([`togglePipelineRetired`](../../../static/app.js)), separate from the Career
+corpus one below; [[recruiter-pipeline-tab]] describes it.
 
 The **Tailor** tab (`#tab-tailor`) hosts the wizard. A rail of `.wizard-step` buttons
 (`data-wstep="1".."6"`) sits above six `.cb-panel` sections, each tagged

@@ -94,7 +94,7 @@ per-iteration chaining is [[iteration-audit-chain]]; document output is
 **`app.py` is no longer where the routes live.** The Sprint 8.3a–h WS-1 split
 (see [[engineering-workstreams]]) moved every `@app.route` onto domain
 blueprints and moved the security/config/HTTP helpers into a new `web_infra/`
-leaf package. At HEAD `app.py` is a 498-line composition root carrying
+leaf package. At HEAD `app.py` is a 510-line composition root carrying
 **zero** route decorators:
 
 | Module | Job | Anchor |

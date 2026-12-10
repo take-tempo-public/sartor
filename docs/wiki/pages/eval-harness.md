@@ -221,8 +221,10 @@ in sync with the latest grounding evaluations without requiring a manual re-scor
 
 Two distinct artifacts, easy to conflate:
 
-- **Baseline** — `evals/results/baseline_v1.json` (`schema_version 3`) is a static 5-run
-  aggregate (mean/stdev/min/max per fixture×rubric) at a fixed `prompt_version`. `_load_baseline_scores`
+- **Baseline** — `evals/results/baseline_v1.json` (`schema_version 3`) is a static
+  aggregate (mean/stdev/min/max per fixture×rubric) at a fixed `prompt_version`. The file
+  now holds one run per cell (`runs_aggregated: 1`), and its own `notes` field says to read
+  it as a re-anchored reference point, not five-run stability. `_load_baseline_scores`
   seeds the regression alerter from it (so comparisons are against a stable mean, not the
   noisiest prior run); real JSONL records with a later timestamp win, except
   candidate-run records (a prompt or model override), which are skipped
@@ -361,7 +363,7 @@ duration, makes `_resolve_system_prompt` return the candidate text for the named
 the `_BASE_SYSTEM_PROMPTS` registry, and makes [`analyzer.py:effective_prompt_version`](../../../analyzer.py)
 return a stable `candidate:<sha256[:12]>` so the run is **quarantined** from score-over-time.
 The default (empty/None) path is byte-identical — the resolver returns the identical constant
-object and the version stays `PROMPT_VERSION` (`2026-10-17.2` at HEAD), so the analyze→generate
+object and the version stays `PROMPT_VERSION` (`2026-12-10.1` at HEAD), so the analyze→generate
 cache is untouched `[synthesis]`. `run_suite` enters the context over the whole fixture loop
 when `--prompt-overrides` supplies a name→text mapping
 ([`evals/runner.py:run_suite`](../../../evals/runner.py)); unknown constant names raise

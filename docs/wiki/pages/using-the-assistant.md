@@ -29,7 +29,9 @@ something up, and points you to the nearest thing it does cover. Each answer end
 ## Dev mode
 There's a **Dev mode** tick-box for the technically curious: turn it on and the
 assistant will also draw on the code and explain how sartor is built, not just how to
-use it. Leave it off for plain how-to answers.
+use it. Reading the code needs a source checkout; on an installed package Dev mode
+adds only the developer pages of the built-in documentation. Leave it off for plain
+how-to answers.
 
 The assistant is grounded the same way everything sartor writes is — see
 [[using-sartor]].

@@ -313,7 +313,8 @@ semantics, matching how a retired bullet already behaves `[synthesis]`.
 The context the overrides decorate is built by
 [`build_context_set_from_db`](../../../db/build_context.py): it projects the
 candidate's DB rows into a `ContextSet` whose shape matches the legacy
-file-based one, synthesizes a markdown résumé for the prompt, and creates the
+file-based one, synthesizes a markdown résumé for the prompt, formats
+education and certification entries for the prompt, and creates the
 `Application` + `ApplicationRun` audit anchors. The structured `career_corpus`
 payload it emits is the *frozen snapshot* the (legacy, non-frozen-composition)
 generate prompt reads — so a title pinned in Compose *after* analyze is

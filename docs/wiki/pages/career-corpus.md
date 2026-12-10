@@ -50,7 +50,8 @@ that no longer fits the work you're going after. Retire the whole role with the
 A retired role drops out of everything sartor writes from: it can't appear in a
 résumé, it stops seeding skill suggestions, and it no longer turns up in duplicate
 or merge suggestions. It also disappears from the corpus list — tick **Show
-retired** to see it again, dimmed and flagged.
+retired** to see it again, dimmed and flagged. While retired roles are showing,
+the experience count beside the list adds how many are retired.
 
 Nothing is deleted. Click **Restore experience** to bring the role back whenever
 you want. One thing to know: restoring the role doesn't un-retire bullets you had

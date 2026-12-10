@@ -171,7 +171,12 @@ corpus text, but `db/build_context.py`'s synthesized `resume.text` never emits
 them (it emits titles, bullets, skills, education and certifications only), so
 without this widen a role intro the candidate wrote themselves — or a
 `draft_experience_summaries` reframing of one — would score as fabricated
-`[synthesis]`.
+`[synthesis]`. The education and certification lines of that `resume.text` carry
+the field of study and the issuer (item 196), and the lines the prompt's
+`<candidate_profile>` prints (item 202) come from the same two formatters,
+[`db/build_context.py:_education_line`](../../../db/build_context.py) and
+[`db/build_context.py:_certification_line`](../../../db/build_context.py), so
+they add nothing the union lacks `[synthesis]`.
 
 The reportable signal is the **groundedness composite** in
 [`evals/runner.py:_groundedness_composite`](../../../evals/runner.py): it folds the

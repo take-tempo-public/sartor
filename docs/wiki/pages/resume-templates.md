@@ -20,8 +20,9 @@ read résumés) can parse yours cleanly. Bundled templates are read-only.
 
 ## Your own templates
 You can upload your own `.docx` for sartor to reuse as a template — it's scoped to
-your user, and you can rename or delete the ones you uploaded. You can do this on
-the Résumé templates tab or right inside Step 4 of [[tailoring-a-resume]].
+your user, and you can rename or delete the ones you uploaded. You can upload on
+the Résumé templates tab or right inside Step 4 of [[tailoring-a-resume]]; renaming
+and deleting are on the Résumé templates tab.
 
 ## Choosing one
 In Step 4 the preview shows the pages closely matching how they'll print, so you can

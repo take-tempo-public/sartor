@@ -93,7 +93,7 @@ were resolved on 2026-06-15 (per RELEASE_ARC §Phase 4.7 governance extraction s
    an explicit canonical pointer to `docs/governance/charter.md` (**F-gov-05**; RELEASE_ARC
    §Phase 4.7, the AGENTS.md-shape sub-decision) `[synthesis]`.
 
-   **Follow-on (2026-09-30, Epic D sprint D3, owner decision O-2):** The owner's session
+   **Follow-on (2026-09-28, Epic D sprint D3, owner decision O-2):** The owner's session
    protocol (handoff intake, escape-hatch/marker rules, branch close-out checklist steps 0–5)
    moved to [`docs/dev/maintainer-lane.md`](../../dev/maintainer-lane.md) so outside
    contributors stop at AGENTS.md; CLAUDE.md imports the lane file next to `@AGENTS.md`
@@ -129,7 +129,7 @@ page's own grounding rule, the clauses are not restated here; the durable home i
   which tracked the W-1 citation gap (**F-gov-03**) as open until this landed.
 - **Clause deep-linking & validation (2026-10-01, editorial):** The charter's
   constitutional clauses now carry distinct `### C-n — Title` headings (per the
-  editorial-change note in [`charter.md`](../../governance/charter.md) lines 498–503),
+  `[src: editorial change, 2026-10-01, …]` note in [`charter.md`](../../governance/charter.md)),
   enabling deep-links to specific clauses. The `lint_charter_clauses` check
   (`scripts/doc_lints.py:lint_charter_clauses`) verifies that all headings C-0…C-n
   exist without gaps and that published docs do not cite clauses past the highest
