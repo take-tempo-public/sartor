@@ -13,7 +13,39 @@ Re-read it after any compaction, then this file, then `git log --oneline -8`, `g
 
 ## State
 
-- **Package:** P0 `chore/board-closes`, cut from `main` `7f9fc66`.
+- **Package:** P1 `fix/judge-source-field-issuer` (item 196), cut from P0's tip `3f28bce`.
+  Implementer (Opus): dossiers `c875a49`, red `62e84e4`, fix `51464e5`, docs `3702053`, report
+  `dac42db`. Review round 1 (Sonnet) found four things; fix round 1: red `0963b74`, dossier
+  `e2ba44d`, fix `e1b64c2`, docs `389372a` (777 targeted tests passed; ruff, format, mypy 0).
+  Re-review (Sonnet): tenure, role count, claims report, specifics and grounding identical on all
+  135 seeds; found three leftover wrong sentences and that the field dedupe diverged from the
+  product rendering. Fix round 2 (final): red `a38fafd`, dedupe removed `88cb5e8` (the line now
+  calls `json_resume.education_position_text` directly), docs `a621d44`; 776 targeted tests, ruff,
+  format, mypy all 0. **Review closed.** Wiki: verified no-edit, logged in `docs/wiki/log.md`.
+  Item 202 filed (board Open 27).
+- **P1 IS NOT GATED AND NOT PUSHED.** Its gate at `25c20a3` was stopped by the harness for low
+  memory one minute in; the orphaned run finished red (153 failed, 45 errors, almost all in tests
+  that spawn git or shell subprocesses); six of the failed files (76 tests) pass in a normal
+  shell, so that run is not evidence. The harness said not to restart unasked. **Do not start a
+  gate on P1's own tip.** Plan fallback in force: build P2 with targeted checks, then ONE gate at
+  the stack tip (start only at 2.5 GB free or more; if it is stopped again, stop gating, leave the
+  ungated branches unpushed, and say so in the handoff and to the owner).
+- **Still owed for P1 once a tip gate passes:** its handoff `docs/dev/handoffs/judge-source-field-issuer.md`
+  on the P1 branch (Sonnet; adapt `build_handoff_p0.py`; model on `board-closes.md`; say the
+  branch is gated at a descendant tip, not its own), merged forward docs-only into the later
+  branches; push; PR; `ci_wait`.
+- **Now:** P2 `fix/seed-import-unknown-keys` (item 192), cut from P1's tip; Sonnet implementer
+  dispatched with the plan's P2 brief. Then reviewer, then the tip gate.
+- After a memory stop, check for orphaned `python -m scripts.gate` / pytest processes
+  (`Get-CimInstance Win32_Process`) before doing anything else; the wrapper dies, the gate does not.
+- **P0 `chore/board-closes`: DONE.** Gate passed at `7e8576f` (4400 passed, 9 skipped; UX 190
+  passed, 2 xpassed; 0 reruns; `gate --result` PASSED). Handoff `3f28bce`, validated
+  (`generated`, fingerprint `dc4355025c46`). Pushed; **PR #222**; `ci_wait 222` exit 0
+  (`CIWAIT_EXIT=0`, GREEN, no absorbed reruns).
+- Helper scripts in the session scratchpad: `gate.sh <log>` (writes `GATE_EXIT=`),
+  `build_handoff_p0.py` (the handoff assembler to adapt per branch).
+- Older P0 notes follow.
+- **P0 detail:** cut from `main` `7f9fc66`.
 - **Last completed step:** implementer `1c99e3a` (seven closes, item 201, board Open 26 / Closed
   103); reviewer re-ran the evidence tests (all passed) and found three text errors; fix round 1
   `6e9b69b` corrected them (item 191's stale "not covered" text, which came from the orchestrator's
@@ -61,6 +93,23 @@ plan the next long session and its handoff. So:
 
 - Item 201 (filed in P0): a one-time repair for profile rows stale before item 130's fix. Build
   it, and when?
+- **From P1 (item 196), observed by the implementer by building the prompt prefix with no model
+  call:** in corpus mode the product prompts do not read `resume.text`; they read
+  `<career_corpus>`, which carries no field of study and no certification issuer, and
+  `<candidate_profile>` has certification names and institutions only. So the product model is
+  never shown those two facts. Should it be? (A prompt-input change: its own branch, consumer
+  list and eval.) **Filed as item 202.**
+- Also in item 202 and the P1 dossier: the product rendering prints the field twice when the
+  degree already names it, and the degree placeholder in `static/app.js` invites that input. Fix,
+  or leave?
+- **Correction owed to the owner (said in chat already):** the orchestrator's question for item
+  196 said the shared fix "changes product prompt input". That was wrong for corpus mode. The real
+  readers of `resume.text`: the eval judge, the grounding/claims sources, keyword overlap, and
+  fallback paths only (`analyzer.py:1616-1626`, `:3311-3312`, `blueprints/generation.py:1906-1912`,
+  `blueprints/analysis.py:763-766`). In the `primary_fallback` case `specificity_density` moves
+  (0.556 to 0.667 on one sample).
+- Close item 196 after its PR merges? (`verified_by`: the tests in
+  `tests/test_build_context_db.py` added on this branch.)
 
 ## Owner decisions (chat, 2026-12-09)
 

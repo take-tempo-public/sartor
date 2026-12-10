@@ -22,3 +22,88 @@ report is under `docs/dev/diagnosis/unattended-run-2026-12-09/`. The orchestrato
 ## Package 0 — `chore/board-closes`
 
 - Branch cut from `7f9fc66`.
+- Implementer (Sonnet), `1c99e3a`: items 130, 131, 198, 195, 175, 179 and 191 closed, each on
+  `verified_by` tests run on this tree (all passed); item 201 filed (repair for profile rows stale
+  before item 130's fix). Board header: Open 26 / Closed 103 (was 32 / 96). Report:
+  `unattended-run-2026-12-09/p0-implementer.md`.
+- Reviewer (Sonnet, read-only): re-ran the evidence tests, all passed; three text errors found.
+  Fix round 1, `6e9b69b`: item 191's "not covered" text was stale against item 194 (**the
+  orchestrator's brief carried the stale wording**); item 198 said the local test installs the
+  wheel (it unzips it; a real `pip install` runs in the CI job and in `release.yml`, which has
+  never run); item 184's `blocked_on` named two closed items. The titles of 130 and 131 were left
+  as filed.
+- Wiki: no path in the branch diff is wiki-relevant (`is_wiki_relevant` returned none); verified
+  no-edit.
+- Gate at `7e8576f`: passed, first attempt (2.88 GB free at start). `gate: all steps passed.`,
+  `GATE_EXIT=0`; 4400 passed, 9 skipped; UX 190 passed, 2 xpassed; 0 `RERUN` lines;
+  `gate --result` PASSED on this tree.
+- Handoff `docs/dev/handoffs/board-closes.md` assembled by script (Sonnet), validated
+  (`generated`, fingerprint `dc4355025c46`), commit `3f28bce`. Pushed; **PR #222**.
+- The interrogative witness paused an Edit or Write after each subagent hand-back (item 169's
+  class); each cleared by re-running the identical call.
+
+## Package 1 — `fix/judge-source-field-issuer` (item 196)
+
+- Branch cut from `3f28bce`.
+- PR #222 (`chore/board-closes`): `ci_wait` exit 0 by its own marker (`CIWAIT_EXIT=0`, GREEN, no
+  absorbed reruns).
+- Implementer (Opus): dossiers first (`c875a49`), red test (`62e84e4`, 1 failed), fix (`51464e5`),
+  docs (`3702053`), report (`dac42db`). The renderer takes the `Certification` rows;
+  `context_set["candidate"]["certifications"]` stays a list of names. No hard stop, no hook block.
+- Reviewer round 1 (Sonnet, read-only) found: (1) the docs and dossiers said product corpus-mode
+  prompts read `resume.text`; they do not when `career_corpus` is populated (**the orchestrator's
+  brief and its question to the owner carried the same error**); (2) two readers missing from the
+  consumer list; (3) a degree that already names its field printed the field twice, and a
+  whitespace-only issuer printed a stray dash; (4) three untested shapes. It also compared tenure
+  on 132 golden seeds before and after: identical.
+- Fix round 1: red tests `0963b74` (7 failed), dossier `e2ba44d`, fix `e1b64c2`, docs `389372a`.
+  The implementer confirmed finding 1 by building the prompt prefix with no model call, and
+  corrected one part of finding 2 (`quantification_rate` is computed on generated text only;
+  `specificity_density` moves 0.556 to 0.667 in the `primary_fallback` case). Final formats:
+  `- B.S. — Computer Science, Lakeshore University (2013)` and
+  `- Phlebotomy Certificate — Clinical Skills Council, 2013`. Targeted pytest 777 passed; ruff,
+  format, mypy exit 0.
+- Observed on the way, not changed: `<career_corpus>`, which the product prompts do read, carries
+  no field of study and no certification issuer. Recorded as a decision the owner owes.
+- A narrow re-review of the fix round was dispatched, because the education line gained a ` — `
+  joiner after the first tenure comparison.
+- Re-review (Sonnet): on all 135 seeds no difference in tenure, role count, the claims report,
+  fabricated specifics, grounding overlap or date grounding; keyword overlap shifts in 95 seeds, as
+  disclosed; hostile rows (dates inside a field or an issuer) are not read as roles or ranges. It
+  found three leftover sentences still saying product prompts read the text in corpus mode, and
+  that the "degree already names the field" rule made the judge's source differ from the product's
+  rendering and dropped real fields in edge cases.
+- Fix round 2 (final): **the orchestrator reversed its own instruction** and had the dedupe
+  removed. Red `a38fafd` (2 of 3 pinned rows failed), fix `88cb5e8` (the line calls
+  `json_resume.education_position_text` directly; the helper is deleted; the shared function is
+  unchanged), docs `a621d44`. Targeted pytest 776 passed; ruff, format, mypy exit 0. The
+  orchestrator read the final diff of `db/build_context.py` and the shared function.
+- Observed, not changed: the product rendering prints the field twice when the degree already
+  names it. In item 202 and the dossier.
+- Wiki: `db/build_context.py` and `evals/TUNING_LOG.md` are wiki-relevant. A read-only triage
+  found no stale sentence and no line cite of the file; `python -m scripts.wiki_cites` exit 0.
+  Logged in `docs/wiki/log.md` as verified no-edit, with its limits stated.
+- Item 202 filed (the `career_corpus` block lacks field and issuer); board regenerated, Open 27;
+  `work_items check` OK (202 files).
+- **The full gate for this branch did NOT pass, and the run is not evidence.** Started at
+  `25c20a3` (21:36:05Z, 2.82 GB free by the gate's own preflight). About a minute later the
+  harness stopped the background command: "stopped because the system is running low on memory",
+  with a note not to start it again unasked. The wrapper shell died; the gate process (`python -u
+  -m scripts.gate`) and its pytest workers did not, and kept writing the log. It was left to
+  finish, not restarted. Result in the log: `153 failed, 4167 passed, 55 skipped, 45 errors in
+  249.57s`, `gate: FAILED at pytest -m "not ux" -n auto (exit 1)`, 0 `RERUN` lines; the UX tier
+  never ran. The failures sit almost entirely in tests that spawn git or shell subprocesses
+  (`test_enforcement_core.py` 56, `test_plan_approval_scoping.py` 35, `test_evidence_gate.py` 14,
+  `test_consumer_enumeration_gate.py` 12, `test_handoff_pointer.py` 11 and others).
+  Checked afterwards in a normal shell: `tests/test_handoff_pointer.py`,
+  `test_call_kind_telemetry.py`, `test_doc_links.py`, `test_bash_backslash_collapse.py`,
+  `test_evidence_gate.py` and `test_data_root.py`, 76 passed, exit 0. So those failures do not
+  reproduce on this tree. Why they failed in the orphaned run is **inferred, not shown**: the
+  parent shell was gone. `gate --result` reads STALE (it still holds the P0 pass at `7e8576f`).
+- Decision: no second gate on this branch's own tip. Package 2 is built on top with targeted
+  checks and one gate runs at the stack tip. **This branch is committed locally and not pushed.**
+  Its handoff waits for that gate.
+
+## Package 2 — `fix/seed-import-unknown-keys` (item 192)
+
+- Branch cut from P1's tip (ungated; stated, not hidden).

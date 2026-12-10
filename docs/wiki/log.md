@@ -3662,3 +3662,11 @@ unfixed certification-requirement defect (item 194).
 **Wiki-relevant paths (per `scripts/wiki_relevance.py`, `is_wiki_relevant()`):** `scripts/gate.py` (one comment), `evals/README.md` (two table cells), `AGENTS.md` (one sentence).
 
 **Pages read, verified no-edit:** a grep of `docs/wiki/pages` for `min_` score thresholds, "Principles backbone", `0108-gate` and "93 module" returned nothing, so no page repeats any of the corrected statements. **Not verified:** a read for contradiction, not a grounding audit.
+
+## 2026-12-09 — scoped close-out check, `fix/judge-source-field-issuer` (verified no-edit)
+
+**Trigger:** branch close-out wiki obligation, scoped to this branch's own diff; mode **diff, scoped**. **`.last_ingest_sha` not advanced.** No scribe or auditor ran; a read-only subagent did the triage and the orchestrator recorded it.
+
+**Wiki-relevant paths (per `scripts/wiki_relevance.py`, `is_wiki_relevant()`):** `db/build_context.py` (item 196: the corpus rendering's education lines gain the field of study and its certification lines the issuer and issued date) and `evals/TUNING_LOG.md` (one entry).
+
+**Pages read, verified no-edit:** a grep of `docs/wiki/pages` for `db/build_context.py`, `_synthesize_resume_markdown`, `original_resume`, `resume.text` and sentences about what the corpus rendering contains hit `generation-and-grounding`, `context-set-contract`, `corpus-data-model`, `corpus-to-output-reach`, `application-audit-chain`, `code-module-map` and `pipeline-stages`; each sentence still holds (the nearest, `generation-and-grounding`'s "titles, bullets, skills, education and certifications only", is about which sections the text has, and that is unchanged). No page cites `db/build_context.py` by line number, so no cite drifted. `python -m scripts.wiki_cites`: `OK (0 violation(s), 0 removed cite(s) listed)`, exit 0. **Not verified:** a read for contradiction, not a grounding audit; the triage was one short pass by one subagent, and no page says that the rendering now carries the field and the issuer (a gap in coverage, not a false statement).

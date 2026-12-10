@@ -51,6 +51,7 @@ from hardening import (
     extract_company_terms,
     extract_keywords,
 )
+from json_resume import education_position_text
 
 logger = logging.getLogger(__name__)
 
@@ -106,14 +107,16 @@ def build_context_set_from_db(
             select(Skill).where(Skill.candidate_id == candidate.id).order_by(Skill.name)
         ).scalars()
     ]
-    certifications = [
-        c.name
-        for c in session.execute(
+    cert_rows = list(
+        session.execute(
             select(Certification)
             .where(Certification.candidate_id == candidate.id)
             .order_by(Certification.display_order, Certification.id)
         ).scalars()
-    ]
+    )
+    # The context keeps its list-of-names shape; the rendering below reads the rows for the
+    # issuer and date (item 196).
+    certifications = [c.name for c in cert_rows]
     educations = list(
         session.execute(
             select(Education)
@@ -125,7 +128,7 @@ def build_context_set_from_db(
     resume_text = _synthesize_resume_markdown(
         experiences=experiences,
         skills=skills,
-        certifications=certifications,
+        certifications=cert_rows,
         educations=educations,
         candidate=candidate,
     )
@@ -418,7 +421,7 @@ def _synthesize_resume_markdown(
     *,
     experiences: list[Experience],
     skills: list[str],
-    certifications: list[str],
+    certifications: list[Certification],
     educations: list[Education],
     candidate: Candidate,
 ) -> str:
@@ -429,6 +432,16 @@ def _synthesize_resume_markdown(
     Pending-review bullets are INCLUDED so a freshly-imported user can run
     the pipeline immediately — review state is a UI concern, not a
     pipeline-gating one.
+
+    Education lines carry the field of study and certification lines the
+    issuer and issued date when the row holds them (item 196): this text is
+    also the eval judge's `original_resume`, so a true detail it drops reads
+    as invented. Degree and field are joined by
+    `json_resume.education_position_text` with degree as `area` and field as
+    `studyType`, the mapping `corpus_to_json_resume._collect_education` uses,
+    so the text equals that rendering's for the same row; blank parts are
+    dropped by that function. Neither line starts with `###`, so the claims report's role
+    pattern (`hardening._CORPUS_ROLE_RE`) cannot read one as a role.
     """
     parts: list[str] = []
     if candidate.name:
@@ -476,8 +489,11 @@ def _synthesize_resume_markdown(
         parts.append("## Education")
         for ed in educations:
             line = ed.institution
-            if ed.degree:
-                line = f"{ed.degree}, {line}"
+            # Same join as the product's rendering of this row (`corpus_to_json_resume.
+            # _collect_education` maps degree -> area, field -> studyType).
+            study = education_position_text({"area": ed.degree, "studyType": ed.field})
+            if study:
+                line = f"{study}, {line}"
             date_part = " — ".join(d for d in (ed.start_date, ed.end_date) if d)
             if date_part:
                 line += f" ({date_part})"
@@ -487,7 +503,10 @@ def _synthesize_resume_markdown(
         parts.append("")
         parts.append("## Certifications")
         for c in certifications:
-            parts.append(f"- {c}")
+            details = ", ".join(
+                p for p in ((c.issuer or "").strip(), (c.issued or "").strip()) if p
+            )
+            parts.append(f"- {c.name} — {details}" if details else f"- {c.name}")
 
     return "\n".join(parts)
 

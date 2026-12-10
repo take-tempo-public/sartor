@@ -482,7 +482,7 @@ class TestSynthesizeResumeMarkdown:
         text = _synthesize_resume_markdown(
             experiences=list(c.experiences),
             skills=["Python", "TypeScript"],
-            certifications=["NN/g UX Master"],
+            certifications=[Certification(name="NN/g UX Master")],
             educations=[
                 type(
                     "E",
@@ -490,6 +490,7 @@ class TestSynthesizeResumeMarkdown:
                     {
                         "institution": "MIT",
                         "degree": "BS CS",
+                        "field": None,
                         "start_date": "2010",
                         "end_date": "2014",
                     },
@@ -503,6 +504,195 @@ class TestSynthesizeResumeMarkdown:
         assert "MIT" in text
         assert "## Certifications" in text
         assert "NN/g UX Master" in text
+
+
+class TestStudyFieldAndIssuerRendered:
+    """Item 196: the corpus rendering is the judge's `original_resume` and the product's
+    corpus-mode résumé text, so a true study field or certification issuer it drops reads as
+    invented (`docs/dev/diagnosis/judge-source-field-issuer.md`)."""
+
+    @staticmethod
+    def _seed(session) -> Candidate:
+        c = Candidate(username="riley", name="Riley Field")
+        session.add(c)
+        session.flush()
+        exp = Experience(candidate_id=c.id, company="Northwind", start_date="2015-03")
+        session.add(exp)
+        session.flush()
+        session.add(
+            ExperienceTitle(
+                experience_id=exp.id,
+                title="Backend Engineer",
+                is_official=1,
+                is_pending_review=0,
+                source="official",
+            )
+        )
+        session.add(
+            Bullet(
+                experience_id=exp.id,
+                text="Ran the billing service.",
+                display_order=0,
+                is_active=1,
+                is_pending_review=0,
+                source="primary:r.md",
+            )
+        )
+        session.add(
+            Education(
+                candidate_id=c.id,
+                institution="Lakeshore University",
+                degree="B.S.",
+                field="Computer Science",
+                end_date="2013",
+            )
+        )
+        session.add(
+            Certification(
+                candidate_id=c.id,
+                name="Phlebotomy Certificate",
+                issuer="Clinical Skills Council",
+                issued="2013",
+            )
+        )
+        session.add(Certification(candidate_id=c.id, name="Bare Credential"))
+        session.commit()
+        return c
+
+    def test_field_and_issuer_reach_the_resume_text(self, db_session):
+        self._seed(db_session)
+        ctx, _app, _run = build_context_set_from_db(
+            db_session, candidate_username="riley", jd_text="Backend role", run_id="r196"
+        )
+        text = ctx["resume"]["text"]
+        # Degree and field joined by the product's own separator (fix round 1, item 196).
+        assert "- B.S. — Computer Science, Lakeshore University (2013)" in text
+        assert "- Phlebotomy Certificate — Clinical Skills Council, 2013" in text
+        # A certification with no issuer or date renders as its bare name, as before.
+        assert "\n- Bare Credential" in text
+        # The candidate-level list keeps its list-of-names shape.
+        assert ctx["candidate"]["certifications"] == [
+            "Phlebotomy Certificate",
+            "Bare Credential",
+        ]
+
+    def test_new_lines_are_not_read_as_role_headers(self, db_session):
+        """The claims report's role pattern must not read an education or dated certification line."""
+        from hardening import compute_claims_report
+
+        self._seed(db_session)
+        ctx, _app, _run = build_context_set_from_db(
+            db_session, candidate_username="riley", jd_text="Backend role", run_id="r196b"
+        )
+        out = compute_claims_report(
+            source_resume=ctx["resume"]["text"],
+            generated_resume="",
+            generated_cover_letter="",
+            as_of="2026-10",
+            forbidden_inventions=[],
+        )
+        assert out["tenure"]["status"] == "ok"
+        assert [r["start"] for r in out["tenure"]["roles"]] == ["2015-03"]
+
+
+class TestEducationAndCertificationLineEdges:
+    """Item 196, fix round 1: the education and certification lines' edge cases."""
+
+    @staticmethod
+    def _render(*, educations=(), certifications=()) -> str:
+        return _synthesize_resume_markdown(
+            experiences=[],
+            skills=[],
+            certifications=list(certifications),
+            educations=list(educations),
+            candidate=Candidate(username="edge", name="Edge Case"),
+        )
+
+    @staticmethod
+    def _lines(text: str) -> list[str]:
+        return [ln for ln in text.splitlines() if ln.startswith("- ")]
+
+    def test_degree_and_field_use_the_products_separator(self):
+        """The judge's source must join degree and field as the rendered résumé does."""
+        from json_resume import education_position_text
+
+        ed = Education(institution="Lakeshore University", degree="B.S.", field="Computer Science")
+        position = education_position_text({"area": "B.S.", "studyType": "Computer Science"})
+        assert self._lines(self._render(educations=[ed])) == [f"- {position}, Lakeshore University"]
+        assert position == "B.S. — Computer Science"
+
+    @pytest.mark.parametrize(
+        "degree, field",
+        [
+            ("B.S.", "Computer Science"),
+            # The degree already names the field: the product prints it twice, and so does this
+            # line (an observation for the owner, docs/dev/diagnosis/judge-source-field-issuer.md).
+            ("B.S. in Computer Science", "Computer Science"),
+            ("B.A.", "A"),
+        ],
+    )
+    def test_degree_and_field_text_equals_the_product_rendering(self, db_session, degree, field):
+        """The judge's source and the product's rendering of the same row join degree and field alike.
+
+        Product side: `corpus_to_json_resume._collect_education` then
+        `json_resume.education_position_text`, the path the preview, PDF, .docx and .md take.
+        """
+        from corpus_to_json_resume import _collect_education
+        from json_resume import education_position_text
+
+        c = Candidate(username="pin", name="Pin Row")
+        db_session.add(c)
+        db_session.flush()
+        ed = Education(
+            candidate_id=c.id, institution="Lakeshore University", degree=degree, field=field
+        )
+        db_session.add(ed)
+        db_session.flush()
+        (entry,) = _collect_education(db_session, c.id)
+        product = education_position_text(entry)
+        assert self._lines(self._render(educations=[ed])) == [f"- {product}, Lakeshore University"]
+
+    def test_field_only(self):
+        ed = Education(
+            institution="Lakeshore University", field="Computer Science", end_date="2013"
+        )
+        assert self._lines(self._render(educations=[ed])) == [
+            "- Computer Science, Lakeshore University (2013)"
+        ]
+
+    def test_whitespace_only_degree_or_field_is_absent(self):
+        eds = [
+            Education(institution="A University", degree="   ", field="Computer Science"),
+            Education(institution="B University", degree="B.A.", field="  "),
+            Education(institution="C University", degree=" ", field="\t"),
+        ]
+        assert self._lines(self._render(educations=eds)) == [
+            "- Computer Science, A University",
+            "- B.A., B University",
+            "- C University",
+        ]
+
+    def test_issuer_only(self):
+        c = Certification(name="Phlebotomy Certificate", issuer="Clinical Skills Council")
+        assert self._lines(self._render(certifications=[c])) == [
+            "- Phlebotomy Certificate — Clinical Skills Council"
+        ]
+
+    def test_issued_only(self):
+        c = Certification(name="Phlebotomy Certificate", issued="2013")
+        assert self._lines(self._render(certifications=[c])) == ["- Phlebotomy Certificate — 2013"]
+
+    def test_whitespace_only_issuer_or_issued_is_absent(self):
+        certs = [
+            Certification(name="One", issuer="   ", issued="2013"),
+            Certification(name="Two", issuer="Council", issued="  "),
+            Certification(name="Three", issuer=" ", issued="\t"),
+        ]
+        assert self._lines(self._render(certifications=certs)) == [
+            "- One — 2013",
+            "- Two — Council",
+            "- Three",
+        ]
 
 
 # ---------------------------------------------------------------------------

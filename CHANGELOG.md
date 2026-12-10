@@ -13,6 +13,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed: the corpus résumé text now carries the field of study and each certification's issuer and date (`fix/judge-source-field-issuer`, item 196)
+
+In corpus mode, the résumé text the eval judge reads as the source (`original_resume`) is built from the database. It left out the field of study (it wrote `B.S., Lakeshore University (2013)`) and wrote each certification as a bare name, so a generated résumé that stated the true major or issuer read to the judge as invented. The text now reads `B.S. — Computer Science, Lakeshore University (2013)` (degree and field joined by the same function, with the same column mapping, as the résumé preview, PDF, `.docx` and `.md`, so the text matches theirs for the same row) and `Phlebotomy Certificate — Clinical Skills Council, 2013`, each part only when it is on record. Shown by `tests/test_build_context_db.py::TestStudyFieldAndIssuerRendered` and `TestEducationAndCertificationLineEdges`, which failed before the fix.
+
+**What this changes:** the judge's source text, the deterministic grounding metrics' source, and the JD keyword-overlap figure. The AI's main corpus-mode prompt does **not** read this text: it gets the corpus as a structured block, which holds neither the field of study nor the issuer, before or after this change. The text reaches an AI prompt only in fallbacks: a candidate with no active role, a refine round with no draft, and the cover-letter route with no résumé yet. No prompt template changed, so `PROMPT_VERSION` is unchanged. Grounding scores from before this change are not comparable with scores after it (`evals/TUNING_LOG.md`). **Not verified:** a live analyze or generate, or a judge run; no model was called. A certification's expiry date is still not shown.
+
 ### Fixed: six stale statements in docs and comments (`chore/repo-defects-sweep`, item 177 points 2 to 7)
 
 No behavior change. `evals/README.md` said a score below a fixture's `min_*_score` fails that rubric; the runner never reads those fields, and the README now says so. Also corrected: a work-item filename cited in `scripts/gate.py`, a count in a test docstring, the `app` fixture's docstring in `tests/conftest.py`, the principles pointer in `AGENTS.md` (the section is in `vision.md`), and one wrong claim in item 174's record.
