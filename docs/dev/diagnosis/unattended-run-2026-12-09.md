@@ -347,3 +347,33 @@ report is under `docs/dev/diagnosis/unattended-run-2026-12-09/`. The orchestrato
 - The owner also said "keep going when the gate finishes" (chat): handoffs, pushes, PRs and CI
   waits for the remaining six branches follow without a further check-in. Merges stay the
   owner's, PR by PR.
+
+## Handoffs, pushes, PRs and CI (2026-12-10, 02:30Z to 02:56Z)
+
+- **A hook block, surfaced and not worked around.** The handoff agent's first step was to merge
+  `origin/main` into the oldest remaining branch. `block-merge-to-main` (bash-dispatcher) refused
+  it: "BLOCKED (block-merge-to-main): git merge/push targeting main or master. `main` is
+  PR-only ...". The agent stopped; the hatch was not used; the step was dropped (the stack's
+  content already includes everything #222 to #224 merged; it lacks only `main`'s three merge
+  commits). Reported to the owner in chat, with the question whether a merge of `main` INTO a
+  feature branch should match that hook.
+- **Six handoffs (Sonnet, script-assembled, each validated last with `--event generated`):**
+  `specifics-check-nonbullet-lines` (`af665a4e81ec`), `eval-keep-generated-text`
+  (`46fa0f6af8b8`), `console-smoke-cost-copy` (`5c0fc0d681da`), `capture-cleanup-demo-state`
+  (`ee46e2040dd9`), `corpus-count-retired` (`26c57d2f9215`), and the final one,
+  `handoff-template-drift` (`fea43491e435`), which carries the cumulative ledger and the full
+  owed list. Stamped `anthropic/claude-sonnet-5-5`, the agent that assembled them. `CONTEXT.md`
+  was deleted in the final handoff's commit after a line-by-line check against it.
+  `git diff --name-only dd38e924 chore/handoff-template-drift` lists no path outside `docs/`.
+- **Pushed six branches; six PRs into `main`, in stack order:** #225
+  `fix/specifics-check-nonbullet-lines` (`4b305202`), #226 `feat/eval-keep-generated-text`
+  (`d1b73adf`), #227 `fix/console-smoke-cost-copy` (`29f33daf`), #228
+  `fix/capture-cleanup-demo-state` (`8e07dce1`), #229 `fix/corpus-count-retired` (`6bf7f5df`),
+  #230 `chore/handoff-template-drift` (`8f8729df`).
+- **`python -m scripts.ci_wait` for each: exit 0** by its own marker (`CIWAIT_EXIT=0`, GREEN) on
+  all six. Each PR read `MERGEABLE CLEAN` at 02:56Z. On #225 every listed check passed,
+  including the non-required docs-site build and CodeQL.
+- **Nothing after #224 is merged.** The merges, in stack order, are the owner's.
+- This entry was committed after #230's checks passed, so #230's head moved by one docs commit
+  and its checks ran again; that result is reported to the owner in chat, not here.
+- The run's window: started 2026-12-09T20:34Z; all building finished by 01:50Z; closed 02:56Z.
