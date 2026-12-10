@@ -1,8 +1,8 @@
 # Diagnosis — the capture script leaves its demo user behind: cleanup skips on failure, DB rows never removed
 
-> **Status:** the two gaps are PROVEN BY READING THE CODE (`## Observed`); the test that
-> demonstrates the leftover rows in a temporary database is recorded below once it has run
-> red. The capture script itself was **not run** for this diagnosis: it needs the app
+> **Status:** both gaps PROVEN (`## Observed`: by reading the code, and by a test that ran
+> red on HEAD against a temporary database); fixed on this branch. The capture script
+> itself was **not run**, before or after the fix: it needs the app
 > server, a browser, `.api_key` and paid model calls, and this run forbids all four. Nothing
 > here was run against the real database, `configs/`, `resumes/` or `output/`.
 > **Branch:** `fix/capture-cleanup-demo-state` (item 139)
@@ -181,13 +181,48 @@ If 1 and 2 pass on HEAD, the hypothesis is dead; stop and widen the instrument.
 
 ## The fix
 
-*(Filled in after the red run.)*
+`scripts/capture_screenshots.py`, three changes, no change to `db/`:
+
+1. `main()` parses its arguments, then runs the capture (`_run_capture`, the old body,
+   unchanged) inside `try: ... finally: cleanup(...)`. The capture's exception, and
+   `KeyboardInterrupt`, still propagate after cleanup; `main()` returns `0`, or `1` when
+   cleanup could not finish (so `scripts/capture_stall_probe.py`, which calls `main()` and
+   catches `Exception`, sees the same behaviour plus a truthful exit status).
+2. New `_delete_demo_candidate()`: one `DELETE FROM candidate WHERE username = 'demo'`
+   (SQLAlchemy `delete(Candidate).where(Candidate.username == DEMO_USER)`) on the default
+   database path, inside one transaction. The cascade (Observed 5) removes every dependent
+   row. It refuses to run if `PRAGMA foreign_keys` is not 1, and does nothing, and creates
+   no file, when the database file does not exist. No existing user-delete function was
+   reusable (Observed 6), and this is deliberately not item 133's product delete.
+3. `cleanup()` calls it after the file removals, catches a database error, prints it
+   and the manual remedy, and returns `False` instead of raising; files are removed
+   either way. `--keep-user` is unchanged.
+
+What cleanup deletes, exactly: the four paths and temp dir it already removed, keyed on
+`DEMO_USER = "demo"` (`configs/demo.config`, `resumes/demo`, `output/demo`,
+`personas/owned/demo`, `scripts/_tmp_capture`), and the `candidate` row with `username =
+'demo'` plus its cascade.
+
+Known limits, stated rather than papered over (C-0):
+- A killed process (SIGKILL, closing the console window) runs no `finally`; nothing here
+  covers it.
+- The identity is the name alone. If the owner has a real user called `demo`, a default
+  run now deletes that user's database rows as well as the files it already deleted; the
+  script has always treated `demo` as its own (`ensure_demo_user` selects an existing one).
+  On a case-insensitive filesystem the file paths also match `Demo`.
+- The script's file paths come from `REPO`, while the database path follows
+  `sartor_home.data_path` (`db/session.py:32`). They are the same in a development
+  checkout; with `SARTOR_HOME` set they differ (pre-existing, not changed).
+- The tests prove the scoping at the SQL level in a temporary database. A mutation check
+  (loosening the predicate to a pattern and watching `demo2` get deleted) was proposed
+  and not run: the harness declined the temporary edit, so that is not verified.
 
 ---
 
 ## Acceptance bar
 
-- The three tests pass, and tests 1 and 2 were seen failing on HEAD first.
+- The ten tests in `tests/test_capture_cleanup.py` pass (exit 0, `10 passed`), and tests 1
+  and 2 were seen failing on HEAD first (Observed 8).
 - The scoping control (second user untouched, row for row) is part of test 2, not a
   separate claim.
 - `ruff check`, `ruff format --check`, `mypy .` clean, each by its own exit code.

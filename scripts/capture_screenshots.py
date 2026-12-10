@@ -20,9 +20,13 @@ Usage:
     python -m scripts.capture_screenshots --keep-user
     python -m scripts.capture_screenshots --headless --smoke
 
-Cleanup: by default the script deletes the demo user and its
-on-disk artefacts after capture. Pass --keep-user to retain them
-(useful when iterating on capture states).
+Cleanup: by default the script deletes the demo user after capture: its
+on-disk artefacts and its database candidate row (which takes every row
+that hangs off it, by foreign-key cascade). It runs when the capture
+fails or is interrupted too, not only on success. The demo user is the one
+fixed username DEMO_USER, matched exactly. Pass --keep-user to retain
+everything (useful when iterating on capture states). A killed process
+(SIGKILL, closing the console window) runs no cleanup.
 
 --smoke: stop after Step 1 (setup + Job/Analyze) instead of running
 the full 10-shot pass. This is the periodic drift check driven by
@@ -408,10 +412,44 @@ def capture_user_picker(page: Page) -> None:
     page.reload()
 
 
-def cleanup(keep_user: bool) -> None:
+def _delete_demo_candidate() -> int:
+    """Delete the one `candidate` row whose username is exactly DEMO_USER; return the row count.
+
+    Every other table reaches `candidate` through a foreign key declared ON DELETE CASCADE, and
+    `db.session` turns foreign-key enforcement on for every connection, so this one statement
+    removes the demo user's whole corpus, applications, runs and memory. It is keyed on the
+    equality `username = DEMO_USER`: no pattern, no other predicate, no "all rows". A database
+    file that does not exist is left uncreated. If foreign keys are somehow not enforced it
+    raises before deleting, because the delete would then orphan the child rows.
+    """
+    from sqlalchemy import delete
+
+    import db.session as db_session
+    from db.models import Candidate
+
+    db_path = Path(db_session.DEFAULT_DB_PATH)
+    if not db_path.exists():
+        return 0
+    engine = db_session.make_engine(db_path)
+    try:
+        with engine.begin() as conn:
+            if conn.exec_driver_sql("PRAGMA foreign_keys").scalar() != 1:
+                raise RuntimeError("foreign keys are not enforced; refusing to delete the demo row")
+            result = conn.execute(delete(Candidate).where(Candidate.username == DEMO_USER))
+            return int(result.rowcount)
+    finally:
+        engine.dispose()
+
+
+def cleanup(keep_user: bool) -> bool:
+    """Remove the demo user's files and database rows; return False if any part failed to clean.
+
+    Never raises for a database problem: the files go regardless, and the caller (a `finally`)
+    must not replace the capture's own error with a cleanup error.
+    """
     if keep_user:
         print(f"  · keeping {DEMO_USER!r} user + corpus per --keep-user flag")
-        return
+        return True
     print("  · cleaning up demo user artefacts…")
     for sub in [
         REPO / "configs" / f"{DEMO_USER}.config",
@@ -426,9 +464,19 @@ def cleanup(keep_user: bool) -> None:
             else:
                 sub.unlink(missing_ok=True)
             print(f"    · removed {sub.relative_to(REPO)}")
-    # Note: the demo user's rows remain in db/resume.sqlite. That's fine
-    # for re-runs; the user can drop the row manually if they want a
-    # truly clean DB.
+    try:
+        removed = _delete_demo_candidate()
+    except Exception as exc:  # report, never mask the capture's own error
+        print(
+            f"  ! could NOT remove the {DEMO_USER!r} candidate rows from the database: "
+            f"{type(exc).__name__}: {exc}"
+        )
+        print(
+            f"    (stale rows make later runs differ; delete the candidate {DEMO_USER!r} by hand)"
+        )
+        return False
+    print(f"  · removed {removed} {DEMO_USER!r} candidate row(s) from the database (cascade)")
+    return True
 
 
 def main() -> int:
@@ -458,6 +506,18 @@ def main() -> int:
     )
     args = ap.parse_args()
 
+    # Cleanup runs on every way out of the capture: success, an exception, Ctrl-C. A failed run
+    # used to leave configs/resumes/output/DB rows behind (item 139). The capture's own
+    # exception still propagates (scripts/capture_stall_probe.py records it).
+    try:
+        _run_capture(args)
+    finally:
+        cleaned = cleanup(keep_user=args.keep_user)
+    return 0 if cleaned else 1
+
+
+def _run_capture(args: argparse.Namespace) -> None:
+    """The capture itself: everything `main` did between argument parsing and cleanup."""
     SHOTS.mkdir(parents=True, exist_ok=True)
     TMP.mkdir(parents=True, exist_ok=True)
     docx_path = TMP / "priya_master.docx"
@@ -538,16 +598,13 @@ def main() -> int:
     elapsed = time.time() - start
     print(f"✓ capture complete in {elapsed:.1f}s")
     print()
-
-    cleanup(keep_user=args.keep_user)
-
-    print()
     print("Next steps:")
     print(f"  · review {SHOTS.relative_to(REPO)}/")
     print("  · if any capture looks off, re-run with --keep-user and iterate")
     print("  · once the 10 PNGs look right, I (Claude) can do the markdown")
     print("    insertion pass per docs/dev/screenshot-capture.md")
-    return 0
+    print()
+    print("Cleanup:")
 
 
 if __name__ == "__main__":
