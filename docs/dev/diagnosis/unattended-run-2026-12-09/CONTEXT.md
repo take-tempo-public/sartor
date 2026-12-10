@@ -21,7 +21,23 @@ Re-read it after any compaction, then this file, then `git log --oneline -8`, `g
 | P3 item 197 | `fix/specifics-check-nonbullet-lines` | **review closed** after two fix rounds (`109535b` + wiki commit) | none yet; the P4 tip gate is to cover it | none | none |
 | P4 item 194 prep | `feat/eval-keep-generated-text` | cut from P3's tip; Opus implementer dispatched | none yet | none | none |
 
-- **CURRENT STEP, 2026-12-10T01:50Z (supersedes everything below in this list): ALL PACKAGES
+- **CURRENT STEP, 2026-12-10T02:30Z (supersedes everything below in this list): THE TIP GATE
+  PASSED AND #222, #223, #224 ARE MERGED.** Detail in the run log's last section. Gate 2 passed
+  at `dd38e924` (4543 passed, 9 skipped; UX 195 passed, 2 xpassed; 0 reruns; `gate --result`
+  PASSED), after gate 1 failed on unlisted recursive walks in two new test files (repaired on
+  the introducing branches, merged forward). The owner merged-by-instruction #222 `570c62c`,
+  #223 `33b4503`, #224 `9c02af9`; `main` is `9c02af9`. The owner said "keep going when the gate
+  finishes". **Now:** one Sonnet agent (a) fast-forwards local `main`, (b) merges `origin/main`
+  into `fix/specifics-check-nonbullet-lines` and forward up the stack (the tree at the tip must
+  come out identical to the gated tree; check `git rev-parse HEAD^{tree}` before and after),
+  (c) writes and validates a handoff on each of P3, P4, S1, S2, S3, merged forward, and the
+  FINAL handoff on the tip (S4), which carries the full owed list and deletes this file.
+  **Then the orchestrator:** push six branches, six PRs into `main` in stack order, `ci_wait`
+  each, record exit codes; then, in chat, the owed list grouped by what each decision unblocks.
+  After the owner merges the rest: `git checkout main && git pull --ff-only`, print and check
+  the pointer for the final handoff, prune merged branches with the owner's OK. Items 196 and
+  192 are still `watching`; closing them is the owner's call.
+- **OLDER STEP, 01:50Z: ALL PACKAGES
   ARE BUILT. ONLY THE GATE, THE HANDOFFS AND THE PUSHES REMAIN.** S4
   `chore/handoff-template-drift` stopped by the plan's rule at `daa7a71c` (docs only; the
   template is unedited because the wanted edit blocks every older handoff on `consumed`; four
