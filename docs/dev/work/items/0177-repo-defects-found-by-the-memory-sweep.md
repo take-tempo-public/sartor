@@ -110,3 +110,10 @@ Each was re-checked against the tree before the edit.
 - **9, 12:** need a design.
 - **11:** not touched. It asks for a decision about pointers to memory files, and one of the two
   sites is the handoff template, which this run was told not to edit.
+
+### 2026-12-11 - point 11: the template edit is now safe to make (`feat/handoff-template-at-own-commit`)
+
+The consume step now checks a handoff against the template at the handoff's own stamped commit
+(item 135's option C; `docs/dev/prov/SPEC.md` section 4). Editing `AGENT_HANDOFF_TEMPLATE.md:228`
+no longer blocks handoffs written before the edit. The edit itself, and what `:228` should point
+at, are still the owner's. Point 11 stays open.

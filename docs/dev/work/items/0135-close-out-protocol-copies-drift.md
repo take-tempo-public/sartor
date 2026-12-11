@@ -62,3 +62,17 @@ costs in the dossier's Deferred section.
 
 **Still owed to the owner:** `docs/governance/charter.md:206` is not edited (the charter has its
 own ceremony); the same sentence is now at `charter.md:239-241`. Item status unchanged.
+
+### 2026-12-11 - option C built on `feat/handoff-template-at-own-commit`
+
+The owner chose option C. `scripts/verify_doc_template.py --event consumed` now checks a handoff
+against the template at the handoff's own stamped commit (`git show <commit>:<template>`), and
+blocks when it cannot find that template. So an edit to a verbatim section no longer blocks a
+handoff written before the edit. Tests: `tests/test_verify_doc_template.py`,
+`TestConsumeChecksTheTemplateAtTheHandoffsOwnCommit`. Spec: `docs/dev/prov/SPEC.md` section 4.
+`docs/dev/maintainer-lane.md`'s session-start step 2 now gives the full template path.
+
+**Not done, still this item's:** the template text itself (`:273`, `:320`) and the charter line
+are not edited. One order rule comes with option C and nothing enforces it: on a branch that
+edits the template, commit that edit before stamping the branch's handoff, or the handoff passes
+`generated` and is blocked on `consumed`. Item status unchanged.

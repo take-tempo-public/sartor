@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 import re
+import shutil
 import subprocess
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 import pytest
@@ -550,11 +551,16 @@ class _Repo:
         return read_ledger(self.ledger)[-1]["event"]
 
 
-@pytest.fixture
-def repo(tmp_path: Path) -> _Repo:
+@pytest.fixture(scope="module")
+def _base_repo(tmp_path_factory: pytest.TempPathFactory) -> _Repo:
     """A throwaway git repo: an empty commit, then template v1 committed, then
-    v2 in the working tree only. Each test writes its own handoff."""
-    root = tmp_path / "repo"
+    v2 in the working tree only.
+
+    Built once per module and copied per test (`repo` below). Building it per
+    test cost eight git subprocesses each, about 1.2 s a test on Windows
+    (`--durations`, 2026-12-11); a copy of this small tree is file I/O only.
+    """
+    root = tmp_path_factory.mktemp("base") / "repo"
     root.mkdir()
     _git(["init", "-q", "-b", "main"], cwd=root)
     _git(["config", "user.email", "test@example.com"], cwd=root)
@@ -569,6 +575,14 @@ def repo(tmp_path: Path) -> _Repo:
     with_template = _git(["rev-parse", "--short", "HEAD"], cwd=root)
     template.write_text(_T_V2, encoding="utf-8", newline="\n")
     return _Repo(root=root, before_template=before, with_template=with_template)
+
+
+@pytest.fixture
+def repo(_base_repo: _Repo, tmp_path: Path) -> _Repo:
+    """A private copy of the base repo. Each test writes its own handoff."""
+    root = tmp_path / "repo"
+    shutil.copytree(_base_repo.root, root)
+    return replace(_base_repo, root=root)
 
 
 class TestStampCommit:

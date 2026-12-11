@@ -13,6 +13,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed: a handoff is checked against the template it was written under (`feat/handoff-template-at-own-commit`, items 135 and 177)
+
+A developer-tooling change to `scripts/verify_doc_template.py`. Nothing in the app changes.
+
+- **`--event consumed` reads the template at the handoff's own commit.** It took the handoff template from the working tree, so an edit to a copied-verbatim section blocked every handoff not yet consumed. It now reads the template with `git show` at the commit in the handoff's provenance stamp, and prints a note when that differs from the current template.
+- **It blocks when it cannot find that template:** a handoff with no stamp, a stamp with no hex `commit=`, a commit git cannot resolve, or a commit with no template in it.
+- **`--event generated` is unchanged.** A handoff being written is still checked against the current template.
+
+**What this does not change:** the handoff template's own text. The two stale passages named in items 135 and 177 are still there; this change is what makes editing them safe. Detail: `docs/dev/prov/SPEC.md` section 4.
+
 ### Fixed: the merge guard judges where a merge lands, not the word `main` (`fix/merge-guard-direction`, item 210)
 
 A developer-tooling change: the `block-merge-to-main` guard for agent shell commands. Nothing in the app changes.
