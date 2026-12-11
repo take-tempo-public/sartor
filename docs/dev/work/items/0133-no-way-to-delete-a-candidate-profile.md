@@ -89,5 +89,31 @@ exists in the app (`_take_run_slot` in `blueprints/diagnostics.py:64` covers eva
 - **Not verified:** the route on Linux or macOS beyond what CI runs (the two link tests use a junction on Windows
   and a symlink elsewhere); a delete while the same profile has a request in flight; a delete when a file in the
   profile's folders is really open in another program (the test fakes the failure).
+- **An independent review (a fresh read-only subagent told to refute the branch) reported five groups of
+  findings. It ran nothing; each was then checked here by a test.**
+  1. *No tab is selected after a delete.* Confirmed: the browser test, given an assertion on the tab strip, failed
+     with `#topTabTailor` at `aria-selected="false"`. Fixed (`_activateTab('tailor')`).
+  2. *A name that differs only in case.* Confirmed on Windows: with only `Alice.config` on disk,
+     `DELETE /api/users/alice` answered 200, removed the folders and the config, and left every database row.
+     Fixed: the stored name must match exactly (`_config_stored_as`), 404 otherwise. The same review said a
+     profile named `Bundled` could remove the shipped templates on macOS; on Windows the new test for it passed
+     before any change, and the comparison now uses `os.path.samefile`. **Not verified on macOS.**
+  3. *A page left open on a deleted profile brings it back.* Confirmed: `PUT /api/users/alice/config` after the
+     delete answered 200 and re-created the config. Fixed: `update_config` answers 404 for a user that does not
+     exist. That is a behaviour change to an existing route; `tests/test_app_security.py` relied on the old
+     behaviour and now pins the new one.
+  4. *A shared file with the profile's name.* Confirmed: a profile named `cover_letter.html` answered 500 on
+     every attempt, after its database row was already gone. Fixed: a plain file is left alone and reported as
+     kept.
+  5. *`proposal_review.bullet_id` (SET NULL under a CHECK) might fail the cascade.* Falsified: the seeded profile
+     now owns a `proposal_review` row with a `bullet_id` and the delete passes.
+- **The order changed because of findings 3 and 4:** folders first, then the database row and the config back to
+  back. A folder that cannot be removed now leaves the rows and the config untouched.
+- **Reported by the review and not fixed, declared:** a request for the same profile that lands between the row's
+  delete and the config's can re-create an empty row (the gap is one `unlink`); `configs/example.config` and
+  `configs/testuser.config` are tracked files that a source checkout lists as profiles, so the control can delete
+  them there; the page's `_composeApplicationId` and `lastContextPath` are not reset by a delete or by any user
+  switch, and application ids can be reused by the database (whether a stale save can reach another profile's
+  application was not examined).
 - **Not done:** the mutation check of the browser test's "plain confirm afterwards" arm. The dialog resets the
   confirm button both on open and on close, so removing either one alone would not fail the test.

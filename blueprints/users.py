@@ -167,6 +167,30 @@ def _resolves_to(path: Path, expected: Path) -> bool:
     return os.path.normcase(str(path.resolve())) == os.path.normcase(str(expected))
 
 
+def _is_same_dir(a: Path, b: Path) -> bool:
+    """Whether `a` and `b` are the same directory on disk, whatever their spelling.
+
+    `os.path.samefile` compares what the filesystem says, so `Bundled` and `bundled` are one
+    directory on a case-insensitive filesystem that does not report the stored case back.
+    Falls back to the resolved-path comparison when either cannot be examined.
+    """
+    try:
+        return os.path.samefile(a, b)
+    except OSError:
+        return _resolves_to(a, b.resolve())
+
+
+def _config_stored_as(username: str, configs_dir: Path) -> bool:
+    """Whether `<username>.config` is in `configs_dir` under exactly that name, case included.
+
+    `Path.exists()` says yes to `alice.config` when only `Alice.config` is there on a
+    case-insensitive filesystem. One directory listing, the same one `list_users` reads.
+    """
+    wanted = f"{username}.config"
+    with os.scandir(configs_dir) as entries:
+        return any(entry.name == wanted for entry in entries)
+
+
 def _delete_candidate_row(username: str) -> int:
     """Delete the one `candidate` row keyed by exactly `username`; return how many rows went.
 
@@ -201,27 +225,34 @@ def delete_user(username: str) -> ResponseReturnValue:
     """Permanently delete one profile and everything stored for it (item 133).
 
     The body must carry `{"confirm": "<username>"}`, the profile name as the person typed
-    it; anything else is refused here, not only in the dialog. Removed: the `candidate` row
-    with all its dependent rows, then `RESUMES_DIR/<user>`, `OUTPUT_DIR/<user>` and
-    `PERSONAS_DIR/<user>`, then `CONFIGS_DIR/<user>.config`. The config goes last because it
-    is what makes a profile exist: if a directory cannot be removed (a file open in another
-    program, say) the answer is 500 with what remains, the profile is still listed, and
-    deleting again finishes the job. Every step is safe to repeat.
+    it; anything else is refused here, not only in the dialog. The name must be the stored
+    one exactly, letter case included (404 otherwise): the database compares names exactly
+    and a case-insensitive filesystem does not.
+
+    Removed, in this order: `RESUMES_DIR/<user>`, `OUTPUT_DIR/<user>` and
+    `PERSONAS_DIR/<user>`; then the `candidate` row with all its dependent rows; then
+    `CONFIGS_DIR/<user>.config`. If a directory cannot be removed (a file open in another
+    program, say) the answer is 500 with what remains, and neither the rows nor the config
+    are touched: the profile is still listed, still has its corpus, and deleting again
+    finishes the job. The config goes last because it is what makes a profile exist. Every
+    step is safe to repeat.
 
     Every path is checked before anything is removed. A directory must resolve to exactly
-    `<root>/<user>`, so a link that points anywhere else is refused (403). A personas
-    directory that is the shipped templates' directory (a profile named `bundled`, in a
-    checkout) is never removed and is reported under `kept`.
+    `<root>/<user>`, so a link that points anywhere else is refused (403). Reported under
+    `kept` and never removed: a personas directory that is the shipped templates' directory
+    (a profile named `bundled`, in a checkout), and a plain file that carries the profile's
+    name (`personas/cover_letter.html`).
 
     Not removed: rows in `logs/llm_calls.jsonl` (owner decision, 2026-12-11) and annotation
     fixtures, which are keyed by fixture name. Not guarded: a request for the same profile
-    that is still running; the app has no per-profile lock.
+    that lands between the row's delete and the config's can re-create an empty row; the
+    app has no per-profile lock.
     """
     if secure_filename(username) != username:
         return jsonify({"error": "Invalid username"}), 400
     configs_dir = current_app.config["CONFIGS_DIR"]
     safe_user = _safe_username(username, configs_dir=configs_dir)
-    if not safe_user:
+    if not safe_user or not _config_stored_as(safe_user, configs_dir):
         return jsonify({"error": "User not found"}), 404
     data = request.get_json(silent=True)
     confirm = data.get("confirm") if isinstance(data, dict) else None
@@ -243,6 +274,11 @@ def delete_user(username: str) -> ResponseReturnValue:
         target = root / safe_user
         if not os.path.lexists(target):
             continue
+        if not target.is_dir():
+            # A file that happens to carry the profile's name (`personas/cover_letter.html`
+            # is a shipped one) is not this profile's folder. Left alone.
+            kept.append(label)
+            continue
         # `_within` alone would accept a link to another profile's folder under the same
         # root, so the folder must also resolve to exactly itself.
         if not _within(target, root) or not _resolves_to(target, root.resolve() / safe_user):
@@ -250,14 +286,12 @@ def delete_user(username: str) -> ResponseReturnValue:
                 jsonify({"error": f"This profile's {label} folder is not where it should be"}),
                 403,
             )
-        if label == "personas" and _resolves_to(target, bundled_dir.resolve()):
+        if label == "personas" and _is_same_dir(target, bundled_dir):
             kept.append(label)
             continue
         to_remove.append((label, target))
 
     removed: list[str] = []
-    if _delete_candidate_row(safe_user):
-        removed.append("database")
     remaining: list[str] = []
     for label, target in to_remove:
         try:
@@ -269,7 +303,14 @@ def delete_user(username: str) -> ResponseReturnValue:
             remaining.append(label)
         else:
             removed.append(label)
-    if not remaining:
+    if remaining:
+        remaining.append("database")
+    else:
+        # The rows and the config go together, last and back to back: any request for this
+        # profile that arrives while the config still exists can re-create the row from it
+        # (`_get_or_provision_candidate`), so the gap between the two is kept to one unlink.
+        if _delete_candidate_row(safe_user):
+            removed.append("database")
         try:
             config_path.unlink(missing_ok=True)
         except OSError:
@@ -335,9 +376,16 @@ def get_config(username: str) -> ResponseReturnValue:
 
 @users_bp.route("/api/users/<username>/config", methods=["PUT"])
 def update_config(username: str) -> ResponseReturnValue:
-    """Validate and persist one user's full profile config."""
+    """Validate and persist one user's full profile config.
+
+    The user must already exist (404 otherwise). A save used to create the config when it was
+    missing, which let a page left open on a deleted profile bring that profile back (item
+    133); `create_user` is the one route that makes a profile.
+    """
     if not secure_filename(username):
         return jsonify({"error": "Invalid username"}), 400
+    if not _safe_username(username, configs_dir=current_app.config["CONFIGS_DIR"]):
+        return jsonify({"error": "User not found"}), 404
     config = request.json
     errors = validate_config(config)
     if errors:

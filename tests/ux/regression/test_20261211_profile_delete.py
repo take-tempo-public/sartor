@@ -33,7 +33,7 @@ from playwright.sync_api import Page, expect
 from tests.ux.seeding import seed_user
 from ui_pages import BasePage, UserPickerPage
 from ui_pages.base import DEFAULT_TIMEOUT_MS
-from ui_pages.selectors import ConfirmModal, Settings, UserPicker
+from ui_pages.selectors import ConfirmModal, Settings, TopTabs, UserPicker
 
 _GONER = "goner_133"
 _KEEPER = "keeper_133"
@@ -149,6 +149,10 @@ def test_typed_name_gates_the_delete_and_the_page_returns_to_the_picker(
     page.wait_for_selector(UserPicker.SELECT_READY, state="attached", timeout=DEFAULT_TIMEOUT_MS)
     expect(page.locator(UserPicker.SELECT)).to_have_value("")
     expect(page.locator(UserPicker.PANEL)).to_be_visible()
+    # The picker lives on the Tailor tab, and the tab strip must say so: exactly one tab
+    # is selected, and it is Tailor.
+    expect(page.locator(TopTabs.TAILOR)).to_have_attribute("aria-selected", "true")
+    expect(page.locator(".top-tab-btn[aria-selected='true']")).to_have_count(1)
     assert UserPickerPage(page, live_server).options() == ["", _KEEPER]
 
     assert len(sent) == 1 and sent[0].endswith(f"/api/users/{_GONER}")

@@ -74,6 +74,7 @@ def _seed_rows(username: str) -> None:
         Candidate,
         Experience,
         PersonaTemplate,
+        ProposalReview,
         Skill,
     )
     from db.session import get_session
@@ -117,6 +118,10 @@ def _seed_rows(username: str) -> None:
         s.add(run)
         s.flush()
         s.add(ApplicationBullet(application_run_id=run.id, bullet_id=bullet.id, position=0))
+        # `proposal_review.bullet_id` is ON DELETE SET NULL under a CHECK that exactly one of
+        # its two subject columns is set, so a cascade that nulled it before removing the row
+        # would fail the whole delete. Seeded so the happy path proves it does not.
+        s.add(ProposalReview(application_run_id=run.id, bullet_id=bullet.id, original_text="x"))
         s.commit()
     finally:
         s.close()
@@ -294,11 +299,16 @@ class TestDeleteProfile:
             return real_rmtree(path, *args, **kwargs)
 
         monkeypatch.setattr(shutil, "rmtree", _fail_on_output)
+        before = _table_counts()
         r = _delete(del_app, "alice")
         assert r.status_code == 500
         body = r.get_json()
         assert "output" in body["remaining"]
         assert "config" in body["remaining"]
+        assert "database" in body["remaining"]
+        # The rows go only once the folders are gone: a profile that is still listed still
+        # has its corpus, so selecting it does not re-seed an empty one from the config.
+        assert _table_counts() == before
         assert paths["config"].exists(), "the config goes last, so the profile is still listed"
         assert del_app.client.get("/api/users").get_json() == ["alice"]
 
@@ -307,6 +317,51 @@ class TestDeleteProfile:
         assert r2.status_code == 200, r2.get_json()
         for path in paths.values():
             assert not path.exists(), path
+
+    def test_a_name_that_differs_only_in_case_is_not_the_profile(self, del_app):
+        # On a case-insensitive filesystem `alice.config` "exists" when only `Alice.config`
+        # does. The folders would go, and the database, which compares names exactly, would
+        # keep every row. The stored name must match exactly.
+        paths = _seed_files(del_app, "Alice")
+        _seed_rows("Alice")
+        before = _table_counts()
+        r = _delete(del_app, "alice")
+        assert r.status_code == 404
+        for path in paths.values():
+            assert path.exists(), path
+        assert _table_counts() == before
+
+    def test_shipped_templates_survive_a_profile_named_in_another_case(self, del_app):
+        del_app.bundled.mkdir(parents=True)
+        shipped = del_app.bundled / "classic.docx"
+        shipped.write_bytes(b"shipped")
+        if not (del_app.personas / "Bundled").exists():
+            pytest.skip("case-sensitive filesystem: `Bundled` is not the shipped folder")
+        (del_app.configs / "Bundled.config").write_text("{}", encoding="utf-8")
+        r = _delete(del_app, "Bundled")
+        assert r.status_code == 200, r.get_json()
+        assert r.get_json()["kept"] == ["personas"]
+        assert shipped.read_bytes() == b"shipped"
+
+    def test_a_shared_file_with_the_profiles_name_is_left_alone(self, del_app):
+        # `personas/cover_letter.html` is a shipped file, and a profile can carry that name.
+        del_app.personas.mkdir(parents=True, exist_ok=True)
+        shell = del_app.personas / "cover_letter.html"
+        shell.write_text("<html></html>", encoding="utf-8")
+        (del_app.configs / "cover_letter.html.config").write_text("{}", encoding="utf-8")
+        r = _delete(del_app, "cover_letter.html")
+        assert r.status_code == 200, r.get_json()
+        assert r.get_json()["kept"] == ["personas"]
+        assert shell.read_text(encoding="utf-8") == "<html></html>"
+        assert not (del_app.configs / "cover_letter.html.config").exists()
+
+    def test_a_stale_page_cannot_bring_a_deleted_profile_back(self, del_app):
+        paths = _seed_files(del_app, "alice")
+        assert _delete(del_app, "alice").status_code == 200
+        r = del_app.client.put("/api/users/alice/config", json={"name": "Alice", "email": "a@b.co"})
+        assert r.status_code == 404
+        assert not paths["config"].exists()
+        assert del_app.client.get("/api/users").get_json() == []
 
     def test_delete_uses_a_bounded_number_of_statements(self, del_app):
         """The cascade is the database's work: the route does not walk child rows."""

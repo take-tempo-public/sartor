@@ -2466,7 +2466,9 @@ async function deleteProfile(triggerEl) {
   loadCandidateRoster();
   document.getElementById('userSelect').value = '';
   await onUserSelect();
-  switchTopTab('tailor');
+  // _activateTab, not a bare switchTopTab('tailor'): the latter marks the tab button it is
+  // handed, and with none every tab loses its selected state.
+  _activateTab('tailor');
   _toast(`Profile ${user} deleted.`);
 }
 
