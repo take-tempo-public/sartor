@@ -13,6 +13,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added: a profile can be deleted (`feat/profile-delete`, item 133)
+
+Until now nothing in Sartor removed a person: no route, no control, no script. The only removal was retiring one application.
+
+- **Settings → Delete this profile.** The section appears while a profile is selected. **Delete profile…** opens a dialog that asks for the profile's name, and its **Delete profile** button stays disabled until the name matches exactly. Afterwards the app returns to **User selection** with nobody selected; deleting the last profile leaves the picker with **New user**.
+- **What it removes:** the person's config, their folders under `resumes`, `output` and `personas`, and their database row with everything that depends on it (roles, bullets, skills, applications, runs, clarifications). Other profiles are not touched.
+- **What it leaves:** rows in `logs/llm_calls.jsonl`, which carry the username, and annotation fixtures saved from the diagnostics console, which are stored by fixture name.
+- **The route, `DELETE /api/users/<username>`,** needs `{"confirm": "<username>"}` in the body and refuses anything else, so the typed name is checked by the server and not only by the dialog. It checks every path before removing anything and refuses a profile folder that is a link to somewhere else. It never removes the shipped templates' folder. The config is removed last: if a folder cannot be removed (a file open in another program), the answer is an error naming what remains, the profile is still listed, and deleting again finishes the job.
+- **The shared confirm dialog** (`cbConfirm` in `static/app.js`) gained an optional typed-confirmation field. Existing dialogs do not use it and behave as before.
+
+**Not covered:** nothing stops a delete while another request for the same profile is still running. A profile can be named `bundled`, which shares a folder with the shipped templates in a source checkout; that profile's own uploaded templates are therefore left in place when it is deleted.
+
 ### Changed: a handoff is checked against the template it was written under (`feat/handoff-template-at-own-commit`, items 135 and 177)
 
 A developer-tooling change to `scripts/verify_doc_template.py`. Nothing in the app changes.

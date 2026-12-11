@@ -81,7 +81,21 @@ Rejection** or **Withdrew**) and add notes. The details are described in
 
 ## Removing a person
 
-There is **no way to delete a person in the app today**. The only thing you can remove is a
-single application, by retiring it (see
-[Iterating](iterating.md#retiring-an-application); a retired application can be restored). Tracked as a
-[known issue](../dev/work/items/0133-no-way-to-delete-a-candidate-profile.md).
+To delete a person, select them, open **⚙ Settings**, and choose **Delete profile…** under
+**Delete this profile**. Sartor asks you to type the profile's name, and the **Delete profile**
+button stays off until the name matches.
+
+Deleting removes that person from this computer for good: their career corpus, applications,
+uploaded résumés, generated documents and templates. Other people are not touched. **There is
+no undo and Sartor keeps no backup**, so copy anything you want to keep out of the `output`
+folder first. Afterwards the app returns to **User selection** with nobody selected.
+
+Two things stay behind. Sartor's log of AI calls keeps its rows for that person (counts and
+costs, with the username). If you used the diagnostics console to save an annotation fixture
+from one of their runs, that fixture stays too.
+
+If Sartor says some of the profile could not be removed, a file is probably open in another
+program. Close it and delete the profile again; the second attempt finishes the job.
+
+To remove a single application and keep the person, retire it instead (see
+[Iterating](iterating.md#retiring-an-application); a retired application can be restored).

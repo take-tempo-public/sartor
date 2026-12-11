@@ -13,7 +13,7 @@ Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-e
 - **105** -- Corpus import produced bullets and skills but no education entries (`agent`) -- Corpus import produced bullets and skills but no education rows; parse-vs-persist not yet distinguished.
 - **107** -- First run offers no account-naming step; the account is named after the email address (`agent`) -- No first-run step to name the account; it defaults to the email address while settings shows the real name.
 - **128** -- Stray python3.13 processes from earlier sessions left running (`user`) -- D1 close-out saw several python3.13 processes started 2026-09-18..25 (~0 MB), not that session's own.
-- **133** -- There is no way to delete a candidate profile (`user`) -- No route, UI or script removes a user. Product decision: wanted, and when?
+- **133** -- There is no way to delete a candidate profile (`user`) -- Built on feat/profile-delete: DELETE route plus Settings control with a typed-name confirm. Owner closes.
 - **134** -- Diagnostics console: the Tuning smoke cost estimate contradicts the Quality smoke estimate (`agent`) -- Tuning smoke says ~$0.20 for TWO suite runs; Quality smoke says ~$0.35-0.40 for ONE. At most one is right.
 - **135** -- Copies of the close-out protocol drift from docs/dev/maintainer-lane.md: the template's step 1 and charter.md:206's step number (`user`) -- Template close-out step 1 says ruff+mypy+pytest (gate runs 6); charter:206 cites step 4 for a step-5 rule.
 - **138** -- The Settings drawer has no help bubble (`user`) -- _initHelp attaches only to .cb-panel; Settings is a drawer, so it gets no (i) bubble or Learn more link.
@@ -142,7 +142,7 @@ IA research + design; full user/dev docs split; user + dev content; screenshots,
 
 Version bump, CHANGELOG cut, pre-tag gates, tag; PyPI publish + GitHub Release; owner toggles during the epic.
 
-- **10** -- chore/release-v1.1.0 - version bump, CHANGELOG cut, tag (`user`) -- Bump pyproject.toml to 1.1.0, cut CHANGELOG [Unreleased] to [1.1.0], tag - last step, on the owner's go. [depends on: 3, 6, 7, 9, 19, 181, 182, 183, 191, 194, 184, 185, 186] [blocked on: everything else landing first, plus the owner's explicit go]
+- **10** -- chore/release-v1.1.0 - version bump, CHANGELOG cut, tag (`user`) -- Bump pyproject.toml to 1.1.0, cut CHANGELOG [Unreleased] to [1.1.0], tag - last step, on the owner's go. [depends on: 3, 6, 7, 9, 19, 133, 181, 182, 183, 191, 194, 184, 185, 186] [blocked on: everything else landing first, plus the owner's explicit go]
 - **198** -- The built wheel cannot set up its database, lacks the cover-letter shell, and carries a URL requirement PyPI rejects (`agent`) -- Fixed (PR #215): the wheel sets up its database, ships the letter shell, and carries no URL requirement.
 
 ### 180 -- Eval redesign build order (open)

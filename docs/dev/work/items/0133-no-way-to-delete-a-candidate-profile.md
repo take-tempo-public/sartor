@@ -7,7 +7,7 @@ status = "open"
 decision_owner = "user"
 branches = ["feat/user-docs"]
 refs = ["blueprints/users.py", "templates/index.html:102-168"]
-summary = "No route, UI or script removes a user. Product decision: wanted, and when?"
+summary = "Built on feat/profile-delete: DELETE route plus Settings control with a typed-name confirm. Owner closes."
 ```
 
 **Observed in code (2026-09-29).** `blueprints/users.py` defines list, create, config, fetch and
@@ -65,3 +65,29 @@ checkout. The delete route therefore never removes a personas directory that is 
 
 **Declared limit:** nothing stops a delete while a request for the same user is still running; no per-user lock
 exists in the app (`_take_run_slot` in `blueprints/diagnostics.py:64` covers eval runs only).
+
+### 2026-12-11 — built on `feat/profile-delete`; the item stays `open` for the owner to close
+
+- **Route:** `DELETE /api/users/<username>` in `blueprints/users.py` (`delete_user`). Tests:
+  `tests/test_profile_delete.py`, 19 passed on Windows. They were written first and seen failing (16 of the first
+  18 failed with 404 or 405; the unknown-user case passed only because no route answered).
+- **A defect the tests caught in the first version:** the check that a folder resolves to exactly `<root>/<user>`
+  resolved both sides, so a link to another profile's folder compared equal to itself. The database row was deleted
+  before `shutil.rmtree` refused the link. `test_a_directory_that_is_a_link_to_another_profile_is_refused` failed
+  with 500; the fixed check refuses with 403 before anything is removed.
+- **UI:** Settings, "Delete this profile" (`templates/index.html`, `deleteProfile()` in `static/app.js`), confirmed
+  through `cbConfirm` with a new `requireText` option. Browser tests:
+  `tests/ux/regression/test_20261211_profile_delete.py` (3), and the typed dialog is in the axe scan
+  (`tests/ux/a11y/test_axe_smoke.py::test_axe_main_tabs_and_settings`).
+- **Zero profiles works:** `GET /api/users` and `GET /api/candidates/roster` answer with empty lists, and the page
+  shows the picker with New user (route test and browser test).
+- **Docs:** `docs/user/coaching.md` "Removing a person" now describes the control; `CHANGELOG.md`.
+- **Item 10's `depends_on` now lists 133**, by the owner's decision above.
+- **A `verified_by` for closing, if the owner closes it:**
+  `tests/test_profile_delete.py::TestDeleteProfile::test_removes_every_location_and_every_row` and
+  `tests/ux/regression/test_20261211_profile_delete.py::test_typed_name_gates_the_delete_and_the_page_returns_to_the_picker`.
+- **Not verified:** the route on Linux or macOS beyond what CI runs (the two link tests use a junction on Windows
+  and a symlink elsewhere); a delete while the same profile has a request in flight; a delete when a file in the
+  profile's folders is really open in another program (the test fakes the failure).
+- **Not done:** the mutation check of the browser test's "plain confirm afterwards" arm. The dialog resets the
+  confirm button both on open and on close, so removing either one alone would not fail the test.
