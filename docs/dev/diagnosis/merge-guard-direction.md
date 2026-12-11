@@ -71,8 +71,9 @@ What the table shows:
 
 - **O-1. On `feat/x`, all eight commands that merge `main` into the current branch are blocked.** That is
   the false positive (rows 1 to 8).
-- **O-2. On `feat/x`, all nine commands that end with a merge landing on `main` are allowed** (rows 10 to
-  18), and so is a plain merge of another branch (row 9, correctly).
+- **O-2. On `feat/x`, the eight commands that end with a merge landing on `main` are allowed** (rows 10 to
+  17). So are a plain merge of another branch (row 9) and row 18, both correctly: `git checkout -b new main`
+  lands on `new`, not on `main`.
 - **O-3. On `main`, every merge is blocked,** whatever it names.
 - **O-4. A push to `main` is blocked from either repo; the hatch allows; `merge-base`, a `grep` and
   `pull --ff-only` are allowed.** None of this is in question.
@@ -86,6 +87,26 @@ The code that decides, read at `scripts/enforcement/guards/block_merge_to_main.p
   `checkout`, a `switch`, a `cd` or the value of `-C`: the only directory ever asked for its branch is the
   payload's `cwd` (`_on_main`, `:185-188`).
 
+**A third behaviour, found while writing the tests.** A new test case failed in a way the design did not
+predict, so the guard as it was at `4f3ea6a1` (before any change) was loaded from git and called in the
+same two repos:
+
+```text
+echo "$(git merge feat/y)"                 | feat/x allow | main allow
+echo "$(git merge main)"                   | feat/x allow | main allow
+echo `git merge feat/y`                    | feat/x allow | main BLOCK
+printf "%s" "$(git merge feat/y)"          | feat/x allow | main allow
+git merge feat/y                           | feat/x allow | main BLOCK
+```
+
+- **O-7. A merge inside a `$(...)` in the arguments of `echo` or `printf` is allowed on `main`.** The
+  backtick form is blocked. `_judge_segment` returns at once for a text-only command
+  (`block_merge_to_main.py:262-263` at that commit), and the splitter does not refuse a `$(` inside double
+  quotes: for `git commit -m "$(cat <<'EOF' ... EOF)" && git merge main` it returned two segments.
+- **O-8. The first fix for O-7 over-blocked.** Sending every segment that contains `$(` or a backtick to
+  the raw regexes blocked a `printf` on this branch whose text held an escaped `\$(`, the word `merge` and
+  the word `main`. Seen as a live hook block in this session, on the edited guard.
+
 ---
 
 ## Falsified
@@ -94,6 +115,13 @@ The code that decides, read at `scripts/enforcement/guards/block_merge_to_main.p
   to remove one. The false positive comes from the word test, not from missing branch knowledge.
 - **"Fixing `merge()` is enough."** `raw()` runs on the same segment and blocks on its own regex, so the
   plain shapes would stay blocked.
+- **"Row 18 (`git checkout -b new main && git merge feat/y`) is part of the hole."** My first reading of
+  the table counted nine hole shapes. That merge lands on `new`. The count is eight, and the pushed
+  `docs/dev/handoffs/board-picks-2026-12.md` says nine.
+- **"A commit message built by `$(cat <<'EOF' ...)` makes the whole command unparseable."** The splitter
+  returned the merge as its own segment, so on a feature branch it is a plain merge and is allowed.
+- **"Any `$(` or backtick in a segment means a substitution."** Dead by O-8: a single-quoted or escaped
+  one is text.
 
 ---
 
@@ -133,6 +161,10 @@ A merge is judged by **where it lands**, followed through the one command line:
 - **Lands on `main`:** block. **Lands on a known other branch:** allow, whatever the merge names.
   **Unknown** (a directory or target the guard cannot read): block. It fails closed.
 - A cleanly parsed `git merge` is no longer also run through the raw regexes.
+- A switch to another named branch never removes a block: a switch can fail (and `;` runs on regardless),
+  so on `main` every merge still blocks, as O-3 has it.
+- **For O-7:** a segment holding a `$(` or a backtick that the shell would run (outside single quotes, not
+  backslash-escaped; one pass over the segment) also gets the raw regexes, whatever its command word.
 
 Left as it was, on purpose:
 
@@ -155,6 +187,16 @@ commands that contain a merge. Before, the word test sometimes skipped that call
 
 - The new tests fail before the fix and pass after, with no rerun.
 - Re-running the probe gives: rows 1 to 5 and 8 `allow` on `feat/x`; rows 6 and 7 still `BLOCK` (the
-  declared limit); rows 10 to 18 `BLOCK` on `feat/x`; the `on main` column and rows 19 to 24 unchanged.
+  declared limit); rows 10 to 17 `BLOCK` on `feat/x`; row 18, the `on main` column and rows 19 to 24
+  unchanged.
 - In this repository, on this branch, the hook lets `git merge --ff-only origin/main` through.
 - `python -m scripts.gate` passes.
+
+**Result, 2026-12-11, on the fix commit's tree.**
+
+- Before the fix, 36 of the new tests failed (commit `03497559`): 9 plain merges of `main` into a feature
+  branch were blocked, and 27 switch-or-move cases were allowed or mis-placed.
+- After it, `python -m pytest tests/test_enforcement_core.py` gives 246 passed and 2 skipped, with no rerun
+  plugin output.
+- The probe re-run matches the first bullet above, row for row.
+- The gate result and the live-hook check are in `docs/dev/handoffs/merge-guard-direction.md`.

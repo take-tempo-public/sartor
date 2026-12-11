@@ -21,7 +21,11 @@ Filed on 2026-12-11 on `fix/merge-guard-direction`. Evidence, the probe table an
   so a branch cannot be brought up to date locally. Sessions used `gh pr update-branch` instead.
 - **Hole (found 2026-12-11):** from a feature branch, a command that gets onto `main` and merges in the same line is
   allowed: `git checkout main && git merge x`, `git switch main; git merge x`, `git -C <main worktree> merge x`,
-  `cd <main worktree> && git merge x` and five more shapes. The owner chose "Fix it on the same branch (Recommended)".
+  `cd <main worktree> && git merge x` and four more shapes (eight in all). The owner chose "Fix it on the same
+  branch (Recommended)".
+- **A second, older hole (found 2026-12-11 while writing the tests):** on `main`, a merge inside a `$(...)` in the
+  arguments of `echo` or `printf` is allowed. The owner was not asked about this one; it is fixed on the same branch
+  by one fail-closed check in the same function, and reported.
 
 Related, closed: items 136 (merge text in arguments) and 149 (git global options).
 

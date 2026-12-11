@@ -93,6 +93,37 @@ subshells, an unclosed heredoc) gets the raw regexes on the whole text, as befor
 parser can stop over-blocking only where the text is provably an argument to a command that
 cannot execute it; everywhere it is unsure, it fails closed. **Known limit (C-0):** a heredoc
 body that merely *mentions* a merge to main (Python source, prose) still blocks.
+
+**Judged by where the merge lands, not by the word `main` (item 210, `fix/merge-guard-direction`).**
+A parsed `git merge` used to block whenever an argument contained `main`, wherever it ran, and
+was otherwise judged only by the branch at the payload's `cwd`. Both halves were wrong
+(`docs/dev/diagnosis/merge-guard-direction.md`): bringing a feature branch up to date
+(`git merge origin/main`) was refused, and `git checkout main && git merge x`,
+`cd <main worktree> && git merge x` and `git -C <main worktree> merge x` were allowed from a
+feature branch. The verdict now follows the one command line:
+
+  * **Where.** It starts at the payload's `cwd` and follows `cd`/`pushd` to a literal path and
+    `git -C <path>`. On Windows a Git Bash `/c/...` path is read as `c:/...`. A target it cannot
+    read (`cd -`, `cd` alone, a variable, `popd`, `--git-dir`, `--work-tree`, `GIT_DIR=`) makes
+    the place unknown.
+  * **Which branch.** A `git checkout`/`git switch` earlier in the line to `main`/`master`, or
+    to something it cannot read (`-`, a variable), marks the tree as possibly on `main` for the
+    rest of the line. A switch to any other named branch changes nothing: a switch can fail and
+    leave the merge where it started, so it never removes a block.
+  * **The merge.** Lands on `main`, or somewhere unknown: block. Lands on another branch: allow,
+    whatever it names. A parsed merge is no longer also run through the raw regexes.
+
+Text the guard cannot parse into commands keeps the old rule, so `bash -c 'git merge main'` on
+a feature branch still blocks; that text now also blocks when it holds a merge together with a
+`checkout`, `switch`, `cd`, `pushd`, `popd`, `-C`, `--git-dir` or `--work-tree`. When the
+payload's own `cwd` is not a repository the old word test still applies.
+
+A segment holding a `$(` or a backtick that the shell would run (outside single quotes, not
+backslash-escaped) also gets the raw regexes, whatever its command word: `echo "$(git merge
+x)"` runs the merge, and the text-only rule used to let it through on `main`. **Known limits (C-0):**
+`git symbolic-ref HEAD ...`, an `export GIT_DIR=...`, an `eval` that changes directory and a
+switch made inside a script the command runs are not modelled; `&&`, `||`, `;` and `|` are all
+read as "runs next", so a switch that did not run can still add a block.
 """
 
 from __future__ import annotations
@@ -121,9 +152,22 @@ _MERGE_MAIN_RE = re.compile(_GIT_PREFIX + r"merge(?!-)\b.*\b(?:main|master)\b")
 _MERGE_RE = re.compile(_GIT_PREFIX + r"merge(?!-)\b")
 _PUSH_MAIN_RE = re.compile(_GIT_PREFIX + r"push\b.*\borigin\s+(?:main|master)\b")
 _MAIN_WORD_RE = re.compile(r"\b(?:main|master)\b")
+# Item 210, for text that is not parsed into commands: a branch switch, and anything that can
+# move a merge to another directory. Deliberately loose; each only ever adds a block.
+_SWITCH_RE = re.compile(_GIT_PREFIX + r"(?:checkout|switch)\b")
+_MOVE_RE = re.compile(r"\b(?:cd|pushd|popd)\b|(?<!\S)-C(?!\S)|--git-dir|--work-tree|\bGIT_DIR=")
 
 _MAIN_BRANCHES = frozenset({"main", "master"})
 _ENV_ASSIGN_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
+_GIT_PLACE_ENV = ("GIT_DIR=", "GIT_WORK_TREE=")
+_GIT_PLACE_OPTIONS = frozenset({"--git-dir", "--work-tree"})
+_DIRECTORY_COMMANDS = frozenset({"cd", "pushd", "popd"})
+_SWITCH_SUBCOMMANDS = frozenset({"checkout", "switch"})
+# `git checkout -b <new>`, `git switch -c <new>`: the branch landed on is the option's value.
+_NEW_BRANCH_OPTIONS = frozenset({"-b", "-B", "-c", "-C", "--orphan"})
+# A path or ref this guard cannot read from the text alone: expansion, a glob, `~`, `@{-1}`.
+_UNREADABLE_RE = re.compile(r"[$`*?~]|@\{")
+_MSYS_DRIVE_RE = re.compile(r"^/([A-Za-z])(?=/|$)")
 
 # Commands whose arguments are only ever text: they cannot run a merge they mention. Kept
 # short on purpose. `sed` (GNU `e`), `awk` (`system()`), `find -exec` and `xargs` CAN execute,
@@ -173,31 +217,111 @@ def _wiki_freshness_result(invocation_cwd: str) -> GuardResult | None:
     )
 
 
+def _resolve(base: str | None, target: str | None) -> str | None:
+    """The directory `target` names from `base`; `None` when the text alone cannot say."""
+    if target is None or target == "-" or _UNREADABLE_RE.search(target):
+        return None
+    if os.name == "nt":
+        target = _MSYS_DRIVE_RE.sub(lambda m: m.group(1) + ":", target)
+    if os.path.isabs(target):
+        return os.path.normpath(target)
+    if base is None:
+        return None
+    return os.path.normpath(os.path.join(base, target))
+
+
+def _directory_target(word: str, args: list[str]) -> str | None:
+    """Where a `cd`/`pushd` goes; `None` for `popd`, a bare `cd`, `cd -` and option-only forms."""
+    if word == "popd":
+        return None
+    for arg in args:
+        if arg == "-" or not arg.startswith("-"):
+            return arg
+    return None
+
+
+def _switch_target(args: list[str]) -> str | None:
+    """The branch a `git checkout`/`git switch` lands on; `None` when it switches nothing
+    (`git checkout -- <path>`). A new-branch option's value wins over the start point."""
+    for i, arg in enumerate(args):
+        if arg == "--":
+            return None
+        if arg in _NEW_BRANCH_OPTIONS:
+            return args[i + 1] if i + 1 < len(args) else "-"
+        if arg == "-" or not arg.startswith("-"):
+            return arg
+    return None
+
+
 class _Verdict:
-    """Accumulates what the segments say; the cwd branch is read at most once, lazily."""
+    """Accumulates what the segments say, in order: where a merge would run and whether an
+    earlier switch may have put the tree on `main`. Each directory's branch is read at most
+    once, lazily, and only when a merge needs it."""
 
     def __init__(self, invocation_cwd: str) -> None:
-        self._cwd = invocation_cwd or "."
-        self._branch: str | None = None
+        self._start = invocation_cwd or "."
+        self._where: str | None = self._start  # None: the line moved somewhere unreadable
+        self._moved = False
+        self._switched = False  # an earlier checkout/switch may have landed on main
+        self._branches: dict[str, str] = {}
         self.merge_main = False
         self.push_main = False
 
+    def _branch(self, directory: str) -> str:
+        if directory not in self._branches:
+            self._branches[directory] = git_branch(directory)
+        return self._branches[directory]
+
     def _on_main(self) -> bool:
-        if self._branch is None:
-            self._branch = git_branch(self._cwd)
-        return self._branch in _MAIN_BRANCHES
+        return self._branch(self._start) in _MAIN_BRANCHES
+
+    def move(self, target: str | None) -> None:
+        self._moved = True
+        self._where = _resolve(self._where, target)
+
+    def switch(self, target: str | None) -> None:
+        """Only ever adds: `main`, or a target the text cannot name, marks the rest of the line."""
+        if target is None:
+            return
+        unreadable = target == "-" or _UNREADABLE_RE.search(target) is not None
+        if unreadable or target.rsplit("/", 1)[-1] in _MAIN_BRANCHES:
+            self._switched = True
+
+    def _lands_on_main(self, directory: str | None, moved: bool, args: list[str]) -> bool:
+        if self._switched or directory is None:
+            return True
+        branch = self._branch(directory)
+        if branch in _MAIN_BRANCHES:
+            return True
+        if branch:
+            return False
+        # No branch could be read. After a move that is an unknown place: fail closed. At the
+        # payload's own cwd it is "not a repository", where the old word test still stands.
+        return moved or any(_MAIN_WORD_RE.search(arg) for arg in args)
 
     def raw(self, text: str) -> None:
-        """The old whole-text judgment, applied to `text` (widened for global options)."""
+        """The old whole-text judgment, applied to `text` (widened for global options), plus
+        item 210's: text that switches or moves and merges cannot be placed, so it blocks."""
         if _MERGE_MAIN_RE.search(text):
             self.merge_main = True
         if _PUSH_MAIN_RE.search(text):
             self.push_main = True
-        if not self.merge_main and _MERGE_RE.search(text) and self._on_main():
-            self.merge_main = True
+        has_merge = _MERGE_RE.search(text) is not None
+        if _SWITCH_RE.search(text):
+            self._switched = True
+        if self.merge_main or not has_merge:
+            return
+        self.merge_main = (
+            _MOVE_RE.search(text) is not None
+            or self._on_main()
+            or self._lands_on_main(self._where, self._moved, [])
+        )
 
-    def merge(self, args: list[str]) -> None:
-        if any(_MAIN_WORD_RE.search(arg) for arg in args) or self._on_main():
+    def merge(self, args: list[str], directories: list[str], placed_elsewhere: bool) -> None:
+        directory = None if placed_elsewhere else self._where
+        for target in directories:
+            directory = _resolve(directory, target)
+        if self._lands_on_main(directory, self._moved or bool(directories), args):
             self.merge_main = True
 
     def push(self, args: list[str]) -> None:
@@ -239,14 +363,43 @@ def _cut_heredocs(command: str) -> tuple[str, list[str]] | None:
     return "\n".join(kept), bodies
 
 
-def _git_subcommand(tokens: list[str]) -> tuple[str, list[str]]:
-    """`(subcommand, its_args)` for a `git ...` token list, past git's global options."""
+def _has_substitution(segment: str) -> bool:
+    """True if `segment` holds a `$(` or a backtick the shell would run: outside single quotes
+    and not backslash-escaped. One left-to-right pass."""
+    single = double = False
+    i = 0
+    while i < len(segment):
+        ch = segment[i]
+        if single:
+            single = ch != "'"
+        elif ch == "\\":
+            i += 1  # the next character is escaped
+        elif ch == '"':
+            double = not double
+        elif ch == "'" and not double:
+            single = True
+        elif ch == "`" or segment.startswith("$(", i):
+            return True
+        i += 1
+    return False
+
+
+def _git_subcommand(tokens: list[str]) -> tuple[str, list[str], list[str], bool]:
+    """`(subcommand, its_args, -C directories in order, placed_elsewhere)` for a `git ...` token
+    list, past git's global options. `placed_elsewhere` is a `--git-dir`/`--work-tree`."""
     i = 1
+    directories: list[str] = []
+    placed_elsewhere = False
     while i < len(tokens) and tokens[i].startswith("-"):
-        i += 2 if tokens[i] in _GIT_VALUE_OPTIONS else 1
+        option = tokens[i]
+        if option == "-C" and i + 1 < len(tokens):
+            directories.append(tokens[i + 1])
+        if option.split("=", 1)[0] in _GIT_PLACE_OPTIONS:
+            placed_elsewhere = True
+        i += 2 if option in _GIT_VALUE_OPTIONS else 1
     if i >= len(tokens):
-        return "", []
-    return tokens[i], tokens[i + 1 :]
+        return "", [], directories, placed_elsewhere
+    return tokens[i], tokens[i + 1 :], directories, placed_elsewhere
 
 
 def _judge_segment(segment: str, verdict: _Verdict) -> None:
@@ -254,24 +407,34 @@ def _judge_segment(segment: str, verdict: _Verdict) -> None:
     if tokens is None:
         verdict.raw(segment)
         return
+    if _has_substitution(segment):
+        # A substitution runs what it holds whatever the command word is, so `echo "$(git merge
+        # x)"` is a merge. The splitter lets one through inside double quotes (item 210, O-7).
+        verdict.raw(segment)
+    env_places = False
     while tokens and _ENV_ASSIGN_RE.match(tokens[0]):
+        env_places = env_places or tokens[0].startswith(_GIT_PLACE_ENV)
         tokens.pop(0)
     if not tokens:
         return
     word = tokens[0]
+    if word in _DIRECTORY_COMMANDS:
+        verdict.move(_directory_target(word, tokens[1:]))
+        return
     if word in _TEXT_ONLY_COMMANDS:
         return
     if word != "git":
         verdict.raw(segment)
         return
-    subcommand, args = _git_subcommand(tokens)
+    subcommand, args, directories, placed_elsewhere = _git_subcommand(tokens)
     if subcommand == "merge":
-        verdict.merge(args)
-        verdict.raw(segment)
+        verdict.merge(args, directories, placed_elsewhere or env_places)
     elif subcommand == "push":
         verdict.push(args)
         verdict.raw(segment)
-    elif "merge" in tokens or "push" in tokens:
+    elif subcommand in _SWITCH_SUBCOMMANDS:
+        verdict.switch(_switch_target(args))
+    elif not _SWITCH_SUBCOMMANDS.isdisjoint(tokens) or "merge" in tokens or "push" in tokens:
         verdict.raw(segment)  # an unknown global option may have hidden the subcommand
 
 
@@ -292,10 +455,10 @@ def _judge(command: str, invocation_cwd: str) -> _Verdict:
 def targets_main(command: str, invocation_cwd: str) -> bool:
     """True if `command` is a merge/push that lands on `main`/`master`.
 
-    `invocation_cwd` is consulted ONLY for the dominant "checkout main, then
-    `git merge feature`" direction (defect ii) — it must be the invoking
-    agent's own working directory (the PreToolUse `cwd` field), never the
-    hook process's ambient cwd. Segments are judged as the module docstring describes.
+    `invocation_cwd` is where the command line starts (defect ii) — it must be the
+    invoking agent's own working directory (the PreToolUse `cwd` field), never the
+    hook process's ambient cwd. A merge is placed from there (item 210) and segments
+    are judged as the module docstring describes.
     """
     verdict = _judge(command, invocation_cwd)
     return verdict.merge_main or verdict.push_main

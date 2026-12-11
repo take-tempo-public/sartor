@@ -334,6 +334,8 @@ class TestBlockMergeToMainUnit:
         "git -c core.editor=true merge main",
         "FOO=1 git merge main",
         "xargs git merge < branches.txt; git merge main",
+        # The substitution only builds the commit message; the merge is its own plain segment.
+        "git commit -m \"$(cat <<'EOF'\nx\nEOF\n)\" && git merge main",
     )
     # Text the guard cannot parse into commands: an interpreter, a heredoc body, a substitution.
     _OPAQUE_MERGES_NAMING_MAIN = (
@@ -342,7 +344,7 @@ class TestBlockMergeToMainUnit:
         "eval 'git merge main'",
         "bash <<'EOF'\ngit merge main\nEOF",
         "python - <<'EOF'\nimport os; os.system('git merge main')\nEOF",
-        "git commit -m \"$(cat <<'EOF'\nx\nEOF\n)\" && git merge main",
+        'echo "$(git merge main)"',
     )
 
     @pytest.mark.parametrize(
@@ -403,6 +405,9 @@ class TestBlockMergeToMainUnit:
             "bash -c 'git checkout other'; git merge feat/y",
             "git --git-dir=../elsewhere/.git merge feat/y",
             "git --work-tree ../elsewhere merge feat/y",
+            "GIT_DIR=../elsewhere/.git git merge feat/y",
+            "git checkout main && bash -c 'git merge feat/y'",
+            "bash -c 'cd ../elsewhere && git merge feat/y'",
             'cd "$SOMEWHERE" && git merge feat/y',
             "cd && git merge feat/y",
             "cd - && git merge feat/y",
@@ -495,6 +500,42 @@ class TestBlockMergeToMainUnit:
         repo = _make_repo(tmp_path, "cwd_main", "main")
         assert block_merge_to_main.decide("git merge feature-x", str(repo)).blocked
         assert block_merge_to_main.decide("bash -c 'git merge feature-x'", str(repo)).blocked
+
+    @pytest.mark.parametrize(
+        "command",
+        [
+            'echo "$(git merge feature-x)"',
+            'printf "%s" "$(git merge feature-x)"',
+            'git commit -m "$(git merge feature-x)"',
+            "echo `git merge feature-x`",
+        ],
+    )
+    def test_a_merge_inside_a_substitution_blocks_on_main(
+        self, tmp_path: Path, command: str
+    ) -> None:
+        """Item 210, O-7: a text-only command still runs what a `$(...)` in its arguments holds."""
+        repo = _make_repo(tmp_path, "subst_main", "main")
+        assert block_merge_to_main.decide(command, str(repo)).blocked, command
+
+    def test_a_substitution_without_a_merge_does_not_block(self, tmp_path: Path) -> None:
+        repo = _make_repo(tmp_path, "subst_plain", "main")
+        for command in ('echo "$(date)"', "git commit -m \"$(cat <<'EOF'\nx\nEOF\n)\""):
+            assert not block_merge_to_main.decide(command, str(repo)).blocked, command
+
+    @pytest.mark.parametrize(
+        "command",
+        [
+            "echo 'the form $(git merge main) is quoted text'",
+            'printf "%s\\n" "escaped: \\$(git merge main)"',
+            "echo 'a single-quoted $( and nothing else: git merge main'",
+        ],
+    )
+    def test_quoted_or_escaped_substitution_text_is_still_text(
+        self, tmp_path: Path, command: str
+    ) -> None:
+        """Item 136 must hold: a `$(` the shell would not run does not make text a command."""
+        repo = _make_repo(tmp_path, "subst_text", "main")
+        assert not block_merge_to_main.decide(command, str(repo)).blocked, command
 
     # --- defect (i): merge-base / merge-tree false positive -----------------
     def test_defect_i_merge_base_is_not_a_merge(self, tmp_path: Path) -> None:
