@@ -2,7 +2,7 @@
 
 Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-edited. Regenerate with `python -m scripts.work_items board --write`.
 
-**Open 30 / 10 ceiling -- OVER** | Blocked 4 | Deferred 9 | Watching 45 | Epics 7 | Closed 108
+**Open 31 / 10 ceiling -- OVER** | Blocked 4 | Deferred 9 | Watching 45 | Epics 7 | Closed 108
 
 ## Open
 
@@ -30,6 +30,7 @@ Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-e
 - **206** -- There is no way to correct a record without rewriting it (`user`) -- Records are never rewritten, yet item 129 needed a correction and got a one-time edit. Owner wants a standing way.
 - **207** -- recommend_summary returns invalid JSON on about a quarter of first replies (`user`) -- 31 of 132 recommend_summary and 14 of 132 recommend first replies were invalid JSON; retries passed; replies unread.
 - **208** -- Separate processes appending to the call log lose and tear rows (`user`) -- 3 processes appending 3000 rows each kept 7383 of 9000, 43 torn. Spend is read from this log; eval runs stay one-wide.
+- **210** -- block-merge-to-main judges the word main, not where a merge lands (`agent`) -- Blocks merging main INTO a feature branch; allows checkout/cd to main then merge. Both observed; fix on the branch.
 
 ## Blocked
 
