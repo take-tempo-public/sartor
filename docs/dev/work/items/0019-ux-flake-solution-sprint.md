@@ -10,7 +10,7 @@ guardrail = "Charter C-11 + the closure bar in scripts/work_items.py: a child of
 refs = [
   "docs/dev/diagnosis/ux-scroll-position-flake.md",
 ]
-summary = "Epic umbrella for 5 independent UX-suite flake candidates (items 27-31) - not one mechanism, see children. CLOSED."
+summary = "Epic for the UX-suite flake candidates - not one mechanism. Reopened 2026-08-05; children 30 and 57 are watching."
 ```
 
 Owner-directed 2026-07-28: "make sure you add any discoveries to the documentation of this
@@ -266,3 +266,16 @@ measurement (the 2026-10-02 `flake_rates collect` shard `985e9282` (held uncommi
 **Verdict:** there is no falsifiable `verified_by` for 30, so 19 cannot close on this
 evidence. Per C-7, the way forward is a `fix/*` branch for item 30, with a diagnosis
 dossier as its first commit. The owner decides that next step at the E1 decision point.
+
+### 2026-12-10 — the owner's pick: a `fix/*` branch for item 30 (`chore/board-picks-2026-12`)
+
+The owner chose "fix/* branch for item 30" from the three options in `docs/dev/diagnosis/owner-options-2026-12.md`
+(the page recommended setting the epic to `watching`; the owner did not take that). This is the decision the
+2026-10-02 update left open.
+
+- The branch was not started on `chore/board-picks-2026-12`. The epic stays `open`.
+- The summary said "CLOSED." while the status was `open`; it now says what is true.
+- For whoever takes the branch: the options page put the campaign at 3.3% per attempt, and on 2026-10-15 the owner
+  had chosen to stop at Phase A. This pick supersedes that. Neither figure was re-measured here.
+- Checked on this branch: `scripts/work_items.py` requires only that a `depends_on` id exists, so nothing in the
+  script makes item 10 wait on this epic's status.

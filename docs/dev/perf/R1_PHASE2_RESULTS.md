@@ -1,6 +1,6 @@
 # R1 Phase 2 — analyze re-architecture: results (before / after)
 
-> **Purpose:** the portfolio-grade before/after record of the R1 Phase 2 work
+> **Purpose:** the before/after record of the R1 Phase 2 work
 > (v1.0.3) — what the analyze stage cost in **speed, money, and eval quality**
 > before the change, and after. Companion to
 > [`R1_BENCHMARK_2026-05-26.md`](R1_BENCHMARK_2026-05-26.md) (the *failed* first

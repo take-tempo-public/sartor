@@ -1475,7 +1475,8 @@ Themes (each design-scoped, not yet branch-planned):
   owner-gated governance call, deliberately kept out of this epic.
   *[Erratum 2026-10-18: the server is threaded, not single-threaded; `Flask.run()` defaults
   `threaded=True` and `tests/test_production_server_concurrency.py` observes it. The cause of
-  the freeze is unexplained. See `diagnosis/threaded-server-claim.md`.]*
+  the freeze is unexplained. See `diagnosis/threaded-server-claim.md`. Item 25 was closed on
+  2026-12-11 for this reason.]*
 
 Deferred out of this epic (tracked elsewhere): **Co3** (skill-suggestion
 ATS-quality) is a tune-loop question, not a code branch. **O1b** (dates
