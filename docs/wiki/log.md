@@ -3767,3 +3767,11 @@ unfixed certification-requirement defect (item 194).
 **Checks:** `python scripts/wiki_cites.py` and `python scripts/wiki_freshness.py` run after this entry (results in the branch handoff).
 
 **Retune signal:** none from this pass.
+
+## 2026-12-10 — scoped close-out pass, `chore/eval-calibration-run` (verified no-edit)
+
+**Trigger:** the branch changes `evals/catalog/costs.json` (re-measured after the calibration run) and adds an entry to `evals/TUNING_LOG.md`. Scoped to this branch: the checkpoint is not advanced.
+
+**Verified no-edit:** `eval-harness` is the only page that mentions `costs.json`, the calibration run or `scenario_misaligned` (grep over `docs/wiki/pages`). It describes how the cost table is measured and read, and states no figure from it, so the new figures change no sentence. No page was edited and no audit was needed.
+
+**Retune signal:** none from this pass.
