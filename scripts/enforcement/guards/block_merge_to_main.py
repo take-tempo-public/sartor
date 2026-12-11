@@ -155,7 +155,12 @@ _MAIN_WORD_RE = re.compile(r"\b(?:main|master)\b")
 # Item 210, for text that is not parsed into commands: a branch switch, and anything that can
 # move a merge to another directory. Deliberately loose; each only ever adds a block.
 _SWITCH_RE = re.compile(_GIT_PREFIX + r"(?:checkout|switch)\b")
-_MOVE_RE = re.compile(r"\b(?:cd|pushd|popd)\b|(?<!\S)-C(?!\S)|--git-dir|--work-tree|\bGIT_DIR=")
+_MOVE_RE = re.compile(
+    r"\b(?:cd|pushd|popd)\b|(?<![\w-])-C(?![\w-])|--git-dir|--work-tree|\bGIT_(?:DIR|WORK_TREE)="
+)
+# Any expansion at all. In text that is not parsed, one can supply the option or the
+# subcommand (`git $OPTS merge x`), so a merge beside one cannot be placed.
+_EXPANSION_RE = re.compile(r"[$`]")
 
 _MAIN_BRANCHES = frozenset({"main", "master"})
 _ENV_ASSIGN_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
@@ -167,6 +172,11 @@ _SWITCH_SUBCOMMANDS = frozenset({"checkout", "switch"})
 _NEW_BRANCH_OPTIONS = frozenset({"-b", "-B", "-c", "-C", "--orphan"})
 # A path or ref this guard cannot read from the text alone: expansion, a glob, `~`, `@{-1}`.
 _UNREADABLE_RE = re.compile(r"[$`*?~]|@\{")
+# A ref name never holds a backslash or a quote, so one left in the token means the shell
+# would rewrite it (`ma\in` is `main` to bash): unreadable, not "another branch".
+_UNREADABLE_REF_RE = re.compile(r"[$`*?~\\'\"]|@\{")
+# `builtin cd`, `command git ...`: the word after the prefix is the command.
+_COMMAND_PREFIXES = frozenset({"builtin", "command"})
 _MSYS_DRIVE_RE = re.compile(r"^/([A-Za-z])(?=/|$)")
 
 # Commands whose arguments are only ever text: they cannot run a merge they mention. Kept
@@ -283,15 +293,16 @@ class _Verdict:
         """Only ever adds: `main`, or a target the text cannot name, marks the rest of the line."""
         if target is None:
             return
-        unreadable = target == "-" or _UNREADABLE_RE.search(target) is not None
-        if unreadable or target.rsplit("/", 1)[-1] in _MAIN_BRANCHES:
+        unreadable = target == "-" or _UNREADABLE_REF_RE.search(target) is not None
+        # Lower-cased: refs are case-insensitive on Windows and macOS file systems.
+        if unreadable or target.rsplit("/", 1)[-1].lower() in _MAIN_BRANCHES:
             self._switched = True
 
     def _lands_on_main(self, directory: str | None, moved: bool, args: list[str]) -> bool:
         if self._switched or directory is None:
             return True
         branch = self._branch(directory)
-        if branch in _MAIN_BRANCHES:
+        if branch.lower() in _MAIN_BRANCHES:
             return True
         if branch:
             return False
@@ -299,9 +310,11 @@ class _Verdict:
         # payload's own cwd it is "not a repository", where the old word test still stands.
         return moved or any(_MAIN_WORD_RE.search(arg) for arg in args)
 
-    def raw(self, text: str) -> None:
+    def raw(self, text: str, *, heredoc_body: bool = False) -> None:
         """The old whole-text judgment, applied to `text` (widened for global options), plus
-        item 210's: text that switches or moves and merges cannot be placed, so it blocks."""
+        item 210's: text that switches or moves cannot be followed, so it marks the rest of
+        the line; a merge beside an expansion cannot be placed, so it blocks. A heredoc body
+        is exempt from the expansion test only: prose there is full of `$` signs."""
         if _MERGE_MAIN_RE.search(text):
             self.merge_main = True
         if _PUSH_MAIN_RE.search(text):
@@ -309,10 +322,13 @@ class _Verdict:
         has_merge = _MERGE_RE.search(text) is not None
         if _SWITCH_RE.search(text):
             self._switched = True
+        if _MOVE_RE.search(text):
+            self._moved = True
+            self._where = None
         if self.merge_main or not has_merge:
             return
         self.merge_main = (
-            _MOVE_RE.search(text) is not None
+            (not heredoc_body and _EXPANSION_RE.search(text) is not None)
             or self._on_main()
             or self._lands_on_main(self._where, self._moved, [])
         )
@@ -415,8 +431,11 @@ def _judge_segment(segment: str, verdict: _Verdict) -> None:
     while tokens and _ENV_ASSIGN_RE.match(tokens[0]):
         env_places = env_places or tokens[0].startswith(_GIT_PLACE_ENV)
         tokens.pop(0)
+    while tokens and tokens[0].lstrip("\\") in _COMMAND_PREFIXES:
+        tokens.pop(0)
     if not tokens:
         return
+    tokens[0] = tokens[0].lstrip("\\")  # `\cd` is `cd` with alias lookup off
     word = tokens[0]
     if word in _DIRECTORY_COMMANDS:
         verdict.move(_directory_target(word, tokens[1:]))
@@ -446,7 +465,7 @@ def _judge(command: str, invocation_cwd: str) -> _Verdict:
         verdict.raw(command)
         return verdict
     for body in cut[1]:
-        verdict.raw(body)
+        verdict.raw(body, heredoc_body=True)
     for segment in split[0]:
         _judge_segment(segment, verdict)
     return verdict

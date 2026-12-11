@@ -107,6 +107,29 @@ git merge feat/y                           | feat/x allow | main BLOCK
   the raw regexes blocked a `printf` on this branch whose text held an escaped `\$(`, the word `merge` and
   the word `main`. Seen as a live hook block in this session, on the edited guard.
 
+**Shapes the first fix commit still let through.** An automated security review of `b527cf94` named three
+ways past it. Each was checked against the guard as it was at that commit, called from the `feat/x` repo
+with a sibling repo on `main`, before anything was changed:
+
+```text
+\cd ../main_repo && git merge feat/y                 | on feat/x allow
+builtin cd ../main_repo && git merge feat/y          | on feat/x allow
+command cd ../main_repo && git merge feat/y          | on feat/x allow
+git checkout ma\in && git merge feat/y               | on feat/x allow
+git checkout MAIN && git merge feat/y                | on feat/x allow
+git $OPTS merge feat/y                               | on feat/x allow
+tar -C ../main_repo -xf a.tar && git merge feat/y    | on feat/x allow
+bash -c 'cd ../main_repo'; git merge feat/y          | on feat/x allow
+```
+
+- **O-9. A disguised `cd` was not followed** (rows 1 to 3): the command word was compared as written.
+- **O-10. An escaped or upper-case branch name was read as "another branch"** (rows 4 and 5). The shell
+  turns `ma\in` into `main`; a case-insensitive file system resolves `MAIN` to the same ref.
+- **O-11. An expansion in front of the subcommand hid whatever it carried** (row 6), and a move inside a
+  command the guard does not follow was forgotten by the time the merge was judged (rows 7 and 8). Row 8
+  cannot in fact move the merge (the `cd` dies with its subshell) and row 7 does not either; they are
+  blocked now because the guard cannot tell them from forms that do.
+
 ---
 
 ## Falsified
@@ -165,6 +188,17 @@ A merge is judged by **where it lands**, followed through the one command line:
   so on `main` every merge still blocks, as O-3 has it.
 - **For O-7:** a segment holding a `$(` or a backtick that the shell would run (outside single quotes, not
   backslash-escaped; one pass over the segment) also gets the raw regexes, whatever its command word.
+- **For O-9:** a leading backslash is dropped from the command word, and `builtin` and `command` are
+  read as prefixes.
+- **For O-10:** a switch target holding a backslash or a quote is unreadable, and branch names are compared
+  in lower case.
+- **For O-11:** in text the guard does not parse, anything that can move (`cd`, `pushd`, `popd`, `-C`,
+  `--git-dir`, `--work-tree`, `GIT_DIR=`, `GIT_WORK_TREE=`) makes the place unknown for the rest of the
+  line, whether or not that text holds a merge; and a merge beside any `$` or backtick blocks. A heredoc
+  body is exempt from that last test only, because prose in one is full of `$` signs.
+
+**The cost of O-11's fix, stated:** it adds over-blocks. `tar -C out -xf a.tar && git merge origin/main` on
+a feature branch is now refused, and so is `bash -c "git merge $BRANCH"`. Run the merge as its own command.
 
 Left as it was, on purpose:
 
@@ -196,7 +230,9 @@ commands that contain a merge. Before, the word test sometimes skipped that call
 
 - Before the fix, 36 of the new tests failed (commit `03497559`): 9 plain merges of `main` into a feature
   branch were blocked, and 27 switch-or-move cases were allowed or mis-placed.
-- After it, `python -m pytest tests/test_enforcement_core.py` gives 246 passed and 2 skipped, with no rerun
-  plugin output.
-- The probe re-run matches the first bullet above, row for row.
+- After it, `python -m pytest tests/test_enforcement_core.py` gave 246 passed and 2 skipped; after the
+  review's three findings were closed, 257 passed and 2 skipped. No rerun plugin output in either.
+- The probe re-run matches the first bullet above, row for row, before and after the review's changes.
+- **The review's cases were not run red as tests.** They were shown allowed by calling the previous
+  commit's guard (the second table under Observed) and are pinned by tests that pass now.
 - The gate result and the live-hook check are in `docs/dev/handoffs/merge-guard-direction.md`.

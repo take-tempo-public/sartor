@@ -333,6 +333,7 @@ class TestBlockMergeToMainUnit:
         "git -C . merge main",
         "git -c core.editor=true merge main",
         "FOO=1 git merge main",
+        "command git merge main",
         "xargs git merge < branches.txt; git merge main",
         # The substitution only builds the commit message; the merge is its own plain segment.
         "git commit -m \"$(cat <<'EOF'\nx\nEOF\n)\" && git merge main",
@@ -406,6 +407,18 @@ class TestBlockMergeToMainUnit:
             "git --git-dir=../elsewhere/.git merge feat/y",
             "git --work-tree ../elsewhere merge feat/y",
             "GIT_DIR=../elsewhere/.git git merge feat/y",
+            # An escaped or upper-case name is still `main` to the shell or the file system.
+            "git checkout ma\\in && git merge feat/y",
+            "git checkout MAIN && git merge feat/y",
+            "git switch Master; git merge feat/y",
+            # An expansion can supply the option or the subcommand.
+            "git $OPTS merge feat/y",
+            'OPTS="-C ../elsewhere"; git $OPTS merge feat/y',
+            "git `echo merge` feat/y && git merge feat/y",
+            # A command the guard does not follow, holding something that can move.
+            "tar -C ../elsewhere -xf a.tar && git merge feat/y",
+            "bash -c 'cd ../elsewhere'; git merge feat/y",
+            "env -C ../elsewhere git merge feat/y",
             "git checkout main && bash -c 'git merge feat/y'",
             "bash -c 'cd ../elsewhere && git merge feat/y'",
             'cd "$SOMEWHERE" && git merge feat/y',
@@ -436,6 +449,11 @@ class TestBlockMergeToMainUnit:
             "cd ../elsewhere_main && git merge feat/y",
             "git -C ../elsewhere_main merge feat/y",
             "git -C .. -C elsewhere_main merge feat/y",
+            # A disguised `cd` is still a `cd`.
+            "\\cd ../elsewhere_main && git merge feat/y",
+            "builtin cd ../elsewhere_main && git merge feat/y",
+            "command cd ../elsewhere_main && git merge feat/y",
+            "command git -C ../elsewhere_main merge feat/y",
         ):
             assert block_merge_to_main.decide(command, str(feature_repo)).blocked, command
         for command in (
