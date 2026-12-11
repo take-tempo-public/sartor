@@ -10,7 +10,7 @@
 
 Facts about the items were gathered by a read-only agent from the item files and
 `scripts/work_items.py` at `aa35a3f9`; where a fact was not checked it says so. Run figures are from
-[`diagnosis/eval-calibration-run.md`](diagnosis/eval-calibration-run.md).
+[`eval-calibration-run.md`](eval-calibration-run.md).
 
 ---
 
