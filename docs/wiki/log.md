@@ -3743,3 +3743,15 @@ unfixed certification-requirement defect (item 194).
 **Structural check:** every page has an index entry and every index entry a page; no broken `[[backlink]]`; no orphan. `python scripts/wiki_freshness.py` after the advance: exit 0.
 
 **Retune signal:** yes, again. The scribe missed omissions the auditor found, and the auditor's first round did not prevent three errors in the orchestrator's own corrections; the re-audit of corrections is what caught them.
+
+## 2026-12-10 — scoped close-out pass, `feat/call-log-rejection-reason` (two pages edited)
+
+**Trigger:** item 203 adds a `rejection` field to call-log rows whose reply failed validation (`analyzer.py:_rejection_fields`). The branch diff touches two wiki-relevant paths, `analyzer.py` and `SECURITY.md`. Scoped to this branch: the checkpoint is not advanced.
+
+**Pages edited (by the implementer, not the scribe):** `llm-call-catalog` gained a `rejection` paragraph beside `parse_outcome`; `deterministic-llm-boundary` gained one clause on the deferred row.
+
+**Audit (a fresh Sonnet auditor per page, author was not auditor):** `llm-call-catalog` 9 supported, 0 drifted, 0 unsupported. `deterministic-llm-boundary` 3 supported, **1 unsupported**: the clause said none of the reply's own text reaches the row, while the same sentence names the matched handle ids, which are strings from the reply. The orchestrator narrowed it to "the matched handle ids are the only strings the row takes from the reply"; a second fresh auditor passed that clause.
+
+**Checks:** `python scripts/wiki_cites.py` 0 violations (the implementer's run); `python scripts/wiki_freshness.py` exit 0 (6 files since the last ingest, threshold 75).
+
+**Retune signal:** yes, the same class as before: a universal claim written beside its own exception. Caught by the auditor.

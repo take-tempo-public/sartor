@@ -19,7 +19,8 @@ from contextlib import closing, contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
 from datetime import date, datetime, timezone
-from typing import Any, Literal, cast
+from functools import cache
+from typing import Any, Literal, cast, get_args
 
 import anthropic
 from pydantic import BaseModel, ConfigDict, ValidationError, ValidationInfo, model_validator
@@ -263,8 +264,11 @@ class HandleLeakError(ValueError):
     """A response put an internal id handle (``b173``) in prose; the message is written for the user and the retry.
 
     ``leaks`` is the full ``(path, handle)`` list (the message names only the first few), so the
-    parser can tell a leak in a field that ships from one in a field that does not.
+    parser can tell a leak in a field that ships from one in a field that does not. ``guard`` is the
+    name the call log records for this rejection (item 203), so it never has to be read out of the message.
     """
+
+    guard = "handle_leak"
 
     def __init__(self, message: str, leaks: list[tuple[str, str]]) -> None:
         """Store the readable message and every ``(path, handle)`` found."""
@@ -347,6 +351,169 @@ def _retry_reason(exc: Exception) -> str:
     """
     leak_errors = _leak_errors(exc)
     return " ".join(str(err) for err in leak_errors) if leak_errors else str(exc)
+
+
+# Item 203: what a call-log row says about WHY a reply failed validation. Metadata only: a fixed
+# vocabulary (class names, pydantic error codes, the guard's name), field paths made only of names
+# the response model declares or our own prompts ask for (`_safe_path`), and the handle ids the guard itself matched,
+# each re-checked against the id shape below. Never the reply, never pydantic's `input` or `msg`,
+# never `str(exc)`, never a name the reply chose.
+_REJECTION_MAX_ENTRIES = 8
+_REJECTION_MAX_HANDLES = 8
+_PATH_SEGMENT_MAX = 64
+_BRACKETS_RE = re.compile(r"(?:\[\])+$")
+# The keys our own prompt templates ask for INSIDE a response field typed `Any` (and the two extra
+# top-level lists the corpus generate prompt asks for), which the response models cannot declare.
+# A reply key that equals one of these words reveals nothing: the word is ours. Literal on purpose,
+# no pattern and nothing derived from a reply; `tests/test_call_record_identity.py` fails if a name
+# here is not a quoted JSON key in some prompt template in this file.
+_PROMPT_SUBKEYS = frozenset(
+    {
+        # keyword_placement[] (analyze extraction), comparison and suggestions[] (synthesis)
+        "keyword", "suggested_location", "how",
+        "strengths", "gaps", "title_alignment", "section", "action", "rationale",
+        # questions[] (clarify)
+        "id", "text", "target_gap", "kind",
+        # recommendations[], recommendation, selected_bullets[], proposals[], drafts[]
+        "experience_id", "chosen_title_id", "bullet_id", "bullet_ids", "bullet_ids_in_order",
+        "summary_item_id", "skill_ids", "alternates", "pattern_kind", "title",
+        "name", "category", "evidence", "quote",
+        "proposed_new_bullets", "proposed_experience_titles",
+    }
+)  # fmt: skip
+_HANDLE_SHAPE_RE = re.compile(r"[a-z]\d{1,9}|id \d{1,9}")  # `b12`, or `id 44` for a bare id
+
+
+def _annotation_models(annotation: object) -> Iterator[type[BaseModel]]:
+    """Every pydantic model named anywhere inside a type annotation (lists, dicts, unions, ``Optional``)."""
+    if isinstance(annotation, type) and issubclass(annotation, BaseModel):
+        yield annotation
+    for arg in get_args(annotation):
+        yield from _annotation_models(arg)
+
+
+@cache
+def _declared_names(model: type[BaseModel]) -> frozenset[str]:
+    """Every field name (and alias) a response model's own schema declares, at any depth.
+
+    Walks ``model_fields`` through nested models inside ``list[...]``, ``dict[str, M]``, unions and
+    ``Optional``; a model met twice is walked once, so a self-referencing model terminates. This is
+    the only vocabulary a ``rejection`` path may use (`_safe_path`): the reply's own keys are not in
+    it. Cost: one walk of the schema, O(fields reachable from ``model``), cached per class (one entry
+    per response model, constant for the process), so a rejection pays a set lookup per path segment.
+    """
+    names: set[str] = set()
+    seen: set[type[BaseModel]] = set()
+    stack = [model]
+    while stack:
+        current = stack.pop()
+        if current in seen:
+            continue
+        seen.add(current)
+        for name, field in current.model_fields.items():
+            names.add(name)
+            names.update(
+                alias
+                for alias in (field.alias, field.validation_alias, field.serialization_alias)
+                if isinstance(alias, str)
+            )
+            stack.extend(_annotation_models(field.annotation))
+    return frozenset(names)
+
+
+def _safe_path(path: str, declared: frozenset[str]) -> str:
+    """A reply field path with array indexes folded to ``[]``, in which no name the reply chose survives.
+
+    A segment is kept only if the response model's schema declares it (`_declared_names`) or it is a
+    key our own prompts ask for (`_PROMPT_SUBKEYS`). At the first segment that is neither (a dict key,
+    a key the model invented, a fragment of a dotted key) the path stops: that segment becomes ``?``
+    (keeping its ``[]`` suffix) and everything after it is dropped, because after a reply-chosen key
+    the dots can no longer be told from the key's own. So ``keyword_placement[1].how`` is
+    ``keyword_placement[].how`` and ``keyword_placement[1].Acme.Kubernetes`` is
+    ``keyword_placement[].?``. Linear in the path's length; a segment longer than 64 characters is
+    never kept.
+    """
+    if not path:
+        return ""
+    out: list[str] = []
+    for segment in re.sub(r"\[\d+\]", "[]", path).split("."):
+        if len(segment) > _PATH_SEGMENT_MAX:
+            out.append("?")
+            break
+        suffix = _BRACKETS_RE.search(segment)
+        name = segment[: suffix.start()] if suffix else segment
+        if name in declared or name in _PROMPT_SUBKEYS:
+            out.append(segment)
+            continue
+        out.append("?" + (suffix.group() if suffix else ""))
+        break
+    return ".".join(out)
+
+
+def _loc_path(loc: tuple[int | str, ...]) -> str:
+    """A pydantic ``loc`` as the same dotted path form `HandleLeakError` uses (``a[0].b``)."""
+    path = ""
+    for part in loc:
+        path += f"[{part}]" if isinstance(part, int) else f".{part}" if path else str(part)
+    return path
+
+
+def _build_rejection(exc: Exception, response_model: type[BaseModel]) -> dict[str, Any]:
+    """The ``rejection`` field for a call-log row whose reply failed validation (item 203).
+
+    ``{"error": "JSONDecodeError"}``, or ``{"error": "ValidationError", "errors": [...]}`` with one
+    entry per failing field: ``loc`` (path of names the schema declares or our prompts ask for,
+    indexes folded to ``[]``, see `_safe_path`), ``type`` (pydantic's error code), and for a handle-leak rejection also
+    ``guard`` and ``handles`` (the ids the guard matched, e.g. ``b12``, kept only if they have the id
+    shape; one entry per distinct path). Entries and handles are capped (``more`` counts the entries
+    left out), so a pathological reply cannot bloat the row. Holds no text the reply wrote.
+    """
+    if not isinstance(exc, ValidationError):
+        return {"error": type(exc).__name__}
+    declared = _declared_names(response_model)
+    entries: list[dict[str, Any]] = []
+    for e in exc.errors():
+        err = (e.get("ctx") or {}).get("error")
+        if isinstance(err, HandleLeakError):
+            by_path: dict[str, list[str]] = {}
+            for path, handle in err.leaks:
+                handles = by_path.setdefault(_safe_path(path, declared), [])
+                if (
+                    len(handles) < _REJECTION_MAX_HANDLES
+                    and handle not in handles
+                    and _HANDLE_SHAPE_RE.fullmatch(handle)
+                ):
+                    handles.append(handle)
+            entries.extend(
+                {"loc": loc, "type": str(e["type"])[:40], "guard": err.guard, "handles": handles}
+                for loc, handles in by_path.items()
+            )
+        else:
+            entries.append(
+                {"loc": _safe_path(_loc_path(e["loc"]), declared), "type": str(e["type"])[:40]}
+            )
+    rejection: dict[str, Any] = {
+        "error": "ValidationError",
+        "errors": entries[:_REJECTION_MAX_ENTRIES],
+    }
+    if len(entries) > _REJECTION_MAX_ENTRIES:
+        rejection["more"] = len(entries) - _REJECTION_MAX_ENTRIES
+    return rejection
+
+
+def _rejection_fields(exc: Exception, response_model: type[BaseModel]) -> dict[str, Any]:
+    """`_build_rejection`, unable to raise.
+
+    It runs inside the parse loops' ``except``, so a bug here must not replace the
+    ``LLMResponseError`` (or the retry) the loop was about to produce. On any failure the field
+    falls back to the error's class name alone, and the failure is logged by type only: its message
+    could quote the reply.
+    """
+    try:
+        return _build_rejection(exc, response_model)
+    except Exception as failure:
+        logger.warning("Could not describe a rejected reply -- %s", type(failure).__name__)
+        return {"error": type(exc).__name__}
 
 
 def _handle_guard(
@@ -2120,7 +2287,11 @@ def _call_llm(
     return final_text
 
 
-def _emit_deferred_row(sink: dict[str, dict[str, Any]], outcome: str | None) -> None:
+def _emit_deferred_row(
+    sink: dict[str, dict[str, Any]],
+    outcome: str | None,
+    rejection: dict[str, Any] | None = None,
+) -> None:
     """Write the row a parse loop was holding, stamped with what became of its reply.
 
     ``parse_outcome`` is the fate of THIS response: ``accepted_first_try``,
@@ -2129,12 +2300,18 @@ def _emit_deferred_row(sink: dict[str, dict[str, Any]], outcome: str | None) -> 
     ``refused`` (failed on the last attempt). ``None`` stamps nothing: the send itself failed,
     or the loop was abandoned before a verdict. Idempotent -- the row is popped, so the
     ``finally`` that calls this after an early write cannot write twice.
+
+    ``rejection`` (item 203, see `_rejection_fields`) says why the reply failed validation. It is
+    passed for the three outcomes that follow a failed validation and for no other, so an accepted
+    row is byte-identical to before.
     """
     row = sink.pop("row", None)
     if row is None:
         return
     if outcome is not None:
         row["parse_outcome"] = outcome
+    if rejection is not None:
+        row["rejection"] = rejection
     _emit_call_log(row)
 
 
@@ -2195,6 +2372,7 @@ def _parse_or_retry_streaming(
     # still writes exactly one row when the send fails or the consumer abandons the generator.
     sink: dict[str, dict[str, Any]] = {}
     outcome: str | None = None
+    rejection: dict[str, Any] | None = None  # why the reply being judged failed (item 203)
     try:
         for attempt in range(max_attempts):
             accumulated = ""
@@ -2230,6 +2408,7 @@ def _parse_or_retry_streaming(
                 return
             except (json.JSONDecodeError, ValidationError) as e:
                 reason = _retry_reason(e)
+                rejection = _rejection_fields(e, response_model)
                 if attempt + 1 >= max_attempts:
                     if _accept_soft_leaks(e, validation_context):
                         logger.warning(
@@ -2256,7 +2435,8 @@ def _parse_or_retry_streaming(
                     call_kind,
                     e,
                 )
-                _emit_deferred_row(sink, "rejected_retried")
+                _emit_deferred_row(sink, "rejected_retried", rejection)
+                rejection = None  # the retry's row must not inherit this reply's reason
                 yield ("retry", reason)
                 retry_prompt = (
                     f"{base_prompt}\n\n<retry_reason>Your previous response failed "
@@ -2267,7 +2447,7 @@ def _parse_or_retry_streaming(
                 current_kind = f"{call_kind}_retry"
         raise LLMResponseError(base_text, "exhausted retries")
     finally:
-        _emit_deferred_row(sink, outcome)
+        _emit_deferred_row(sink, outcome, rejection)
 
 
 def _parse_or_retry(
@@ -2301,6 +2481,7 @@ def _parse_or_retry(
     # the send fails or an unexpected exception leaves the loop (outcome stays `None` then).
     sink: dict[str, dict[str, Any]] = {}
     outcome: str | None = None
+    rejection: dict[str, Any] | None = None  # why the reply being judged failed (item 203)
     try:
         raw = _call_llm(
             client,
@@ -2332,6 +2513,7 @@ def _parse_or_retry(
                 return cast("dict[str, Any]", data)
             except (json.JSONDecodeError, ValidationError) as e:
                 reason = _retry_reason(e)
+                rejection = _rejection_fields(e, response_model)
                 if attempt + 1 >= max_attempts:
                     if _accept_soft_leaks(e, validation_context):
                         logger.warning(
@@ -2357,7 +2539,8 @@ def _parse_or_retry(
                     call_kind,
                     e,
                 )
-                _emit_deferred_row(sink, "rejected_retried")
+                _emit_deferred_row(sink, "rejected_retried", rejection)
+                rejection = None  # the retry's row must not inherit this reply's reason
                 retry_prompt = (
                     f"{base_prompt}\n\n<retry_reason>Your previous response failed "
                     f"validation: {reason}. Respond again with valid JSON matching the "
@@ -2380,7 +2563,7 @@ def _parse_or_retry(
                 )
         raise LLMResponseError(raw, "exhausted retries")
     finally:
-        _emit_deferred_row(sink, outcome)
+        _emit_deferred_row(sink, outcome, rejection)
 
 
 def analyze(
