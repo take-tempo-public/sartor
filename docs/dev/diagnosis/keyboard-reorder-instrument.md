@@ -92,6 +92,28 @@ Seen on this branch, 2026-12-11:
   (`tests/ux/regression/test_20261015_compose_predrain_bounded.py`). The reorder test itself is not
   among them on this run.
 
+- **O-9. A natural stall in the reorder test, seen locally, 2026-12-11.** A first loop of 8
+  separate runs of
+  `python -m pytest "tests/ux/regression/test_20260604_bullet_drag_reorder.py::test_keyboard_reorder_persists_and_reset_reverts" -m ux -q -n 0 -s`,
+  each piped through a filter that kept the first 220 characters of the matching lines. Seven
+  runs printed `[ux] networkidle pre-drain: 0 stall(s) in 12 reach(es)` and `1 passed`. The
+  seventh run's kept text, verbatim and complete as kept:
+
+  ```
+  [settle-instrument] {'reach': 9, 'panel_visible_s': 0.028, 'networkidle_s': 5.025, 'networkidle_timed_out': True, 'stall': {'cascade_state': {'composeReady': True, 'bgPending': None, 'draftSummaryFiredForApp': 1, 'gapFil
+  ```
+
+  **The rest of that record was cut off by the filter and is lost**: the `awaiting_body` list, the
+  frame timeline and the per-frame `networkidle` check that
+  `docs/dev/diagnosis/reorder-networkidle-empty-census.md` says separate the two candidate
+  mechanisms. Whether that run printed `1 stall(s)` on its summary line and whether it passed were
+  also cut. Free memory read 2.41 GB at the start; another project's container job was running on
+  the machine.
+- **O-10.** A second loop straight after, 22 runs, each run's full output saved to the scratchpad
+  (`loop30/run-01.log` to `run-22.log`): every run exited 0 with
+  `pre-drain: 0 stall(s) in 12 reach(es)`. So 1 stall seen in 30 local runs of the test, and the
+  one seen was not captured whole.
+
 ---
 
 ## Falsified
@@ -108,9 +130,13 @@ Seen on this branch, 2026-12-11:
   one real run, not for every run since that date.
 - **I-2.** So the tool that produced the 3.3% figure (O-1) cannot currently say whether the rate
   changed after the bound, in either direction, even for failures that still fail an attempt.
-- **I-3.** A stall in the reorder test, if it still happens, would appear as a third detail line
-  under the summary line with the reorder test's node id. Not observed: the one run read has only
-  the two deliberate stalls (O-8).
+- **I-3.** A stall in the reorder test would appear on CI as a third detail line under the summary
+  line with the reorder test's node id. Not observed on CI: the one run read has only the two
+  deliberate stalls (O-8). O-9 shows the stall still happens, at the same reach (9) and with the
+  same `composeReady: True` as the CI records in O-2.
+- **I-4.** O-9 is the first natural capture off CI on record: the 2026-10-14 probe branch got 0 in
+  30 under six CPU loaders. One event in 30 is too few to call a rate, and it says nothing about
+  which mechanism it was, because the fields that would say were lost.
 
 ---
 
@@ -126,8 +152,47 @@ holding the report line and expects it reconciled, with the stall counts recorde
 
 ## The fix
 
-_Filled in after the red run. Instrument only: `scripts/ci_wait.py`, `scripts/flake_rates.py`,
-their tests and docs. No change to the app, to `ui_pages/`, or to the reorder test._
+Instrument only: `scripts/ci_wait.py`, `scripts/flake_rates.py`, their tests and docs. No change
+to the app, to `ui_pages/`, or to the reorder test.
+
+Red run, before `scripts/flake_rates.py` was touched:
+`python -m pytest tests/test_flake_rates.py tests/test_ci_wait.py -n 0` gave `7 failed, 86 passed`.
+The failures were the six new `TestPredrainReport` cases that need the parser (first among them
+`test_a_session_that_prints_the_report_still_reconciles`) and the version assertion. After the
+change: `93 passed`.
+
+**Declared:** the `ci_wait` half was written before its tests, so those tests were never seen
+red. Only the `flake_rates` half has a red run.
+
+- **`scripts/ci_wait.py`**: `scan_predrain` reads the summary line and the per-test detail lines.
+  `DELIBERATE_STALL_TESTS` names the two tests that stall on purpose, by full node id. A stall in
+  any other test, or a count the detail lines do not account for, prints
+  `PRE-DRAIN STALL ALARM` and gives exit 3, the code an absorbed rerun gives. A run log with no
+  report prints "stalls NOT measured" and is not an alarm.
+- **`scripts/flake_rates.py`**: the report line is a known line, so the session reconciles; the
+  session record gains `predrain` (`null` when the session printed no report); `report` prints one
+  `pre-drain (ux):` line and its JSON gains `predrain_ux`. `PARSER_VERSION` is 3. `slim` still
+  writes 2, the shape it produces.
+
+On the saved log of run `48868384694`, after the change (same probe as O-6, first lines verbatim):
+
+```
+top-level unparsed lines: 0
+job='UX / a11y / PDF (Playwright, py3.12)' idx=0 tier=ux reconciled=True executed=197 unparsed=0
+```
+
+and `ci_wait`'s scan of that log: `ci-wait: pre-drain - 2 stall(s) in 115 reach(es) over 1 ux
+session(s); 2 deliberate, 0 unintended`, no alarm.
+
+`python -m scripts.flake_rates report --tier ux` on the committed store ends with
+`pre-drain (ux): not measured - none of 175 ux session(s) in the store carries a report`. **No
+`collect` was run on this branch**: the store is as it was, so the rate since 2026-10-15 is still
+unmeasured. The next `collect` is what fills it.
+
+**Limits:** `ci_wait` raises the alarm only for PRs it is run on; a stall on a push to `main` is
+seen only by a later `collect`. The deliberate list is hand-kept; a test asserts both names still
+exist, and a renamed one would raise the alarm on every run. The saved probe output for O-9 shows
+that reading this instrument's record through a width filter loses it: read the job log whole.
 
 ---
 

@@ -80,12 +80,14 @@ def _report_predrain_stalls() -> None:
     pre-drain stalled (item 30, docs/dev/diagnosis/reorder-networkidle-bound.md).
 
     The bound makes a stall cost 5 s instead of failing the attempt, which also hides
-    it from the rerun counters `ci_wait` and `flake_rates` read. **Report-only and
-    unenforced by design (charter C-11, declared):** nothing fails on it and neither
-    tool parses it. Printed even at zero stalls, so a missing line on a run that
+    it from the rerun counters `ci_wait` and `flake_rates` read. **Report-only here:**
+    nothing in the test run fails on it. Both tools parse this line and its detail
+    lines (`ci_wait.scan_predrain`; `ci_wait` exits 3 on a stall outside
+    `DELIBERATE_STALL_TESTS`), and their tests pin this exact wording, so change the
+    two together. Printed even at zero stalls, so a missing line on a run that
     reached Compose reads as a dead recorder, never as "nothing happened". The
     wording avoids `[ux] RERUN`, `rerun-rate alarm` and `attempt(s) failed`, the keys
-    those two tools match on.
+    the rerun scan matches on.
     """
     from ui_pages.wizard_compose import PREDRAIN
 

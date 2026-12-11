@@ -67,6 +67,7 @@ see the module docstring's O-8).
 | `failed_nodeids`, `error_nodeids`, `xpassed_nodeids` | `list[str]` | always small, always stored inline regardless of tier |
 | `rerun_attempts` | `list[[nodeid, count]]` | **primary** rerun signal, from `[ux] RERUN` marker lines |
 | `alarm_declared`, `alarm_detail` | — | cross-check via `ci_wait.scan_reruns`, never reconciled away — a disagreement is reported, not resolved by picking one |
+| `predrain` | `dict\|null` | parser v3+ (item 30): the session's `[ux] networkidle pre-drain:` report, `{stalls, reaches, waited_s, stalled: [[nodeid, seconds]], unintended: [[nodeid, seconds]]}`. `unintended` is the stalls outside `ci_wait.DELIBERATE_STALL_TESTS`. `null` means the session printed no report (not measured), and the key is absent on records older than v3. A bounded stall fails no attempt, so this field is the only place one shows. Under v2 the report line was an unparsed line and excluded every ux session that printed it. |
 | `unparsed_lines`, `swallowed_traceback_lines`, `anomalies` | `int`, `int`, `list[str]` | `unparsed_lines > 0` also excludes the session; `swallowed_traceback_lines` is a rerun's own captured failure body (expected, not an anomaly) |
 
 ### `kind: "roster"`
