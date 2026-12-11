@@ -8,6 +8,8 @@ clock seam instead of asking the model to invent it.
 
 from __future__ import annotations
 
+import hashlib
+import re
 from datetime import date
 from typing import Any
 
@@ -143,6 +145,24 @@ _ANALYZE_CTX: Any = {
         "ats_warnings": [],
     },
 }
+# The same, in corpus mode: `_stable_user_prefix` emits `<career_corpus>` (and its ids) when this is truthy.
+_ANALYZE_CORPUS_CTX: Any = {
+    **_ANALYZE_CTX,
+    "career_corpus": [{"id": 1, "company": "Acme", "bullets": [{"id": 2, "text": "Ran docker"}]}],
+}
+# The 2026-10-17.2 / 2026-12-10.1 schema lines, which legacy contexts still get byte for byte.
+_OLD_LOCATION_LINE = (
+    '"suggested_location": "Where in the résumé to add it: the section, or the company and role '
+    'of the bullet area. Never a bullet or experience id",'
+)
+_OLD_HOW_LINE = (
+    '"how": "How to incorporate naturally without keyword-stuffing. Name a bullet by its company '
+    'and role or a short quote, never by id"'
+)
+
+
+def _sha256(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
 class TestAnalyzeSchemasDoNotInviteIds:
@@ -151,8 +171,51 @@ class TestAnalyzeSchemasDoNotInviteIds:
     def test_extraction_schema_names_company_and_role_not_a_bullet_area(self) -> None:
         prompt = analyzer._analyze_extraction_prompt(_ANALYZE_CTX)
         assert "section / bullet area" not in prompt
-        assert "Never a bullet or experience id" in prompt
-        assert "never by id" in prompt
+
+    def test_extraction_placement_gives_a_locator_recipe_not_a_bare_prohibition(self) -> None:
+        """2026-12-10.2: 27 of 56 first replies still leaked an id, most often as a parenthetical
+        after a description or as the bullet's name; the schema now says what to write instead.
+        Corpus mode only: that is where ids are shipped and where the change was measured."""
+        prompt = analyzer._analyze_extraction_prompt(_ANALYZE_CORPUS_CTX)
+        # The negative-only clause of 2026-10-17.2 is gone from the schema.
+        assert "Never a bullet or experience id" not in prompt
+        assert "never by id" not in prompt
+        # Both fields are prose, ids are for machine fields, and the parenthetical case is named.
+        assert '"suggested_location" and "how" are sentences the candidate reads' in prompt
+        assert "even in parentheses after a description" in prompt
+        assert (
+            "company, the role title and three to six of the bullet's own words in quotes" in prompt
+        )
+        assert '"suggested_location": "Sentence: ' in prompt
+        assert '"how": "Sentence: ' in prompt
+        # One worked pair: the NOT OK side carries the id, the OK side carries none.
+        not_ok = next(line for line in prompt.splitlines() if line.strip().startswith("NOT OK:"))
+        ok = next(line for line in prompt.splitlines() if line.strip().startswith("OK:"))
+        assert "(b12)" in not_ok
+        assert not re.search(r"\b[bet]\d+\b", ok)
+
+    def test_legacy_extraction_prompt_is_byte_identical_to_before_the_change(self) -> None:
+        """A legacy context (no `career_corpus`, so no ids shipped) gets the 2026-12-10.1 text exactly.
+
+        The hash is of `_analyze_extraction_prompt(_ANALYZE_CTX)` as built by
+        `feat/call-log-rejection-reason` (`2026-12-10.1`), before this branch.
+        """
+        prompt = analyzer._analyze_extraction_prompt(_ANALYZE_CTX)
+        assert _sha256(prompt) == (
+            "68aca9b44ab65e93dd56c245e54f2aebc731c08bf5b691497164ebefe4633381"
+        )
+        assert _OLD_LOCATION_LINE in prompt
+        assert _OLD_HOW_LINE in prompt
+        assert "sentences the candidate reads" not in prompt
+
+    def test_corpus_extraction_prompt_is_byte_identical_to_the_measured_one(self) -> None:
+        """The corpus-mode text is the one the 2026-12-10.2 "after" probe measured (1 of 56 rejected)."""
+        prompt = analyzer._analyze_extraction_prompt(_ANALYZE_CORPUS_CTX)
+        assert _sha256(prompt) == (
+            "1d53d88fa23feb32d0714abd1d6293f0201e24eaa926a5f32f9927338cee4a3f"
+        )
+        assert _OLD_LOCATION_LINE not in prompt
+        assert _OLD_HOW_LINE not in prompt
 
     def test_synthesis_schema_says_never_an_id(self) -> None:
         prompt = analyzer._analyze_synthesis_prompt(_ANALYZE_CTX, {})

@@ -3755,3 +3755,15 @@ unfixed certification-requirement defect (item 194).
 **Checks:** `python scripts/wiki_cites.py` 0 violations (the implementer's run); `python scripts/wiki_freshness.py` exit 0 (6 files since the last ingest, threshold 75).
 
 **Retune signal:** yes, the same class as before: a universal claim written beside its own exception. Caught by the auditor.
+
+## 2026-12-10 — scoped close-out pass, `fix/extraction-placement-handle-leak` (two pages edited)
+
+**Trigger:** item 140 changes the extraction prompt for corpus contexts and bumps `PROMPT_VERSION` to `2026-12-10.2` (`analyzer.py`). Scoped to this branch: the checkpoint is not advanced.
+
+**Pages edited (by the orchestrator, not the scribe):** `prompt-version-discipline` names the new value and what it changed, and keeps the `2026-12-10.1` description as the value before it; `eval-harness` has the version string updated in one phrase. An independent review of the branch found no other wiki sentence describing the `keyword_placement` wording.
+
+**Audit (a fresh Sonnet auditor, author was not auditor):** 7 supported, 0 drifted, 0 unsupported across the two edited spans, including that "for a corpus context" matches the condition in `_analyze_extraction_prompt` and that the legacy branch does not get the new wording.
+
+**Checks:** `python scripts/wiki_cites.py` and `python scripts/wiki_freshness.py` run after this entry (results in the branch handoff).
+
+**Retune signal:** none from this pass.
