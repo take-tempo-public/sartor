@@ -237,7 +237,7 @@ three of four receiving agents silently reconstructing the damaged input instead
 it — full evidence in
 [`../dev/handoff-integrity-design.md`](../dev/handoff-integrity-design.md). **Mechanism today is
 documented convention, not yet a blocking hook**: `docs/dev/AGENT_HANDOFF_TEMPLATE.md`'s binding
-rule 5 and `AGENTS.md`'s close-out step 4 instruct every consuming session to run
+rule 5 and `docs/dev/maintainer-lane.md`'s close-out step 5 instruct every consuming session to run
 `scripts/verify_doc_template.py --event consumed` and stop on a `blocked` result;
 `docs/dev/prov/SPEC.md` defines the stamp and ledger schema this rests on. Deliberately
 advisory at launch (design decision iv,
@@ -247,6 +247,13 @@ advisory at launch (design decision iv,
 [`../../tests/test_evidence_gate.py`](../../tests/test_evidence_gate.py) gates C-7/C-8 — named
 here as an honest gap under this clause's own claims discipline (C-0), not silently upgraded to
 "enforced."]*
+
+*[src: editorial change, 2026-12-11, owner-directed (question dialog, 2026-12-11: "Fix all three
+plus charter"), from item 135 (`docs/charter-c9-step-cite`): the sentence above cited
+"`AGENTS.md`'s close-out step 4" for the consume rule. The close-out checklist moved to
+`docs/dev/maintainer-lane.md` on 2026-09-28 (Epic D, D3), and there the rule is step 5; step 4 is
+the PR channel. Only the citation changed. The clause's wording and meaning did not. Recorded in
+`CHANGELOG.md`; owner sign-off is at this branch's PR.]*
 
 ### C-10 — Enumerate consumers before changing a contract
 
