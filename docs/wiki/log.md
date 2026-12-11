@@ -3783,3 +3783,13 @@ unfixed certification-requirement defect (item 194).
 **Verified no-edit:** a grep of `docs/wiki/pages` for `item 25`, `single-threaded` and `threaded=True` returns one page, `diagnostics-console`. It already says the production entry point is threaded and cites `tests/test_production_server_concurrency.py`; it does not mention item 25 or its status. No page was edited and no audit was needed.
 
 **Retune signal:** none from this pass.
+
+## 2026-12-11 — scoped close-out check, `feat/handoff-template-at-own-commit` (verified no-edit)
+
+**Trigger:** the branch changes two files `scripts/wiki_relevance.py` classes as wiki-relevant: `scripts/verify_doc_template.py` (`--event consumed` now checks a handoff against the template at the commit in the handoff stamp) and `docs/dev/maintainer-lane.md` (the session-start step gives the full template path). Scoped to this branch: the checkpoint is not advanced.
+
+**Verified no-edit:** a grep of `docs/wiki/pages` for `verify_doc_template` returns two pages. `consistency-tracks-enforcement` cites `required_headings` and `match_headings`, which are unchanged and still exist; `eval-harness` cites the `fingerprint` read convention, also unchanged. A grep for `event consumed`, `provenance stamp` and `own commit` finds no page that describes the consume step or which template it reads. The two pages that link `maintainer-lane.md` (`code-module-map`, `governance-extraction`) do not describe its session-start step. No page was edited and no audit was needed.
+
+**Checks:** `python scripts/wiki_cites.py`: OK, 0 violations. `python scripts/wiki_freshness.py`: OK, 12 files changed since the last ingest, under the 75-file block threshold.
+
+**Retune signal:** none from this pass.

@@ -29,8 +29,9 @@ this order:
 
 1. **Check the pointer:** `python scripts/check_handoff_pointer.py "<pointer line>"`.
 2. **Record the consumption:** `python scripts/verify_doc_template.py <handoff>
-   AGENT_HANDOFF_TEMPLATE.md --event consumed --agent <agent>`, on the handoff the pointer
-   names ([`prov/SPEC.md`](prov/SPEC.md) §5 step 2).
+   docs/dev/AGENT_HANDOFF_TEMPLATE.md --event consumed --agent <agent>`, on the handoff the
+   pointer names ([`prov/SPEC.md`](prov/SPEC.md) §5 step 2). It checks the handoff against the
+   template as it was at the handoff's own stamped commit (SPEC §4).
 3. **Land the ledger file** that step 2 wrote in the first commit of the branch you create
    (close-out step 0 below; SPEC §5 step 3).
 

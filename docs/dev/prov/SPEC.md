@@ -148,6 +148,36 @@ of content:
 generically, for any doc/template pair — see that script's own docstring
 for the CLI.
 
+**Which version of the template each event reads.**
+
+- `--event generated`, and a run with no `--event`: the template file as
+  it is in the working tree. The doc is being written now, so it must
+  match today's template.
+- `--event consumed`: the template as it was at the commit the doc's own
+  stamp names (`commit=`, §1), read with `git show
+  <commit>:<template path>`. The `<template>` argument only says which
+  file. A doc is checked against the template it was written under, so an
+  edit to a verbatim section made after a doc was written does not block
+  that doc. When that template differs from the working-tree one, the
+  script prints a note: a rule added to the template since then is not in
+  the doc, and the reader should know.
+
+A consume is **blocked** when the template the doc was written under
+cannot be read: the doc's first non-blank line is not a stamp, the stamp
+has no `commit=` or its value is not a hex sha of 7 to 40 characters, the
+template is outside the repo, or git cannot produce the file at that
+commit (an unknown or ambiguous commit, or no template in it). The script
+does not fall back to the working-tree template in any of these cases.
+
+**Stated limits.** `commit=` is usually the tip *before* the doc's own
+commit (§1). A branch that edits the template and stamps its handoff
+before committing that edit passes `generated` (working tree) and is then
+blocked on `consumed` (the stamped commit holds the old template): commit
+a template edit before stamping a handoff on the same branch. Nothing
+enforces that order. And the stamp is read from the doc itself, so the
+check trusts the doc to name its own commit; the fingerprint comparison
+(§3) is what catches a doc altered after generation.
+
 ## 5. Workflow
 
 1. **Generation.** The writing session builds the doc from its template,
@@ -156,7 +186,9 @@ for the CLI.
    A failure here is authoring corruption — fix the doc, don't silence the
    check.
 2. **Consumption.** The reading session, before acting on the doc's
-   content, runs the same command with `--event consumed`. A `blocked`
+   content, runs the same command with `--event consumed`. That run
+   compares the doc with the template at the doc's own stamped commit
+   (§4), not with today's. A `blocked`
    result is the doc's first output to the user — surface it and stop.
    Never reconstruct silently, even if the reconstruction looks obviously
    correct.

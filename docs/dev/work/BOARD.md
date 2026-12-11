@@ -2,7 +2,7 @@
 
 Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-edited. Regenerate with `python -m scripts.work_items board --write`.
 
-**Open 31 / 10 ceiling -- OVER** | Blocked 4 | Deferred 9 | Watching 45 | Epics 7 | Closed 108
+**Open 31 / 10 ceiling -- OVER** | Blocked 4 | Deferred 9 | Watching 45 | Epics 7 | Closed 109
 
 ## Open
 
@@ -30,7 +30,7 @@ Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-e
 - **206** -- There is no way to correct a record without rewriting it (`user`) -- Records are never rewritten, yet item 129 needed a correction and got a one-time edit. Owner wants a standing way.
 - **207** -- recommend_summary returns invalid JSON on about a quarter of first replies (`user`) -- 31 of 132 recommend_summary and 14 of 132 recommend first replies were invalid JSON; retries passed; replies unread.
 - **208** -- Separate processes appending to the call log lose and tear rows (`user`) -- 3 processes appending 3000 rows each kept 7383 of 9000, 43 torn. Spend is read from this log; eval runs stay one-wide.
-- **210** -- block-merge-to-main judges the word main, not where a merge lands (`agent`) -- Blocks merging main INTO a feature branch; allows checkout/cd to main then merge. Both observed; fix on the branch.
+- **211** -- Merge guard: a line continuation in a shell-fed heredoc hides an expansion from its merge (`user`) -- On a feature branch, `git $OPTS \` then `merge x` on the next heredoc line is allowed; one line is blocked. Not fixed.
 
 ## Blocked
 
@@ -168,7 +168,7 @@ Build the eval redesign (design doc section 9): steps 1-10 are items 181-190, st
 - **197** -- The fabricated-specifics check skips non-bullet lines and false-flags a true derived tenure in a bullet (`agent`) -- compute_fabricated_specifics reads bullets only, and flags a true years figure derived from dates.
 - **209** -- The banned-phrase search marks down a letter for honestly naming a skill the candidate lacks (`user`) -- Grounding 2.50 with a banned-phrase hit, 4.77 without. Owner picked: search the résumé only and fix 4 cells.
 
-## Closed (108)
+## Closed (109)
 
 - 1 -- Quality gate unrunnable by an agent in one shot (2026-07-28, chore/work-item-tracking: root cause found (real ~30min runtime, no mystery kill); -n auto lands for the non-UX tier in scripts/gate.py, cutting it substantially; UX-tier flakiness confirmed as this project's pre-existing, CI-accepted (--reruns 2) characteristic, not a new problem, and deliberately left un-parallelized.)
 - 6 -- PX-39 real-corpus Sonnet-5 baseline (Closed 2026-07-28 (docs/pipeline-truth-and-era4-baseline) with a different deliverable than filed: the analyze+generate split-pair metric this item planned has no subject anymore, because fix/compose-frozen-composition (merged 2026-07-06, one day into this era) retired generate() from the dominant real-corpus path. Defined a new Era 4 in PERFORMANCE_HISTORY.md instead (total LLM wall-clock+cost per application per run_id): frozen path n=13 p50=109.3s $0.2508, legacy path n=2 (86.2s/163.9s, no p50 published). Zero new spend, 128 records copied from owner's E2E clone. Also found the wizard-rail gap that lets a user reach legacy generate() by accident (filed as a new item) and the check_refinement_scope untelemetered-call gap (filed as a new item).)
@@ -278,3 +278,4 @@ Build the eval redesign (design doc section 9): steps 1-10 are items 181-190, st
 - 195 -- The eval judge is given no current date, so it counts tenure to its own sense of now (Built and merged as PR #214 (14b3352); closed on the owner's decision of 2026-12-09 (chat). Evidence: hardening.compute_claims_report and the judge payload's as_of and claims report, tested in tests/test_hardening.py::TestComputeClaimsReport and tests/test_eval_runner.py::TestClaimsReportInPayload (50 passed on main's tree, re-run 2026-12-09). Not covered: the judge's behaviour in generate mode (no paid call); whether the report makes the judge more lenient to subtle fabrications (only two blatant inventions were tested); the judge's misreading of forbidden_inventions patterns, scenario_misaligned and the full calibration run (item 194).)
 - 196 -- The judge's source résumé drops the study field and the certification issuer, so true details read as invented (Built and merged as PR #223 (33b4503); closed on the owner's decision of 2026-12-10 (chat). The effect on judge scores is not measured (no model call); item 202 holds the separate question of the product prompts.)
 - 198 -- The built wheel cannot set up its database, lacks the cover-letter shell, and carries a URL requirement PyPI rejects (Built and merged as PR #215 (c192d6c); closed on the owner's decision of 2026-12-09 (chat). Evidence: tests/test_wheel_install.py builds the wheel (scripts/wheel_smoke.py build_wheel: pip wheel --no-deps --no-build-isolation from a copy of the tracked files), unzips it into a directory, puts that directory first on sys.path of a subprocess run outside the checkout, and sets up the database and checks the shipped files from there (check_unpacked); it failed before the fix on the two observed errors and all 5 tests pass on main's tree (re-run 2026-12-09, none skipped). Stated limit of that evidence: the test never runs pip install on the wheel. A real pip install of the built wheel into a fresh venv exists only in CI (ci.yml job Wheel build + install smoke, and release.yml); its run on main at 7f9fc66 (CI run 48394562275) reported success, read with gh on 2026-12-09, and that run was not opened or its log read. Not covered: an upload to PyPI or TestPyPI; the cover-letter preview and PDF from a wheel; the assistant's git-grep tier from a wheel. The CI job Wheel build + install smoke is not a required check until the owner adds it to branch protection (item 3 release console).)
+- 210 -- block-merge-to-main judges the word main, not where a merge lands (The guard places a merge by where it lands (PR #239, merged 2026-12-11). Closed at the owner's direction on 2026-12-11. One known way past it is item 211; the over-blocks the fix added are still to be discussed with the owner.)
