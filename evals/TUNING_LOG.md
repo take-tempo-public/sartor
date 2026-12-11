@@ -196,6 +196,26 @@ prevent re-running them.
 
 ---
 
+## 2026-12-10 — chore/eval-calibration-run (item 194): the golden-v1 calibration run, assemble mode, 132 fixtures (no prompt change; `2026-12-10.2`)
+
+**What was run:** every golden-v1 fixture once, one at a time, assemble mode. $21.34 (cap $27.81), about 2 minutes and $0.162 a fixture, half of it the judge. Full results and method: `docs/dev/diagnosis/eval-calibration-run.md`.
+
+**Scores (mean, status `ok`):** `ats_format` 4.13, `clarification_quality` 4.01, `iteration_quality` 3.64 (n 80), `grounding` 3.48, `callback_likelihood` 3.24, `keyword_coverage` 3.22, `tone` 2.96, composite 3.38 (singles 3.60, pairs 2.80).
+
+**Measured:**
+
+- `scenario_misaligned`: 16 of 96 iteration cells (16.7%). Judge errors: 1 of 872 calls.
+- Extraction-pass rejections: 0 of 132 under the `2026-12-10.2` wording (13 of 28 in the 2026-11-01 subset).
+- `recommend`: 29 of 132 first replies rejected (15 handle leaks in a rationale, 14 invalid JSON). `recommend_summary`: 31 of 132, all invalid JSON.
+- Grounding: 4.77 over the 57 cells with no banned-phrase hit, 2.50 over the 75 with one. 111 of 115 hits are in the cover letter, and most of those read are the letter stating the gap honestly or asking about the employer's process. The 4 résumé hits are `Interaction Design` matching the candidate's own degree field.
+
+**Lessons:**
+
+- A literal banned-phrase search punishes a letter for naming a gap it admits. Until that is decided, read `grounding` split by hit and no hit; the unsplit mean says little about invention.
+- `tone` counts honest gap sentences as hedging, so the two rubrics pull against the prompt's own instruction to state gaps plainly. Seen in the cells read; not counted.
+- The retry cost has moved from the extraction pass to `recommend` and `recommend_summary`.
+- Not measured: judge-to-judge agreement, generate mode, and why `recommend_summary` returns invalid JSON.
+
 ## 2026-12-10 — fix/extraction-placement-handle-leak (item 140): `keyword_placement` says its two fields are sentences and how to point at a bullet without an id (prompt change; `2026-12-10.1` → `2026-12-10.2`)
 
 **What changed.** `analyzer._analyze_extraction_prompt` only (the user prompt of the Haiku extraction pass;

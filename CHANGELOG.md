@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed: eval cost figures re-measured after the golden-v1 calibration run (`chore/eval-calibration-run`, item 194)
+
+`evals/catalog/costs.json` is re-measured from the call log after a full run of the 132 golden-v1 fixtures, so `--estimate` prices from current token counts. Two figures in the diagnostics console follow it: a Tuning smoke A/B now reads "from about $0.70 to $0.75" (was $0.80), and a one-fixture Tuning smoke reads $0.25 (was up to $0.30). The run's results are in `docs/dev/diagnosis/eval-calibration-run.md`.
+
 ### Fixed: fewer analysis retries from internal bullet ids in keyword placements (`fix/extraction-placement-handle-leak`, item 140)
 
 The first analysis pass (the Haiku keyword extraction) suggests where to place each missing keyword. About half of its first replies named a bullet by its internal id ("the reconciliation bullet (b302)", "Expand b302"), which the id guard rejects, so the call was sent a second time. For a candidate whose data is in the corpus database, the extraction prompt now says the two placement fields are sentences the candidate reads, that the ids in the career corpus are for machine id fields only, and to point at a bullet by company, role title and a few of the bullet's own words in quotes, with one wrong and one right example. `PROMPT_VERSION` is `2026-12-10.2`. Measured with one first-pass call per fixture over the 28 fixtures of the calibration sweep, twice per arm: rejected first replies fell from 27 of 56 to 1 of 56 on these fixtures with this model; which part of the wording did it is not known. Evidence: `docs/dev/diagnosis/extraction-placement-handle-leak.md`; numbers and costs: `evals/TUNING_LOG.md`.

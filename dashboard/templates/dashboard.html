@@ -1019,9 +1019,9 @@
 <script>
   window.SARTOR_EVAL_COST = {
     "run":     {"smoke": [0.35, 0.40], "full": [0.55, 0.60]},
-    "tune":    {"smoke": [0.70, 0.80], "full": [1.10, 1.20]},
+    "tune":    {"smoke": [0.70, 0.75], "full": [1.10, 1.20]},
     "runOne":  {"smoke": [0.15, 0.15], "full": [0.20, 0.25]},
-    "tuneOne": {"smoke": [0.25, 0.30], "full": [0.35, 0.45]}
+    "tuneOne": {"smoke": [0.25, 0.25], "full": [0.35, 0.45]}
   };
   window.sartorEvalCost = function (kind, subset) {
     var b = window.SARTOR_EVAL_COST[kind][subset];
