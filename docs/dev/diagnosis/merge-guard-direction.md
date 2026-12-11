@@ -130,6 +130,18 @@ bash -c 'cd ../main_repo'; git merge feat/y          | on feat/x allow
   cannot in fact move the merge (the `cd` dies with its subshell) and row 7 does not either; they are
   blocked now because the guard cannot tell them from forms that do.
 
+**A second review, of `325ea7cd`,** named two more. Checked the same way against that commit:
+
+```text
+c\d ../main_repo && git merge feat/y                 | on feat/x allow
+git ch\eckout main && git merge feat/y               | on feat/x allow
+gi\t -C ../main_repo merge feat/y                    | on feat/x allow
+bash <<EOF / git $OPTS merge feat/y / EOF            | on feat/x allow
+```
+
+- **O-12. A backslash inside a word hid the word** (rows 1 to 3). `325ea7cd` dropped only a leading one.
+- **O-13. A heredoc body was exempt from the expansion test** (row 4), an exemption `325ea7cd` itself added.
+
 ---
 
 ## Falsified
@@ -196,6 +208,14 @@ A merge is judged by **where it lands**, followed through the one command line:
   `--git-dir`, `--work-tree`, `GIT_DIR=`, `GIT_WORK_TREE=`) makes the place unknown for the rest of the
   line, whether or not that text holds a merge; and a merge beside any `$` or backtick blocks. A heredoc
   body is exempt from that last test only, because prose in one is full of `$` signs.
+- **For O-12:** the raw regexes read their text with every backslash before a non-newline character
+  dropped, and a segment whose command word holds a backslash, or a `git` segment holding one anywhere,
+  goes to them instead of to the token rules.
+- **For O-13:** in a heredoc body the expansion test looks at the lines that hold a merge, not at none.
+
+**What this guard is not (C-0).** It reads a command string. Two review rounds each found forms the round
+before had missed, and a third would find more: `eval`, a script file, an alias, a function. It stops a
+merge to `main` written plainly or by habit. It does not stop one written to get past it.
 
 **The cost of O-11's fix, stated:** it adds over-blocks. `tar -C out -xf a.tar && git merge origin/main` on
 a feature branch is now refused, and so is `bash -c "git merge $BRANCH"`. Run the merge as its own command.
@@ -231,7 +251,8 @@ commands that contain a merge. Before, the word test sometimes skipped that call
 - Before the fix, 36 of the new tests failed (commit `03497559`): 9 plain merges of `main` into a feature
   branch were blocked, and 27 switch-or-move cases were allowed or mis-placed.
 - After it, `python -m pytest tests/test_enforcement_core.py` gave 246 passed and 2 skipped; after the
-  review's three findings were closed, 257 passed and 2 skipped. No rerun plugin output in either.
+  review's three findings were closed, 257 passed and 2 skipped. No rerun plugin output in either. After
+  the second review's two, the guard's own class gave 121 passed; the whole-file count is in the handoff.
 - The probe re-run matches the first bullet above, row for row, before and after the review's changes.
 - **The review's cases were not run red as tests.** They were shown allowed by calling the previous
   commit's guard (the second table under Observed) and are pinned by tests that pass now.

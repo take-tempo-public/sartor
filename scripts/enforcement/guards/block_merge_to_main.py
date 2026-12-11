@@ -161,6 +161,8 @@ _MOVE_RE = re.compile(
 # Any expansion at all. In text that is not parsed, one can supply the option or the
 # subcommand (`git $OPTS merge x`), so a merge beside one cannot be placed.
 _EXPANSION_RE = re.compile(r"[$`]")
+# A backslash in front of any character but a newline: the shell drops it (`c\d` is `cd`).
+_BACKSLASH_RE = re.compile(r"\\(.)")
 
 _MAIN_BRANCHES = frozenset({"main", "master"})
 _ENV_ASSIGN_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
@@ -314,7 +316,9 @@ class _Verdict:
         """The old whole-text judgment, applied to `text` (widened for global options), plus
         item 210's: text that switches or moves cannot be followed, so it marks the rest of
         the line; a merge beside an expansion cannot be placed, so it blocks. A heredoc body
-        is exempt from the expansion test only: prose there is full of `$` signs."""
+        looks for the expansion only on a line that holds the merge: prose there is full of
+        `$` signs. Read with backslashes dropped, as the shell would run it (`c\\d` is `cd`)."""
+        text = _BACKSLASH_RE.sub(r"\1", text)
         if _MERGE_MAIN_RE.search(text):
             self.merge_main = True
         if _PUSH_MAIN_RE.search(text):
@@ -327,8 +331,13 @@ class _Verdict:
             self._where = None
         if self.merge_main or not has_merge:
             return
+        beside_merge = (
+            "\n".join(line for line in text.split("\n") if _MERGE_RE.search(line))
+            if heredoc_body
+            else text
+        )
         self.merge_main = (
-            (not heredoc_body and _EXPANSION_RE.search(text) is not None)
+            _EXPANSION_RE.search(beside_merge) is not None
             or self._on_main()
             or self._lands_on_main(self._where, self._moved, [])
         )
@@ -437,6 +446,11 @@ def _judge_segment(segment: str, verdict: _Verdict) -> None:
         return
     tokens[0] = tokens[0].lstrip("\\")  # `\cd` is `cd` with alias lookup off
     word = tokens[0]
+    if "\\" in word or (word == "git" and "\\" in segment):
+        # The shell drops the backslash, so `c\d` moves and `git mer\ge` merges. The tokens
+        # cannot be trusted; the raw regexes read the text with backslashes dropped.
+        verdict.raw(segment)
+        return
     if word in _DIRECTORY_COMMANDS:
         verdict.move(_directory_target(word, tokens[1:]))
         return

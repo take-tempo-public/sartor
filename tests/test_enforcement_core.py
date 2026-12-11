@@ -419,6 +419,12 @@ class TestBlockMergeToMainUnit:
             "tar -C ../elsewhere -xf a.tar && git merge feat/y",
             "bash -c 'cd ../elsewhere'; git merge feat/y",
             "env -C ../elsewhere git merge feat/y",
+            # The shell drops a backslash inside a word.
+            "c\\d ../elsewhere && git merge feat/y",
+            "git ch\\eckout main && git merge feat/y",
+            "gi\\t -C ../elsewhere merge feat/y",
+            # An expansion beside the merge, inside a heredoc body.
+            "bash <<EOF\ngit $OPTS merge feat/y\nEOF",
             "git checkout main && bash -c 'git merge feat/y'",
             "bash -c 'cd ../elsewhere && git merge feat/y'",
             'cd "$SOMEWHERE" && git merge feat/y',
@@ -554,6 +560,12 @@ class TestBlockMergeToMainUnit:
         """Item 136 must hold: a `$(` the shell would not run does not make text a command."""
         repo = _make_repo(tmp_path, "subst_text", "main")
         assert not block_merge_to_main.decide(command, str(repo)).blocked, command
+
+    def test_heredoc_prose_with_a_dollar_on_another_line_is_allowed(self, tmp_path: Path) -> None:
+        """On a feature branch, a `$` in a heredoc counts only on the line that holds the merge."""
+        repo = _make_repo(tmp_path, "heredoc_prose", "feat/x")
+        command = "git commit -F - <<'EOF'\ncost was $5\nran git merge feat/y earlier\nEOF"
+        assert not block_merge_to_main.decide(command, str(repo)).blocked
 
     # --- defect (i): merge-base / merge-tree false positive -----------------
     def test_defect_i_merge_base_is_not_a_merge(self, tmp_path: Path) -> None:
