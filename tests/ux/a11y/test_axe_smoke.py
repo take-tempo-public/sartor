@@ -211,6 +211,14 @@ def test_axe_main_tabs_and_settings(page: Page, live_server: str, ux_app: Module
     page.wait_for_selector(Settings.DRAWER, state="visible")
     found["settings-drawer"] = _axe_serious(page)
 
+    # Item 133: the confirm dialog in its typed-name shape (a labelled text field and a
+    # disabled confirm button), which no other scan opens. Cancelled, so nothing is deleted.
+    page.click(Settings.DELETE_PROFILE_BTN)
+    page.wait_for_selector(ConfirmModal.OPEN)
+    page.wait_for_selector(ConfirmModal.REQUIRE_INPUT, state="visible")
+    found["delete-profile-confirm"] = _axe_serious(page)
+    page.click(ConfirmModal.CANCEL)
+
     _assert_clean(found)
 
 

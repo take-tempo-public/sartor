@@ -1472,6 +1472,14 @@
           <p class="edit-hint">Telemetry + interactive eval/tuning console.</p>
           <a class="cb-btn cb-bg-teal" href="/_dashboard" target="_blank" rel="noopener">Open dashboard ↗</a>
         </section>
+        {#- Item 133: the one hard delete in the product. Hidden until a profile is
+            selected (openSettingsDrawer in app.js); the handler asks for the profile's
+            name to be typed before it sends DELETE /api/users/<name>. -#}
+        <section class="settings-section hidden" id="deleteProfileSection">
+          <h3 class="settings-section-title">Delete this profile</h3>
+          <p class="edit-hint">Removes <strong id="deleteProfileName"></strong> from this computer for good: its career corpus, applications, uploaded résumés, generated documents and templates. Other profiles are not touched. There is no undo.</p>
+          <button type="button" id="btnDeleteProfile" class="cb-btn cb-bg-danger" onclick="deleteProfile(this)">Delete profile…</button>
+        </section>
         {#- Item 147: shown only when this process can stop itself (started by `sartor`;
             see blueprints/users.py `quit_available`). Closing the tab does NOT stop the
             server, so say where the off switch is. -#}
