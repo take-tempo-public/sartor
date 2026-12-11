@@ -38,7 +38,7 @@ resolves the architecture *with the owner* before any code moves.
 **Owner directives (2026-06-21), binding on this design:**
 1. **This is the re-architecture moment.** "The app developed a bit ad-hoc and this is THE
    TIME when we re-architect. Most development from here on will build on what we do in this
-   epic." → optimize for long-term soundness + portfolio-grade craft, **not**
+   epic." → optimize for long-term soundness + careful craft, **not**
    churn-minimization.
 2. **Architectural, not a spot fix.**
 3. **Absolute-minimum tech debt at the v1.1.0 tag.** The design specifies a *complete*
