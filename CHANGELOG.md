@@ -13,6 +13,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed: the merge guard judges where a merge lands, not the word `main` (`fix/merge-guard-direction`, item 210)
+
+A developer-tooling change: the `block-merge-to-main` guard for agent shell commands. Nothing in the app changes.
+
+- **It no longer blocks bringing a feature branch up to date.** `git merge origin/main` on a feature branch was refused because the command named `main`. A merge is now placed by the branch it runs on.
+- **It now blocks switching to `main` and merging in one line.** From a feature branch, `git checkout main && git merge x`, `git switch main; git merge x`, `cd <main worktree> && git merge x` and `git -C <main worktree> merge x` were allowed. The guard follows `cd`, `pushd`, `git -C` and an earlier `checkout`/`switch` through the command line, and blocks when it cannot tell where the merge lands.
+- **It now blocks a merge inside a command substitution on `main`.** `echo "$(git merge x)"` was allowed because `echo` only prints.
+
+**What this does not change:** pushes to `main`, the `CLAUDE_CONFIRM_MERGE=1` opt-in, the native git hooks, and the wiki-freshness check. A merge written inside `bash -c '...'` or a heredoc that names `main` is still blocked on a feature branch, because the guard cannot place it. Evidence and the full table: `docs/dev/diagnosis/merge-guard-direction.md`.
+
 ### Changed: eval cost figures re-measured after the golden-v1 calibration run (`chore/eval-calibration-run`, item 194)
 
 `evals/catalog/costs.json` is re-measured from the call log after a full run of the 132 golden-v1 fixtures, so `--estimate` prices from current token counts. Two figures in the diagnostics console follow it: a Tuning smoke A/B now reads "from about $0.70 to $0.75" (was $0.80), and a one-fixture Tuning smoke reads $0.25 (was up to $0.30). The run's results are in `docs/dev/diagnosis/eval-calibration-run.md`.
