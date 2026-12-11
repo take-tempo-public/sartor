@@ -3,7 +3,11 @@
 from __future__ import annotations
 
 import re
+import subprocess
+from dataclasses import dataclass
 from pathlib import Path
+
+import pytest
 
 from scripts.verify_doc_template import (
     Heading,
@@ -12,10 +16,12 @@ from scripts.verify_doc_template import (
     fingerprint,
     heading_pattern,
     latest_generated_fingerprint,
+    main,
     match_headings,
     parse_headings,
     read_ledger,
     required_headings,
+    stamp_commit,
     validate,
     verbatim_sections,
 )
@@ -460,3 +466,247 @@ class TestRealTemplate:
         doc = template.replace("## Recurrences observed this session → guardrail authored", "")
         errors = validate(doc, template)
         assert any("Recurrences observed this session" in e for e in errors), errors
+
+
+# --- consume checks the template at the handoff's own commit (items 135, 177 point 11) ---
+
+_T_REL = "docs/dev/TEMPLATE_UNDER_TEST.md"
+_D_REL = "docs/dev/handoffs/h.md"
+
+_T_V1 = "# Template\n\n## Rules\n<!-- verbatim -->\nRule one.\n\n## Notes\n\n<!-- free -->\n"
+_REWORDED = "Rule one, reworded after the handoff was written."
+_T_V2 = _T_V1.replace("Rule one.", _REWORDED)
+
+
+def _git(args: list[str], cwd: Path) -> str:
+    result = subprocess.run(  # noqa: S603 - fixed argv, no shell, local git only
+        ["git", *args],
+        cwd=cwd,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        check=False,
+    )
+    assert result.returncode == 0, f"git {args} failed: {result.stderr}"
+    return result.stdout.strip()
+
+
+def _stamp(commit: str) -> str:
+    return (
+        f"<!-- provenance: schema=1 session=s branch=b commit={commit} "
+        "actor=a agent=human generated_at=2026-12-11 -->\n\n"
+    )
+
+
+def _handoff(commit: str | None, rule: str = "Rule one.") -> str:
+    body = f"# A handoff\n\n## Rules\n<!-- verbatim -->\n{rule}\n\n## Notes\n\nfree text\n"
+    return (_stamp(commit) if commit is not None else "") + body
+
+
+@dataclass(frozen=True)
+class _Repo:
+    root: Path
+    before_template: str  # a commit with no template in it
+    with_template: str  # the commit that holds template v1
+
+    @property
+    def doc(self) -> Path:
+        return self.root / _D_REL
+
+    @property
+    def template(self) -> Path:
+        return self.root / _T_REL
+
+    @property
+    def ledger(self) -> Path:
+        return self.root / "ledger"
+
+    def write_doc(self, content: str) -> None:
+        self.doc.parent.mkdir(parents=True, exist_ok=True)
+        self.doc.write_text(content, encoding="utf-8")
+
+    def run(self, *extra: str, template: Path | None = None) -> int:
+        return main(
+            [
+                str(self.doc),
+                str(template or self.template),
+                "--ledger-dir",
+                str(self.ledger),
+                *extra,
+            ],
+            repo_root=self.root,
+        )
+
+    def consume(self, template: Path | None = None) -> int:
+        return self.run(
+            "--event", "consumed", "--agent", "human", "--session", "sess", template=template
+        )
+
+    def generate(self) -> int:
+        return self.run("--event", "generated", "--agent", "human", "--session", "sess")
+
+    def last_event(self) -> str:
+        return read_ledger(self.ledger)[-1]["event"]
+
+
+@pytest.fixture
+def repo(tmp_path: Path) -> _Repo:
+    """A throwaway git repo: an empty commit, then template v1 committed, then
+    v2 in the working tree only. Each test writes its own handoff."""
+    root = tmp_path / "repo"
+    root.mkdir()
+    _git(["init", "-q", "-b", "main"], cwd=root)
+    _git(["config", "user.email", "test@example.com"], cwd=root)
+    _git(["config", "user.name", "Test"], cwd=root)
+    _git(["commit", "-q", "--allow-empty", "-m", "init"], cwd=root)
+    before = _git(["rev-parse", "--short", "HEAD"], cwd=root)
+    template = root / _T_REL
+    template.parent.mkdir(parents=True)
+    template.write_text(_T_V1, encoding="utf-8", newline="\n")
+    _git(["add", _T_REL], cwd=root)
+    _git(["commit", "-q", "-m", "template v1"], cwd=root)
+    with_template = _git(["rev-parse", "--short", "HEAD"], cwd=root)
+    template.write_text(_T_V2, encoding="utf-8", newline="\n")
+    return _Repo(root=root, before_template=before, with_template=with_template)
+
+
+class TestStampCommit:
+    def test_reads_the_commit_from_the_stamp(self) -> None:
+        assert stamp_commit(_handoff("4be56357")) == "4be56357"
+
+    def test_leading_blank_lines_are_skipped(self) -> None:
+        assert stamp_commit("\n\n" + _handoff("4be56357")) == "4be56357"
+
+    def test_no_stamp_gives_none(self) -> None:
+        assert stamp_commit(_handoff(None)) is None
+
+    def test_a_stamp_without_a_commit_field_gives_none(self) -> None:
+        doc = "<!-- provenance: schema=1 session=s branch=b -->\n\n# T\n"
+        assert stamp_commit(doc) is None
+
+    def test_a_stamp_quoted_further_down_is_not_the_stamp(self) -> None:
+        """The stamp is the doc's first non-blank line (SPEC section 1). A stamp
+        line quoted in the body must not stand in for a missing one."""
+        doc = "# Title\n\n" + _stamp("4be56357") + "## Rules\n"
+        assert stamp_commit(doc) is None
+
+    @pytest.mark.parametrize("value", ["--output=x", "HEAD", "main", "abc", "zzzzzzzz"])
+    def test_a_commit_that_is_not_a_hex_sha_gives_none(self, value: str) -> None:
+        """The value goes into a git argument, so only a hex sha is accepted: no
+        option, and no ref name that could move after the handoff was written."""
+        assert stamp_commit(_stamp(value) + "# T\n") is None
+
+
+class TestConsumeChecksTheTemplateAtTheHandoffsOwnCommit:
+    def test_a_handoff_still_passes_after_the_template_is_edited(
+        self, repo: _Repo, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        """The point of the change: a verbatim edit made after a handoff was
+        written no longer blocks that handoff."""
+        repo.write_doc(_handoff(repo.with_template))
+        assert repo.consume() == 0
+        assert repo.last_event() == "consumed"
+        err = capsys.readouterr().err
+        assert "differs from the working-tree template" in err
+        assert repo.with_template in err
+
+    def test_it_also_passes_once_the_template_edit_is_committed(self, repo: _Repo) -> None:
+        _git(["commit", "-q", "-am", "template v2"], cwd=repo.root)
+        repo.write_doc(_handoff(repo.with_template))
+        assert repo.consume() == 0
+
+    def test_no_notice_when_the_template_has_not_changed(
+        self, repo: _Repo, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        repo.template.write_text(_T_V1, encoding="utf-8", newline="\n")
+        repo.write_doc(_handoff(repo.with_template))
+        assert repo.consume() == 0
+        assert "differs" not in capsys.readouterr().err
+
+    def test_a_crlf_checkout_of_the_same_template_is_not_a_difference(
+        self, repo: _Repo, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        repo.template.write_bytes(_T_V1.replace("\n", "\r\n").encode("utf-8"))
+        repo.write_doc(_handoff(repo.with_template))
+        assert repo.consume() == 0
+        assert "differs" not in capsys.readouterr().err
+
+    def test_a_handoff_damaged_against_its_own_template_blocks(self, repo: _Repo) -> None:
+        repo.write_doc(_handoff(repo.with_template, rule="Rule one, damaged in transit."))
+        assert repo.consume() == 1
+        assert repo.last_event() == "blocked"
+
+    def test_a_handoff_matching_only_the_newer_template_blocks(self, repo: _Repo) -> None:
+        """The stamp says which template the handoff was written under. Text that
+        matches today's template and not that one is not what was written."""
+        repo.write_doc(_handoff(repo.with_template, rule=_REWORDED))
+        assert repo.consume() == 1
+        assert repo.last_event() == "blocked"
+
+    def test_a_handoff_with_no_stamp_blocks(
+        self, repo: _Repo, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        repo.write_doc(_handoff(None))
+        assert repo.consume() == 1
+        assert repo.last_event() == "blocked"
+        assert "provenance stamp" in capsys.readouterr().err
+
+    def test_a_commit_git_cannot_resolve_blocks(
+        self, repo: _Repo, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        repo.write_doc(_handoff("deadbeefdeadbeef"))
+        assert repo.consume() == 1
+        assert repo.last_event() == "blocked"
+        assert "deadbeefdeadbeef" in capsys.readouterr().err
+
+    def test_a_commit_with_no_template_in_it_blocks(self, repo: _Repo) -> None:
+        repo.write_doc(_handoff(repo.before_template))
+        assert repo.consume() == 1
+        assert repo.last_event() == "blocked"
+
+    def test_a_template_outside_the_repo_blocks(self, repo: _Repo, tmp_path: Path) -> None:
+        outside = tmp_path / "outside.md"
+        outside.write_text(_T_V1, encoding="utf-8")
+        repo.write_doc(_handoff(repo.with_template))
+        assert repo.consume(template=outside) == 1
+        assert repo.last_event() == "blocked"
+
+    def test_the_fingerprint_check_still_applies(self, repo: _Repo) -> None:
+        """Checking the right template does not replace the corruption check:
+        a doc changed since its `generated` record still blocks."""
+        repo.write_doc(_handoff(repo.with_template))
+        append_ledger_event(
+            repo.ledger,
+            "earlier",
+            {
+                "event": "generated",
+                "doc": _D_REL,
+                "ts": "2026-12-01T00:00:00Z",
+                "fingerprint": "000000000000",
+            },
+        )
+        assert repo.consume() == 1
+        assert repo.last_event() == "blocked"
+
+
+class TestOtherModesStillReadTheWorkingTreeTemplate:
+    """`generated` and the no-event mode check a doc being written now, so they
+    compare against today's template. Only `consumed` looks back."""
+
+    def test_no_event_mode(self, repo: _Repo) -> None:
+        repo.write_doc(_handoff(repo.with_template))
+        assert repo.run() == 1
+        repo.write_doc(_handoff(repo.with_template, rule=_REWORDED))
+        assert repo.run() == 0
+        assert not repo.ledger.exists()
+
+    def test_generated(self, repo: _Repo) -> None:
+        repo.write_doc(_handoff(repo.with_template))
+        assert repo.generate() == 1
+        assert repo.last_event() == "failed"
+
+    def test_generated_does_not_need_a_stamp(self, repo: _Repo) -> None:
+        repo.write_doc(_handoff(None, rule=_REWORDED))
+        assert repo.generate() == 0
+        assert repo.last_event() == "generated"

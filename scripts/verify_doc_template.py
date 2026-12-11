@@ -50,6 +50,8 @@ _VERBATIM_MARKER = "<!-- verbatim -->"
 _HEADING_RE = re.compile(r"^(#{1,6})\s+(.+?)\s*$")
 _PLACEHOLDER_RE = re.compile(r"<!--.*?-->")
 _FENCE_RE = re.compile(r"^```")
+_STAMP_RE = re.compile(r"^<!--\s*provenance:\s(?P<fields>.*?)\s*-->$")
+_HEX_SHA_RE = re.compile(r"^[0-9a-fA-F]{7,40}$")
 
 
 @dataclass(frozen=True)
@@ -218,6 +220,26 @@ def validate(doc_content: str, template_content: str) -> list[str]:
     return errors
 
 
+def stamp_commit(doc_content: str) -> str | None:
+    """The `commit=` value of the doc's provenance stamp, or `None`.
+
+    The stamp is the doc's first non-blank line (`docs/dev/prov/SPEC.md`
+    section 1); a stamp line quoted further down does not count. Only a hex
+    sha of 7 to 40 characters is returned: the value becomes a git argument,
+    so an option or a ref name (which could move after the doc was written)
+    is treated as no commit at all.
+    """
+    first = next((line for line in doc_content.splitlines() if line.strip()), "")
+    match = _STAMP_RE.match(first.strip())
+    if match is None:
+        return None
+    for field in match.group("fields").split():
+        key, _, value = field.partition("=")
+        if key == "commit":
+            return value if _HEX_SHA_RE.match(value) else None
+    return None
+
+
 def read_ledger(ledger_dir: Path) -> list[dict[str, str]]:
     records: list[dict[str, str]] = []
     if not ledger_dir.is_dir():
@@ -250,21 +272,21 @@ def append_ledger_event(ledger_dir: Path, session: str, record: dict[str, str]) 
         f.write(json.dumps(record) + "\n")
 
 
-def _git(*args: str) -> str | None:
+def _git(*args: str, cwd: Path = _REPO_ROOT) -> str | None:
     result = subprocess.run(  # noqa: S603 - fixed argv, no shell, no untrusted input
         ["git", *args],  # noqa: S607 -- git on PATH, not attacker-controlled
         capture_output=True,
         text=True,
         encoding="utf-8",
         check=False,
-        cwd=_REPO_ROOT,
+        cwd=cwd,
     )
     if result.returncode != 0:
         return None
     return result.stdout.strip() or None
 
 
-def main(argv: Sequence[str] | None = None) -> int:
+def main(argv: Sequence[str] | None = None, *, repo_root: Path = _REPO_ROOT) -> int:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
@@ -278,8 +300,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--branch", default=None)
     parser.add_argument("--actor", default=None)
     parser.add_argument("--commit", default=None)
-    parser.add_argument("--ledger-dir", type=Path, default=_REPO_ROOT / "docs" / "dev" / "ledger")
+    parser.add_argument("--ledger-dir", type=Path, default=None)
     args = parser.parse_args(argv)
+    repo_root = repo_root.resolve()
+    ledger_dir: Path = args.ledger_dir or repo_root / "docs" / "dev" / "ledger"
 
     doc_path: Path = args.doc.resolve()
     template_path: Path = args.template.resolve()
@@ -290,9 +314,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"verify_doc_template: template not found: {template_path}", file=sys.stderr)
         return 2
 
-    if _REPO_ROOT not in doc_path.parents:
+    if repo_root not in doc_path.parents:
         print(
-            f"verify_doc_template: doc is not inside the repo root ({_REPO_ROOT}): {doc_path}",
+            f"verify_doc_template: doc is not inside the repo root ({repo_root}): {doc_path}",
             file=sys.stderr,
         )
         return 2
@@ -301,7 +325,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     template_content = template_path.read_text(encoding="utf-8")
     errors = validate(doc_content, template_content)
     doc_fingerprint = fingerprint(doc_path)
-    doc_rel_path = doc_path.relative_to(_REPO_ROOT).as_posix()
+    doc_rel_path = doc_path.relative_to(repo_root).as_posix()
 
     if args.event is None:
         if errors:
@@ -317,11 +341,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     session = args.session
     if not session:
         parser.error("--session is required with --event (or set CLAUDE_CODE_SESSION_ID)")
-    branch = args.branch or _git("rev-parse", "--abbrev-ref", "HEAD") or "unknown"
-    actor = args.actor or _git("config", "user.name") or "unknown"
-    commit = args.commit or _git("rev-parse", "--short", "HEAD") or "unknown"
+    branch = args.branch or _git("rev-parse", "--abbrev-ref", "HEAD", cwd=repo_root) or "unknown"
+    actor = args.actor or _git("config", "user.name", cwd=repo_root) or "unknown"
+    commit = args.commit or _git("rev-parse", "--short", "HEAD", cwd=repo_root) or "unknown"
 
-    ledger_records = read_ledger(args.ledger_dir)
+    ledger_records = read_ledger(ledger_dir)
     if args.event == "consumed":
         prior = latest_generated_fingerprint(ledger_records, doc_rel_path)
         if prior is None:
@@ -353,7 +377,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "ts": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "fingerprint": doc_fingerprint,
     }
-    append_ledger_event(args.ledger_dir, session, record)
+    append_ledger_event(ledger_dir, session, record)
 
     if not passed:
         print(f"verify_doc_template: {event.upper()}", file=sys.stderr)
