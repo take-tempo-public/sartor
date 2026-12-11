@@ -3793,3 +3793,17 @@ unfixed certification-requirement defect (item 194).
 **Checks:** `python scripts/wiki_cites.py`: OK, 0 violations. `python scripts/wiki_freshness.py`: OK, 12 files changed since the last ingest, under the 75-file block threshold.
 
 **Retune signal:** none from this pass.
+
+## 2026-12-11 — scoped close-out pass, `feat/profile-delete` (3 pages edited)
+
+**Trigger:** the branch adds `DELETE /api/users/<username>` (`blueprints/users.py:delete_user`), makes `update_config` answer 404 for a user that does not exist, adds the Settings control (`static/app.js:deleteProfile`, `#deleteProfileSection` in `templates/index.html`) and rewrites "Removing a person" in `docs/user/coaching.md`. All four files are wiki-relevant. Scoped to this branch: the checkpoint is not advanced.
+
+**Pages:** `route-surface` (the `blueprints/users.py` item now describes the delete route and the `update_config` 404), `managing-users` (new section "Deleting a user", three Grounding lines), `code-module-map` (`users.py` 7 to 8 routes, total 122 to 123).
+
+**Scribe, then orchestrator corrections:** the scribe's `route-surface` text had a link with a symbol in its target, `[synthesis]` tags on claims the docstring states directly, and a garbled sentence; the orchestrator rewrote the item against the source, and rewrote it again after a code review changed the removal order (folders, then the row, then the config). The scribe's `managing-users` section ended with a vague sentence about "system logs" tagged `[synthesis]`; the orchestrator replaced it with the two things the docstring says stay (call-log rows, annotation fixtures) and dropped advice the source does not give.
+
+**Audit (fresh auditor per page, after the corrections):** `managing-users` 10 supported, 0 drifted, 0 unsupported. `code-module-map` both numbers supported by count (8 and 123). `route-surface` nine claims supported and one unsupported: "the one hard delete" is contradicted by `blueprints/templates.py:delete_persona`, which removes a file and a row. Corrected to "the route that deletes a whole profile"; a second fresh auditor found that supported.
+
+**Checks:** `python scripts/wiki_cites.py`: OK, 0 violations. `python scripts/wiki_freshness.py`: OK, 16 files changed since the last ingest, under the 75-file block threshold.
+
+**Retune signal:** the scribe again wrote a `path:symbol` link target and tagged directly-stated claims `[synthesis]`. One pass, two pages; not yet a pattern worth a brief change.

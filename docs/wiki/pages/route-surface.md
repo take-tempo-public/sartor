@@ -335,7 +335,23 @@ inventory:
   persona-template + live-preview routes; the canonical home of the
   `_resolve_persona_*` resolvers `generation.py` imports.
 - [`blueprints/users.py`](../../../blueprints/users.py) (Sprint 8.3g) — the SPA
-  shell (`GET /`) + user/config CRUD + `fetch_profile` (above).
+  shell (`GET /`) + user/config CRUD + `fetch_profile` (above), and the route
+  that deletes a whole profile,
+  [`blueprints/users.py:delete_user`](../../../blueprints/users.py)
+  (`DELETE /api/users/<username>`, item 133). The body must carry
+  `{"confirm": "<username>"}`, and the name must be the stored one exactly,
+  letter case included. It removes the user's folders under `RESUMES_DIR`,
+  `OUTPUT_DIR` and `PERSONAS_DIR`, then the `candidate` row with one DELETE
+  (the schema's cascades clear the dependent rows), then the config last: the
+  config is what makes a profile exist. A folder that cannot be removed
+  answers 500 with what remains, leaves the row and the config untouched, and
+  the delete can be repeated. Every path is checked before anything is
+  removed; a folder that does not resolve to exactly `<root>/<user>` is
+  refused with 403, and a personas folder that is the bundled templates'
+  folder is never removed.
+  [`blueprints/users.py:update_config`](../../../blueprints/users.py) answers
+  404 for a user that does not exist, so a save cannot re-create a deleted
+  profile.
 - [`blueprints/diagnostics.py`](../../../blueprints/diagnostics.py) (Sprint
   8.3h, the last seam) — annotation/bootstrap/eval/tune, incl. the SSE
   self-tuning loop; see [[diagnostics-console]].
