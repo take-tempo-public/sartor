@@ -3,9 +3,11 @@ schema = 1
 id = 129
 kind = "item"
 title = "Personal portfolio/interviewer framing survives in two frozen records"
-status = "open"
+status = "closed"
+resolution = "The two phrases were edited on 2026-12-11 by owner direction, as a one-time pre-release exception to the records-are-never-rewritten rule. No wider sweep. A way to correct a record without rewriting it is item 206."
+closure_exception = "Owner (amodal1), 2026-12-11, chat: 'we'll edit the lines as we are pre-release. we should note this in the git record that we changed this before release but should have a way of addressing this in the future.' No test pins the absence of the phrase; item 206 holds the mechanism question."
 decision_owner = "user"
-branches = ["feat/docs-split"]
+branches = ["feat/docs-split", "chore/board-picks-2026-12"]
 refs = [
   "docs/dev/archive/app-blueprints-design.md",
   "docs/dev/perf/R1_PHASE2_RESULTS.md",
@@ -27,3 +29,13 @@ two files, and should a wider sweep (handoffs, ledger) be done?
 ## Updates
 
 ### 2026-09-28 — filed on `feat/docs-split` (Epic D D2)
+
+### 2026-12-11 — the two lines edited, by owner direction (`chore/board-picks-2026-12`)
+
+- Commit `b0ad4384` removes "portfolio-grade" from `docs/dev/archive/app-blueprints-design.md:41` and
+  `docs/dev/perf/R1_PHASE2_RESULTS.md:3`. Its message quotes the owner's direction and says the edit is a one-time
+  pre-release exception to `docs/dev/docs-ia-design.md` §3 rule 1. The original wording is in that commit's parent.
+- The owner first asked whether an edit made "just once" is what freezing exists to prevent, and whether a correction
+  could be carried without losing the original. Both stand as the reason for item 206.
+- Handoffs and the ledger were not swept: editing them would break their recorded fingerprints.
+- Checked after the edit: `git grep -n -i "portfolio-grade\|interviewer"` over the two files returns nothing.

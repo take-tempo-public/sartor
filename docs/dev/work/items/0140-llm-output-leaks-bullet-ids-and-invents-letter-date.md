@@ -3,7 +3,9 @@ schema = 1
 id = 140
 kind = "item"
 title = "LLM output leaks internal bullet ids (b173, b180) into user text, and the cover letter invents its date"
-status = "open"
+status = "closed"
+resolution = "The extraction-pass leak measured 0 rejections in 132 first replies and 0 of 132 cover letters carried a handle or a wrong date (golden-v1 calibration run, 2026-12-10). The two leaks still measured continue under item 205."
+closure_exception = "Owner (amodal1), 2026-12-10, question dialog: 'Close + file narrow item (Recommended)'. The original cover-letter carrier never reproduced, so no test pins it; handles in clarify.reasoning and recommend rationales are still live and move to item 205."
 decision_owner = "agent"
 branches = ["feat/docs-assets-enforcement", "fix/llm-handle-leak-and-letter-date", "fix/capture-generate-stall", "fix/ds-junior-score-drop", "fix/extraction-placement-handle-leak"]
 refs = [
@@ -157,3 +159,14 @@ On `fix/extraction-placement-handle-leak` (`docs/dev/diagnosis/extraction-placem
   `recommend` rationales and the synthesis pass's `comparison.strengths`, seen in the 2026-11-01 sweep logs
   (`customer-support-entry`, `hr-entry`, `security-mid` `recommendations[0].rationale`;
   `carpenter-foreman-senior` `comparison.strengths[4]`) and once in item 202's A/B. Status stays `open`.
+
+### 2026-12-11 -- closed by the owner's pick; the live leaks move to item 205 (`chore/board-picks-2026-12`)
+
+The owner chose "Close + file narrow item (Recommended)" from `docs/dev/diagnosis/owner-options-2026-12.md`.
+
+- **Measured gone** (`docs/dev/diagnosis/eval-calibration-run.md`): the extraction pass was rejected 0 times in 132 under
+  `PROMPT_VERSION` `2026-12-10.2`; no cover letter of 132 carried a handle and every letter's date matched the run date.
+- **Never reproduced:** the original `b180` cover-letter carrier. Nothing pins it, which is why this closes by
+  `closure_exception` and not by `verified_by`.
+- **Still live, now item 205:** `q1`-style handles in shipped `clarify.reasoning` (40 of 132 cells) and handles in
+  `recommend` rationales (15 of 132 first replies rejected for it; one cell shipped them after its retry leaked too).
