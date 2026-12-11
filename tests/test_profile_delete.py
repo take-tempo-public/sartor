@@ -16,6 +16,7 @@ import hashlib
 import json
 import os
 import shutil
+import sys
 import types
 from pathlib import Path
 
@@ -119,6 +120,19 @@ def _seed_rows(username: str) -> None:
         s.commit()
     finally:
         s.close()
+
+
+def _link_dir(target: Path, link: Path) -> None:
+    """Make `link` a directory link to `target`: a symlink, or on Windows a junction, which
+    needs no privilege. Skips the test where neither can be made."""
+    try:
+        os.symlink(target, link, target_is_directory=True)
+    except OSError:
+        if sys.platform != "win32":
+            pytest.skip("this machine does not allow creating a symlink")
+        import _winapi
+
+        _winapi.CreateJunction(str(target), str(link))
 
 
 def _table_counts() -> dict[str, int]:
@@ -244,10 +258,7 @@ class TestDeleteProfile:
         outside.mkdir()
         (outside / "keep.txt").write_text("keep", encoding="utf-8")
         shutil.rmtree(paths["output"])
-        try:
-            os.symlink(outside, paths["output"], target_is_directory=True)
-        except OSError:
-            pytest.skip("this machine does not allow creating a symlink")
+        _link_dir(outside, paths["output"])
         _seed_rows("alice")
         before = _table_counts()
         r = _delete(del_app, "alice")
@@ -257,6 +268,18 @@ class TestDeleteProfile:
         assert paths["config"].exists()
         assert paths["resumes"].exists()
         assert _table_counts() == before
+
+    def test_a_directory_that_is_a_link_to_another_profile_is_refused(self, del_app):
+        # The link stays inside the root, so a containment check alone would pass it.
+        bob = _seed_files(del_app, "bob")
+        alice = _seed_files(del_app, "alice")
+        shutil.rmtree(alice["resumes"])
+        _link_dir(bob["resumes"], alice["resumes"])
+        r = _delete(del_app, "alice")
+        assert r.status_code == 403
+        assert (bob["resumes"] / "nested" / "file.txt").read_text(encoding="utf-8") == "bob resumes"
+        assert alice["config"].exists()
+        assert alice["output"].exists()
 
     def test_a_failed_removal_leaves_the_profile_listed_and_the_delete_repeatable(
         self, del_app, monkeypatch
