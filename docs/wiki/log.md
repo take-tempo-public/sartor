@@ -3775,3 +3775,11 @@ unfixed certification-requirement defect (item 194).
 **Verified no-edit:** `eval-harness` is the only page that mentions `costs.json`, the calibration run or `scenario_misaligned` (grep over `docs/wiki/pages`). It describes how the cost table is measured and read, and states no figure from it, so the new figures change no sentence. No page was edited and no audit was needed.
 
 **Retune signal:** none from this pass.
+
+## 2026-12-11 — scoped close-out check, `chore/board-picks-2026-12` (verified no-edit)
+
+**Trigger:** the branch adds one sentence to a dated erratum in `docs/dev/RELEASE_ARC.md` ("Item 25 was closed on 2026-12-11 for this reason"). The rest of the branch is work items, the board, a ledger line and two record lines, none of which `scripts/wiki_relevance.py` classes as wiki-relevant. Scoped to this branch: the checkpoint is not advanced.
+
+**Verified no-edit:** a grep of `docs/wiki/pages` for `item 25`, `single-threaded` and `threaded=True` returns one page, `diagnostics-console`. It already says the production entry point is threaded and cites `tests/test_production_server_concurrency.py`; it does not mention item 25 or its status. No page was edited and no audit was needed.
+
+**Retune signal:** none from this pass.
