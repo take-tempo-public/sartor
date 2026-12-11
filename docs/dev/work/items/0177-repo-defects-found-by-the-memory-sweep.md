@@ -117,3 +117,12 @@ The consume step now checks a handoff against the template at the handoff's own 
 (item 135's option C; `docs/dev/prov/SPEC.md` section 4). Editing `AGENT_HANDOFF_TEMPLATE.md:228`
 no longer blocks handoffs written before the edit. The edit itself, and what `:228` should point
 at, are still the owner's. Point 11 stays open.
+
+### 2026-12-11 - point 11: the template site edited (`docs/handoff-template-text`)
+
+The owner's pick of 2026-12-11 ("Fix all three plus charter") covered `:228`. Rule 3 in the
+template now reads ``(see `AGENTS.md`, "Branch before code changes")`` in place of
+`feedback_hook_discipline`. Consumer list, written first:
+`docs/dev/blast-radius/handoff-template-text.md`. **The other site of point 11 is untouched:**
+`CLAUDE.local.md:30` is the owner's private file. Point 11 is done for the repo and open for that
+file; the item stays open for its other points.

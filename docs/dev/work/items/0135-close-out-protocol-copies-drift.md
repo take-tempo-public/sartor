@@ -76,3 +76,17 @@ handoff written before the edit. Tests: `tests/test_verify_doc_template.py`,
 are not edited. One order rule comes with option C and nothing enforces it: on a branch that
 edits the template, commit that edit before stamping the branch's handoff, or the handoff passes
 `generated` and is blocked on `consumed`. Item status unchanged.
+
+### 2026-12-11 - the template's two gate lines edited (`docs/handoff-template-text`)
+
+The owner's pick of 2026-12-11: "Fix all three plus charter". `:273` and `:320` of
+`docs/dev/AGENT_HANDOFF_TEMPLATE.md` now say `python -m scripts.gate`, as
+`docs/dev/maintainer-lane.md` step 1 does. The reviewed exception in `scripts/doc_lints.py` that
+excused the old partial list is removed. Consumer list, written before the edit:
+`docs/dev/blast-radius/handoff-template-text.md`. The order rule above was followed: the template
+edit is its own commit, made before this branch's handoff is stamped.
+
+**Still open, so the item stays open:** the charter sentence (clause C-9's step number) is on
+`docs/charter-c9-step-cite` and waits for the owner's sign-off at merge. The test this item
+proposed (the template's close-out block against `maintainer-lane.md`) is not built; nothing but
+this hand edit keeps the two in step.
