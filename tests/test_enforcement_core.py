@@ -323,31 +323,173 @@ class TestBlockMergeToMainUnit:
         result = block_merge_to_main.decide(command, str(repo))
         assert not result.blocked, command
 
+    # A merge the guard can parse and place: it names `main`, and lands wherever the command runs.
+    _PLAIN_MERGES_NAMING_MAIN = (
+        "git merge main",
+        "git merge origin/main",
+        "git merge --ff-only origin/main",
+        "git status && git merge --no-ff main",
+        "git fetch origin && git merge origin/main",
+        "git -C . merge main",
+        "git -c core.editor=true merge main",
+        "FOO=1 git merge main",
+        "xargs git merge < branches.txt; git merge main",
+    )
+    # Text the guard cannot parse into commands: an interpreter, a heredoc body, a substitution.
+    _OPAQUE_MERGES_NAMING_MAIN = (
+        "bash -c 'git merge main'",
+        'sh -c "git merge --no-ff master"',
+        "eval 'git merge main'",
+        "bash <<'EOF'\ngit merge main\nEOF",
+        "python - <<'EOF'\nimport os; os.system('git merge main')\nEOF",
+        "git commit -m \"$(cat <<'EOF'\nx\nEOF\n)\" && git merge main",
+    )
+
     @pytest.mark.parametrize(
         "command",
         [
-            "git merge main",
-            "git status && git merge --no-ff main",
-            "git -C . merge main",
-            "git -c core.editor=true merge main",
-            "FOO=1 git merge main",
-            "bash -c 'git merge main'",
-            'sh -c "git merge --no-ff master"',
-            "eval 'git merge main'",
-            "bash <<'EOF'\ngit merge main\nEOF",
-            "python - <<'EOF'\nimport os; os.system('git merge main')\nEOF",
-            "git commit -m \"$(cat <<'EOF'\nx\nEOF\n)\" && git merge main",
+            *_PLAIN_MERGES_NAMING_MAIN,
+            *_OPAQUE_MERGES_NAMING_MAIN,
             "git push origin main",
             "git push -u origin main",
-            "xargs git merge < branches.txt; git merge main",
         ],
     )
     def test_real_merges_still_block(self, tmp_path: Path, command: str) -> None:
-        """The fix for 136 must not loosen: every real (or possibly-real) merge or push
-        to main stays blocked, including through an interpreter or a heredoc body."""
-        repo = _make_repo(tmp_path, "real_merge", "feat/x")
+        """The fix for 136 must not loosen: on `main`, every real (or possibly-real) merge, and
+        every push to main from anywhere, stays blocked, including through an interpreter or a
+        heredoc body."""
+        repo = _make_repo(tmp_path, "real_merge", "main")
         result = block_merge_to_main.decide(command, str(repo))
         assert result.blocked, command
+
+    @pytest.mark.parametrize("command", ["git push origin main", "git push -u origin main"])
+    def test_push_to_main_blocks_from_a_feature_branch(self, tmp_path: Path, command: str) -> None:
+        repo = _make_repo(tmp_path, "push_from_feature", "feat/x")
+        assert block_merge_to_main.decide(command, str(repo)).blocked, command
+
+    # --- item 210: a merge is judged by where it lands, not by the word `main` ---
+    @pytest.mark.parametrize("command", _PLAIN_MERGES_NAMING_MAIN)
+    def test_merging_main_into_a_feature_branch_is_allowed(
+        self, tmp_path: Path, command: str
+    ) -> None:
+        """Bringing a feature branch up to date lands on the feature branch, not on `main`."""
+        repo = _make_repo(tmp_path, "main_into_feature", "feat/x")
+        result = block_merge_to_main.decide(command, str(repo))
+        assert not result.blocked, command
+
+    @pytest.mark.parametrize("command", _OPAQUE_MERGES_NAMING_MAIN)
+    def test_unparseable_merge_naming_main_still_blocks_on_a_feature_branch(
+        self, tmp_path: Path, command: str
+    ) -> None:
+        """Declared limit: where the guard cannot place the merge, the old word rule stays."""
+        repo = _make_repo(tmp_path, "opaque_on_feature", "feat/x")
+        assert block_merge_to_main.decide(command, str(repo)).blocked, command
+
+    @pytest.mark.parametrize(
+        "command",
+        [
+            "git checkout main && git merge feat/y",
+            "git switch main; git merge feat/y",
+            "git checkout main\ngit merge feat/y",
+            "git checkout -q main && git merge --no-ff feat/y",
+            "git checkout -b main origin/x && git merge feat/y",
+            "git switch -c master && git merge feat/y",
+            "git checkout - && git merge feat/y",
+            "git switch - && git merge feat/y",
+            'git checkout "$TARGET" && git merge feat/y',
+            "git checkout main && cd src && git merge feat/y",
+            "bash -c 'git checkout main && git merge feat/y'",
+            "bash -c 'git checkout main'; git merge feat/y",
+            "bash -c 'git checkout other'; git merge feat/y",
+            "git --git-dir=../elsewhere/.git merge feat/y",
+            "git --work-tree ../elsewhere merge feat/y",
+            'cd "$SOMEWHERE" && git merge feat/y',
+            "cd && git merge feat/y",
+            "cd - && git merge feat/y",
+            "cd ../does-not-exist && git merge feat/y",
+            "popd; git merge feat/y",
+        ],
+    )
+    def test_getting_onto_main_or_somewhere_unknown_then_merging_blocks(
+        self, tmp_path: Path, command: str
+    ) -> None:
+        """A switch or a move earlier in the line decides where the merge lands; a target the
+        guard cannot read fails closed."""
+        repo = _make_repo(tmp_path, "switch_then_merge", "feat/x")
+        result = block_merge_to_main.decide(command, str(repo))
+        assert result.blocked, command
+
+    def test_merge_in_another_directory_is_judged_by_that_directory(self, tmp_path: Path) -> None:
+        feature_repo = _make_repo(tmp_path, "elsewhere_feature", "feat/x")
+        main_repo = _make_repo(tmp_path, "elsewhere_main", "main")
+        to_main = main_repo.as_posix()
+        to_feature = feature_repo.as_posix()
+        for command in (
+            f"git -C {to_main} merge feat/y",
+            f"cd {to_main} && git merge feat/y",
+            f"pushd {to_main} && git merge feat/y",
+            "cd ../elsewhere_main && git merge feat/y",
+            "git -C ../elsewhere_main merge feat/y",
+            "git -C .. -C elsewhere_main merge feat/y",
+        ):
+            assert block_merge_to_main.decide(command, str(feature_repo)).blocked, command
+        for command in (
+            f"git -C {to_feature} merge main",
+            f"cd {to_feature} && git merge origin/main",
+            "cd ../elsewhere_feature && git merge main",
+        ):
+            assert not block_merge_to_main.decide(command, str(main_repo)).blocked, command
+
+    @pytest.mark.skipif(os.name != "nt", reason="the /c/ path form is Git Bash on Windows")
+    def test_git_bash_drive_path_is_followed(self, tmp_path: Path) -> None:
+        feature_repo = _make_repo(tmp_path, "msys_feature", "feat/x")
+        main_repo = _make_repo(tmp_path, "msys_main", "main")
+
+        def msys(path: Path) -> str:
+            posix = path.as_posix()
+            return "/" + posix[0].lower() + posix[2:]
+
+        assert block_merge_to_main.decide(
+            f"cd {msys(main_repo)} && git merge feat/y", str(feature_repo)
+        ).blocked
+        assert not block_merge_to_main.decide(
+            f"cd {msys(feature_repo)} && git merge origin/main", str(main_repo)
+        ).blocked
+
+    @pytest.mark.parametrize(
+        "command",
+        [
+            "git checkout feat/other && git merge main",
+            "git switch -c feat/new && git merge origin/main",
+            "git checkout -b feat/new main && git merge main",
+            "git checkout -- notes.md && git merge origin/main",
+            "cd src && git merge origin/main",
+        ],
+    )
+    def test_switching_to_a_named_other_branch_then_merging_main_is_allowed(
+        self, tmp_path: Path, command: str
+    ) -> None:
+        repo = _make_repo(tmp_path, "switch_other", "feat/x")
+        (repo / "src").mkdir()
+        result = block_merge_to_main.decide(command, str(repo))
+        assert not result.blocked, command
+
+    def test_a_switch_away_from_main_never_unblocks_a_merge(self, tmp_path: Path) -> None:
+        """A switch can fail and leave the merge on `main` (`;` runs on regardless), so a switch
+        to another branch only ever adds a block."""
+        repo = _make_repo(tmp_path, "leave_main", "main")
+        for command in (
+            "git checkout -b feat/new && git merge origin/main",
+            "git checkout feat/other; git merge feat/y",
+        ):
+            assert block_merge_to_main.decide(command, str(repo)).blocked, command
+
+    def test_merge_naming_main_outside_a_repository_keeps_the_word_rule(
+        self, tmp_path: Path
+    ) -> None:
+        """The payload's own cwd is not a repo, so the branch is unknown: the old rule stands."""
+        assert block_merge_to_main.decide("git merge main", str(tmp_path)).blocked
+        assert not block_merge_to_main.decide("git merge feat/y", str(tmp_path)).blocked
 
     def test_merge_on_main_cwd_without_target_still_blocks(self, tmp_path: Path) -> None:
         repo = _make_repo(tmp_path, "cwd_main", "main")
