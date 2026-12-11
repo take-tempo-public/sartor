@@ -3807,3 +3807,11 @@ unfixed certification-requirement defect (item 194).
 **Checks:** `python scripts/wiki_cites.py`: OK, 0 violations. `python scripts/wiki_freshness.py`: OK, 16 files changed since the last ingest, under the 75-file block threshold.
 
 **Retune signal:** the scribe again wrote a `path:symbol` link target and tagged directly-stated claims `[synthesis]`. One pass, two pages; not yet a pattern worth a brief change.
+
+## 2026-12-11 — scoped close-out check, `fix/merge-guard-heredoc-continuation` (verified no-edit)
+
+**Trigger:** the branch changes one line each in `AGENTS.md` and `docs/dev/architecture.md` (the full eval run's cost, now "from about $0.55 to $0.60"), both wiki-relevant. Its code change, `scripts/enforcement/guards/block_merge_to_main.py`, is not classed as wiki-relevant. Scoped to this branch: the checkpoint is not advanced.
+
+**Verified no-edit:** a grep of `docs/wiki/pages` for `0.30-0.40`, `0.55`, `block_merge_to_main` and `block-merge-to-main` returns no line, so no page states the figure and none describes the guard's heredoc handling. No page was edited and no audit was needed.
+
+**Retune signal:** none from this pass.

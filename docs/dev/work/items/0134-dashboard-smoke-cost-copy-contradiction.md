@@ -3,9 +3,11 @@ schema = 1
 id = 134
 kind = "item"
 title = "Diagnostics console: the Tuning smoke cost estimate contradicts the Quality smoke estimate"
-status = "open"
+status = "closed"
+resolution = "The console's cost copy was fixed on fix/console-smoke-cost-copy (2026-12-09). The two doc lines that fix left for the owner, AGENTS.md:274 and docs/dev/architecture.md:980, were edited on fix/merge-guard-heredoc-continuation on 2026-12-11 under the owner's authorisation of that day. The bands are catalog estimates, not a measured full run."
+verified_by = ["tests/test_dashboard_cost_copy.py"]
 decision_owner = "agent"
-branches = ["feat/dev-docs", "fix/console-smoke-cost-copy"]
+branches = ["feat/dev-docs", "fix/console-smoke-cost-copy", "fix/merge-guard-heredoc-continuation"]
 refs = [
   "dashboard/templates/dashboard.html:2346",
   "dashboard/templates/dashboard.html:2410",
@@ -49,3 +51,7 @@ Owed by the owner (not edited here): `AGENTS.md:274`, replace `# ~$0.30-0.40, al
 ### 2026-12-10 -- caveat restored after the second review (orchestrator)
 
 The one-fixture bands (Annotate "Run this fixture", Tuning with a fixture typed) are derived from the synthetic fixtures' catalog floors, worst case `sre-mid-level`. Those two console actions run on a real seeded fixture, whose corpus can be larger. **Not verified for a real fixture:** a run on a large corpus could cost more than the band shown. Also unread by any site: the table's `runOne.smoke` entry, whose two bounds are equal.
+
+### 2026-12-11 -- the two owed doc lines edited; closed (on `fix/merge-guard-heredoc-continuation`)
+
+The owner's scope pick of 2026-12-11 ("Small fixes: 211, 134, 203") authorised the two lines. `AGENTS.md:274` and `docs/dev/architecture.md:980` now read "from about $0.55 to $0.60", the text given in `docs/dev/diagnosis/console-smoke-cost-copy.md` under "Owed by the owner". A grep for `0.30-0.40` outside the work items, dossiers, handoffs, changelog and tuning log returns nothing else. `tests/test_dashboard_cost_copy.py`: 16 passed. Still not verified, and carried in the resolution: the full-run band is a catalog estimate, and the one-fixture caveat of 2026-12-10 above stands.

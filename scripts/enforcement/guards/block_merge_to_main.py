@@ -163,6 +163,9 @@ _MOVE_RE = re.compile(
 _EXPANSION_RE = re.compile(r"[$`]")
 # A backslash in front of any character but a newline: the shell drops it (`c\d` is `cd`).
 _BACKSLASH_RE = re.compile(r"\\(.)")
+# A line continuation: an unescaped backslash at the end of a line (an even run of backslashes
+# before it is kept, those are literal). The shell joins the two lines (item 211).
+_CONTINUATION_RE = re.compile(r"(?<!\\)((?:\\\\)*)\\\r?\n")
 
 _MAIN_BRANCHES = frozenset({"main", "master"})
 _ENV_ASSIGN_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
@@ -317,7 +320,11 @@ class _Verdict:
         item 210's: text that switches or moves cannot be followed, so it marks the rest of
         the line; a merge beside an expansion cannot be placed, so it blocks. A heredoc body
         looks for the expansion only on a line that holds the merge: prose there is full of
-        `$` signs. Read with backslashes dropped, as the shell would run it (`c\\d` is `cd`)."""
+        `$` signs. Its continued lines are joined first, as the shell would join them, so an
+        expansion on the line before a continued merge is beside it (item 211). Read with
+        backslashes dropped, as the shell would run it (`c\\d` is `cd`)."""
+        if heredoc_body:
+            text = _CONTINUATION_RE.sub(r"\1", text)
         text = _BACKSLASH_RE.sub(r"\1", text)
         if _MERGE_MAIN_RE.search(text):
             self.merge_main = True

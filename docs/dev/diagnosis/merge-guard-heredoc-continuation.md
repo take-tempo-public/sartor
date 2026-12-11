@@ -95,13 +95,55 @@ branch and expect a block.
 - **If they fail on HEAD:** the split-across-lines reading is confirmed for these forms.
 - **If they pass on HEAD:** the probe and the tests disagree; stop and find out why.
 
-Result, 2026-12-11: recorded in "The fix" below.
+Result, 2026-12-11, on commit `1507b7dc` (tests and dossier, guard unchanged):
+`python -m pytest tests/test_enforcement_core.py -n 0 -k heredoc_continuation` gave
+`4 failed, 3 passed`. The four failures are the four "must block" cases (rows 2, 7, 8 and row 2
+with a CRLF line end). The hypothesis is confirmed for these forms.
 
 ---
 
 ## The fix
 
-_Filled in after the red run._
+`_Verdict.raw` joins continued lines in a heredoc body before anything else reads it:
+`_CONTINUATION_RE` removes an unescaped backslash at the end of a line together with the line end
+(`\n` or `\r\n`); an even run of backslashes before it is literal and is kept. Only heredoc bodies
+are joined. Text outside a heredoc is judged as one piece already, which is why row 6 blocked
+before.
+
+After the change, same probe, verbatim:
+
+```
+BLOCK  1 one line
+BLOCK  2 continued, expansion first
+BLOCK  3 continued, -C $DIR first
+BLOCK  4 continued, branch expanded
+allow  5 plain merge
+BLOCK  6 no heredoc
+BLOCK  7 two continuations
+BLOCK  8 quoted delimiter
+allow  9 prose with $ on another line
+BLOCK  10 prose line ending in backslash
+allow  11 continued, no expansion
+allow  12 commit message heredoc
+```
+
+`python -m pytest tests/test_enforcement_core.py -n 0`: `269 passed, 2 skipped`, no rerun line.
+
+**Verdicts that changed, and whether each is wanted**
+
+| Row | Before | After | Wanted? |
+|---|---|---|---|
+| 2, 7, 8 | allow | BLOCK | Yes. This is the defect. |
+| 4 (`git merge \` then `$BRANCH`) | allow | BLOCK | A new block of a merge that lands on the feature branch. Its one-line form, `git merge $BRANCH` in the same heredoc, was already blocked before this change (second probe, `probe211b.py`: `before BLOCK  after BLOCK  4 one line`), so the two spellings now agree. Item 211 called the old allow correct; that reading is no longer what the guard does. |
+| 10 (prose `It costs $5 \` then `and then: git merge x`) | allow | BLOCK | A new block of prose. Its one-line form was already blocked (`before BLOCK  after BLOCK  10 one line`). |
+
+Rows 4 and 10 are over-blocks of the same kind the guard already had for the one-line spelling
+(a merge beside any expansion in unparsed text). They were not narrowed here: the owner's standing
+answer on the older over-blocks is "Discuss when back".
+
+**Not probed:** a `$(` opened on one line and closed on another, a newline inside quotes, a
+continuation inside a `<<-` body with leading tabs on the next line, and a heredoc the guard does
+not recognise as one.
 
 ---
 
