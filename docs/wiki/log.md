@@ -3870,6 +3870,6 @@ unfixed certification-requirement defect (item 194).
 
 **Audited:** each changed passage by a fresh `wiki-grounding-auditor`, every claim in the passage and not only the new ones. `route-surface.md` bullet: SUPPORTED 10, DRIFTED 0, UNSUPPORTED 0. `managing-users.md` section and its cite block: SUPPORTED 11, DRIFTED 0, UNSUPPORTED 0. The auditors read the working tree; neither page's other sections were audited.
 
-**Verified no-edit:** the `onUserSelect` change. The scribe judged it internal page state that does not belong in the user-tier section, and a grep of `docs/wiki/pages` for `_composeApplicationId` and `lastContextPath` returns no line.
+**Verified no-edit:** the `onUserSelect` change. The scribe judged it internal page state that does not belong in the user-tier section. A grep of `docs/wiki/pages` for `_composeApplicationId` and `lastContextPath` returns six lines, all in `pages/frontend-wizard.md` (what each step is gated on, and that no live path was found where `lastContextPath` is set while `_composeApplicationId` is null). The orchestrator read them against the change: the two handles are cleared together, so none of the six is made false, and no line on that page says what a change of profile does to them. That page was not edited and not audited. (This paragraph first said the grep returned no line; that was written before the grep was run and was wrong.)
 
 **Retune signal:** none from this pass.
