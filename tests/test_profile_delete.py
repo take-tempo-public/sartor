@@ -369,43 +369,83 @@ class TestDeleteProfile:
         """Item 133's race, made to happen on purpose.
 
         Any request for the profile that arrives while its config still exists can create the
-        row from that config (`_get_or_provision_candidate`). Here that happens at the last
+        row from that config (`_get_or_provision_candidate`). Here one arrives at the last
         possible moment: inside the unlink of the config, after the route has deleted the row.
+        It must wait for the delete to finish and then create nothing, so the route never has
+        a row to mop up.
         """
+        import threading
+
         paths = _seed_files(del_app, "alice")
         _seed_rows("alice")
         real_unlink = Path.unlink
-        provisioned: list[bool] = []
+        seen: dict[str, object] = {}
 
-        def _provision_then_unlink(self, *args, **kwargs):
+        def _provision() -> None:
+            from db.session import get_session
+            from web_infra.provisioning import _get_or_provision_candidate
+
+            s = get_session()
+            try:
+                row = _get_or_provision_candidate(s, "alice", configs_dir=del_app.configs)
+                s.commit()
+                seen["row"] = row
+            except Exception as exc:  # the thread's failure is the test's to report
+                seen["error"] = exc
+            finally:
+                s.close()
+
+        worker = threading.Thread(target=_provision)
+
+        def _unlink_with_a_request_waiting(self, *args, **kwargs):
             if self == paths["config"]:
-                from db.session import get_session
-                from web_infra.provisioning import _get_or_provision_candidate
-
-                s = get_session()
-                try:
-                    row = _get_or_provision_candidate(s, "alice", configs_dir=del_app.configs)
-                    s.commit()
-                    provisioned.append(row is not None)
-                finally:
-                    s.close()
+                worker.start()
+                worker.join(timeout=1.0)
+                seen["finished_inside_the_delete"] = not worker.is_alive()
             return real_unlink(self, *args, **kwargs)
 
-        monkeypatch.setattr(Path, "unlink", _provision_then_unlink)
+        monkeypatch.setattr(Path, "unlink", _unlink_with_a_request_waiting)
         r = _delete(del_app, "alice")
         monkeypatch.setattr(Path, "unlink", real_unlink)
+        worker.join(timeout=10.0)
 
-        assert provisioned == [True], "the interleaving this test exists for did not happen"
+        assert "finished_inside_the_delete" in seen, "the interleaving did not happen"
+        assert not worker.is_alive(), "the waiting request never returned"
+        assert seen.get("finished_inside_the_delete") is False, (
+            "a request created or read the row while the delete was between its two steps"
+        )
+        assert "error" not in seen, seen.get("error")
+        assert seen["row"] is None, "a row was created for a profile that was being deleted"
         assert r.status_code == 200, r.get_json()
         assert not paths["config"].exists()
         assert _table_counts()["candidate"] == 0, "a row with no profile behind it was left"
 
-    def test_a_failure_of_the_second_row_delete_does_not_turn_a_finished_delete_into_an_error(
+    def test_a_request_past_its_user_check_creates_no_row_once_the_config_is_gone(self, del_app):
+        """The other leftover path: a request that passed its user check while the config was
+        there and reaches provisioning after the delete has finished. It gets no row (the
+        callers already handle `None`), not a row and not an exception."""
+        from db.session import get_session
+        from web_infra.provisioning import _get_or_provision_candidate
+
+        _seed_files(del_app, "alice")
+        _seed_rows("alice")
+        assert _delete(del_app, "alice").status_code == 200
+
+        s = get_session()
+        try:
+            row = _get_or_provision_candidate(s, "alice", configs_dir=del_app.configs)
+            s.commit()
+        finally:
+            s.close()
+        assert row is None
+        assert _table_counts()["candidate"] == 0
+
+    def test_a_failed_row_delete_leaves_the_profile_listed_and_the_delete_repeatable(
         self, del_app, monkeypatch
     ):
-        """By the second row delete the folders, the rows and the config are gone: the profile
-        is deleted. If that last statement fails (a locked database, say) the answer is still
-        the deleted profile, not a bare 500 the person cannot act on: a retry would be a 404."""
+        """The row is deleted once, while the config still exists. If that statement fails (a
+        locked database, say) the config stays, so the profile is still listed and the person
+        can delete it again."""
         import blueprints.users as users_module
 
         paths = _seed_files(del_app, "alice")
@@ -413,19 +453,26 @@ class TestDeleteProfile:
         real = users_module._delete_candidate_row
         calls: list[str] = []
 
-        def _fail_second_time(username: str) -> int:
+        def _fail_first_time(username: str) -> int:
             calls.append(username)
-            if len(calls) == 2:
+            if len(calls) == 1:
                 raise RuntimeError("database is locked")
             return real(username)
 
-        monkeypatch.setattr(users_module, "_delete_candidate_row", _fail_second_time)
+        monkeypatch.setattr(users_module, "_delete_candidate_row", _fail_first_time)
         r = _delete(del_app, "alice")
 
+        assert r.status_code == 500, r.get_data(as_text=True)[:200]
+        body = r.get_json()
+        assert body is not None, "the failure was answered as a bare error page"
+        assert "database" in body["remaining"]
+        assert paths["config"].exists()
+        assert del_app.client.get("/api/users").get_json() == ["alice"]
+        assert _table_counts()["candidate"] == 1
+
+        again = _delete(del_app, "alice")
+        assert again.status_code == 200, again.get_json()
         assert calls == ["alice", "alice"]
-        assert r.status_code == 200, r.get_data(as_text=True)[:200]
-        assert r.get_json()["ok"] is True
-        assert not paths["config"].exists()
         assert _table_counts()["candidate"] == 0
 
     @pytest.mark.parametrize("name", ["example", "testuser"])
@@ -468,7 +515,7 @@ class TestDeleteProfile:
         finally:
             event.remove(engine, "before_cursor_execute", _record)
         deletes = [s for s in statements if s.lstrip().upper().startswith("DELETE")]
-        # Two, not one: the row is deleted again once the config has gone, for a row
-        # re-created in between (the race test above). Still no walk over child rows.
-        assert len(deletes) == 2, deletes
+        # One: the row and the config go under the provisioning lock, so there is no row
+        # re-created in between to delete a second time. No walk over child rows.
+        assert len(deletes) == 1, deletes
         assert len(statements) <= 8, statements
