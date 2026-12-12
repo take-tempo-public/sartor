@@ -335,8 +335,11 @@ inventory:
   persona-template + live-preview routes; the canonical home of the
   `_resolve_persona_*` resolvers `generation.py` imports.
 - [`blueprints/users.py`](../../../blueprints/users.py) (Sprint 8.3g) — the SPA
-  shell (`GET /`) + user/config CRUD + `fetch_profile` (above), and the route
-  that deletes a whole profile,
+  shell (`GET /`) + user/config CRUD + `fetch_profile` (above), and routes
+  for user creation and deletion. [`blueprints/users.py:create_user`](../../../blueprints/users.py)
+  (`POST /api/users`) returns 400 if the name is in
+  [`blueprints/users.py:_RESERVED_PROFILE_NAMES`](../../../blueprints/users.py)
+  or 409 if already taken, both comparisons case-insensitive.
   [`blueprints/users.py:delete_user`](../../../blueprints/users.py)
   (`DELETE /api/users/<username>`, item 133). The body must carry
   `{"confirm": "<username>"}`, and the name must be the stored one exactly,
@@ -344,11 +347,15 @@ inventory:
   profiles in `_SAMPLE_PROFILES`. It removes the user's folders under
   `RESUMES_DIR`, `OUTPUT_DIR` and `PERSONAS_DIR`, then the `candidate` row
   (the schema's cascades clear the dependent rows), then the config last: the
-  config is what makes a profile exist. The row is deleted once more after the
-  config has gone, for a row another request re-created in between. A folder
-  that cannot be removed
-  answers 500 with what remains, leaves the row and the config untouched, and
-  the delete can be repeated. Every path is checked before anything is
+  config is what makes a profile exist. The row delete and config unlink both
+  happen under [`web_infra/provisioning.py:PROFILE_LOCK`](../../../web_infra/provisioning.py),
+  which [`web_infra/provisioning.py:_get_or_provision_candidate`](../../../web_infra/provisioning.py)
+  also takes when it creates a row, so a request that arrives in between
+  waits, then finds no config and adds no row; the row is deleted once.
+  A folder that cannot be removed answers 500 with what remains and leaves
+  the row and the config untouched. A row delete that fails also answers 500
+  with what remains and keeps the config. Either way the delete can be
+  repeated. Every path is checked before anything is
   removed; a folder that does not resolve to exactly `<root>/<user>` is
   refused with 403, and a personas folder that is the bundled templates'
   folder is never removed.

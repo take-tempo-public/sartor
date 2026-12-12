@@ -79,6 +79,46 @@ class TestCreateUser:
         assert (users_app.configs_dir / "evil.config").exists()
         assert not (users_app.configs_dir.parent / "evil.config").exists()
 
+    @pytest.mark.parametrize(
+        "name", ["example", "testuser", "bundled", "Example", "TESTUSER", "Bundled"]
+    )
+    def test_a_reserved_name_is_refused_in_any_letter_case(self, users_app, name):
+        """The sample profiles' names and the shipped templates' folder name belong to the
+        app (item 133). Nothing is written for them."""
+        client = users_app.app.test_client()
+        r = client.post("/api/users", json={"username": name, "name": "Someone"})
+        assert r.status_code == 400, r.get_json()
+        assert "reserved" in r.get_json()["error"]
+        assert list(users_app.configs_dir.iterdir()) == []
+        assert list(users_app.resumes_dir.iterdir()) == []
+
+    def test_a_reserved_name_does_not_overwrite_the_sample_config(self, users_app):
+        sample = users_app.configs_dir / "example.config"
+        sample.write_text('{"name": "Sample Person", "skills": ["kept"]}', encoding="utf-8")
+        r = users_app.app.test_client().post("/api/users", json={"username": "example"})
+        assert r.status_code == 400
+        assert json.loads(sample.read_text(encoding="utf-8"))["skills"] == ["kept"]
+
+    def test_a_name_that_only_contains_a_reserved_name_is_allowed(self, users_app):
+        r = users_app.app.test_client().post("/api/users", json={"username": "example2"})
+        assert r.status_code == 200, r.get_json()
+
+    @pytest.mark.parametrize("name", ["alice", "Alice", "ALICE"])
+    def test_an_existing_name_is_refused_and_its_config_kept(self, users_app, name):
+        """Creating a name that is taken used to rewrite that profile's config with blanks.
+        Letter case does not make a new name: on a case-insensitive filesystem `Alice.config`
+        is `alice.config`."""
+        existing = users_app.configs_dir / "alice.config"
+        existing.write_text('{"name": "Alice A.", "skills": ["kept"]}', encoding="utf-8")
+        r = users_app.app.test_client().post("/api/users", json={"username": name, "name": "X"})
+        assert r.status_code == 409, r.get_json()
+        assert "already" in r.get_json()["error"]
+        assert [p.name for p in users_app.configs_dir.iterdir()] == ["alice.config"]
+        assert json.loads(existing.read_text(encoding="utf-8")) == {
+            "name": "Alice A.",
+            "skills": ["kept"],
+        }
+
 
 # ---------------------------------------------------------------------------
 # GET /api/candidates/roster (Wave 2 recruiter tier — UX review F-08 / F-17)

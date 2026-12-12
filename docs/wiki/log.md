@@ -3873,3 +3873,17 @@ unfixed certification-requirement defect (item 194).
 **Verified no-edit:** the `onUserSelect` change. The scribe judged it internal page state that does not belong in the user-tier section. A grep of `docs/wiki/pages` for `_composeApplicationId` and `lastContextPath` returns six lines, all in `pages/frontend-wizard.md` (what each step is gated on, and that no live path was found where `lastContextPath` is set while `_composeApplicationId` is null). The orchestrator read them against the change: the two handles are cleared together, so none of the six is made false, and no line on that page says what a change of profile does to them. That page was not edited and not audited. (This paragraph first said the grep returned no line; that was written before the grep was run and was wrong.)
 
 **Retune signal:** none from this pass.
+
+## 2026-12-12 — scoped close-out pass, `fix/reserved-profile-names` (two pages edited)
+
+**Trigger:** the branch changes `blueprints/users.py` (`create_user` refuses reserved and taken names; `delete_user` deletes the row once, under `PROFILE_LOCK`; `update_config` looks the profile up again under the lock), `web_infra/provisioning.py` (`PROFILE_LOCK`), `blueprints/corpus/curation.py` (`upload_resume` writes under the lock), `static/app.js` and `templates/index.html` (Settings hides the delete section for a sample profile). All five are wiki-relevant.
+
+**Edited:** `pages/route-surface.md`, the `blueprints/users.py` bullet: what `create_user` refuses; the second row delete replaced by the lock; what a failed row delete answers. `pages/managing-users.md`: one sentence under "Adding a user" (names a new user cannot take) and one under "Deleting a user" (the section is not shown for a sample profile). Each page was written by a `wiki-scribe`. The orchestrator then re-wrote two sentences of the `route-surface.md` bullet (the lock is taken only when a row is created; a failed row delete keeps the config) and, after the first audit, one clause of `managing-users.md`.
+
+**Audited:** each changed passage by a fresh `wiki-grounding-auditor`, every claim in the passage. First round: `managing-users.md`, SUPPORTED 11, UNSUPPORTED 1 ("the form shows a message": the page reports a refusal with a browser alert); `route-surface.md`, SUPPORTED 12, but the auditor's quotes show it read the bullet before the orchestrator's two sentences landed, so that result is not counted. Second round, on the committed text (`3715732d`), a fresh auditor per page: `route-surface.md` bullet SUPPORTED 21, DRIFTED 0, UNSUPPORTED 0; `managing-users.md` "Adding a user" paragraph SUPPORTED 11, DRIFTED 0, UNSUPPORTED 0, with one unchanged clause (the pointer to importing a résumé) outside the sources it was given.
+
+**Not edited:** the `upload_resume` change. A grep of `pages/route-surface.md` for `upload` returns one line, the `curation.py` bullet's list of what that file holds; it says nothing about how an upload is ordered against a delete. The "Deleting a user" paragraph of `managing-users.md` was audited in the first round only; its changed sentence was not touched afterwards.
+
+**Checkpoint:** not advanced (scoped pass).
+
+**Retune signal:** an auditor dispatched in the same batch as an orchestrator edit can read the page before the edit lands. Dispatch the audit after the edit's result is back.

@@ -13,6 +13,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed: a new profile can no longer take a reserved or existing name, and a delete leaves no row (`fix/reserved-profile-names`, item 133)
+
+- **Reserved names are refused.** `POST /api/users` answers 400 for `example`, `testuser` and `bundled`, in any letter case. The first two are the sample profiles; the third is the shipped templates' folder name. The new-profile form shows the route's message.
+- **A name that is taken is refused.** The same route answers 409 when a profile with that name exists, compared without regard to letter case. Before this, creating a taken name was accepted and rewrote that profile's saved details with blanks.
+- **A delete no longer needs a second pass over the database.** Creating a profile's database row and deleting a profile now take one shared lock, so a request that arrives in the middle of a delete waits and then adds nothing. The second row delete added in the entry below is gone. Saving a profile and uploading a résumé take the same lock and look the profile up again under it, so neither can write a deleted profile's config or folder back.
+- **A database failure during a delete is reported.** If the row cannot be removed, the route answers 500 with `remaining`, keeps the config, and the profile stays listed so the delete can be repeated. It used to answer an error page with no detail.
+- **Settings no longer offers "Delete profile…" for a sample profile.** The route still refuses them.
+
+**Not covered:** the lock works inside one server process, which is how Sartor runs; a host that starts several worker processes is not covered. A request that loses the race to a delete gets an error answer, as any request for a missing profile does. A profile already named `Example` or `Bundled` from before this change is left as it is.
+
 ### Fixed: three things deleting a profile left behind (`fix/profile-delete-leftovers`, item 133)
 
 - **A row re-created at the last moment is removed.** A request for the profile that arrived between the delete of its database row and the removal of its config could re-create an empty row, which then belonged to no profile. The route now deletes the row once more after the config has gone.

@@ -132,3 +132,14 @@ Owner's scope, 2026-12-12: "Item 133 unfixed points". Evidence, red tests and th
 - **From the independent review, fixed with a red test:** a failure of the second row delete answered a bare 500 after the profile was already gone; it is now logged and the delete is answered as done.
 - **Still not covered:** a request already past its user check when the config went can leave a row (no per-profile lock); other page state of the previous profile's run survives a switch; whether a stale handle could reach another profile's application was not examined. **Not touched:** the macOS case-variant check, call-log rows of a deleted profile, a profile named `bundled`.
 - **Stays open.** The owner closes it.
+
+### 2026-12-12 -- reserved names, taken names, and one lock for the delete (`fix/reserved-profile-names`)
+
+Owner, question dialog, 2026-12-12: "Samples + bundled + existing (Recommended)"; on the leftover row, "why can we not cleanly delete? why is a row remaining?", then "Build the lock (Recommended)". Evidence and red tests: `docs/dev/diagnosis/reserved-profile-names.md`.
+
+- **Fixed: creation.** `POST /api/users` refuses `example`, `testuser` and `bundled` in any letter case (400) and a name that is taken (409). A taken name used to be accepted and its config rewritten with blanks.
+- **Fixed: the delete.** Row creation and profile delete share `PROFILE_LOCK`; the second row delete is gone. A failed row delete answers 500 with `remaining` and keeps the config, where it answered a bare error page.
+- **Fixed: Settings** no longer shows the delete control for a sample profile.
+- **Corrected:** the earlier entry's "a request already past its user check when the config went can leave a row" was read from the code and is false. The import raises before adding a row (dossier O-4).
+- **Still not covered:** more than one server process; other page state of the previous profile's run after a switch; whether a stale handle could reach another profile's application; the macOS case-variant check; call-log rows of a deleted profile.
+- **Stays open.** The owner closes it.

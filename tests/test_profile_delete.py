@@ -157,6 +157,39 @@ def _table_counts() -> dict[str, int]:
         s.close()
 
 
+class _SpyLock:
+    """A real lock that also says who holds it and when someone arrives at it."""
+
+    def __init__(self) -> None:
+        import threading
+
+        self._lock = threading.Lock()
+        self.arrived = threading.Event()
+        self.owner: int | None = None
+
+    def __enter__(self) -> _SpyLock:
+        import threading
+
+        self.arrived.set()
+        self._lock.acquire()
+        self.owner = threading.get_ident()
+        return self
+
+    def __exit__(self, *_exc: object) -> None:
+        self.owner = None
+        self._lock.release()
+
+
+def _install_spy_lock(monkeypatch) -> _SpyLock:
+    """Put a `_SpyLock` where `PROFILE_LOCK` is. Every user of the lock reads it from
+    `web_infra.provisioning` at the moment of use, so one replacement reaches them all."""
+    from web_infra import provisioning
+
+    spy = _SpyLock()
+    monkeypatch.setattr(provisioning, "PROFILE_LOCK", spy)
+    return spy
+
+
 def _delete(env, username: str, confirm: object = "__same__"):
     body = {"confirm": username if confirm == "__same__" else confirm}
     return env.client.delete(f"/api/users/{username}", json=body)
@@ -369,43 +402,201 @@ class TestDeleteProfile:
         """Item 133's race, made to happen on purpose.
 
         Any request for the profile that arrives while its config still exists can create the
-        row from that config (`_get_or_provision_candidate`). Here that happens at the last
+        row from that config (`_get_or_provision_candidate`). Here one arrives at the last
         possible moment: inside the unlink of the config, after the route has deleted the row.
+        It must wait for the delete to finish and then create nothing, so the route never has
+        a row to mop up. What it gets is what any request for a profile with no config gets:
+        the import's `FileNotFoundError`.
         """
+        import threading
+
+        from onboarding import corpus_import
+
         paths = _seed_files(del_app, "alice")
         _seed_rows("alice")
+        spy = _install_spy_lock(monkeypatch)
         real_unlink = Path.unlink
-        provisioned: list[bool] = []
+        real_import = corpus_import.import_candidate_from_config
+        seen: dict[str, object] = {}
+        config_there_when_the_import_ran: list[bool] = []
 
-        def _provision_then_unlink(self, *args, **kwargs):
+        def _recording_import(*args, **kwargs):
+            config_there_when_the_import_ran.append(paths["config"].exists())
+            return real_import(*args, **kwargs)
+
+        monkeypatch.setattr(corpus_import, "import_candidate_from_config", _recording_import)
+
+        def _provision() -> None:
+            from db.session import get_session
+            from web_infra.provisioning import _get_or_provision_candidate
+
+            s = get_session()
+            try:
+                row = _get_or_provision_candidate(s, "alice", configs_dir=del_app.configs)
+                s.commit()
+                seen["row"] = row
+            except Exception as exc:  # the thread's failure is the test's to report
+                seen["error"] = exc
+            finally:
+                s.close()
+
+        worker = threading.Thread(target=_provision)
+
+        def _unlink_with_a_request_waiting(self, *args, **kwargs):
             if self == paths["config"]:
-                from db.session import get_session
-                from web_infra.provisioning import _get_or_provision_candidate
-
-                s = get_session()
-                try:
-                    row = _get_or_provision_candidate(s, "alice", configs_dir=del_app.configs)
-                    s.commit()
-                    provisioned.append(row is not None)
-                finally:
-                    s.close()
+                # No timed wait decides this test. The delete must be the lock's holder
+                # here, and the other request must be seen arriving at the lock, which it
+                # then cannot pass until the delete lets go.
+                seen["the_delete_holds_the_lock"] = spy.owner == threading.get_ident()
+                spy.arrived.clear()
+                worker.start()
+                seen["the_request_reached_the_lock"] = spy.arrived.wait(timeout=30.0)
             return real_unlink(self, *args, **kwargs)
 
-        monkeypatch.setattr(Path, "unlink", _provision_then_unlink)
+        monkeypatch.setattr(Path, "unlink", _unlink_with_a_request_waiting)
         r = _delete(del_app, "alice")
         monkeypatch.setattr(Path, "unlink", real_unlink)
+        worker.join(timeout=30.0)
 
-        assert provisioned == [True], "the interleaving this test exists for did not happen"
+        assert "the_delete_holds_the_lock" in seen, "the interleaving did not happen"
+        assert not worker.is_alive(), "the waiting request never returned"
+        assert seen["the_delete_holds_the_lock"] is True
+        assert seen["the_request_reached_the_lock"] is True, (
+            "row creation did not take the lock the delete holds"
+        )
+        assert config_there_when_the_import_ran == [False], (
+            "the import ran while the config was still there, or did not run once"
+        )
+        assert "row" not in seen, "a row was created for a profile that was being deleted"
+        assert isinstance(seen.get("error"), FileNotFoundError), seen
         assert r.status_code == 200, r.get_json()
         assert not paths["config"].exists()
         assert _table_counts()["candidate"] == 0, "a row with no profile behind it was left"
 
-    def test_a_failure_of_the_second_row_delete_does_not_turn_a_finished_delete_into_an_error(
+    def test_a_save_that_straddles_a_delete_does_not_bring_the_config_back(
         self, del_app, monkeypatch
     ):
-        """By the second row delete the folders, the rows and the config are gone: the profile
-        is deleted. If that last statement fails (a locked database, say) the answer is still
-        the deleted profile, not a bare 500 the person cannot act on: a retry would be a 404."""
+        """`PUT /config` checks the user, validates, then writes. Here the profile is deleted
+        between the check and the write. The write must not re-create the config."""
+        import threading
+
+        import blueprints.users as users_module
+
+        paths = _seed_files(del_app, "alice")
+        spy = _install_spy_lock(monkeypatch)
+        real_validate = users_module.validate_config
+        real_save = users_module._save_config
+        held_at_save: list[bool] = []
+
+        def _deleted_meanwhile(config):
+            paths["config"].unlink()
+            return real_validate(config)
+
+        def _recording_save(*args, **kwargs):
+            held_at_save.append(spy.owner == threading.get_ident())
+            return real_save(*args, **kwargs)
+
+        monkeypatch.setattr(users_module, "validate_config", _deleted_meanwhile)
+        monkeypatch.setattr(users_module, "_save_config", _recording_save)
+        r = del_app.client.put("/api/users/alice/config", json={"name": "Alice", "email": "a@b.co"})
+
+        assert r.status_code == 404, r.get_json()
+        assert not paths["config"].exists(), "the save brought a deleted profile back"
+        assert held_at_save == []
+
+    def test_a_save_writes_the_config_under_the_lock(self, del_app, monkeypatch):
+        import threading
+
+        import blueprints.users as users_module
+
+        paths = _seed_files(del_app, "alice")
+        spy = _install_spy_lock(monkeypatch)
+        real_save = users_module._save_config
+        held_at_save: list[bool] = []
+
+        def _recording_save(*args, **kwargs):
+            held_at_save.append(spy.owner == threading.get_ident())
+            return real_save(*args, **kwargs)
+
+        monkeypatch.setattr(users_module, "_save_config", _recording_save)
+        r = del_app.client.put("/api/users/alice/config", json={"name": "Alice", "email": "a@b.co"})
+
+        assert r.status_code == 200, r.get_json()
+        assert held_at_save == [True]
+        assert json.loads(paths["config"].read_text(encoding="utf-8"))["email"] == "a@b.co"
+
+    def test_creating_a_profile_checks_and_writes_under_the_lock(self, del_app, monkeypatch):
+        import threading
+
+        import blueprints.users as users_module
+
+        spy = _install_spy_lock(monkeypatch)
+        real_save = users_module._save_config
+        held_at_save: list[bool] = []
+
+        def _recording_save(*args, **kwargs):
+            held_at_save.append(spy.owner == threading.get_ident())
+            return real_save(*args, **kwargs)
+
+        monkeypatch.setattr(users_module, "_save_config", _recording_save)
+        r = del_app.client.post("/api/users", json={"username": "carol", "name": "Carol"})
+
+        assert r.status_code == 200, r.get_json()
+        assert held_at_save == [True]
+
+    def test_an_upload_that_straddles_a_delete_leaves_nothing_behind(self, del_app, monkeypatch):
+        """`POST /api/upload` checks the user, then makes the résumé folder, saves the file
+        and updates the config. Here the profile is deleted right after the check."""
+        import io
+
+        import blueprints.corpus.curation as curation_module
+
+        paths = _seed_files(del_app, "alice")
+        real_secure = curation_module.secure_filename
+
+        def _deleted_meanwhile(name):
+            paths["config"].unlink(missing_ok=True)
+            shutil.rmtree(paths["resumes"], ignore_errors=True)
+            return real_secure(name)
+
+        monkeypatch.setattr(curation_module, "secure_filename", _deleted_meanwhile)
+        r = del_app.client.post(
+            "/api/upload",
+            data={"username": "alice", "file": (io.BytesIO(b"# Alice"), "resume.md")},
+            content_type="multipart/form-data",
+        )
+
+        assert r.status_code == 400, r.get_data(as_text=True)[:200]
+        assert not paths["resumes"].exists(), "the upload re-made a deleted profile's folder"
+        assert not paths["config"].exists()
+
+    def test_a_request_past_its_user_check_creates_no_row_once_the_config_is_gone(self, del_app):
+        """A request that passed its user check while the config was there and reaches
+        provisioning after the delete has finished. The import raises for the missing config
+        before it adds anything, so no row is left. Pinned, not changed: this held before the
+        lock too (`docs/dev/diagnosis/reserved-profile-names.md`, O-4)."""
+        from db.session import get_session
+        from web_infra.provisioning import _get_or_provision_candidate
+
+        _seed_files(del_app, "alice")
+        _seed_rows("alice")
+        assert _delete(del_app, "alice").status_code == 200
+
+        s = get_session()
+        try:
+            with pytest.raises(FileNotFoundError):
+                _get_or_provision_candidate(s, "alice", configs_dir=del_app.configs)
+            s.commit()
+        finally:
+            s.close()
+        assert _table_counts()["candidate"] == 0
+
+    def test_a_failed_row_delete_leaves_the_profile_listed_and_the_delete_repeatable(
+        self, del_app, monkeypatch
+    ):
+        """The row is deleted once, while the config still exists. If that statement fails (a
+        locked database, say) the config stays, so the profile is still listed and the person
+        can delete it again."""
         import blueprints.users as users_module
 
         paths = _seed_files(del_app, "alice")
@@ -413,19 +604,26 @@ class TestDeleteProfile:
         real = users_module._delete_candidate_row
         calls: list[str] = []
 
-        def _fail_second_time(username: str) -> int:
+        def _fail_first_time(username: str) -> int:
             calls.append(username)
-            if len(calls) == 2:
+            if len(calls) == 1:
                 raise RuntimeError("database is locked")
             return real(username)
 
-        monkeypatch.setattr(users_module, "_delete_candidate_row", _fail_second_time)
+        monkeypatch.setattr(users_module, "_delete_candidate_row", _fail_first_time)
         r = _delete(del_app, "alice")
 
+        assert r.status_code == 500, r.get_data(as_text=True)[:200]
+        body = r.get_json()
+        assert body is not None, "the failure was answered as a bare error page"
+        assert "database" in body["remaining"]
+        assert paths["config"].exists()
+        assert del_app.client.get("/api/users").get_json() == ["alice"]
+        assert _table_counts()["candidate"] == 1
+
+        again = _delete(del_app, "alice")
+        assert again.status_code == 200, again.get_json()
         assert calls == ["alice", "alice"]
-        assert r.status_code == 200, r.get_data(as_text=True)[:200]
-        assert r.get_json()["ok"] is True
-        assert not paths["config"].exists()
         assert _table_counts()["candidate"] == 0
 
     @pytest.mark.parametrize("name", ["example", "testuser"])
@@ -468,7 +666,7 @@ class TestDeleteProfile:
         finally:
             event.remove(engine, "before_cursor_execute", _record)
         deletes = [s for s in statements if s.lstrip().upper().startswith("DELETE")]
-        # Two, not one: the row is deleted again once the config has gone, for a row
-        # re-created in between (the race test above). Still no walk over child rows.
-        assert len(deletes) == 2, deletes
+        # One: the row and the config go under the provisioning lock, so there is no row
+        # re-created in between to delete a second time. No walk over child rows.
+        assert len(deletes) == 1, deletes
         assert len(statements) <= 8, statements

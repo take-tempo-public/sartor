@@ -67,6 +67,7 @@ from web_infra import (
     _safe_username,
     _save_config,
     _within,
+    provisioning,
     spec,
 )
 from web_infra.openapi import UserConfigResponse, UsersListResponse
@@ -84,6 +85,10 @@ users_bp = Blueprint("users", __name__)
 # `configs/testuser.config`, `resumes/testuser/`). A source checkout lists them as profiles,
 # and deleting one there removes tracked files, so `delete_user` refuses them by name.
 _SAMPLE_PROFILES = frozenset({"example", "testuser"})
+
+# Names `create_user` refuses, compared without regard to letter case: the sample profiles
+# above, and `bundled`, which is the shipped templates' folder under the personas directory.
+_RESERVED_PROFILE_NAMES = _SAMPLE_PROFILES | {"bundled"}
 
 
 @users_bp.route("/")
@@ -115,6 +120,7 @@ def index() -> ResponseReturnValue:
             pdf_available=pdf_available(),
             quit_available=current_app.config.get("SHUTDOWN_FN") is not None,
             idle_heartbeat_s=HEARTBEAT_S if idle_on else None,
+            sample_profiles=sorted(_SAMPLE_PROFILES),
         )
     )
     resp.headers["Cache-Control"] = "no-cache, must-revalidate"
@@ -136,7 +142,13 @@ def list_users() -> ResponseReturnValue:
 
 @users_bp.route("/api/users", methods=["POST"])
 def create_user() -> ResponseReturnValue:
-    """Create a user: write a default profile config and seed their resumes directory."""
+    """Create a user: write a default profile config and seed their resumes directory.
+
+    Refused: a reserved name (400, `_RESERVED_PROFILE_NAMES`) and a name that is already
+    taken (409). Both are compared without regard to letter case, because `Alice.config` and
+    `alice.config` are one file on a case-insensitive filesystem. Before item 133 a taken
+    name was accepted and that profile's config was rewritten with blanks.
+    """
     data = request.json
     username = data.get("username", "").strip()
     if not username:
@@ -144,6 +156,13 @@ def create_user() -> ResponseReturnValue:
     safe = secure_filename(username)
     if not safe:
         return jsonify({"error": "Invalid username"}), 400
+    if safe.casefold() in _RESERVED_PROFILE_NAMES:
+        return (
+            jsonify(
+                {"error": f"{safe} is a reserved name that Sartor uses itself. Choose another."}
+            ),
+            400,
+        )
 
     config = {
         "name": data.get("name", username),
@@ -157,7 +176,20 @@ def create_user() -> ResponseReturnValue:
         "education_summary": "",
         "notes": "",
     }
-    _save_config(safe, config, configs_dir=current_app.config["CONFIGS_DIR"])
+    configs_dir = current_app.config["CONFIGS_DIR"]
+    wanted = f"{safe}.config".casefold()
+    # The check and the write go together under the lock, so two requests for one name
+    # can't both pass the check. One directory listing, the one `list_users` reads.
+    with provisioning.PROFILE_LOCK:
+        with os.scandir(configs_dir) as entries:
+            taken = any(entry.name.casefold() == wanted for entry in entries)
+        if not taken:
+            _save_config(safe, config, configs_dir=configs_dir)
+    if taken:
+        return (
+            jsonify({"error": f"A profile named {safe} already exists. Choose another name."}),
+            409,
+        )
     (current_app.config["RESUMES_DIR"] / safe).mkdir(exist_ok=True)
     logger.info("Created user: %s", safe)
     return jsonify({"username": safe, "config": config})
@@ -251,11 +283,11 @@ def delete_user(username: str) -> ResponseReturnValue:
     Refused (403) before anything is removed: the sample profiles in `_SAMPLE_PROFILES`.
 
     Not removed: rows in `logs/llm_calls.jsonl` (owner decision, 2026-12-11) and annotation
-    fixtures, which are keyed by fixture name. A request for the same profile that lands
-    between the row's delete and the config's can re-create an empty row, so the row is
-    deleted once more after the config has gone. Not guarded: a request that was already
-    past its user check when the config went and writes its row after that second delete;
-    the app has no per-profile lock.
+    fixtures, which are keyed by fixture name. The row and the config are removed under
+    `PROFILE_LOCK`, which row creation also takes, so a request for the same profile that
+    lands in between waits and then adds no row. A request that was already past its user
+    check when the config went gets an error from the import, not a row. The lock covers
+    one server process.
     """
     if secure_filename(username) != username:
         return jsonify({"error": "Invalid username"}), 400
@@ -325,31 +357,25 @@ def delete_user(username: str) -> ResponseReturnValue:
     if remaining:
         remaining.append("database")
     else:
-        # The rows and the config go together, last and back to back: any request for this
-        # profile that arrives while the config still exists can re-create the row from it
-        # (`_get_or_provision_candidate`), so the gap between the two is kept to one unlink.
-        if _delete_candidate_row(safe_user):
-            removed.append("database")
-        try:
-            config_path.unlink(missing_ok=True)
-        except OSError:
-            logger.exception("Deleting profile %s: could not remove its config", safe_user)
-        else:
-            removed.append("config")
-            # A request that arrived while the config still existed can have re-created the
-            # row from it. With the config gone no new request can, so one more delete
-            # removes whatever was created in that gap. Almost always it deletes nothing.
-            # If it fails, the profile is deleted all the same (its rows went with the first
-            # delete and a retry would be a 404), so the failure is logged, not answered.
+        # The rows and the config go together, last, under the lock that row creation also
+        # takes (`_get_or_provision_candidate`). A request for this profile that arrives in
+        # between waits, then finds no config and adds no row, so the row is deleted once.
+        # The row goes first: if that fails the config stays, the profile is still listed,
+        # and the delete can be repeated.
+        with provisioning.PROFILE_LOCK:
             try:
-                if _delete_candidate_row(safe_user) and "database" not in removed:
+                if _delete_candidate_row(safe_user):
                     removed.append("database")
             except Exception:
-                logger.exception(
-                    "Deleting profile %s: the follow-up row delete failed; an empty row "
-                    "created at the last moment may remain",
-                    safe_user,
-                )
+                logger.exception("Deleting profile %s: could not remove its rows", safe_user)
+                remaining.append("database")
+            else:
+                try:
+                    config_path.unlink(missing_ok=True)
+                except OSError:
+                    logger.exception("Deleting profile %s: could not remove its config", safe_user)
+                else:
+                    removed.append("config")
     if "config" not in removed:
         return (
             jsonify(
@@ -417,13 +443,22 @@ def update_config(username: str) -> ResponseReturnValue:
     """
     if not secure_filename(username):
         return jsonify({"error": "Invalid username"}), 400
-    if not _safe_username(username, configs_dir=current_app.config["CONFIGS_DIR"]):
+    configs_dir = current_app.config["CONFIGS_DIR"]
+    safe_user = _safe_username(username, configs_dir=configs_dir)
+    if not safe_user:
         return jsonify({"error": "User not found"}), 404
     config = request.json
     errors = validate_config(config)
     if errors:
         return jsonify({"errors": errors}), 400
-    _save_config(username, config, configs_dir=current_app.config["CONFIGS_DIR"])
+    # The profile is looked up again under the lock a delete holds, and written there: a
+    # delete that finished since the first check must not have its config written back.
+    with provisioning.PROFILE_LOCK:
+        still_there = _safe_username(safe_user, configs_dir=configs_dir) is not None
+        if still_there:
+            _save_config(username, config, configs_dir=configs_dir)
+    if not still_there:
+        return jsonify({"error": "User not found"}), 404
 
     # Item 130: the AI calls and the document header read the profile from the candidate
     # row, so the save has to reach it too. One query; nothing is written when the user has
