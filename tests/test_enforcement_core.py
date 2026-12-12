@@ -567,6 +567,43 @@ class TestBlockMergeToMainUnit:
         command = "git commit -F - <<'EOF'\ncost was $5\nran git merge feat/y earlier\nEOF"
         assert not block_merge_to_main.decide(command, str(repo)).blocked
 
+    # --- item 211: a line continuation inside a heredoc body ------------------
+    @pytest.mark.parametrize(
+        "command",
+        [
+            "bash <<EOF\ngit $OPTS \\\nmerge x\nEOF",
+            "bash <<EOF\ngit \\\n$OPTS \\\nmerge x\nEOF",
+            "bash <<'EOF'\ngit $OPTS \\\nmerge x\nEOF",
+            "bash <<EOF\ngit $OPTS \\\r\nmerge x\nEOF",
+        ],
+    )
+    def test_heredoc_continuation_does_not_hide_an_expansion(
+        self, tmp_path: Path, command: str
+    ) -> None:
+        """The shell joins a backslash-newline, so `git $OPTS \\` then `merge x` is one command
+        with an expansion beside the merge: it cannot be placed, exactly as on one line."""
+        repo = _make_repo(tmp_path, "heredoc_continued", "feat/x")
+        one_line = "bash <<EOF\ngit $OPTS merge x\nEOF"
+        assert block_merge_to_main.decide(one_line, str(repo)).blocked
+        assert block_merge_to_main.decide(command, str(repo)).blocked, command
+
+    @pytest.mark.parametrize(
+        "command",
+        [
+            # No expansion anywhere: a continued merge on a feature branch stays allowed.
+            "bash <<EOF\ngit \\\nmerge x\nEOF",
+            # A continued prose line that holds no merge command.
+            "git commit -F - <<EOF\nfix: price is $5 \\\nper merge\nEOF",
+            # The `$` is on a line that is not continued into the merge's line.
+            "cat <<EOF\nIt costs $5.\ngit merge \\\nx\nEOF",
+        ],
+    )
+    def test_heredoc_continuation_without_an_expansion_beside_the_merge_is_allowed(
+        self, tmp_path: Path, command: str
+    ) -> None:
+        repo = _make_repo(tmp_path, "heredoc_continued_ok", "feat/x")
+        assert not block_merge_to_main.decide(command, str(repo)).blocked, command
+
     # --- defect (i): merge-base / merge-tree false positive -----------------
     def test_defect_i_merge_base_is_not_a_merge(self, tmp_path: Path) -> None:
         repo = _make_repo(tmp_path, "merge_base_main", "main")

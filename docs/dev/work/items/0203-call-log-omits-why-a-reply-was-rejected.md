@@ -42,3 +42,13 @@ Known gap, left as is: a custom `ValueError` from a model validator (for example
 Tests: `tests/test_call_record_identity.py` (both parse loops: leak, JSON decode failure, missing key, refused, soft leak, retry send failure, caps, no reply text in the row). Consumer enumeration: `docs/dev/blast-radius/call-log-rejection-reason.md`. Docs listing the row's fields updated: `SECURITY.md`, `commands/bench.md`, `docs/wiki/pages/llm-call-catalog.md`, `docs/wiki/pages/deterministic-llm-boundary.md`, `CHANGELOG.md`.
 
 Not done, and why this item stays open: no real call has produced a row with the field (item 194's calibration run is the first chance), and the two observations under "not examined" above (0 cached tokens on retries; whether the pair fixtures ship handles) are untouched.
+
+### 2026-12-11 -- real rows carry the field (read-only look at the call log, no model call)
+
+Observed on `fix/merge-guard-heredoc-continuation`, by a scratch script that reads `logs/llm_calls.jsonl` and prints counts and key names only:
+
+- 94 rows carry `rejection`, all dated 2026-12-10, across 76 run ids: 64 `rejected_retried`, 29 `refused`, 1 `accepted_soft_leak`. All 94 have an `api_request_id` beginning `req_`, non-zero input and output tokens and `status = "ok"` (90 Haiku, 4 Sonnet), so they are real calls and not test rows.
+- Shapes: 48 are `{"error": "JSONDecodeError"}`; 46 are `{"error": "ValidationError", "errors": [...]}` and every one of those names the `handle_leak` guard.
+- Every `rejected_retried` row written after the feature commit (`c01e55fb`, 2026-12-10T17:37Z) carries the field: the 64 with it run from 19:27Z to 23:54Z. The 7 rows of that day without it run from 08:10Z to 08:38Z, before the commit. The 22 rows of 2026-11-01 predate it too.
+
+So the first "not done" above is now done. **Left open, for the owner to close or split:** the two observations under "not examined" at the top (0 cached tokens on retries; whether the pair fixtures ship handles) are still untouched, and closing this item would drop them from the board. Proposed `verified_by` if it is closed: `tests/test_call_record_identity.py::test_a_leak_rejection_names_the_guard_the_path_and_the_handles`.

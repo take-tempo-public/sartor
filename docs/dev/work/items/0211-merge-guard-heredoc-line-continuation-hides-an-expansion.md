@@ -5,13 +5,13 @@ kind = "item"
 title = "Merge guard: a line continuation in a shell-fed heredoc hides an expansion from its merge"
 status = "open"
 decision_owner = "user"
-branches = ["feat/handoff-template-at-own-commit"]
+branches = ["feat/handoff-template-at-own-commit", "fix/merge-guard-heredoc-continuation"]
 refs = [
   "scripts/enforcement/guards/block_merge_to_main.py:_Verdict.raw",
   "docs/dev/diagnosis/merge-guard-direction.md",
   "docs/dev/handoffs/merge-guard-direction.md",
 ]
-summary = "On a feature branch, `git $OPTS \\` then `merge x` on the next heredoc line is allowed; one line is blocked. Not fixed."
+summary = "A merge split over two heredoc lines hid its expansion from the guard. Fixed by joining lines; owner to close."
 ```
 
 Filed on 2026-12-11 at the owner's direction ("File the known bypass"), on
@@ -64,3 +64,14 @@ rebuild it.
 ## Updates
 
 ### 2026-12-11 -- filed with the observation; the owner decides whether it is worth a fix
+
+### 2026-12-11 -- fixed on `fix/merge-guard-heredoc-continuation` (owner's pick: "Join continued lines (Recommended)")
+
+Dossier, with the probe output before and after: `docs/dev/diagnosis/merge-guard-heredoc-continuation.md`.
+
+- The six rows above were re-run first and gave the same six verdicts. Four red tests (row 2, a double continuation, a quoted delimiter, a CRLF line end) failed on the guard as it was (`4 failed, 3 passed`, commit `1507b7dc`).
+- The fix: `_Verdict.raw` joins continued lines in a heredoc body before reading it. The mechanism in "Where" above is now confirmed by the change, not only read.
+- `tests/test_enforcement_core.py`: 269 passed, 2 skipped, no retry.
+- **Two forms that were allowed are now blocked, and neither is the defect.** Row 4 above (`git merge \` then `$BRANCH`), which this item called correctly allowed, and a prose line that ends in a backslash, holds a `$`, and is followed by a line with `git merge`. In both, the same text on one line was already blocked before this change (checked against the old guard file). They are the existing "a merge beside any expansion in unparsed text" over-block reaching one more spelling; not narrowed, because the older over-blocks are the owner's to discuss.
+- **Status left open:** the decision owner is the user. Proposed `verified_by` for the close: `tests/test_enforcement_core.py::TestBlockMergeToMainUnit::test_heredoc_continuation_does_not_hide_an_expansion`.
+- From "Not known" above: row 3 was not traced further. Not probed: a `$(` split across lines, a newline inside quotes, `<<-` with tabs, a heredoc the guard does not recognise.

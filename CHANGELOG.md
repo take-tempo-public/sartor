@@ -26,6 +26,17 @@ Until now nothing in Sartor removed a person: no route, no control, no script. T
 
 **Not covered:** nothing stops a delete while another request for the same profile is still running, and one that lands at the last moment can leave an empty database row behind. In a source checkout the tracked `configs/example.config` and `configs/testuser.config` are listed as profiles and can be deleted like any other. A profile can be named `bundled`, which shares a folder with the shipped templates in a source checkout; that profile's own uploaded templates are therefore left in place when it is deleted.
 
+### Fixed: the merge guard reads a continued line inside a heredoc as the shell does (`fix/merge-guard-heredoc-continuation`, item 211)
+
+A developer-tooling change: the `block-merge-to-main` guard for agent shell commands. Nothing in the app changes.
+
+- **A merge split over two heredoc lines is judged like the same merge on one line.** On a feature branch, `git $OPTS \` followed by `merge x` inside a heredoc fed to a shell was allowed, while the one-line form was blocked because the variable could move the merge to `main`. The guard now joins continued lines in a heredoc body first.
+- **Two spellings that were allowed are now blocked,** in line with how their one-line forms were already judged: `git merge \` followed by `$BRANCH`, and a line of prose that ends in a backslash, holds a `$`, and is followed by a line containing `git merge`. Both only occur inside a heredoc.
+
+**Not covered:** a `$(` opened on one line and closed on another, and a newline inside quotes, were not examined. Evidence: `docs/dev/diagnosis/merge-guard-heredoc-continuation.md`.
+
+Also on this branch: the full eval run's cost in `AGENTS.md` and `docs/dev/architecture.md` now reads "from about $0.55 to $0.60", matching the console (item 134, which this closes).
+
 ### Changed: a handoff is checked against the template it was written under (`feat/handoff-template-at-own-commit`, items 135 and 177)
 
 A developer-tooling change to `scripts/verify_doc_template.py`. Nothing in the app changes.
