@@ -3827,3 +3827,13 @@ unfixed certification-requirement defect (item 194).
 **Checks:** `python scripts/wiki_cites.py`: OK, 0 violations.
 
 **Retune signal:** none from this pass.
+
+## 2026-12-11 — scoped close-out check, `docs/handoff-template-text` (verified no-edit)
+
+**Trigger:** the branch edits three lines of `docs/dev/AGENT_HANDOFF_TEMPLATE.md` (the two gate lines, and the pointer in binding rule 3) and removes one reviewed exception from `scripts/doc_lints.py`. Both files are wiki-relevant. Scoped to this branch: the checkpoint is not advanced.
+
+**Verified no-edit:** a grep of `docs/wiki/pages` for `AGENT_HANDOFF_TEMPLATE` and `handoff template` returns one line, in `consistency-tracks-enforcement`, about the recurrence section, which is unchanged. The pages that mention `doc_lints` (`code-module-map`, `docs-information-architecture`) describe its rules and do not list its reviewed exceptions. No page quotes any of the three lines. No page was edited and no audit was needed.
+
+**Second commit, same branch:** the exit-3 sentence in the template, `docs/dev/maintainer-lane.md` and `docs/dev/n1-baseline-pipeline.md` now names the pre-drain stall. A grep of `docs/wiki/pages` for `green-after-retries` returns one line, the `scripts/ci_wait.py` row of `code-module-map`, which was corrected and audited on `fix/keyboard-reorder-instrument`. No page edit.
+
+**Retune signal:** none from this pass.

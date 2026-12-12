@@ -225,7 +225,7 @@ find it.**
   the repo and git — never continue from a summary as though it were the evidence.
 - **A thin context is a handoff trigger, not a push-harder trigger.**
 
-**3. Hooks are not obstacles (see `feedback_hook_discipline`).**
+**3. Hooks are not obstacles (see `AGENTS.md`, "Branch before code changes").**
 - **NEVER** bypass a hook on your own initiative. Never hand-create the file a hook
   checks for. Never skip a step that has no escape hatch. Escape hatches
   (`CLAUDE_ALLOW_MAIN_EDITS=1`, `CLAUDE_CONFIRM_MERGE=1`) are legitimate **only when
@@ -270,7 +270,7 @@ selector) — and **decide-and-document each site before the first edit.**
 <!-- verbatim -->
 
 - Branch before any code edit (`require-feature-branch` hook enforces this)
-- Quality gate before every commit: `ruff check .` + `mypy .` + `pytest`
+- Quality gate before every commit: `python -m scripts.gate`
 - Every new Flask route: `_safe_username()` + `_within()` + `secure_filename()`
   — `route-security-lint` hook enforces this on `app.py` edits
 - No LLM calls in `hardening.py`, `parser.py`, `generator.py`, `scraper.py`,
@@ -317,7 +317,7 @@ selector) — and **decide-and-document each site before the first edit.**
    of this sweep, not a declaration. NEVER merge and then open a follow-up branch for
    a doc / memory / note edit — that re-triggers the marker-wipe ceremony; fold it in
    before the merge.
-1. Quality gate green: `ruff check .` + `mypy .` + `pytest`
+1. Quality gate green: `python -m scripts.gate`
 2. Write the next-agent handoff at `docs/dev/handoffs/<branch-slug>.md` from
    this template (`docs/dev/AGENT_HANDOFF_TEMPLATE.md`), stamped per
    `docs/dev/prov/SPEC.md` §1, then validate it:
@@ -350,9 +350,11 @@ selector) — and **decide-and-document each site before the first edit.**
    divergence fails loudly instead of silently manufacturing a merge commit.
    **`scripts/ci_wait.py` is the single definition of "the PR is green" — never
    hand-roll a watcher, a poll loop, or a `gh pr checks … | jq` one-liner.** It
-   exits **0** only when every required check passed *and* no test needed a
-   retry; **3 = green-after-retries** (charter C-7 rule 3 — stop and look, do
-   not merge on it reflexively), **1** a failing required check plus its log
+   exits **0** only when every required check passed, no test needed a retry
+   *and* the UX tier reported no unintended pre-drain stall; **3 = green, but
+   stop and look**: a test needed a retry, or the UX tier's pre-drain report
+   shows a stall outside the tests that stall on purpose (charter C-7 rule 3 —
+   do not merge on it reflexively), **1** a failing required check plus its log
    tail, **8** the deadline expiring, **2** a wrapper error. Two hand-rolled
    30-minute watches once ran to completion emitting *nothing* while a required
    check was already red — that silence is the failure this replaces.

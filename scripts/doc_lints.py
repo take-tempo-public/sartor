@@ -261,13 +261,6 @@ _REVIEWED_ENUMERATIONS: tuple[tuple[str, str, str, str], ...] = (
         "every in-flight handoff is validated against it byte-for-byte",
     ),
     (
-        "docs/dev/AGENT_HANDOFF_TEMPLATE.md",
-        "gate-steps",
-        "Quality gate",
-        "item 135: the template's verbatim gate line is the owner's decision; every in-flight "
-        "handoff is validated against it byte-for-byte",
-    ),
-    (
         "docs/dev/RELEASE_ARC.md",
         "gate-steps",
         "Verified live: full quality gate green",

@@ -26,6 +26,16 @@ Until now nothing in Sartor removed a person: no route, no control, no script. T
 
 **Not covered:** nothing stops a delete while another request for the same profile is still running, and one that lands at the last moment can leave an empty database row behind. In a source checkout the tracked `configs/example.config` and `configs/testuser.config` are listed as profiles and can be deleted like any other. A profile can be named `bundled`, which shares a folder with the shipped templates in a source checkout; that profile's own uploaded templates are therefore left in place when it is deleted.
 
+### Changed: the handoff template names the gate command and points at a repo file (`docs/handoff-template-text`, items 135 and 177)
+
+A developer-process change. Nothing in the app changes.
+
+- **The template's two gate lines say `python -m scripts.gate`.** They listed three commands, fewer than the gate runs.
+- **Binding rule 3 points at `AGENTS.md`, "Branch before code changes",** in place of the name of a memory file that only one machine has.
+- **Exit 3 of `python -m scripts.ci_wait` is described as it now behaves** in the template, `docs/dev/maintainer-lane.md` and `docs/dev/n1-baseline-pipeline.md`: green, but a test needed a retry or the UX tier reported an unintended pre-drain stall. The owner confirmed the exit code on 2026-12-11.
+
+Handoffs written before this change are still accepted: each is checked against the template as it was at its own commit. Consumer list: `docs/dev/blast-radius/handoff-template-text.md`.
+
 ### Fixed: the flake-rate tool can measure the UX tier again, and `ci_wait` reports a bounded stall (`fix/keyboard-reorder-instrument`, item 30)
 
 A developer-tooling change. Nothing in the app changes, and item 30's flake is not fixed.
