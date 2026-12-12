@@ -13,6 +13,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed: three things deleting a profile left behind (`fix/profile-delete-leftovers`, item 133)
+
+- **A row re-created at the last moment is removed.** A request for the profile that arrived between the delete of its database row and the removal of its config could re-create an empty row, which then belonged to no profile. The route now deletes the row once more after the config has gone.
+- **The sample profiles cannot be deleted.** `DELETE /api/users/<username>` answers 403 for `example` and `testuser`, whose files the repository tracks, before removing anything. Settings shows the route's message. This is by name: a profile you created with one of those names cannot be deleted from Settings either.
+- **The page no longer keeps another profile's application.** Selecting a different profile, or deleting the selected one, clears the application the Compose and preview requests were bound to, so the wizard's later steps lock again until that profile's own job description is analyzed or one of its applications is resumed. Selecting the same profile again changes nothing.
+
+**Not covered:** a request that had already passed its own user check when the config was removed, and writes its row after the second delete, can still leave a row; the app has no per-profile lock. Other state of the previous profile's run (the analysis shown in step 1, the generated documents' paths) is not cleared by a switch. Evidence: `docs/dev/diagnosis/profile-delete-leftovers.md`.
+
 ### Added: a profile can be deleted (`feat/profile-delete`, item 133)
 
 Until now nothing in Sartor removed a person: no route, no control, no script. The only removal was retiring one application.
@@ -24,7 +32,7 @@ Until now nothing in Sartor removed a person: no route, no control, no script. T
 - **Changed: saving a profile no longer creates one.** `PUT /api/users/<username>/config` answers 404 for a user that does not exist; it used to write a new config. Without this, a page left open on a deleted profile brought the profile back on the next save. `POST /api/users` is the one route that creates a profile.
 - **The shared confirm dialog** (`cbConfirm` in `static/app.js`) gained an optional typed-confirmation field. Existing dialogs do not use it and behave as before.
 
-**Not covered:** nothing stops a delete while another request for the same profile is still running, and one that lands at the last moment can leave an empty database row behind. In a source checkout the tracked `configs/example.config` and `configs/testuser.config` are listed as profiles and can be deleted like any other. A profile can be named `bundled`, which shares a folder with the shipped templates in a source checkout; that profile's own uploaded templates are therefore left in place when it is deleted.
+**Not covered:** nothing stops a delete while another request for the same profile is still running (narrowed by the entry above). A profile can be named `bundled`, which shares a folder with the shipped templates in a source checkout; that profile's own uploaded templates are therefore left in place when it is deleted.
 
 ### Changed: session wrap-up: the merge guard's harmless refusals are documented, and the flake store is refreshed (`chore/session-wrap-2026-12-11`)
 

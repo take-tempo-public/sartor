@@ -339,8 +339,17 @@ def delete_user(username: str) -> ResponseReturnValue:
             # A request that arrived while the config still existed can have re-created the
             # row from it. With the config gone no new request can, so one more delete
             # removes whatever was created in that gap. Almost always it deletes nothing.
-            if _delete_candidate_row(safe_user) and "database" not in removed:
-                removed.append("database")
+            # If it fails, the profile is deleted all the same (its rows went with the first
+            # delete and a retry would be a 404), so the failure is logged, not answered.
+            try:
+                if _delete_candidate_row(safe_user) and "database" not in removed:
+                    removed.append("database")
+            except Exception:
+                logger.exception(
+                    "Deleting profile %s: the follow-up row delete failed; an empty row "
+                    "created at the last moment may remain",
+                    safe_user,
+                )
     if "config" not in removed:
         return (
             jsonify(

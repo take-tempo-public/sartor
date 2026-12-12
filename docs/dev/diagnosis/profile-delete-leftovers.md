@@ -102,4 +102,67 @@ Not tested.
 
 ## The fix
 
-_Filled in after the changes are made and the tests have run._
+Commits `c70e7706` and the one after it. All tests named here were run on 2026-12-12, local
+Windows, Python 3.13.14.
+
+- **The race (O-1).** `delete_user` (`blueprints/users.py`) deletes the row once more after
+  the config has gone. With the config gone no new request can provision, so that delete
+  removes a row created in the gap. The order is unchanged, so "the config goes last" and the
+  repeatable partial failure both still hold. The statement-count test moves on purpose from
+  one DELETE to two (O-6).
+- **The sample profiles (O-2).** The route answers 403 for `example` and `testuser`
+  (`_SAMPLE_PROFILES`), after the unknown-user check and before anything is removed. The page
+  needed no change to show it (O-5). **By name:** a profile a person created with one of those
+  names cannot be deleted from Settings either, and the message calls it a sample. The owner
+  approved "by name" in the plan; the consequence is put to the owner in the handoff.
+- **The page state (O-3).** `onUserSelect` (`static/app.js`) clears `lastContextPath` and
+  `_composeApplicationId` when the name selected differs from the current one, before its
+  first await. The same profile again keeps them (O-7).
+- **After the changes:** `tests/test_profile_delete.py`, `tests/test_users_routes.py`,
+  `tests/test_app_security.py` and `tests/test_route_containment_gate.py`: `66 passed`. The six
+  browser tests in `tests/ux/regression/test_20261211_profile_delete.py` and
+  `test_20261212_profile_delete_leftovers.py`: `6 passed`.
+
+### The independent review
+
+One reviewer (a subagent with no shell; it read the code and ran nothing) was given the diff
+and asked to refute it. I checked each finding against the code before acting on it.
+
+1. **Confirmed and fixed:** an exception from the second row delete escaped as a bare HTML 500
+   after the config was already gone, and a retry would then answer 404. Red test first,
+   `test_a_failure_of_the_second_row_delete_does_not_turn_a_finished_delete_into_an_error`:
+
+   ```
+   E   AssertionError: <!doctype html>
+   E     <title>500 Internal Server Error</title>
+   E   assert 500 == 200
+   ```
+
+   Fixed: the failure is logged and the route answers the finished delete. The reviewer wrote
+   that the profile's corpus and applications would be stranded; they are not, because the
+   first delete has already removed them by then. What can remain is the empty row from the
+   gap, which is the state before this branch.
+2. **Confirmed and fixed:** the race test's roster assertion could not fail (the roster is
+   built from config files). Removed; the row count is the assertion that carries the test.
+3. **Recorded, not changed:** the refusal is by name (above), and Settings still offers the
+   button for the two sample names and refuses after the name is typed.
+4. **Recorded, not changed:** a profile with no row whose row was created in the gap reports
+   `database` under `removed`. It was removed, so the report is accurate.
+5. **Recorded, not changed:** in the delete browser test the wait on the picker's ready
+   attribute can be met by the earlier selection; the value check after it is what waits.
+
+The reviewer found sound: the second delete cannot touch another profile; the order of the
+403; no test, script or page flow deletes `example` or `testuser`; no caller of
+`onUserSelect` sets state before the call that is needed after it; no path changes
+`currentUser` outside it; no temporal-dead-zone risk.
+
+### Limits, stated
+
+- A request already past its own user check when the config went, which writes its row after
+  the second delete, can still leave a row. There is no per-profile lock.
+- If the second delete fails, an empty row from the gap can remain, and only the log says so.
+- Other state of the previous profile's run stays on the page after a switch (I-3).
+- Whether a stale handle could have reached another profile's application was not examined
+  (I-2); the handles are now cleared, which removes the route to it from a switch or a delete.
+- The macOS case-variant check, call-log rows of a deleted profile and a profile named
+  `bundled` are untouched, as the plan says.

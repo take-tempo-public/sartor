@@ -399,7 +399,34 @@ class TestDeleteProfile:
         assert r.status_code == 200, r.get_json()
         assert not paths["config"].exists()
         assert _table_counts()["candidate"] == 0, "a row with no profile behind it was left"
-        assert del_app.client.get("/api/candidates/roster").get_json()["candidates"] == []
+
+    def test_a_failure_of_the_second_row_delete_does_not_turn_a_finished_delete_into_an_error(
+        self, del_app, monkeypatch
+    ):
+        """By the second row delete the folders, the rows and the config are gone: the profile
+        is deleted. If that last statement fails (a locked database, say) the answer is still
+        the deleted profile, not a bare 500 the person cannot act on: a retry would be a 404."""
+        import blueprints.users as users_module
+
+        paths = _seed_files(del_app, "alice")
+        _seed_rows("alice")
+        real = users_module._delete_candidate_row
+        calls: list[str] = []
+
+        def _fail_second_time(username: str) -> int:
+            calls.append(username)
+            if len(calls) == 2:
+                raise RuntimeError("database is locked")
+            return real(username)
+
+        monkeypatch.setattr(users_module, "_delete_candidate_row", _fail_second_time)
+        r = _delete(del_app, "alice")
+
+        assert calls == ["alice", "alice"]
+        assert r.status_code == 200, r.get_data(as_text=True)[:200]
+        assert r.get_json()["ok"] is True
+        assert not paths["config"].exists()
+        assert _table_counts()["candidate"] == 0
 
     @pytest.mark.parametrize("name", ["example", "testuser"])
     def test_the_sample_profiles_are_refused(self, del_app, name):
