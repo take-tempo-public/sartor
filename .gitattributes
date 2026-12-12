@@ -19,6 +19,8 @@
 *.jsonl text eol=lf
 *.ini   text eol=lf
 *.mako  text eol=lf
+*.log   text eol=lf
+*.tsv   text eol=lf
 
 # Config files — always LF
 *.config text eol=lf
