@@ -101,7 +101,43 @@ this session cannot drive. That is stated, not worked around.
 
 ## The fix
 
-_Filled in after the checks above have run._
+`tests/test_hardening.py`, `TestWriteContextAtomic` only (commit `1cec6823`). No production code.
+
+- The control writer does what `Path.write_text` does, truncate then write, in two halves. After
+  the first half it holds the file, **once and for at most 10 s** (`_HOLD_S`), until a reader has
+  reported a torn read. `_torn_reads` gained an optional `on_torn` callback for that; the readers
+  and the hammer are otherwise as they were. The subject arm is unchanged.
+- The control assertion and its message are unchanged. It now fails only if no reader reports a
+  partial file while one is held in front of it for 10 s.
+
+What the checks showed, all on 2026-12-12, local Windows, Python 3.13.14:
+
+- **The hold path works when nothing else produces a tear.** On this machine the first half of
+  a 1 MB write is slow enough that a reader sees it before the hold is reached, so the test
+  itself does not exercise the hold here. A scratch probe did, with a payload small enough that
+  the half-write is instant: 50 rounds of one held write against one polling reader. Its output
+  is `docs/dev/diagnosis/torn-read-control-arm/hold-probe.txt`; last line:
+  `DONE rounds=50 hold_engaged=49 released_by_reader=49 worst_hold_s=0.0146`. In the fiftieth
+  round the reader saw the tear before the hold was reached.
+- **Mutation A** (the reader's `JSONDecodeError` branch turned off): the test failed at the
+  control, `assert []`, after one hold (`11.57s call`, `1 failed in 13.99s`). As predicted.
+- **Mutation B** (a plain `write_text` in the subject arm): the test failed at the subject,
+  `AssertionError: write_context_atomic exposed a partial file: ['Expecting value: line 1 column
+  1 (char 0)', ...`, `1 failed in 3.11s`. As predicted.
+- Both mutations were reverted with the same tool that made them; `git diff -- tests/` printed
+  nothing afterwards.
+- **200 runs of the committed test method in one process: 0 failures.** Output:
+  `docs/dev/diagnosis/torn-read-control-arm/after-200.txt`, last line `DONE runs=200 fails=0`.
+
+**Limits, stated:**
+
+- Nothing here ran on Linux. The first evidence that the control holds on the CI runner will be
+  CI itself.
+- The control now proves the readers can see a partial file when one exists. It no longer
+  proves they would catch a window as short as a real `write_text` leaves on a fast machine
+  (I-3). Mutation B shows the subject arm catches a real `write_text` on this machine; on the CI
+  runner that power is unmeasured, and the old control's failures suggest it is not total.
+- The mutation checks are not committed tests. They were run by hand once.
 
 ---
 

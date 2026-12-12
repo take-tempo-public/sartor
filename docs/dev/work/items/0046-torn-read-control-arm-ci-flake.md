@@ -133,3 +133,16 @@ Dossier: `docs/dev/diagnosis/torn-read-control-arm.md`.
   writer, 0 misses, between 33 and 59 torn reads per call (Windows, Python 3.13.14; the output
   is `docs/dev/diagnosis/torn-read-control-arm/before-300.txt`). So the miss cannot be studied
   here by looping, and why the CI runner misses stays a hypothesis.
+- **Changed, test only:** the control writer truncates and writes as `write_text` does and holds
+  the file half-written, once and for at most 10 s, until a reader has reported a torn read. The
+  subject arm is unchanged.
+- **Checked:** with the reader's torn-read branch turned off the control fails; with a plain
+  `write_text` in the subject arm the subject assertion fails; both reverted. 200 local runs of
+  the changed test, 0 failures. A probe with a small payload shows the hold engaging and being
+  released by the reader (49 of 50 rounds, longest hold 0.015 s).
+- **Not shown:** anything on Linux. Whether the subject arm would catch a non-atomic write on a
+  fast CI runner is unmeasured; the old control's failures suggest not always.
+- **Stays open.** What would close it: the py3.13 leg green on this test over enough CI runs to
+  mean something. Proposed `verified_by`, for the owner or a later session once that count
+  exists: `tests/test_hardening.py::TestWriteContextAtomic::test_reader_never_observes_a_partial_file`
+  with the run ids.

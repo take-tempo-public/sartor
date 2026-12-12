@@ -1,2 +1,3 @@
 {"event": "consumed", "doc": "docs/dev/handoffs/session-wrap-2026-12-11.md", "session": "9aa81270-3511-4bf1-9b13-123e0b2ba249", "branch": "main", "commit": "9f91ba55", "actor": "amodal1", "agent": "anthropic/claude-fable-5-2", "ts": "2026-12-12T08:36:25Z", "fingerprint": "eaf45612750e"}
 {"event": "generated", "doc": "docs/dev/handoffs/reorder-stall-capture.md", "session": "9aa81270-3511-4bf1-9b13-123e0b2ba249", "branch": "fix/reorder-stall-capture", "commit": "acd104c2", "actor": "amodal1", "agent": "anthropic/claude-fable-5-2", "ts": "2026-12-12T09:14:40Z", "fingerprint": "a345286be6d8"}
+{"event": "compacted", "session": "9aa81270-3511-4bf1-9b13-123e0b2ba249", "branch": "fix/torn-read-control-arm", "trigger": "auto", "ts": "2026-12-12T09:20:26Z"}
