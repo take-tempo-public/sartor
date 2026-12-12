@@ -139,7 +139,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from scripts.ci_wait import scan_reruns
+from scripts.ci_wait import PredrainScan, scan_predrain, scan_reruns
 
 SCHEMA = 1
 #: Bump when `parse_session`/`parse_run_log`'s output shape changes, so a later
@@ -148,7 +148,14 @@ SCHEMA = 1
 #: v2 (item 144): `session.skipped_nodeids` became `skipped_digest` + `skipped_size`,
 #: the list itself stored once per shard as a content-addressed `roster` record, and
 #: roster de-duplication widened from per-run to per-shard.
-PARSER_VERSION = 2
+#: v3 (item 30): the ux tier's `[ux] networkidle pre-drain:` report is a known line and is
+#: recorded as `session.predrain`. Under v2 that line was an unparsed line, so every ux
+#: session that printed it (all of them since 2026-10-15) was unreconciled and left out of
+#: the rates (`docs/dev/diagnosis/keyboard-reorder-instrument.md`, O-5 and O-6).
+PARSER_VERSION = 3
+#: What `slim` rewrites a v1 record to. Not `PARSER_VERSION`: a slimmed record has the v2
+#: shape and no `predrain` field.
+_SLIM_TARGET_VERSION = 2
 
 EXIT_OK = 0
 EXIT_NOTHING_TO_REPORT = 1
@@ -314,6 +321,9 @@ class Session:
     swallowed_traceback_lines: int
     reconciled: bool
     anomalies: tuple[str, ...]
+    #: The session's pre-drain report (item 30). `predrain.lines == 0` means the session
+    #: printed none: not measured, which is not "no stalls".
+    predrain: PredrainScan
 
 
 @dataclass(frozen=True)
@@ -513,6 +523,10 @@ def parse_session(job: str, session_index: int, body_lines: Sequence[str]) -> Se
             continue
         if "[ux] rerun-rate alarm" in line or "attempt(s) failed" in line:
             continue  # authoritative parse of these is `scan_reruns` on the joined text
+        if "[ux] networkidle pre-drain:" in line:
+            # Item 30. Authoritative parse is `scan_predrain` on the joined text; its
+            # `<nodeid> - stalled N s` detail lines fall to the nodeid-start rule below.
+            continue
 
         outcome_match = outcome_re.match(line)
         if outcome_match is not None:
@@ -566,8 +580,16 @@ def parse_session(job: str, session_index: int, body_lines: Sequence[str]) -> Se
 
     session_text = "\n".join(body_lines)
     alarm_declared, alarm_detail = scan_reruns(session_text)
+    predrain = scan_predrain(session_text)
+    if not predrain.consistent:
+        # Visible, and not a reason to drop the session: the outcome lines still reconcile.
+        anomalies.append(
+            f"pre-drain report declares {predrain.declared_stalls} stall(s) but "
+            f"{len(predrain.stalls)} detail line(s) parsed"
+        )
 
     return Session(
+        predrain=predrain,
         job=job,
         session_index=session_index,
         tier=tier,
@@ -737,7 +759,7 @@ def slim_v1_records(records: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
                 new["skipped_digest"] = roster_digest(skipped) if skipped else ""
                 new["skipped_size"] = len(skipped)
             elif key == "parser_version":
-                new[key] = PARSER_VERSION
+                new[key] = _SLIM_TARGET_VERSION
                 new["slimmed_from_parser_version"] = 1
             else:
                 new[key] = value
@@ -812,9 +834,52 @@ def encode_session(session: Session, meta: RunMeta) -> tuple[dict[str, Any], lis
         "unparsed_lines": session.unparsed_lines,
         "swallowed_traceback_lines": session.swallowed_traceback_lines,
         "anomalies": list(session.anomalies),
+        "predrain": _predrain_record(session.predrain),
         "parser_version": PARSER_VERSION,
     }
     return record, roster_records
+
+
+def _predrain_record(predrain: PredrainScan) -> dict[str, Any] | None:
+    """The stored form of a session's pre-drain report; `None` when it printed none."""
+    if not predrain.lines:
+        return None
+    return {
+        "stalls": predrain.declared_stalls,
+        "reaches": predrain.reaches,
+        "waited_s": predrain.waited_s,
+        "stalled": [list(stall) for stall in predrain.stalls],
+        "unintended": [list(stall) for stall in predrain.unintended],
+    }
+
+
+def predrain_totals(session_records: Sequence[dict[str, Any]]) -> dict[str, Any]:
+    """Sum the pre-drain reports over session records (item 30). One pass.
+
+    `unintended` maps a test's node id to how many times it stalled, over the sessions
+    that printed a report. Sessions without one (every record older than parser v3, and
+    any session that never reached Compose) are counted apart: they say nothing about
+    stalls either way.
+    """
+    with_report = without = reaches = stalls = 0
+    unintended: dict[str, int] = {}
+    for record in session_records:
+        predrain = record.get("predrain")
+        if not isinstance(predrain, dict):
+            without += 1
+            continue
+        with_report += 1
+        reaches += int(predrain.get("reaches", 0))
+        stalls += int(predrain.get("stalls", 0))
+        for nodeid, _seconds in predrain.get("unintended", []):
+            unintended[nodeid] = unintended.get(nodeid, 0) + 1
+    return {
+        "sessions_with_report": with_report,
+        "sessions_without_report": without,
+        "reaches": reaches,
+        "stalls": stalls,
+        "unintended": dict(sorted(unintended.items())),
+    }
 
 
 # ---------------------------------------------------------------------------------
@@ -1165,12 +1230,15 @@ def _report(args: argparse.Namespace) -> int:
         return EXIT_NOTHING_TO_REPORT
 
     ranked, thin = rank(rates, min_attempts=args.min_attempts)
+    # The pre-drain report is a ux-tier line; reconciled or not does not matter to it.
+    predrain = predrain_totals([r for r in session_records if r.get("tier") == "ux"])
 
     if args.json:
         payload = {
             "sessions_total": len(session_records),
             "sessions_reconciled": len(reconciled),
             "sessions_excluded": unreconciled,
+            "predrain_ux": predrain,
             "ranked": [r.__dict__ for r in ranked],
             "insufficient_data": [r.__dict__ for r in thin],
         }
@@ -1181,8 +1249,29 @@ def _report(args: argparse.Namespace) -> int:
             f"({unreconciled} excluded)"
         )
         print(_render_table(ranked, thin))
+        print(_render_predrain(predrain))
 
     return EXIT_PARTIAL if unreconciled else EXIT_OK
+
+
+def _render_predrain(totals: dict[str, Any]) -> str:
+    """The ux tier's pre-drain stalls, in words (item 30)."""
+    measured = totals["sessions_with_report"]
+    unmeasured = totals["sessions_without_report"]
+    if not measured:
+        return (
+            f"pre-drain (ux): not measured - none of {unmeasured} ux session(s) in the store "
+            "carries a report (records older than parser v3 never do)"
+        )
+    unintended = totals["unintended"]
+    lines = [
+        f"pre-drain (ux): {sum(unintended.values())} unintended stall(s) in "
+        f"{totals['reaches']} reach(es) over {measured} session(s); "
+        f"{totals['stalls']} stall(s) in all, the rest deliberate; "
+        f"{unmeasured} session(s) carry no report"
+    ]
+    lines.extend(f"    {nodeid} - stalled in {n} session(s)" for nodeid, n in unintended.items())
+    return "\n".join(lines)
 
 
 def _slim(args: argparse.Namespace) -> int:

@@ -63,9 +63,17 @@ Exit codes:
   1  a required check failed, was cancelled, or reported `skipping`
   2  wrapper error — `gh` missing, PR unresolvable, branch protection unreadable, or
      the rerun scan could not run
-  3  all required checks green, **but** reruns were absorbed — stop and look
+  3  all required checks green, **but** reruns were absorbed, or the ux tier's
+     pre-drain report shows an unintended stall — stop and look
   8  still pending when the deadline expired
 ===  ============================================================================
+
+The pre-drain arm (item 30, `docs/dev/diagnosis/keyboard-reorder-instrument.md`): since
+2026-10-15 a stalled `networkidle` pre-drain costs 5 s and no longer fails an attempt, so
+the rerun alarm cannot see it. The ux tier prints `[ux] networkidle pre-drain: N stall(s)
+in M reach(es)` with one line per stalled test; a stall outside `DELIBERATE_STALL_TESTS`,
+or a count its detail lines do not account for, exits 3. **Not covered:** a run log with
+no report at all is said in the output and is not an alarm.
 
 Exit 3 applies C-7 rule 3 at the wrapper boundary without disturbing CI's deliberately
 report-only rerun policy (owner decision 2026-07-20, `docs/scroll-flake-ci-data-rerun-policy`):
@@ -106,7 +114,7 @@ _VERDICT_LABELS: dict[int, str] = {
     EXIT_GREEN: "GREEN",
     EXIT_FAILED: "NOT GREEN - required check failed",
     EXIT_ERROR: "ERROR",
-    EXIT_GREEN_WITH_RERUNS: "GREEN WITH RERUNS",
+    EXIT_GREEN_WITH_RERUNS: "GREEN WITH RERUNS OR A PRE-DRAIN STALL",
     EXIT_PENDING: "PENDING AT DEADLINE",
 }
 
@@ -124,6 +132,25 @@ _RUN_LINK_RE = re.compile(r"/actions/runs/(\d+)")
 # on this machine's cp1252 console (the same hazard `_safe_print` exists to absorb).
 _RERUN_ALARM_RE = re.compile(r"\[ux\] rerun-rate alarm: (\d+) test\(s\) needed a retry")
 _RERUN_DETAIL_RE = re.compile(r"(\S+::\S+) - (\d+) attempt\(s\) failed")
+
+# The ux tier's bounded-`networkidle` report (`tests/ux/conftest.py::_report_predrain_stalls`,
+# item 30). Since 2026-10-15 a stall costs 5 s and no longer fails an attempt, so the rerun
+# alarm above cannot see it; this line is the only place it shows.
+_PREDRAIN_RE = re.compile(
+    r"\[ux\] networkidle pre-drain: (\d+) stall\(s\) in (\d+) reach\(es\), (\d+(?:\.\d+)?) s waiting"
+)
+_PREDRAIN_DETAIL_RE = re.compile(r"(\S+::\S+)(?: \(\w+\))? - stalled (\d+(?:\.\d+)?) s")
+#: The tests that stall the pre-drain ON PURPOSE (a capability probe and the bound's own
+#: guard). A stall in any other test is unintended. Full node ids, matched exactly: renaming
+#: one of these makes its stall read as unintended, which is the loud direction to fail in.
+DELIBERATE_STALL_TESTS = frozenset(
+    {
+        "tests/ux/regression/test_20260604_bullet_drag_reorder.py::"
+        "test_diagnostic_p1_stalled_live_preview_iframe_vs_compose_reload_networkidle",
+        "tests/ux/regression/test_20261015_compose_predrain_bounded.py::"
+        "test_predrain_stall_is_bounded_and_swallowed",
+    }
+)
 
 _PASSING_BUCKETS = frozenset({"pass"})
 _PENDING_BUCKETS = frozenset({"pending"})
@@ -153,14 +180,46 @@ class Check:
 
 
 @dataclass(frozen=True)
+class PredrainScan:
+    """Every `[ux] networkidle pre-drain:` report in one log, summed.
+
+    `lines` is how many reports were found: 0 means no ux session that reached Compose
+    printed one, which is "not measured", never "no stalls". `declared_stalls` is what the
+    summary lines say; `stalls` is what the detail lines under them name. Both are kept so
+    a disagreement is reported instead of one number being trusted.
+    """
+
+    lines: int
+    declared_stalls: int
+    reaches: int
+    waited_s: float
+    stalls: tuple[tuple[str, float], ...]
+
+    @property
+    def unintended(self) -> tuple[tuple[str, float], ...]:
+        """The stalls in tests that do not stall on purpose."""
+        return tuple(s for s in self.stalls if s[0] not in DELIBERATE_STALL_TESTS)
+
+    @property
+    def consistent(self) -> bool:
+        """Whether the detail lines account for every stall the summary lines declare."""
+        return self.declared_stalls == len(self.stalls)
+
+
+_NO_PREDRAIN = PredrainScan(lines=0, declared_stalls=0, reaches=0, waited_s=0.0, stalls=())
+
+
+@dataclass(frozen=True)
 class RunScan:
-    """Result of scanning one workflow run's log for the ux rerun-rate alarm."""
+    """Result of scanning one workflow run's log for the ux rerun-rate alarm and the
+    pre-drain report."""
 
     run_id: str
     ok: bool
     error: str
     declared: list[int]
     tests: list[tuple[str, int]]
+    predrain: PredrainScan = _NO_PREDRAIN
 
 
 def parse_checks(payload: str) -> list[Check]:
@@ -230,6 +289,31 @@ def scan_reruns(log_text: str) -> tuple[list[int], list[tuple[str, int]]]:
         nodeid, attempts = match.group(1), int(match.group(2))
         tests[nodeid] = max(tests.get(nodeid, 0), attempts)
     return declared, sorted(tests.items())
+
+
+def scan_predrain(log_text: str) -> PredrainScan:
+    """Find the ux tier's pre-drain report in a fetched job/run log (item 30).
+
+    One pass per pattern over the text. Stalls are kept one per detail line, not
+    de-duplicated by test: a test that stalls twice is two stalls.
+    """
+    lines = declared = reaches = 0
+    waited = 0.0
+    for match in _PREDRAIN_RE.finditer(log_text):
+        lines += 1
+        declared += int(match.group(1))
+        reaches += int(match.group(2))
+        waited += float(match.group(3))
+    stalls = tuple(
+        (match.group(1), float(match.group(2))) for match in _PREDRAIN_DETAIL_RE.finditer(log_text)
+    )
+    return PredrainScan(
+        lines=lines,
+        declared_stalls=declared,
+        reaches=reaches,
+        waited_s=round(waited, 1),
+        stalls=stalls,
+    )
 
 
 def parse_protected_contexts(payload: str) -> frozenset[str]:
@@ -383,7 +467,52 @@ def _scan_run(run_id: str) -> RunScan:
             tests=[],
         )
     declared, tests = scan_reruns(result.stdout)
-    return RunScan(run_id=run_id, ok=True, error="", declared=declared, tests=tests)
+    return RunScan(
+        run_id=run_id,
+        ok=True,
+        error="",
+        declared=declared,
+        tests=tests,
+        predrain=scan_predrain(result.stdout),
+    )
+
+
+def _predrain_alarm(scans: Sequence[RunScan]) -> bool:
+    """Print what the pre-drain reports say; True when a stall needs a look (item 30).
+
+    An unintended stall is the flake the 5 s bound hides from the rerun alarm, so it gets
+    the same exit. So does a report whose detail lines do not account for its own count:
+    a stall that cannot be attributed is not known to be deliberate.
+
+    No report in any log is said, and is NOT an alarm: this function cannot tell a run
+    whose ux job never reached Compose from one whose recorder is dead.
+    """
+    reports = [scan.predrain for scan in scans if scan.predrain.lines]
+    if not reports:
+        print("ci-wait: no pre-drain report in any required run log - stalls NOT measured")
+        return False
+    stalls = [stall for report in reports for stall in report.stalls]
+    unintended = [stall for report in reports for stall in report.unintended]
+    declared = sum(report.declared_stalls for report in reports)
+    reaches = sum(report.reaches for report in reports)
+    print(
+        f"ci-wait: pre-drain - {declared} stall(s) in {reaches} reach(es) over "
+        f"{sum(report.lines for report in reports)} ux session(s); "
+        f"{len(stalls) - len(unintended)} deliberate, {len(unintended)} unintended"
+    )
+    alarm = False
+    if unintended:
+        alarm = True
+        print(f"ci-wait: PRE-DRAIN STALL ALARM - {len(unintended)} unintended stall(s)")
+        for nodeid, seconds in unintended:
+            print(f"    {nodeid} - stalled {seconds:g} s")
+    if declared != len(stalls):
+        alarm = True
+        print(
+            f"ci-wait: PRE-DRAIN STALL ALARM - the report declares {declared} stall(s) but "
+            f"{len(stalls)} detail line(s) parsed; the difference cannot be attributed"
+        )
+    return alarm
 
 
 def _print_checks(label: str, checks: Sequence[Check]) -> None:
@@ -510,7 +639,10 @@ def _run(args: argparse.Namespace) -> int:
         return EXIT_PENDING
 
     if args.no_rerun_scan:
-        print("ci-wait: rerun scan SKIPPED (--no-rerun-scan) - absorbed reruns NOT ruled out")
+        print(
+            "ci-wait: rerun scan SKIPPED (--no-rerun-scan) - absorbed reruns and "
+            "pre-drain stalls NOT ruled out"
+        )
         return EXIT_GREEN
 
     run_ids = distinct_run_ids(required)
@@ -524,11 +656,12 @@ def _run(args: argparse.Namespace) -> int:
         print("ci-wait: rerun scan incomplete - refusing to report a clean green")
         return EXIT_ERROR
 
+    stalled = _predrain_alarm(scans)
     tests = sorted({t for scan in scans for t in scan.tests})
     declared_total = sum(sum(scan.declared) for scan in scans)
     if not tests and declared_total == 0:
         print("ci-wait: no absorbed reruns found in any required run log")
-        return EXIT_GREEN
+        return EXIT_GREEN_WITH_RERUNS if stalled else EXIT_GREEN
 
     print(f"ci-wait: RERUN ALARM - {len(tests)} test(s) needed a retry")
     for nodeid, attempts in tests:

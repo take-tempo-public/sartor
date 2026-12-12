@@ -434,3 +434,29 @@ Dossier O-17, O-18. **Status stays `watching`; the owner chose to stop at Phase 
   waiting`, both the deliberate ones, so 0 unintended in 115 on CI. `ci_wait 173`: GREEN (exit 0),
   no absorbed reruns. One run, one attempt of the reorder test: a datum, not a rate. Status stays
   `watching`.
+
+### 2026-12-11 — the two tools now read the pre-drain report (`fix/keyboard-reorder-instrument`)
+
+Full record: `docs/dev/diagnosis/keyboard-reorder-instrument.md` (O-1 to O-10, I-1 to I-4).
+Instrument only, by the owner's pick ("Dossier and instrument only"). **No fix, no mechanism
+claimed, status stays `watching`.**
+
+- **Found: `flake_rates` could no longer measure the UX tier.** The report line added on
+  2026-10-15 matched no shape the parser knew, so a UX session that printed it was unreconciled
+  and left out of the rates. Seen on the real log of CI run `48868384694` (`main` at `b452c226`):
+  the UX session was the one session not reconciled, for that one line. The store holds nothing
+  newer than 2026-10-09, so no bad rate was published; the tool was blind, not wrong.
+- **Changed:** `flake_rates` knows the line, records it on the session (`predrain`, parser v3) and
+  prints a `pre-drain (ux):` line in `report`. `ci_wait` reads the same report and exits 3 on a
+  stall in any test other than the two that stall on purpose, or on a count it cannot attribute.
+  This is the reader the 2026-10-15 entry said was missing ("neither tool reads it").
+- **A natural stall was seen locally, and its record was lost.** In a loop of 8 runs of the
+  reorder test, one printed `'reach': 9 ... 'networkidle_timed_out': True ... 'composeReady': True`
+  at 5.025 s. The output filter kept 220 characters, so the fields that separate the two candidate
+  mechanisms (`awaiting_body`, the frame timeline, the per-frame check) are gone. 22 more runs
+  with full output saved were all clean. 1 in 30, one event: not a rate, and not a mechanism.
+- **Not done:** no `collect` was run, so the rate since 2026-10-15 is still unmeasured. A stall on
+  a push to `main` is seen only by a later `collect`, not by `ci_wait`.
+- **Next move this makes possible:** loop the reorder test locally with full output saved until a
+  stall is caught whole, then read `awaiting_body` and the per-frame check from it. Dozens of runs
+  at about 12 s each, on a machine with memory to spare.

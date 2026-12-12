@@ -3815,3 +3815,15 @@ unfixed certification-requirement defect (item 194).
 **Verified no-edit:** a grep of `docs/wiki/pages` for `0.30-0.40`, `0.55`, `block_merge_to_main` and `block-merge-to-main` returns no line, so no page states the figure and none describes the guard's heredoc handling. No page was edited and no audit was needed.
 
 **Retune signal:** none from this pass.
+
+## 2026-12-11 — scoped close-out pass, `fix/keyboard-reorder-instrument` (1 page edited)
+
+**Trigger:** the branch changes `scripts/ci_wait.py`, which is wiki-relevant: it now reads the `ux` tier's pre-drain report and exits 3 on an unintended stall (item 30). `scripts/flake_rates.py` changes too and is not classed as wiki-relevant; no page mentions it (grep). Scoped to this branch: the checkpoint is not advanced.
+
+**Page:** `code-module-map`, the `scripts/ci_wait.py` row: one sentence on the pre-drain arm and a `scan_predrain` cite. Written by the orchestrator (one sentence, no scribe), audited by a fresh auditor.
+
+**Audit:** five claims supported, none drifted, none unsupported. The auditor flagged an omission: `--no-rerun-scan` returns before either scan runs. Corrected by adding "`--no-rerun-scan` skips both log scans and says so", and the script's own skip message now names pre-drain stalls. That added sentence restates the auditor's own reading of `_run` and was not sent for a second audit.
+
+**Checks:** `python scripts/wiki_cites.py`: OK, 0 violations.
+
+**Retune signal:** none from this pass.

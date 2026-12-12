@@ -26,6 +26,15 @@ Until now nothing in Sartor removed a person: no route, no control, no script. T
 
 **Not covered:** nothing stops a delete while another request for the same profile is still running, and one that lands at the last moment can leave an empty database row behind. In a source checkout the tracked `configs/example.config` and `configs/testuser.config` are listed as profiles and can be deleted like any other. A profile can be named `bundled`, which shares a folder with the shipped templates in a source checkout; that profile's own uploaded templates are therefore left in place when it is deleted.
 
+### Fixed: the flake-rate tool can measure the UX tier again, and `ci_wait` reports a bounded stall (`fix/keyboard-reorder-instrument`, item 30)
+
+A developer-tooling change. Nothing in the app changes, and item 30's flake is not fixed.
+
+- **`scripts/flake_rates.py` no longer drops UX sessions.** Since 2026-10-15 the UX tier prints a `[ux] networkidle pre-drain:` line. The parser did not know it, so every UX session that printed it was left out of the rates. The line is now read and stored per session, and `report` prints the stalls it records. Stored records older than this change carry no stall counts.
+- **`python -m scripts.ci_wait` now exits 3 when a UX test stalled** in the bounded `networkidle` wait, unless it is one of the two tests that stall on purpose. Such a stall costs five seconds and fails nothing, so the rerun check could not see it. A run log with no report is said in the output and does not change the exit code.
+
+**Not covered:** a stall on a push to `main` is seen only when rates are next collected. Evidence, including one stall caught locally whose record was lost: `docs/dev/diagnosis/keyboard-reorder-instrument.md`.
+
 ### Fixed: the merge guard reads a continued line inside a heredoc as the shell does (`fix/merge-guard-heredoc-continuation`, item 211)
 
 A developer-tooling change: the `block-merge-to-main` guard for agent shell commands. Nothing in the app changes.

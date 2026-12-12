@@ -33,6 +33,8 @@ from typing import Any
 
 import pytest
 
+from scripts import flake_rates
+from scripts.ci_wait import DELIBERATE_STALL_TESTS
 from scripts.flake_rates import (
     FlakeRate,
     RunMeta,
@@ -406,7 +408,7 @@ class TestEncodeSessionRosterPolicy:
         assert record["skipped_digest"] == roster_digest(skipped)
         assert record["skipped_size"] == 2
         assert [r["nodeids"] for r in rosters] == [list(skipped)]
-        assert record["parser_version"] == 2
+        assert record["parser_version"] == 3
 
     def test_empty_skipped_set_has_no_digest_and_no_roster(self) -> None:
         session = _make_session(_QUAL_JOB, 0, _QUAL_XDIST_SESSION_LINES)
@@ -568,3 +570,99 @@ class TestEmitterScannerContract:
         source = self.RERUN_REPORT.read_text(encoding="utf-8")
         assert "needed a retry " in source
         assert "of {MAX_ATTEMPTS} attempts failed) - see the step summary" in source
+
+
+# Verbatim from `gh run view 48868384694 --log` (main at b452c226, 2026-12-11): the ux
+# tier's pre-drain report. Both stalls are the two tests that stall on purpose.
+_P1_NODEID = (
+    "tests/ux/regression/test_20260604_bullet_drag_reorder.py::"
+    "test_diagnostic_p1_stalled_live_preview_iframe_vs_compose_reload_networkidle"
+)
+_GUARD_NODEID = (
+    "tests/ux/regression/test_20261015_compose_predrain_bounded.py::"
+    "test_predrain_stall_is_bounded_and_swallowed"
+)
+_PREDRAIN_LINES = [
+    f"{_UX_JOB}\tUNKNOWN STEP\t2026-12-11T20:30:04.6685923Z "
+    "[ux] networkidle pre-drain: 2 stall(s) in 115 reach(es), 39.9 s waiting",
+    f"{_UX_JOB}\tUNKNOWN STEP\t2026-12-11T20:30:04.6687528Z   {_P1_NODEID} (call) - stalled 5.0 s",
+    f"{_UX_JOB}\tUNKNOWN STEP\t2026-12-11T20:30:04.6689442Z   "
+    f"{_GUARD_NODEID} (call) - stalled 5.0 s",
+]
+_UX_SESSION_WITH_PREDRAIN = [*_UX_SESSION_LINES[:-1], *_PREDRAIN_LINES, _UX_SESSION_LINES[-1]]
+_META = RunMeta("1", 1, 1, "CI", "push", "main", "sha", "t", "completed", "success", "u")
+
+
+class TestPredrainReport:
+    """Item 30 (`docs/dev/diagnosis/keyboard-reorder-instrument.md`): the report line the ux
+    tier has printed since 2026-10-15 matched no shape the parser knew, so every ux session
+    that printed it was unreconciled and dropped from the rates."""
+
+    def test_a_session_that_prints_the_report_still_reconciles(self) -> None:
+        session = _make_session(_UX_JOB, 0, _UX_SESSION_WITH_PREDRAIN)
+        assert session.unparsed_lines == 0
+        assert session.reconciled, session.anomalies
+
+    def test_the_report_is_recorded_on_the_session(self) -> None:
+        session = _make_session(_UX_JOB, 0, _UX_SESSION_WITH_PREDRAIN)
+        assert session.predrain.lines == 1
+        assert session.predrain.declared_stalls == 2
+        assert session.predrain.reaches == 115
+        assert session.predrain.stalls == ((_P1_NODEID, 5.0), (_GUARD_NODEID, 5.0))
+        assert session.predrain.unintended == ()
+
+    def test_a_stall_in_any_other_test_is_unintended(self) -> None:
+        lines = [
+            *_UX_SESSION_LINES[:-1],
+            _PREDRAIN_LINES[0].replace("2 stall(s)", "3 stall(s)"),
+            *_PREDRAIN_LINES[1:],
+            f"{_UX_JOB}\tUNKNOWN STEP\t2026-12-11T20:30:04.6690000Z   "
+            f"{_RERUN_NODEID} (call) - stalled 5.0 s",
+            _UX_SESSION_LINES[-1],
+        ]
+        session = _make_session(_UX_JOB, 0, lines)
+        assert session.reconciled, session.anomalies
+        assert session.predrain.unintended == ((_RERUN_NODEID, 5.0),)
+
+    def test_a_session_without_the_report_records_none(self) -> None:
+        session = _make_session(_UX_JOB, 0, _UX_SESSION_LINES)
+        assert session.predrain.lines == 0
+        record, _ = encode_session(session, _META)
+        assert record["predrain"] is None  # not measured, which is not "0 stalls"
+
+    def test_the_session_record_carries_the_counts(self) -> None:
+        session = _make_session(_UX_JOB, 0, _UX_SESSION_WITH_PREDRAIN)
+        record, _ = encode_session(session, _META)
+        assert record["predrain"] == {
+            "stalls": 2,
+            "reaches": 115,
+            "waited_s": 39.9,
+            "stalled": [[_P1_NODEID, 5.0], [_GUARD_NODEID, 5.0]],
+            "unintended": [],
+        }
+        assert record["parser_version"] == 3
+
+    def test_the_report_totals_stalls_over_the_sessions_that_printed_one(self) -> None:
+        with_report, _ = encode_session(_make_session(_UX_JOB, 0, _UX_SESSION_WITH_PREDRAIN), _META)
+        without, _ = encode_session(_make_session(_UX_JOB, 0, _UX_SESSION_LINES), _META)
+        totals = flake_rates.predrain_totals([with_report, with_report, without])
+        assert totals == {
+            "sessions_with_report": 2,
+            "sessions_without_report": 1,
+            "reaches": 230,
+            "stalls": 4,
+            "unintended": {},
+        }
+
+    def test_conftest_still_prints_the_report_this_module_matches(self) -> None:
+        source = (_REPO_ROOT / "tests" / "ux" / "conftest.py").read_text(encoding="utf-8")
+        assert 'f"\\n[ux] networkidle pre-drain: {len(PREDRAIN.stalls)} stall(s) in "' in source
+        assert 'f"{PREDRAIN.reaches} reach(es), {PREDRAIN.waited_s:.1f} s waiting"' in source
+        assert "- stalled {seconds:.1f} s" in source
+
+    def test_the_deliberate_stall_tests_still_exist_under_those_names(self) -> None:
+        """A renamed deliberate test would read as an unintended stall on every run."""
+        for nodeid in sorted(DELIBERATE_STALL_TESTS):
+            path, name = nodeid.split("::")
+            assert f"def {name}(" in (_REPO_ROOT / path).read_text(encoding="utf-8"), nodeid
+        assert {_P1_NODEID, _GUARD_NODEID} == DELIBERATE_STALL_TESTS

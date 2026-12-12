@@ -481,3 +481,103 @@ class TestReconcileRequired:
         rows = [_check("a", "pass"), _check("a", "fail"), _check("b", "pass")]
         required = ci_wait.reconcile_required(self.PROTECTED, [], rows)
         assert classify(required)[0] == EXIT_FAILED
+
+
+# Verbatim from `gh run view 48868384694 --log` (main at b452c226, 2026-12-11).
+_P1 = (
+    "tests/ux/regression/test_20260604_bullet_drag_reorder.py::"
+    "test_diagnostic_p1_stalled_live_preview_iframe_vs_compose_reload_networkidle"
+)
+_GUARD = (
+    "tests/ux/regression/test_20261015_compose_predrain_bounded.py::"
+    "test_predrain_stall_is_bounded_and_swallowed"
+)
+_REORDER = (
+    "tests/ux/regression/test_20260604_bullet_drag_reorder.py::"
+    "test_keyboard_reorder_persists_and_reset_reverts"
+)
+_REAL_PREDRAIN_LOG = (
+    f"{_JOB}\tUNKNOWN STEP\t2026-12-11T20:30:04.6685923Z "
+    "[ux] networkidle pre-drain: 2 stall(s) in 115 reach(es), 39.9 s waiting\n"
+    f"{_JOB}\tUNKNOWN STEP\t2026-12-11T20:30:04.6687528Z   {_P1} (call) - stalled 5.0 s\n"
+    f"{_JOB}\tUNKNOWN STEP\t2026-12-11T20:30:04.6689442Z   {_GUARD} (call) - stalled 5.0 s\n"
+)
+
+
+def _scan(log: str) -> ci_wait.RunScan:
+    return ci_wait.RunScan(
+        run_id="1", ok=True, error="", declared=[], tests=[], predrain=ci_wait.scan_predrain(log)
+    )
+
+
+class TestPredrainScan:
+    """Item 30: a bounded pre-drain stall fails no attempt, so only this report shows it."""
+
+    def test_reads_the_real_report(self) -> None:
+        scan = ci_wait.scan_predrain(_REAL_PREDRAIN_LOG)
+        assert (scan.lines, scan.declared_stalls, scan.reaches, scan.waited_s) == (1, 2, 115, 39.9)
+        assert scan.stalls == ((_P1, 5.0), (_GUARD, 5.0))
+        assert scan.unintended == ()
+        assert scan.consistent
+
+    def test_a_log_without_the_report_is_not_measured(self) -> None:
+        scan = ci_wait.scan_predrain(_CLEAN_LOG)
+        assert scan.lines == 0
+        assert scan.stalls == ()
+
+    def test_the_rerun_alarm_detail_line_is_not_a_stall(self) -> None:
+        assert ci_wait.scan_predrain(_REAL_RERUN_LOG).stalls == ()
+
+    def test_two_deliberate_stalls_raise_no_alarm(self, capsys: pytest.CaptureFixture[str]) -> None:
+        assert ci_wait._predrain_alarm([_scan(_REAL_PREDRAIN_LOG)]) is False
+        out = capsys.readouterr().out
+        assert "2 stall(s) in 115 reach(es) over 1 ux session(s); 2 deliberate, 0 unintended" in out
+        assert "ALARM" not in out
+
+    def test_a_stall_in_the_reorder_test_is_an_alarm(
+        self, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        log = _REAL_PREDRAIN_LOG.replace("2 stall(s)", "3 stall(s)") + (
+            f"{_JOB}\tUNKNOWN STEP\t2026-12-11T20:30:04.6690000Z   {_REORDER} (call) - stalled 5.0 s\n"
+        )
+        assert ci_wait._predrain_alarm([_scan(log)]) is True
+        out = capsys.readouterr().out
+        assert "PRE-DRAIN STALL ALARM - 1 unintended stall(s)" in out
+        assert f"{_REORDER} - stalled 5 s" in out
+
+    def test_a_stall_the_detail_lines_do_not_name_is_an_alarm(
+        self, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        """`<unknown test> - stalled` names no test, so that stall cannot be called deliberate."""
+        log = _REAL_PREDRAIN_LOG.replace("2 stall(s)", "3 stall(s)") + (
+            f"{_JOB}\tUNKNOWN STEP\t2026-12-11T20:30:04.6690000Z   <unknown test> - stalled 5.0 s\n"
+        )
+        assert ci_wait._predrain_alarm([_scan(log)]) is True
+        assert "declares 3 stall(s) but 2 detail line(s) parsed" in capsys.readouterr().out
+
+    def test_no_report_anywhere_is_said_and_is_not_an_alarm(
+        self, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        assert ci_wait._predrain_alarm([_scan(_CLEAN_LOG)]) is False
+        assert "stalls NOT measured" in capsys.readouterr().out
+
+    def test_run_exits_3_on_an_unintended_stall_with_every_check_green(
+        self, monkeypatch: pytest.MonkeyPatch, clock: _Clock, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        stalled = _REAL_PREDRAIN_LOG.replace("2 stall(s)", "3 stall(s)") + (
+            f"{_JOB}\tUNKNOWN STEP\t2026-12-11T20:30:04.6690000Z   {_REORDER} (call) - stalled 5.0 s\n"
+        )
+        rows = _rows(_ANALYZE, "pass", _CODEQL_LINK) * 2 + _rows(_LATE, "pass", _CI_LINK)
+        fake = _FakeGh(registered=rows, required=rows, protection=_protection_payload())
+
+        def _gh(
+            args: list[str], *, timeout: float | None = None
+        ) -> subprocess.CompletedProcess[str]:
+            if args[:2] == ["run", "view"]:
+                return subprocess.CompletedProcess(args, 0, stalled, "")
+            return fake(args, timeout=timeout)
+
+        _install(monkeypatch, fake)
+        monkeypatch.setattr(ci_wait, "_gh", _gh)
+        assert ci_wait._run(ci_wait._parse_args(["135"])) == ci_wait.EXIT_GREEN_WITH_RERUNS
+        assert "PRE-DRAIN STALL ALARM" in capsys.readouterr().out
