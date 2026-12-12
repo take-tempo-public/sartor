@@ -29,9 +29,12 @@ if TYPE_CHECKING:
 
 
 # A profile is a config file plus a candidate row, and the two share no transaction. This
-# lock is what joins them (item 133): creating a row from a config, creating a config, and
-# deleting a profile each hold it, so a row can't be created from a config that a delete is
-# about to remove. It is taken only on those three paths, never on a plain row lookup.
+# lock is what joins them (item 133). Held by: creating a row from a config (below),
+# creating a profile, saving a profile's config, uploading a résumé (which writes the
+# config), and deleting a profile. So a row or a config can't be written for a profile that
+# a delete is removing. Never taken on a plain row lookup.
+# Users read it as `provisioning.PROFILE_LOCK` at the moment of use, not by importing the
+# name, so a test can put a spy in its place and reach every one of them.
 # One process only: a host that runs several worker processes is not covered.
 PROFILE_LOCK = threading.Lock()
 

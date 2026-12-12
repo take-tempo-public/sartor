@@ -31,6 +31,7 @@ from web_infra import (
     _safe_username,
     _save_config,
     _within,
+    provisioning,
 )
 
 if TYPE_CHECKING:
@@ -73,7 +74,6 @@ def upload_resume() -> ResponseReturnValue:
 
     safe_name = secure_filename(file.filename)
     user_dir = current_app.config["RESUMES_DIR"] / safe_user
-    user_dir.mkdir(exist_ok=True)
     save_path = user_dir / safe_name
     # Containment guard: safe_user (via _safe_username) and safe_name (via
     # secure_filename) are both sanitized, so this is always-True today — a
@@ -81,13 +81,21 @@ def upload_resume() -> ResponseReturnValue:
     # FS-touching route, restoring the guard lost in the 8.3 body-only move.
     if not _within(save_path, current_app.config["RESUMES_DIR"]):
         return jsonify({"error": "Invalid filename"}), 400
-    file.save(str(save_path))
+    # Item 133: the folder, the file and the config are written under the lock a profile
+    # delete holds, after looking the profile up again, so an upload that straddles a
+    # delete can't re-make the folder or the config. The file is already received by now;
+    # what the lock covers is one local copy and two small config reads and writes.
+    with provisioning.PROFILE_LOCK:
+        if _safe_username(safe_user, configs_dir=configs_dir) is None:
+            return jsonify({"error": "Invalid or unknown user"}), 400
+        user_dir.mkdir(exist_ok=True)
+        file.save(str(save_path))
 
-    # Update config with latest resume reference
-    config = _load_config(safe_user, configs_dir=configs_dir)
-    if config:
-        config["latest_resume"] = safe_name
-        _save_config(safe_user, config, configs_dir=configs_dir)
+        # Update config with latest resume reference
+        config = _load_config(safe_user, configs_dir=configs_dir)
+        if config:
+            config["latest_resume"] = safe_name
+            _save_config(safe_user, config, configs_dir=configs_dir)
 
     logger.info("Uploaded resume: %s for user %s", safe_name, safe_user)
     return jsonify({"filename": safe_name, "path": str(save_path)})

@@ -67,10 +67,10 @@ from web_infra import (
     _safe_username,
     _save_config,
     _within,
+    provisioning,
     spec,
 )
 from web_infra.openapi import UserConfigResponse, UsersListResponse
-from web_infra.provisioning import PROFILE_LOCK
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -180,7 +180,7 @@ def create_user() -> ResponseReturnValue:
     wanted = f"{safe}.config".casefold()
     # The check and the write go together under the lock, so two requests for one name
     # can't both pass the check. One directory listing, the one `list_users` reads.
-    with PROFILE_LOCK:
+    with provisioning.PROFILE_LOCK:
         with os.scandir(configs_dir) as entries:
             taken = any(entry.name.casefold() == wanted for entry in entries)
         if not taken:
@@ -362,7 +362,7 @@ def delete_user(username: str) -> ResponseReturnValue:
         # between waits, then finds no config and adds no row, so the row is deleted once.
         # The row goes first: if that fails the config stays, the profile is still listed,
         # and the delete can be repeated.
-        with PROFILE_LOCK:
+        with provisioning.PROFILE_LOCK:
             try:
                 if _delete_candidate_row(safe_user):
                     removed.append("database")
@@ -443,13 +443,22 @@ def update_config(username: str) -> ResponseReturnValue:
     """
     if not secure_filename(username):
         return jsonify({"error": "Invalid username"}), 400
-    if not _safe_username(username, configs_dir=current_app.config["CONFIGS_DIR"]):
+    configs_dir = current_app.config["CONFIGS_DIR"]
+    safe_user = _safe_username(username, configs_dir=configs_dir)
+    if not safe_user:
         return jsonify({"error": "User not found"}), 404
     config = request.json
     errors = validate_config(config)
     if errors:
         return jsonify({"errors": errors}), 400
-    _save_config(username, config, configs_dir=current_app.config["CONFIGS_DIR"])
+    # The profile is looked up again under the lock a delete holds, and written there: a
+    # delete that finished since the first check must not have its config written back.
+    with provisioning.PROFILE_LOCK:
+        still_there = _safe_username(safe_user, configs_dir=configs_dir) is not None
+        if still_there:
+            _save_config(username, config, configs_dir=configs_dir)
+    if not still_there:
+        return jsonify({"error": "User not found"}), 404
 
     # Item 130: the AI calls and the document header read the profile from the candidate
     # row, so the save has to reach it too. One query; nothing is written when the user has

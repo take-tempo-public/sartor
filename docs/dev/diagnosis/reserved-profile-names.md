@@ -152,6 +152,52 @@ Made on this branch after the run above.
   `test_a_refused_delete_is_shown_and_changes_nothing` failed with
   `Locator expected to be hidden` / `Actual value: visible`. The line was restored.
 
+### The independent review
+
+One reviewer subagent read commit `82f71f6d`. It had no shell and ran nothing; what follows
+is what I checked of its report.
+
+- **Confirmed and fixed: two config writers skipped the lock.** `update_config` and
+  `upload_resume` (`blueprints/corpus/curation.py`) checked the user and wrote later. Red
+  before the fix (`python -m pytest tests/test_profile_delete.py -q -n 0`, `5 failed, 28
+  passed`):
+
+  ```
+  test_a_save_that_straddles_a_delete_does_not_bring_the_config_back
+  E   AssertionError: {'ok': True}
+  E   assert 200 == 404
+  test_an_upload_that_straddles_a_delete_leaves_nothing_behind
+  E   AssertionError: {"filename":"resume.md","path":"<tmp>\\resumes\\alice\\resume.md"}
+  E   assert 200 == 400
+  ```
+
+  Both now look the profile up again under `PROFILE_LOCK` and write there.
+- **Confirmed and fixed: the gap test could pass with no lock.** A worker slower than the
+  0.5 s join found the config already gone and every assertion held. The test now puts a spy
+  in place of the lock: the delete must be its holder at the unlink, the other request must be
+  seen arriving at it, and the import must have run once with the config gone. No timed wait
+  decides it.
+- **Confirmed and fixed: nothing tested that creation and saving take the lock.** Two tests
+  now record the holder at the moment `_save_config` runs. To let one spy reach every user,
+  the routes read `provisioning.PROFILE_LOCK` at the moment of use.
+- **Fixed, not reproduced: a second click on Create.** With the 409, a double click would
+  show "already exists" for the profile the first click made. `createUser` now ignores a
+  click while its request is in flight. Read in the code; no browser test drives two clicks.
+- **Declared, not fixed: the lock is held while a delete waits on a busy database.** The
+  reviewer read `db/session.py` as setting no busy timeout, so the driver's default applies
+  (5 s by its account; I did not check the figure). A résumé ingest that holds the writer
+  would make a delete of any profile wait that long holding `PROFILE_LOCK`, then answer 500
+  after the folders are already gone. The order (folders, then row) is from the previous
+  branch and was not changed.
+- **Declared, not fixed: a new profile adopts leftovers.** The taken-name check looks at
+  config files only. A folder or row left under that name by some earlier failure would
+  belong to the new profile.
+- **Its "found sound" list** (lock release on error, no re-entry, no lock-order cycle across
+  the 12 call sites, the `tojson` attribute) I did not re-derive.
+
+After these fixes: the seven unit files above, `118 passed in 12.99s`; the browser files
+(two delete files, first-run, new-user), `15 passed in 31.47s`.
+
 ### Limits, stated
 
 - **One process.** A host with several worker processes is not covered by an in-process lock.
@@ -162,9 +208,8 @@ Made on this branch after the run above.
   delete until SQLite's busy timeout; the delete then answers 500 with the config kept. The
   call sites read call provisioning before their other writes; that was read at four of the
   12 sites, not all.
-- **The gap test's thread is given 0.5 s to finish inside the delete.** A machine slow enough
-  that a thread cannot start and run one query in that time would pass for the wrong reason
-  only if the lock were also missing; the test would then fail on the row it found.
+- **An upload holds the lock for one local file copy.** Uploads of different profiles wait
+  on each other for that long.
 - **Profiles created before this change** under a reserved name in another letter case
   (`Example`, `Bundled`) are not migrated or flagged.
 - **Not run on Linux or macOS** beyond what CI runs.

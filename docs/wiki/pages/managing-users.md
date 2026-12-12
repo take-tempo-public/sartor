@@ -25,9 +25,12 @@ profile with its own corpus, résumés, and settings.
 ## Adding a user
 Use the user dropdown at the top of the app and choose **New user**. The form leads
 with your full name — type it and sartor derives a username automatically (you can
-still edit the username by hand if you want a different one). Fill in your contact
-details and create the profile — sartor sets up your own space and starts your first
-[[career-corpus]] when you import a résumé (see [[importing-your-experience]]).
+still edit the username by hand if you want a different one). A new username cannot be
+`example`, `testuser`, or `bundled` (letter case does not matter), and cannot be one
+that already exists for another profile; if either is true, a pop-up message says why,
+the form stays open, and no profile is created. Fill in your contact details and create the profile —
+sartor sets up your own space and starts your first [[career-corpus]] when you import a
+résumé (see [[importing-your-experience]]).
 
 ## Switching users
 Pick a different name from the same dropdown to switch. sartor loads that person's
@@ -42,7 +45,8 @@ Select the person in the user dropdown, then open **⚙ Settings** and find **De
 profile**. Click the **Delete profile…** button. The dialog asks you to type the
 profile's exact name; the **Delete profile** button in the dialog stays off until it
 matches. The sample profiles that come with sartor (`example` and `testuser`) cannot be
-deleted; the app shows an error if you try.
+deleted; the **Delete this profile** section does not appear in Settings for a sample
+profile.
 
 Deleting removes that person from this computer for good: their career corpus,
 applications, uploaded résumés, generated documents, and templates. Other people's

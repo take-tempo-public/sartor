@@ -473,6 +473,8 @@ function hideNewUserForm() {
   _usernameEditedByUser = false;  // F-05: re-arm slug auto-derive for next time
 }
 
+let _createUserInFlight = false;
+
 async function createUser() {
   const data = {
     username: document.getElementById('newUsername').value.trim(),
@@ -494,11 +496,20 @@ async function createUser() {
   data.linkedin_url = _normalizeUrl(data.linkedin_url);
   data.website_url = _normalizeUrl(data.website_url);
 
-  const res = await fetch('/api/users', {
-    method: 'POST',
-    headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify(data),
-  });
+  // One request at a time: a second click while the first is in flight would be answered
+  // "already exists" for the profile the first click has just made (item 133).
+  if (_createUserInFlight) return;
+  _createUserInFlight = true;
+  let res;
+  try {
+    res = await fetch('/api/users', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(data),
+    });
+  } finally {
+    _createUserInFlight = false;
+  }
   if (!res.ok) {
     const err = await res.json();
     return alert(err.error || 'Failed to create user');
