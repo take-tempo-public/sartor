@@ -3853,3 +3853,11 @@ unfixed certification-requirement defect (item 194).
 **Verified no-edit:** a grep of `docs/wiki/pages` for `over-block` and for `block-merge-to-main` returns no line. No page describes what the guard refuses. No page was edited and no audit was needed.
 
 **Retune signal:** none from this pass.
+
+## 2026-12-12 — scoped close-out check, `fix/reorder-stall-capture` (verified no-edit)
+
+**Trigger:** the branch adds two rules to `.gitattributes` (`*.log` and `*.tsv`, both `text eol=lf`), which is wiki-relevant. The rest of the branch is a diagnosis dossier with its captured run files, work items and a ledger file, none wiki-relevant by `scripts/wiki_relevance.py`. Scoped to this branch: the checkpoint is not advanced.
+
+**Verified no-edit:** a grep of `docs/wiki` for `gitattributes` returns lines in this log only. No page describes the line-ending rules. No page was edited and no audit was needed.
+
+**Retune signal:** none from this pass.

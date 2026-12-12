@@ -496,3 +496,30 @@ four. The six PRs merged on 2026-12-11 each read "2 deliberate, 0 unintended".
 **Not done:** no per-session look at which reach stalled in the two other tests; no split of the
 failures by date; no hypothesis. The local capture loop above is still the next move, and it now
 has three tests to choose from. Status stays `watching`.
+
+### 2026-12-12 - a natural stall captured whole (`fix/reorder-stall-capture`)
+
+Full record: `docs/dev/diagnosis/reorder-stall-capture.md` (O-4 to O-9, I-1 to I-4); the run
+files, with the machine's temp-path prefix replaced by `<TMP>`, are under
+`docs/dev/diagnosis/reorder-stall-capture/`. Capture only, by the owner's pick ("Reorder
+test, cap 150 runs"). **No fix, no code change, status stays `watching`.**
+
+- **Caught on the second run of the loop.** `2 stall(s) in 12 reach(es), 11.4 s waiting`: reach 9
+  and reach 10, 5.0 s each; reach 11 took 0.48 s. The test passed.
+- **What the whole record says, at both stalled reaches:** `still_pending_requests: []`,
+  `awaiting_body: []`, `failed_requests: []`; the main frame `networkidle: NOT_REACHED` with
+  `readyState: complete`; all three child frames `reached`; the last frame event is a commit of
+  `livePreviewFrame`.
+- **Ruled out for this one event:** a held or slow response body (`awaiting_body` is empty and
+  the preview frame is reached).
+- **Seen in the server log, one stalled run against one clean run:** in the stalled run the
+  `composition` read is logged between the two preview requests; in the clean run after both. No
+  request was made between the two stalled reaches; the next one (a POST) was followed by the
+  0.48 s reach.
+- **Hypothesis only:** this is the shape and the order that
+  `docs/dev/diagnosis/reorder-networkidle-empty-census.md` I-8 predicts (a main-frame request
+  finishes, then a child frame commits, and the main frame's idle timer is not re-armed until a
+  later main-frame request). The browser's own order was not recorded, and it is one pair of runs.
+- **Next move this makes possible:** print each request's `t_request` and `t_finished` in the
+  stall record (the census holds them already) and catch a few more, to see whether the order
+  repeats. That is a test edit and more loop runs: not approved, proposed to the owner.

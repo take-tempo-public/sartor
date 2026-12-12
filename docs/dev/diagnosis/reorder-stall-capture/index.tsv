@@ -1,0 +1,3 @@
+run	start_utc	duration_s	exit	free_gb_before	predrain_line
+1	2026-12-12T08:37:19Z	55.2	0	3.06	[ux] networkidle pre-drain: 0 stall(s) in 12 reach(es), 0.6 s waiting
+2	2026-12-12T08:38:14Z	25.0	0	3.22	[ux] networkidle pre-drain: 2 stall(s) in 12 reach(es), 11.4 s waiting

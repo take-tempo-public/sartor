@@ -2,7 +2,7 @@
 
 Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-edited. Regenerate with `python -m scripts.work_items board --write`.
 
-**Open 29 / 10 ceiling -- OVER** | Blocked 4 | Deferred 9 | Watching 45 | Epics 7 | Closed 112
+**Open 30 / 10 ceiling -- OVER** | Blocked 4 | Deferred 9 | Watching 45 | Epics 7 | Closed 112
 
 ## Open
 
@@ -29,6 +29,7 @@ Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-e
 - **207** -- recommend_summary returns invalid JSON on about a quarter of first replies (`user`) -- 31 of 132 recommend_summary and 14 of 132 recommend first replies were invalid JSON; retries passed; replies unread.
 - **208** -- Separate processes appending to the call log lose and tear rows (`user`) -- 3 processes appending 3000 rows each kept 7383 of 9000, 43 torn. Spend is read from this log; eval runs stay one-wide.
 - **212** -- Extraction retries report no cached tokens, and pair prompts may carry no handles for the leak guard (`agent`) -- Split from item 203, neither examined: 0 cached tokens on extraction retries; pair prompts may ship no handles.
+- **213** -- No check stops a local account path or other personal detail from being committed (`agent`) -- Build a fail-closed personal-detail check, local account paths included; 14 files on main already hold one.
 
 ## Blocked
 
