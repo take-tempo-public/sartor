@@ -82,3 +82,123 @@ If the retry rate itself is the thing to settle (is it chance or the corpus), th
 ## Falsification
 
 The reading "the 13 are handle leaks" would be falsified by any rejected-first row, in a run that records the new field, whose kind is not `handle_leak`. In this sweep it fails to be falsified for 12 of 12 observable cases and is untested for 1.
+
+---
+
+## 2026-12-12: the two things item 212 asked, looked at with no model call
+
+Both questions were split out of item 203 as "not examined". Both had in fact been answered
+before item 212 was filed, in places the split did not look. This section records where, what
+this look re-measured, and one thing it saw that is new.
+
+### Observed
+
+- **1. No extraction request since 2026-12-10 is long enough to be cached.** `logs/llm_calls.jsonl`
+  (4,571 rows, all parseable), rows dated 2026-12-10 or later, counts and token ranges only
+  (`extraction-retry-rate/cache-since-1210.txt`):
+
+  ```text
+  call_kind | model | n | input_tokens | cache_read>0 | cache_create>0 | cache_read range | attempts
+  analyze_extraction | claude-haiku-4-5-20251001 | 261 | 1998..2953 | 0 | 0 | - | 1
+  analyze_extraction_retry | claude-haiku-4-5-20251001 | 5 | 2326..2776 | 0 | 0 | - | 2
+  analyze_synthesis | claude-sonnet-5 | 148 | 1353..2935 | 146 | 148 | 1665..1665 | 1
+  analyze_synthesis_retry | claude-sonnet-5 | 5 | 1775..2402 | 5 | 0 | 2625..3630 | 2
+  ```
+
+  The provider's prompt-caching page, read 2026-12-12
+  (`https://platform.claude.com/docs/en/build-with-claude/prompt-caching`), gives the minimum
+  cacheable prompt length as "4,096 tokens for ... Claude Haiku 4.5" and "1,024 tokens for ...
+  Claude Sonnet 5", and says: "Shorter prompts cannot be cached, even if marked with
+  `cache_control`. Any requests to cache fewer than this number of tokens are processed without
+  caching, and no error is returned."
+- **2. Across every extraction row in the log, caching follows request length and nothing else
+  seen here.** All dates, `status` ok, all 480 rows on Haiku 4.5
+  (`extraction-retry-rate/cache-look2.txt`):
+
+  ```text
+  whole request < 4096: rows=437 with_any_cached_tokens=0 size_range=1602..3838
+  whole request >= 4096: rows=43 with_any_cached_tokens=38 size_range=4102..11105
+    cached-token range on those rows: 4247..10612; dates 2026-06-17..2026-10-01
+  ```
+
+  "Whole request" is input plus cache-read plus cache-created tokens. So the cache marker on the
+  extraction call (`analyzer.py:2096`, on the cached user prefix, and `:2143`, on the system
+  block) does work when the request is long enough.
+- **3. The retry design works where the minimum is met.** Since 2026-12-10, all 5
+  `analyze_synthesis_retry` rows (Sonnet 5) read from the cache; 0 of the 66 Haiku retry rows
+  did (`analyze_extraction_retry` 5, `recommend_retry` 30, `recommend_summary_retry` 31). Those
+  66 retries sent 100,625 input tokens at the full input price.
+- **4. This was already on record.** Item 137, Finding 3
+  (`docs/dev/work/items/0137-review-models-and-settings-for-performance-and-cost.md:152`),
+  dated 2026-10-19, says the same with the same figure, and
+  `docs/dev/architecture.md:748` states the rule. What this look adds is the provider's own page
+  as the source (item 137 cited a bundled skill file) and the split in point 2.
+- **5. Two code comments still say otherwise.** `analyzer.py:2056` ("Anthropic's cache requires
+  1024+ tokens to engage on Sonnet") sits on the helper every Haiku call also goes through, and
+  `analyzer.py:2470` says the retry "hits Anthropic's prompt cache" with no condition. Both are
+  true for Sonnet 5 and false for the Haiku 4.5 calls measured above.
+- **6. Every golden-v1 fixture ships corpus handles to the extraction pass, pairs included.**
+  A scratch script imported each fixture's own `seed.json` into an in-memory database, built the
+  context the way the eval runner does (`evals/runner.py:334`, `_build_context_from_seed`),
+  asked the product's `_corpus_guard` (`analyzer.py:552`) and built the strings the extraction
+  call sends. One line per fixture in `extraction-retry-rate/pair-handles.txt`; its summary:
+
+  ```text
+  SUMMARY pair: fixtures=36 guard_on=36 prefixed_handles=6..21 system+prefix_chars=6124..8701 request_chars=8950..11479
+  SUMMARY cell: fixtures=96 guard_on=96 prefixed_handles=6..21 system+prefix_chars=6070..9199 request_chars=8867..12063
+  ```
+
+  For the four pairs of the 2026-11-01 sweep this was already recorded on 2026-12-10 in
+  `docs/dev/diagnosis/extraction-placement-handle-leak.md:134`, which also records that three of
+  the four pairs were rejected at least once in the runs it read (`:182`). No commit since that
+  dossier's last one (`5c68fcb5`) touches `evals/golden`, `evals/fixtures`, `analyzer.py` or
+  `db/build_context.py` (`git log 5c68fcb5..HEAD` on those paths printed nothing).
+- **7. New: the eval judge sends no cache marker, and its requests are the long ones.**
+  `evals/runner.py:841` (`_grade`) builds one user message, the rubric first and then the
+  material to grade, and sends it with a plain string system prompt (`:859-866`); the string
+  `cache_control` does not occur in that file. Since 2026-12-10 (`cache-look2.txt`):
+
+  ```text
+  judge_grade: rows=984 input_sum=9674752 output_sum=460863 cached_rows=0 cases=132 rows_per_case=6..35
+  all Haiku rows since 2026-12-10: rows=1903 input_sum=11500278
+  ```
+
+  So `judge_grade` is 84% of the Haiku input tokens in that window (9,674,752 of 11,500,278),
+  each request 6,832 to 12,111 input tokens, above the 4,096 minimum, and none of it cached.
+
+### Falsified
+
+- **"The cache marker is not on the block the retry repeats"** and **"the fields are not read
+  back for this call kind"** (item 212's candidates): dead. 38 of the 43 extraction rows long
+  enough to cache show cached tokens (point 2).
+- **"The pair prompts may ship no handles, so the guard is inert for them"**
+  (this dossier's own inference above, and item 212's second question): dead for all 36 pair
+  fixtures (point 6).
+
+### Inferred, not tested
+
+- The 5 extraction rows at or above 4,096 tokens with no cached tokens probably had a cached
+  part (system block plus prefix) under the minimum, the rest being the uncached extraction
+  prompt. The log does not record the size of the cached part.
+- In characters, the cached part of an extraction request for a golden fixture is 6,070 to
+  9,199 (point 6), which would be well under 4,096 tokens at any usual ratio. Tokens were not
+  counted: that needs a provider call, which this look did not make.
+- Whether "the retry changes a prefix" on Haiku is untestable from these rows, because nothing
+  was cached to begin with. On Sonnet 5 the retry does read the cache (point 3).
+
+### What follows, and what does not
+
+- **Nothing to fix for the extraction call on the current model.** A request under the minimum
+  cannot be cached by moving the marker. Padding the prefix to reach 4,096 tokens is not
+  proposed. The minimum for Haiku 5.5 is 512 tokens on the same page, so the question reopens
+  only if the pin moves (item 137).
+- **Proposed, not done (code comments are outside this look's scope):** make the two comments
+  in point 5 say what the rule is per model, or cite `docs/dev/architecture.md` for it.
+- **Proposed for the owner, not done:** have the judge request cache what repeats. As built,
+  the rubric comes first and the material second, so nothing shared sits at the front of the
+  request. Putting the material first with a marker would let the second and later rubrics of a
+  case read it, if the material is the same across a case's rubrics. **Not checked:** whether it
+  is (the judge's payload is known to differ by mode), how long the material is on its own, and
+  what the saving would be. It changes the judge's prompt, so it needs the owner and a
+  calibration check, and it belongs with the eval redesign (epic 180) and before the next large
+  paid run (item 194).

@@ -1,0 +1,17 @@
+rows=4571 unparseable=0
+fields on the last 200 rows: ['answered_model', 'api_request_id', 'attempt', 'cache_creation_input_tokens', 'cache_read_input_tokens', 'call', 'case_id', 'input_tokens', 'latency_ms', 'model', 'output_tokens', 'parent_span_id', 'parse_outcome', 'producer_id', 'prompt_sha256', 'prompt_version', 'rejection', 'request_settings', 'run_id', 'served_as', 'span_id', 'status', 'stop_reason', 'thinking_tokens', 'timestamp', 'trace_id', 'username']
+since=2026-12-10 ts_key=timestamp
+call_kind | model | n | input_tokens | cache_read>0 | cache_create>0 | cache_read range | attempts
+analyze_extraction | claude-haiku-4-5-20251001 | 261 | 1998..2953 | 0 | 0 | - | 1
+analyze_extraction_retry | claude-haiku-4-5-20251001 | 5 | 2326..2776 | 0 | 0 | - | 2
+analyze_synthesis | claude-sonnet-5 | 148 | 1353..2935 | 146 | 148 | 1665..1665 | 1
+analyze_synthesis_retry | claude-sonnet-5 | 5 | 1775..2402 | 5 | 0 | 2625..3630 | 2
+clarify | claude-haiku-4-5-20251001 | 148 | 2971..4301 | 0 | 0 | - | 1
+generate_cover_letter | claude-sonnet-5 | 148 | 2900..3634 | 148 | 0 | 1665..1665 | 1
+iterate_clarify | claude-sonnet-5 | 96 | 3008..3948 | 92 | 4 | 1572..1572 | 1
+judge_distinctiveness | claude-haiku-4-5-20251001 | 148 | 630..1034 | 0 | 0 | - | 1
+judge_grade | claude-haiku-4-5-20251001 | 984 | 6832..12111 | 0 | 0 | - | 1
+recommend | claude-haiku-4-5-20251001 | 148 | 1352..2057 | 0 | 0 | - | 1
+recommend_retry | claude-haiku-4-5-20251001 | 30 | 1443..2138 | 0 | 0 | - | 2
+recommend_summary | claude-haiku-4-5-20251001 | 148 | 1069..1184 | 0 | 0 | - | 1
+recommend_summary_retry | claude-haiku-4-5-20251001 | 31 | 1131..1242 | 0 | 0 | - | 2
