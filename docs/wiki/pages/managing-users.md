@@ -41,7 +41,8 @@ changes `[synthesis]`.
 Select the person in the user dropdown, then open **⚙ Settings** and find **Delete this
 profile**. Click the **Delete profile…** button. The dialog asks you to type the
 profile's exact name; the **Delete profile** button in the dialog stays off until it
-matches.
+matches. The sample profiles that come with sartor (`example` and `testuser`) cannot be
+deleted; the app shows an error if you try.
 
 Deleting removes that person from this computer for good: their career corpus,
 applications, uploaded résumés, generated documents, and templates. Other people's
