@@ -2230,12 +2230,20 @@ function _showRefinementScopeModal(reason, triggerEl) {
 //                  (.cb-bg-danger); false is for high-stakes-but-not-actually-
 //                  destructive actions (e.g. accept-all), styled .cb-bg-amber.
 //   triggerEl    — element to restore focus to on close.
+//   requireText  — item 133: when set, the dialog shows a text field and the
+//                  confirm button stays disabled until the field holds exactly
+//                  this text (no trimming, case-sensitive). Enter in the field
+//                  confirms once it matches. Focus starts in the field. Omitted
+//                  (every call site but deleteProfile), nothing below changes.
+//   requireLabel — the field's visible label (default 'Type <text> to confirm').
 function cbConfirm(message, {
   title = 'Are you sure?',
   confirmLabel = 'Confirm',
   cancelLabel = 'Cancel',
   danger = true,
   triggerEl = null,
+  requireText = '',
+  requireLabel = '',
 } = {}) {
   return new Promise((resolve) => {
     const modal = document.getElementById('cbConfirmModal');
@@ -2251,15 +2259,37 @@ function cbConfirm(message, {
         bodyEl.appendChild(_el('p', { textContent: para, style: 'margin:0 0 10px' }));
       });
     }
+    // Item 133: the typed-confirmation field, built fresh per call so a later plain
+    // confirm (whose body is cleared above) never inherits it.
+    let requireInput = null;
+    if (requireText && bodyEl) {
+      const row = _el('div', { className: 'form-row' });
+      const label = _el('label', { textContent: requireLabel || `Type ${requireText} to confirm` });
+      label.setAttribute('for', 'cbConfirmRequireInput');
+      requireInput = _el('input', { type: 'text', id: 'cbConfirmRequireInput' });
+      requireInput.setAttribute('autocomplete', 'off');
+      requireInput.setAttribute('autocapitalize', 'off');
+      requireInput.setAttribute('spellcheck', 'false');
+      row.appendChild(label);
+      row.appendChild(requireInput);
+      bodyEl.appendChild(row);
+    }
+    const typedOk = () => !requireInput || requireInput.value === requireText;
     if (okBtn) {
       okBtn.textContent = confirmLabel;
       okBtn.classList.toggle('cb-bg-danger', danger);
       okBtn.classList.toggle('cb-bg-amber', !danger);
+      // Set on EVERY open, so a typed-name dialog can never leave the next
+      // dialog's confirm button disabled.
+      okBtn.disabled = !typedOk();
     }
     if (cancelBtn) cancelBtn.textContent = cancelLabel;
+    if (requireInput) {
+      requireInput.addEventListener('input', () => { if (okBtn) okBtn.disabled = !typedOk(); });
+    }
 
     const buttons = Array.from(modal.querySelectorAll('[data-modal-dismiss]'));
-    const focusable = modal.querySelectorAll('button[data-modal-dismiss]');
+    const focusable = modal.querySelectorAll('input, button[data-modal-dismiss]');
 
     const cleanup = (confirmed) => {
       modal.classList.add('hidden');
@@ -2267,14 +2297,22 @@ function cbConfirm(message, {
       buttons.forEach(b => b.removeEventListener('click', onClick));
       const backdrop = modal.querySelector('.cb-modal-backdrop');
       if (backdrop) backdrop.removeEventListener('click', onClick);
+      if (okBtn) okBtn.disabled = false;
       if (triggerEl && typeof triggerEl.focus === 'function') triggerEl.focus();
       resolve(!!confirmed);
     };
     const onClick = (e) => {
-      cleanup(e.currentTarget?.getAttribute?.('data-modal-dismiss') === 'confirm');
+      const wantsConfirm = e.currentTarget?.getAttribute?.('data-modal-dismiss') === 'confirm';
+      if (wantsConfirm && !typedOk()) return;
+      cleanup(wantsConfirm);
     };
     const onKey = (e) => {
       if (e.key === 'Escape') { e.preventDefault(); cleanup(false); return; }
+      if (e.key === 'Enter' && requireInput && e.target === requireInput) {
+        e.preventDefault();
+        if (typedOk()) cleanup(true);
+        return;
+      }
       if (e.key !== 'Tab' || focusable.length === 0) return;
       const first = focusable[0];
       const last = focusable[focusable.length - 1];
@@ -2288,8 +2326,11 @@ function cbConfirm(message, {
     modal.addEventListener('keydown', onKey);
     modal.classList.remove('hidden');
     // Default focus on Cancel — mirrors the native confirm()'s default-safe
-    // posture (Enter alone never confirms a destructive action).
-    if (cancelBtn) cancelBtn.focus();
+    // posture (Enter alone never confirms a destructive action). With a typed
+    // confirmation the field takes focus: Enter there does nothing until the
+    // text matches, which is the safe default for that shape.
+    if (requireInput) requireInput.focus();
+    else if (cancelBtn) cancelBtn.focus();
   });
 }
 
@@ -2366,9 +2407,69 @@ function openSettingsDrawer() {
   const dismissers = Array.from(drawer.querySelectorAll('[data-settings-dismiss]'));
   dismissers.forEach(b => b.addEventListener('click', cleanup));
   drawer.addEventListener('keydown', onKey);
+  // Item 133: "Delete this profile" is offered only while a profile is selected.
+  const delSection = document.getElementById('deleteProfileSection');
+  if (delSection) {
+    delSection.classList.toggle('hidden', !currentUser);
+    const delName = document.getElementById('deleteProfileName');
+    if (delName) delName.textContent = currentUser || '';
+  }
   drawer.classList.remove('hidden');
   const first = drawer.querySelector('input, textarea');
   if (first) first.focus();
+}
+
+// Item 133 — Settings → Delete this profile. The one hard delete in the product, so the
+// dialog makes the person type the profile's name, and the server checks the same name
+// again (DELETE /api/users/<name> refuses without it). On success the page goes back to
+// the profile picker with nothing selected; if that was the last profile, the picker is
+// the first-run state. A 500 means part of the profile could not be removed (a file open
+// in another program): the profile is still listed and deleting again finishes the job.
+async function deleteProfile(triggerEl) {
+  const user = currentUser;
+  if (!user) return;
+  const ok = await cbConfirm(
+    `This permanently deletes the profile ${user} from this computer: its career corpus, `
+    + 'applications, uploaded résumés, generated documents and templates.\n\n'
+    + 'There is no undo, and Sartor keeps no backup.',
+    {
+      title: 'Delete this profile?',
+      confirmLabel: 'Delete profile',
+      cancelLabel: 'Keep profile',
+      danger: true,
+      triggerEl,
+      requireText: user,
+      requireLabel: `Type ${user} to confirm`,
+    },
+  );
+  if (!ok) return;
+  let res;
+  try {
+    res = await fetch(`/api/users/${encodeURIComponent(user)}`, {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ confirm: user }),
+    });
+  } catch (e) {
+    reportError('Delete profile', 'Sartor could not be reached, so nothing was deleted.', String(e));
+    return;
+  }
+  if (!res.ok) {
+    let err = {};
+    try { err = await res.json(); } catch (_) { /* not JSON */ }
+    reportError('Delete profile', err.error || 'The profile could not be deleted.', `HTTP ${res.status}`);
+    return;
+  }
+  // Close the drawer through its own dismiss control so its listeners are removed.
+  document.querySelector('#settingsDrawer header [data-settings-dismiss]')?.click();
+  await loadUsers();
+  loadCandidateRoster();
+  document.getElementById('userSelect').value = '';
+  await onUserSelect();
+  // _activateTab, not a bare switchTopTab('tailor'): the latter marks the tab button it is
+  // handed, and with none every tab loses its selected state.
+  _activateTab('tailor');
+  _toast(`Profile ${user} deleted.`);
 }
 
 // ===============================================================

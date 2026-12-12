@@ -8,6 +8,7 @@ opt-in profile scrape:
     GET    /                                       index
     GET    /api/users                              list_users
     POST   /api/users                              create_user
+    DELETE /api/users/<u>                          delete_user
     GET    /api/users/<u>/config                   get_config
     PUT    /api/users/<u>/config                   update_config
     POST   /api/users/<u>/profile/fetch            fetch_profile
@@ -41,6 +42,8 @@ no network library, so it is NOT on the egress allowlist.
 from __future__ import annotations
 
 import logging
+import os
+import shutil
 from typing import TYPE_CHECKING, cast
 
 from flask import (
@@ -69,6 +72,8 @@ from web_infra import (
 from web_infra.openapi import UserConfigResponse, UsersListResponse
 
 if TYPE_CHECKING:
+    from pathlib import Path
+
     from db.models import Candidate
 
 logger = logging.getLogger(__name__)
@@ -153,6 +158,181 @@ def create_user() -> ResponseReturnValue:
     return jsonify({"username": safe, "config": config})
 
 
+def _resolves_to(path: Path, expected: Path) -> bool:
+    """Whether `path`, with every link followed, is exactly `expected` (which is NOT resolved).
+
+    The asymmetry is the point: resolving both sides would follow the same link twice and
+    call a link to somewhere else "the same place". Case-insensitive where the filesystem is.
+    """
+    return os.path.normcase(str(path.resolve())) == os.path.normcase(str(expected))
+
+
+def _is_same_dir(a: Path, b: Path) -> bool:
+    """Whether `a` and `b` are the same directory on disk, whatever their spelling.
+
+    `os.path.samefile` compares what the filesystem says, so `Bundled` and `bundled` are one
+    directory on a case-insensitive filesystem that does not report the stored case back.
+    Falls back to the resolved-path comparison when either cannot be examined.
+    """
+    try:
+        return os.path.samefile(a, b)
+    except OSError:
+        return _resolves_to(a, b.resolve())
+
+
+def _config_stored_as(username: str, configs_dir: Path) -> bool:
+    """Whether `<username>.config` is in `configs_dir` under exactly that name, case included.
+
+    `Path.exists()` says yes to `alice.config` when only `Alice.config` is there on a
+    case-insensitive filesystem. One directory listing, the same one `list_users` reads.
+    """
+    wanted = f"{username}.config"
+    with os.scandir(configs_dir) as entries:
+        return any(entry.name == wanted for entry in entries)
+
+
+def _delete_candidate_row(username: str) -> int:
+    """Delete the one `candidate` row keyed by exactly `username`; return how many rows went.
+
+    One DELETE statement: every table that leads to `candidate` does so through a foreign key
+    declared ON DELETE CASCADE (or SET NULL), and `db.session` turns enforcement on for every
+    connection, so the database removes the corpus, applications, runs and memory itself and
+    this function never walks child rows. It refuses to delete when enforcement is off,
+    because the delete would then orphan those rows.
+    """
+    from sqlalchemy import delete, text
+
+    from db.models import Candidate
+    from db.session import get_session, init_db
+
+    init_db()
+    session = get_session()
+    try:
+        if session.execute(text("PRAGMA foreign_keys")).scalar() != 1:
+            raise RuntimeError("foreign keys are not enforced; refusing to delete the profile")
+        result = session.execute(delete(Candidate).where(Candidate.username == username))
+        session.commit()
+        return int(getattr(result, "rowcount", 0) or 0)
+    except Exception:
+        session.rollback()
+        raise
+    finally:
+        session.close()
+
+
+@users_bp.route("/api/users/<username>", methods=["DELETE"])
+def delete_user(username: str) -> ResponseReturnValue:
+    """Permanently delete one profile and everything stored for it (item 133).
+
+    The body must carry `{"confirm": "<username>"}`, the profile name as the person typed
+    it; anything else is refused here, not only in the dialog. The name must be the stored
+    one exactly, letter case included (404 otherwise): the database compares names exactly
+    and a case-insensitive filesystem does not.
+
+    Removed, in this order: `RESUMES_DIR/<user>`, `OUTPUT_DIR/<user>` and
+    `PERSONAS_DIR/<user>`; then the `candidate` row with all its dependent rows; then
+    `CONFIGS_DIR/<user>.config`. If a directory cannot be removed (a file open in another
+    program, say) the answer is 500 with what remains, and neither the rows nor the config
+    are touched: the profile is still listed, still has its corpus, and deleting again
+    finishes the job. The config goes last because it is what makes a profile exist. Every
+    step is safe to repeat.
+
+    Every path is checked before anything is removed. A directory must resolve to exactly
+    `<root>/<user>`, so a link that points anywhere else is refused (403). Reported under
+    `kept` and never removed: a personas directory that is the shipped templates' directory
+    (a profile named `bundled`, in a checkout), and a plain file that carries the profile's
+    name (`personas/cover_letter.html`).
+
+    Not removed: rows in `logs/llm_calls.jsonl` (owner decision, 2026-12-11) and annotation
+    fixtures, which are keyed by fixture name. Not guarded: a request for the same profile
+    that lands between the row's delete and the config's can re-create an empty row; the
+    app has no per-profile lock.
+    """
+    if secure_filename(username) != username:
+        return jsonify({"error": "Invalid username"}), 400
+    configs_dir = current_app.config["CONFIGS_DIR"]
+    safe_user = _safe_username(username, configs_dir=configs_dir)
+    if not safe_user or not _config_stored_as(safe_user, configs_dir):
+        return jsonify({"error": "User not found"}), 404
+    data = request.get_json(silent=True)
+    confirm = data.get("confirm") if isinstance(data, dict) else None
+    if not isinstance(confirm, str) or confirm != safe_user:
+        return jsonify({"error": "Type the profile name exactly to confirm deleting it"}), 400
+
+    config_path = configs_dir / f"{safe_user}.config"
+    if not _within(config_path, configs_dir):
+        return jsonify({"error": "Invalid config path"}), 403
+    bundled_dir = current_app.config["BUNDLED_PERSONAS_DIR"]
+    to_remove: list[tuple[str, Path]] = []
+    kept: list[str] = []
+    for label, key in (
+        ("resumes", "RESUMES_DIR"),
+        ("output", "OUTPUT_DIR"),
+        ("personas", "PERSONAS_DIR"),
+    ):
+        root = current_app.config[key]
+        target = root / safe_user
+        if not os.path.lexists(target):
+            continue
+        if not target.is_dir():
+            # A file that happens to carry the profile's name (`personas/cover_letter.html`
+            # is a shipped one) is not this profile's folder. Left alone.
+            kept.append(label)
+            continue
+        # `_within` alone would accept a link to another profile's folder under the same
+        # root, so the folder must also resolve to exactly itself.
+        if not _within(target, root) or not _resolves_to(target, root.resolve() / safe_user):
+            return (
+                jsonify({"error": f"This profile's {label} folder is not where it should be"}),
+                403,
+            )
+        if label == "personas" and _is_same_dir(target, bundled_dir):
+            kept.append(label)
+            continue
+        to_remove.append((label, target))
+
+    removed: list[str] = []
+    remaining: list[str] = []
+    for label, target in to_remove:
+        try:
+            shutil.rmtree(target)
+        except OSError:
+            logger.exception(
+                "Deleting profile %s: could not remove its %s folder", safe_user, label
+            )
+            remaining.append(label)
+        else:
+            removed.append(label)
+    if remaining:
+        remaining.append("database")
+    else:
+        # The rows and the config go together, last and back to back: any request for this
+        # profile that arrives while the config still exists can re-create the row from it
+        # (`_get_or_provision_candidate`), so the gap between the two is kept to one unlink.
+        if _delete_candidate_row(safe_user):
+            removed.append("database")
+        try:
+            config_path.unlink(missing_ok=True)
+        except OSError:
+            logger.exception("Deleting profile %s: could not remove its config", safe_user)
+        else:
+            removed.append("config")
+    if "config" not in removed:
+        return (
+            jsonify(
+                {
+                    "error": "Some of this profile could not be removed. Close any program "
+                    "that has its files open, then delete it again.",
+                    "removed": removed,
+                    "remaining": [*remaining, "config"],
+                }
+            ),
+            500,
+        )
+    logger.info("Deleted user: %s (%s)", safe_user, ", ".join(removed))
+    return jsonify({"ok": True, "username": safe_user, "removed": removed, "kept": kept})
+
+
 @users_bp.route("/api/users/<username>/config", methods=["GET"])
 @spec.validate(
     resp=OpenApiResponse(HTTP_200=UserConfigResponse),
@@ -196,9 +376,16 @@ def get_config(username: str) -> ResponseReturnValue:
 
 @users_bp.route("/api/users/<username>/config", methods=["PUT"])
 def update_config(username: str) -> ResponseReturnValue:
-    """Validate and persist one user's full profile config."""
+    """Validate and persist one user's full profile config.
+
+    The user must already exist (404 otherwise). A save used to create the config when it was
+    missing, which let a page left open on a deleted profile bring that profile back (item
+    133); `create_user` is the one route that makes a profile.
+    """
     if not secure_filename(username):
         return jsonify({"error": "Invalid username"}), 400
+    if not _safe_username(username, configs_dir=current_app.config["CONFIGS_DIR"]):
+        return jsonify({"error": "User not found"}), 404
     config = request.json
     errors = validate_config(config)
     if errors:

@@ -185,6 +185,10 @@ class ConfirmModal:
     BODY = "#cbConfirmBody"
     OK = "#cbConfirmOk"
     CANCEL = "#cbConfirmCancel"
+    # Item 133 — present only when the caller passes `requireText`: the confirm button
+    # stays disabled until this field holds exactly that text.
+    REQUIRE_INPUT = "#cbConfirmRequireInput"
+    REQUIRE_LABEL = "label[for='cbConfirmRequireInput']"
 
 
 class EditGateModal:
@@ -430,6 +434,11 @@ class Settings:
     # server that has `SHUTDOWN_FN` configured. Handler: `quitSartor()` in app.js.
     QUIT_SECTION = "#quitSection"
     QUIT_BUTTON = "#btnQuitSartor"
+    # Item 133 — delete the selected profile. The section is `.hidden` while no profile
+    # is selected (`openSettingsDrawer()` sets it). Handler: `deleteProfile()` in app.js;
+    # it confirms through `ConfirmModal` with a typed name (`ConfirmModal.REQUIRE_INPUT`).
+    DELETE_PROFILE_SECTION = "#deleteProfileSection"
+    DELETE_PROFILE_BTN = "#btnDeleteProfile"
 
 
 class Lifecycle:

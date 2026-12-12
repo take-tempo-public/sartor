@@ -139,9 +139,17 @@ class TestConfigRouteContainment:
         # itself → the config is written inside CONFIGS_DIR, never outside.
         configs_dir = config_route_app.configs_dir
         client = config_route_app.app.test_client()
+        # Item 133: a save no longer creates a profile, so an unknown name is a 404 that
+        # writes nothing anywhere (it used to answer 200 and create the config).
+        resp = client.put("/api/users/x..y/config", json={"name": "X"})
+        assert resp.status_code == 404
+        assert not (configs_dir / "x..y.config").exists()
+        assert not (configs_dir.parent / "x..y.config").exists()
+        # For a profile that exists, the save lands inside CONFIGS_DIR.
+        (configs_dir / "x..y.config").write_text("{}", encoding="utf-8")
         resp = client.put("/api/users/x..y/config", json={"name": "X"})
         assert resp.status_code == 200
-        assert (configs_dir / "x..y.config").exists()
+        assert '"X"' in (configs_dir / "x..y.config").read_text(encoding="utf-8")
         assert not (configs_dir.parent / "x..y.config").exists()
 
     def test_encoded_slash_traversal_rejected_by_routing(self, config_route_app):

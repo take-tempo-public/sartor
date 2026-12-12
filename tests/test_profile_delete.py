@@ -1,0 +1,387 @@
+"""Tests for `DELETE /api/users/<username>` (item 133, `blueprints/users.py`).
+
+Deleting a profile is the product's one hard delete. These pin what it removes (the config,
+the user's résumé, output and template directories, and the candidate row with everything
+that hangs off it), what it must leave alone (every other user, the shipped templates), and
+what it refuses (a missing or wrong typed name, an unknown user, a name that is not already
+in its stored form, a directory that resolves outside its root).
+
+Factory-built (`create_app(Config(base_dir=tmp_path))`) on a fresh migrated database, like
+`tests/test_users_routes.py::roster_app`.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import shutil
+import sys
+import types
+from pathlib import Path
+
+import pytest
+
+
+@pytest.fixture
+def del_app(tmp_path, monkeypatch, _migrated_template_db):
+    """Factory app on a temp base directory and a fresh migrated sqlite database."""
+    from app import create_app
+    from config import Config
+    from db.session import init_db
+    from tests.conftest import _fresh_migrated_db
+
+    db_file = _fresh_migrated_db(
+        tmp_path, monkeypatch, _migrated_template_db, filename="delete.sqlite"
+    )
+    cfg = Config(base_dir=tmp_path)
+    app = create_app(cfg)
+    assert init_db(db_file) is False, "expected the pre-registered copy to skip alembic"
+    return types.SimpleNamespace(
+        app=app,
+        client=app.test_client(),
+        configs=cfg.configs_dir,
+        resumes=cfg.resumes_dir,
+        output=cfg.output_dir,
+        personas=cfg.personas_dir,
+        bundled=cfg.bundled_personas_dir,
+    )
+
+
+def _seed_files(env, username: str) -> dict[str, Path]:
+    """Write one file in each of the user's four on-disk locations; return them by name."""
+    paths = {
+        "config": env.configs / f"{username}.config",
+        "resumes": env.resumes / username,
+        "output": env.output / username,
+        "personas": env.personas / username,
+    }
+    paths["config"].write_text(json.dumps({"name": username.title()}), encoding="utf-8")
+    for key in ("resumes", "output", "personas"):
+        (paths[key] / "nested").mkdir(parents=True, exist_ok=True)
+        (paths[key] / "nested" / "file.txt").write_text(f"{username} {key}", encoding="utf-8")
+    return paths
+
+
+def _seed_rows(username: str) -> None:
+    """Give the user a candidate row with a role, a bullet, a skill, a template, an application,
+    a run, and an `application_bullet` row (the one foreign key with no ON DELETE action)."""
+    from db.models import (
+        Application,
+        ApplicationBullet,
+        ApplicationRun,
+        Bullet,
+        Candidate,
+        Experience,
+        PersonaTemplate,
+        ProposalReview,
+        Skill,
+    )
+    from db.session import get_session
+
+    s = get_session()
+    try:
+        cand = Candidate(username=username, name=username.title())
+        s.add(cand)
+        s.flush()
+        exp = Experience(candidate_id=cand.id, company="Co", start_date="2020-01")
+        s.add(exp)
+        s.flush()
+        bullet = Bullet(experience_id=exp.id, text="Did a thing", source="manual")
+        s.add(bullet)
+        s.add(Skill(candidate_id=cand.id, name=f"skill-{username}"))
+        s.add(
+            PersonaTemplate(
+                candidate_id=cand.id,
+                name="mine",
+                path=f"personas/{username}/mine.docx",
+                source="user_upload",
+            )
+        )
+        application = Application(
+            candidate_id=cand.id,
+            title="Role",
+            company="Co",
+            jd_text="jd",
+            status="draft",
+            jd_fingerprint=hashlib.sha256(username.encode()).hexdigest()[:16],
+        )
+        s.add(application)
+        s.flush()
+        run = ApplicationRun(
+            application_id=application.id,
+            iteration=0,
+            run_id=f"run-{username}",
+            prompt_version="test",
+            corpus_snapshot_json="{}",
+        )
+        s.add(run)
+        s.flush()
+        s.add(ApplicationBullet(application_run_id=run.id, bullet_id=bullet.id, position=0))
+        # `proposal_review.bullet_id` is ON DELETE SET NULL under a CHECK that exactly one of
+        # its two subject columns is set, so a cascade that nulled it before removing the row
+        # would fail the whole delete. Seeded so the happy path proves it does not.
+        s.add(ProposalReview(application_run_id=run.id, bullet_id=bullet.id, original_text="x"))
+        s.commit()
+    finally:
+        s.close()
+
+
+def _link_dir(target: Path, link: Path) -> None:
+    """Make `link` a directory link to `target`: a symlink, or on Windows a junction, which
+    needs no privilege. Skips the test where neither can be made."""
+    try:
+        os.symlink(target, link, target_is_directory=True)
+    except OSError:
+        if sys.platform != "win32":
+            pytest.skip("this machine does not allow creating a symlink")
+        import _winapi
+
+        _winapi.CreateJunction(str(target), str(link))
+
+
+def _table_counts() -> dict[str, int]:
+    """Row count of every table in the schema (one COUNT per table; the schema is small)."""
+    from sqlalchemy import func, select
+
+    from db.models import Base
+    from db.session import get_session
+
+    s = get_session()
+    try:
+        return {
+            t.name: int(s.execute(select(func.count()).select_from(t)).scalar() or 0)
+            for t in Base.metadata.sorted_tables
+        }
+    finally:
+        s.close()
+
+
+def _delete(env, username: str, confirm: object = "__same__"):
+    body = {"confirm": username if confirm == "__same__" else confirm}
+    return env.client.delete(f"/api/users/{username}", json=body)
+
+
+class TestDeleteProfile:
+    def test_removes_every_location_and_every_row(self, del_app):
+        bob = _seed_files(del_app, "bob")
+        _seed_rows("bob")
+        counts_with_bob_only = _table_counts()
+        alice = _seed_files(del_app, "alice")
+        _seed_rows("alice")
+        assert _table_counts() != counts_with_bob_only
+
+        r = _delete(del_app, "alice")
+
+        assert r.status_code == 200, r.get_json()
+        body = r.get_json()
+        assert body["ok"] is True
+        assert body["username"] == "alice"
+        assert sorted(body["removed"]) == ["config", "database", "output", "personas", "resumes"]
+        for path in alice.values():
+            assert not path.exists(), path
+        # Nothing of bob's moved, on disk or in any table.
+        for path in bob.values():
+            assert path.exists(), path
+        assert (bob["resumes"] / "nested" / "file.txt").read_text(encoding="utf-8") == "bob resumes"
+        assert _table_counts() == counts_with_bob_only
+        assert del_app.client.get("/api/users").get_json() == ["bob"]
+
+    def test_the_roots_themselves_survive(self, del_app):
+        _seed_files(del_app, "alice")
+        assert _delete(del_app, "alice").status_code == 200
+        for root in (del_app.configs, del_app.resumes, del_app.output, del_app.personas):
+            assert root.is_dir(), root
+
+    def test_last_profile_can_be_deleted(self, del_app):
+        _seed_files(del_app, "alice")
+        _seed_rows("alice")
+        assert _delete(del_app, "alice").status_code == 200
+        assert del_app.client.get("/api/users").get_json() == []
+        assert del_app.client.get("/api/candidates/roster").get_json() == {
+            "candidates": [],
+            "applications": [],
+        }
+
+    def test_user_with_only_a_config(self, del_app):
+        (del_app.configs / "solo.config").write_text("{}", encoding="utf-8")
+        r = _delete(del_app, "solo")
+        assert r.status_code == 200, r.get_json()
+        assert r.get_json()["removed"] == ["config"]
+        assert not (del_app.configs / "solo.config").exists()
+
+    @pytest.mark.parametrize("confirm", ["", "alic", "Alice", "alice ", None, 7, ["alice"]])
+    def test_wrong_or_missing_typed_name_is_refused(self, del_app, confirm):
+        alice = _seed_files(del_app, "alice")
+        _seed_rows("alice")
+        before = _table_counts()
+        r = _delete(del_app, "alice", confirm=confirm)
+        assert r.status_code == 400
+        assert "error" in r.get_json()
+        for path in alice.values():
+            assert path.exists(), path
+        assert _table_counts() == before
+
+    def test_no_json_body_is_refused(self, del_app):
+        alice = _seed_files(del_app, "alice")
+        r = del_app.client.delete("/api/users/alice")
+        assert r.status_code == 400
+        assert alice["config"].exists()
+
+    def test_unknown_user_is_404(self, del_app):
+        r = _delete(del_app, "nobody")
+        assert r.status_code == 404
+
+    def test_a_name_not_in_stored_form_is_refused(self, del_app):
+        # secure_filename("al ice") is "al_ice": the URL would name one profile and the typed
+        # confirmation another. Only the stored form is accepted.
+        al_ice = _seed_files(del_app, "al_ice")
+        r = del_app.client.delete("/api/users/al%20ice", json={"confirm": "al ice"})
+        assert r.status_code == 400
+        assert al_ice["config"].exists()
+        assert al_ice["resumes"].exists()
+
+    def test_shipped_templates_are_never_removed(self, del_app):
+        # A user can be named `bundled` (create_user allows it); in a checkout that user's
+        # template directory IS the shipped templates' directory.
+        assert del_app.bundled == del_app.personas / "bundled"
+        paths = _seed_files(del_app, "bundled")
+        shipped = del_app.bundled / "classic.docx"
+        shipped.write_bytes(b"shipped")
+        r = _delete(del_app, "bundled")
+        assert r.status_code == 200, r.get_json()
+        body = r.get_json()
+        assert "personas" not in body["removed"]
+        assert body["kept"] == ["personas"]
+        assert shipped.read_bytes() == b"shipped"
+        assert not paths["config"].exists()
+        assert not paths["resumes"].exists()
+
+    def test_a_directory_that_resolves_outside_its_root_is_refused(self, del_app, tmp_path):
+        paths = _seed_files(del_app, "alice")
+        outside = tmp_path / "outside"
+        outside.mkdir()
+        (outside / "keep.txt").write_text("keep", encoding="utf-8")
+        shutil.rmtree(paths["output"])
+        _link_dir(outside, paths["output"])
+        _seed_rows("alice")
+        before = _table_counts()
+        r = _delete(del_app, "alice")
+        assert r.status_code == 403
+        assert (outside / "keep.txt").read_text(encoding="utf-8") == "keep"
+        # Refused before anything was removed.
+        assert paths["config"].exists()
+        assert paths["resumes"].exists()
+        assert _table_counts() == before
+
+    def test_a_directory_that_is_a_link_to_another_profile_is_refused(self, del_app):
+        # The link stays inside the root, so a containment check alone would pass it.
+        bob = _seed_files(del_app, "bob")
+        alice = _seed_files(del_app, "alice")
+        shutil.rmtree(alice["resumes"])
+        _link_dir(bob["resumes"], alice["resumes"])
+        r = _delete(del_app, "alice")
+        assert r.status_code == 403
+        assert (bob["resumes"] / "nested" / "file.txt").read_text(encoding="utf-8") == "bob resumes"
+        assert alice["config"].exists()
+        assert alice["output"].exists()
+
+    def test_a_failed_removal_leaves_the_profile_listed_and_the_delete_repeatable(
+        self, del_app, monkeypatch
+    ):
+        paths = _seed_files(del_app, "alice")
+        _seed_rows("alice")
+        real_rmtree = shutil.rmtree
+
+        def _fail_on_output(path, *args, **kwargs):
+            if Path(path).name == "alice" and Path(path).parent == del_app.output:
+                raise PermissionError("locked")
+            return real_rmtree(path, *args, **kwargs)
+
+        monkeypatch.setattr(shutil, "rmtree", _fail_on_output)
+        before = _table_counts()
+        r = _delete(del_app, "alice")
+        assert r.status_code == 500
+        body = r.get_json()
+        assert "output" in body["remaining"]
+        assert "config" in body["remaining"]
+        assert "database" in body["remaining"]
+        # The rows go only once the folders are gone: a profile that is still listed still
+        # has its corpus, so selecting it does not re-seed an empty one from the config.
+        assert _table_counts() == before
+        assert paths["config"].exists(), "the config goes last, so the profile is still listed"
+        assert del_app.client.get("/api/users").get_json() == ["alice"]
+
+        monkeypatch.setattr(shutil, "rmtree", real_rmtree)
+        r2 = _delete(del_app, "alice")
+        assert r2.status_code == 200, r2.get_json()
+        for path in paths.values():
+            assert not path.exists(), path
+
+    def test_a_name_that_differs_only_in_case_is_not_the_profile(self, del_app):
+        # On a case-insensitive filesystem `alice.config` "exists" when only `Alice.config`
+        # does. The folders would go, and the database, which compares names exactly, would
+        # keep every row. The stored name must match exactly.
+        paths = _seed_files(del_app, "Alice")
+        _seed_rows("Alice")
+        before = _table_counts()
+        r = _delete(del_app, "alice")
+        assert r.status_code == 404
+        for path in paths.values():
+            assert path.exists(), path
+        assert _table_counts() == before
+
+    def test_shipped_templates_survive_a_profile_named_in_another_case(self, del_app):
+        del_app.bundled.mkdir(parents=True)
+        shipped = del_app.bundled / "classic.docx"
+        shipped.write_bytes(b"shipped")
+        if not (del_app.personas / "Bundled").exists():
+            pytest.skip("case-sensitive filesystem: `Bundled` is not the shipped folder")
+        (del_app.configs / "Bundled.config").write_text("{}", encoding="utf-8")
+        r = _delete(del_app, "Bundled")
+        assert r.status_code == 200, r.get_json()
+        assert r.get_json()["kept"] == ["personas"]
+        assert shipped.read_bytes() == b"shipped"
+
+    def test_a_shared_file_with_the_profiles_name_is_left_alone(self, del_app):
+        # `personas/cover_letter.html` is a shipped file, and a profile can carry that name.
+        del_app.personas.mkdir(parents=True, exist_ok=True)
+        shell = del_app.personas / "cover_letter.html"
+        shell.write_text("<html></html>", encoding="utf-8")
+        (del_app.configs / "cover_letter.html.config").write_text("{}", encoding="utf-8")
+        r = _delete(del_app, "cover_letter.html")
+        assert r.status_code == 200, r.get_json()
+        assert r.get_json()["kept"] == ["personas"]
+        assert shell.read_text(encoding="utf-8") == "<html></html>"
+        assert not (del_app.configs / "cover_letter.html.config").exists()
+
+    def test_a_stale_page_cannot_bring_a_deleted_profile_back(self, del_app):
+        paths = _seed_files(del_app, "alice")
+        assert _delete(del_app, "alice").status_code == 200
+        r = del_app.client.put("/api/users/alice/config", json={"name": "Alice", "email": "a@b.co"})
+        assert r.status_code == 404
+        assert not paths["config"].exists()
+        assert del_app.client.get("/api/users").get_json() == []
+
+    def test_delete_uses_a_bounded_number_of_statements(self, del_app):
+        """The cascade is the database's work: the route does not walk child rows."""
+        from sqlalchemy import event
+
+        from db.session import get_engine
+
+        _seed_files(del_app, "alice")
+        _seed_rows("alice")
+        statements: list[str] = []
+
+        def _record(_conn, _cursor, statement, *_rest):
+            statements.append(statement)
+
+        engine = get_engine()
+        event.listen(engine, "before_cursor_execute", _record)
+        try:
+            assert _delete(del_app, "alice").status_code == 200
+        finally:
+            event.remove(engine, "before_cursor_execute", _record)
+        deletes = [s for s in statements if s.lstrip().upper().startswith("DELETE")]
+        assert len(deletes) == 1, deletes
+        assert len(statements) <= 6, statements

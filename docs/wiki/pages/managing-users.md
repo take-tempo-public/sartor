@@ -13,6 +13,9 @@
 > [`blueprints/users.py:candidate_roster`](../../../blueprints/users.py). The Settings
 > pointer: `needs_onboarding` on
 > [`blueprints/users.py:get_config`](../../../blueprints/users.py).
+> Profile deletion: `#deleteProfileSection` in `templates/index.html`;
+> [`static/app.js`](../../../static/app.js)'s `deleteProfile` and `cbConfirm`;
+> and [`blueprints/users.py:delete_user`](../../../blueprints/users.py).
 
 ---
 
@@ -33,6 +36,19 @@ untouched. Once you have several people set up, a searchable list of candidates 
 above the dropdown so you can find someone by name instead of scrolling a plain list —
 it's just a faster way to reach the same dropdown underneath, so nothing about switching
 changes `[synthesis]`.
+
+## Deleting a user
+Select the person in the user dropdown, then open **⚙ Settings** and find **Delete this
+profile**. Click the **Delete profile…** button. The dialog asks you to type the
+profile's exact name; the **Delete profile** button in the dialog stays off until it
+matches.
+
+Deleting removes that person from this computer for good: their career corpus,
+applications, uploaded résumés, generated documents, and templates. Other people's
+profiles are not touched. There is no undo. Afterwards, the app returns to the user
+selector with nobody selected. Two things stay on your computer: the rows about that
+person in sartor's log of AI calls, and any annotation fixture saved from one of their
+runs in the diagnostics console.
 
 ## Settings stay honest about where your data lives
 Before you've imported anything or touched your Career corpus, the Settings drawer's
