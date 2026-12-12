@@ -26,6 +26,14 @@ Until now nothing in Sartor removed a person: no route, no control, no script. T
 
 **Not covered:** nothing stops a delete while another request for the same profile is still running, and one that lands at the last moment can leave an empty database row behind. In a source checkout the tracked `configs/example.config` and `configs/testuser.config` are listed as profiles and can be deleted like any other. A profile can be named `bundled`, which shares a folder with the shipped templates in a source checkout; that profile's own uploaded templates are therefore left in place when it is deleted.
 
+### Changed: session wrap-up: the merge guard's harmless refusals are documented, and the flake store is refreshed (`chore/session-wrap-2026-12-11`)
+
+A developer-process change. Nothing in the app changes.
+
+- **`docs/dev/tooling.md` lists five harmless command spellings the `block-merge-to-main` guard refuses,** with the way round for each. The owner accepted them on 2026-12-11; the guard is unchanged.
+- **The CI flake-rate store (`docs/dev/flake-rates/runs/`) gains the runs since 2026-10-09,** collected with the parser that reads the UX tier's pre-drain report.
+- **Work items:** 211 (merge guard, heredoc continuation) and 203 (call-log rejection reason) are closed; item 212 holds the two observations 203 never examined; 133 (profile delete) stays open for its unfixed points, by the owner's decision.
+
 ### Changed: charter clause C-9 cites the right step for the consume rule (`docs/charter-c9-step-cite`, item 135)
 
 A governance citation, amended by the charter's ceremony. No rule changes.
