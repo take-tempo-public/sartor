@@ -1640,8 +1640,15 @@ class TestWriteContextAtomic:
     (`fix/compose-summary-draft-settle-hole`).
     """
 
+    # How long the control writer holds a half-written file waiting for a reader to
+    # see it. Readers poll every 4 ms, so this is thousands of polls; it is a bound on
+    # a broken harness, not a wait an ordinary run ever spends.
+    _HOLD_S = 10.0
+
     @staticmethod
-    def _torn_reads(path: Path, writer, iters: int = 40, readers: int = 3) -> list[str]:
+    def _torn_reads(
+        path: Path, writer, iters: int = 40, readers: int = 3, on_torn=None
+    ) -> list[str]:
         """Hammer `path` with readers while `writer` rewrites it; collect torn reads.
 
         Writer-side `PermissionError` is swallowed on purpose. On Windows `os.replace`
@@ -1649,6 +1656,9 @@ class TestWriteContextAtomic:
         with a bounded retry — see `hardening._REPLACE_ATTEMPTS`). It is NOT the
         invariant under test: "a reader never observes a partial file" is, and that has
         to hold on every platform regardless of who wins the write.
+
+        `on_torn`, when given, is called by a reader each time it records a torn read.
+        The control arm uses it to hold a half-written file until a reader has seen it.
         """
         payload = {"blob": ["x" * 64] * 4000}  # ~1 MB — a wide truncate-to-rewrite window
         writer(path, payload)
@@ -1671,6 +1681,8 @@ class TestWriteContextAtomic:
                     json.loads(path.read_text(encoding="utf-8"))
                 except json.JSONDecodeError as exc:
                     torn.append(str(exc))
+                    if on_torn is not None:
+                        on_torn()
                 except OSError:
                     # Windows-only platform noise: a concurrent os.replace can
                     # briefly deny a reader (PermissionError, an OSError
@@ -1691,14 +1703,43 @@ class TestWriteContextAtomic:
         """Subject and control in one test.
 
         The control is load-bearing: without it, a green `atomic == 0` could simply
-        mean the race never fired, and the guard would be vacuous. `write_text` MUST
-        tear under this harness — that tear IS the bug.
+        mean the race never fired, and the guard would be vacuous. A truncate-then-write
+        MUST tear under this harness — that tear IS the bug.
+
+        The control does not leave the tear to scheduling (item 46,
+        `docs/dev/diagnosis/torn-read-control-arm.md`). A plain `write_text` was the
+        control until 2026-12-12, and on a fast CI runner 40 rewrites sometimes
+        finished with no reader landing inside one, which failed this test on branches
+        that touched nothing here. The control writer below does what `write_text`
+        does — truncate, then write — and holds the file half-written until a reader
+        has reported a torn read, or `_HOLD_S` runs out. If no reader reports one in
+        that time, the readers cannot see a partial file at all, and the control fails
+        as it should.
+
+        What the control does NOT prove: that the readers would catch a window as short
+        as a real `write_text` leaves on a fast machine. The subject arm's power there
+        is unmeasured (the dossier's I-3).
         """
+        seen_torn = threading.Event()
+        held = threading.Event()
 
         def _write_naive(path: Path, ctx) -> None:
-            path.write_text(json.dumps(ctx, indent=2), encoding="utf-8")
+            text = json.dumps(ctx, indent=2)
+            half = len(text) // 2
+            with open(path, "w", encoding="utf-8") as fh:  # truncates, as write_text does
+                fh.write(text[:half])
+                fh.flush()
+                # Hold only inside the hammer (its rewrites carry "i"; the harness's
+                # first write happens before any reader exists), only until the first
+                # torn read has been seen, and only once: with readers that cannot
+                # see a partial file the test must fail after one bounded wait, not
+                # forty.
+                if "i" in ctx and not seen_torn.is_set() and not held.is_set():
+                    held.set()
+                    seen_torn.wait(timeout=self._HOLD_S)
+                fh.write(text[half:])
 
-        naive = self._torn_reads(tmp_path / "naive.json", _write_naive)
+        naive = self._torn_reads(tmp_path / "naive.json", _write_naive, on_torn=seen_torn.set)
         atomic = self._torn_reads(tmp_path / "atomic.json", write_context_atomic)
 
         assert naive, "harness never reproduced a torn read — the assertion below proves nothing"
