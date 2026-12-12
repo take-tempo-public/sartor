@@ -2,11 +2,12 @@
 
 Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-edited. Regenerate with `python -m scripts.work_items board --write`.
 
-**Open 30 / 10 ceiling -- OVER** | Blocked 4 | Deferred 9 | Watching 45 | Epics 7 | Closed 112
+**Open 31 / 10 ceiling -- OVER** | Blocked 4 | Deferred 9 | Watching 44 | Epics 7 | Closed 112
 
 ## Open
 
 - **7** -- PX-46 selective memory consolidation (`user`) -- Memory consolidation: 85 deleted, 16 trimmed, 12 merged, index rebuilt; further deletions await owner approval.
+- **46** -- CI flake: test_reader_never_observes_a_partial_file's control arm fails when the naive writer doesn't tear (`agent`) -- Control assertion (`assert naive`) is itself a timing race; a quiet runner completes write_text between reader polls.
 - **50** -- C-7 and C-10 are enforced by Claude Code hooks only - the clauses do not travel to other agents or an extracted governance package (`user`) -- C-7 and C-10's guards are not routed by git_hook.py, so only Claude Code enforces them; prose binds other agents.
 - **98** -- Wiki freshness measures checkpoint-staleness, not page-staleness: scoped close-outs never credit the checkpoint, and agents report commit counts instead of the gate's figure (`agent`) -- Drift only grows between full ingests; agents report commits, not the gate. Build: coverage ledger + generated figure.
 - **99** -- install.md documents two distribution paths that have never been published (`agent`) -- install.md documents a GHCR image and a PyPI wheel that have never been published; every documented path fails. [depends on: 3]
@@ -56,7 +57,6 @@ Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-e
 - **16** -- evals/runner.py --suite real is non-functional - no fixtures exist (`user`) -- No jd.txt/expected.json under evals/fixtures/real/ anywhere in this project - --suite real exits 1, zero LLM spend.
 - **18** -- Large judge-score variance between back-to-back runs of the same fixture (`agent`) -- Same fixture, 68s apart: tone 3.2->2.1, clarification_quality 3.2->3.8, composite 4.06->3.89 - n=2, uncharacterized.
 - **23** -- analyzer.py split (prompts.py + client.py seams) - design-first, deferred (`user`) -- PX-52, WATCH: extract prompts.py/client.py when prompt work next opens the file, not a standalone refactor.
-- **46** -- CI flake: test_reader_never_observes_a_partial_file's control arm fails when the naive writer doesn't tear (`agent`) -- Control assertion (`assert naive`) is itself a timing race; a quiet runner completes write_text between reader polls.
 - **47** -- Audit sibling scroll-spy tests for the same settle-gate hole item 44 fixed (`agent`) -- Item 44's fix landed in one shared helper; other tests reasoning about spy events after a clear were not audited.
 - **48** -- UX CI job ran 14m49s against a ~5m baseline on PR #102 — 3x outlier, green, uncharacterized (`agent`) -- ux job took 14m49s on PR #102 vs ~5m1s on PR #100 — zero reruns, so not a flake; the runtime is the anomaly.
 - **49** -- Test suite leaves tmp*.html litter in the tracked personas/bundled/ directory (`agent`) -- A suite run leaves personas/bundled/tmp*.html behind; `git add -A` swept one into a commit before it was caught.
