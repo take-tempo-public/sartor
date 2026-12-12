@@ -121,4 +121,50 @@ tests/test_profile_delete.py -q -n 0`, result `14 failed, 29 passed in 36.34s`.
 
 ## The fix
 
-_(Written after the change is made and the tests are green.)_
+Made on this branch after the run above.
+
+- **Creation (O-1, O-2).** `create_user` (`blueprints/users.py`) answers 400 for a name in
+  `_RESERVED_PROFILE_NAMES` (`example`, `testuser`, `bundled`) and 409 for a name that is
+  taken, both compared with `casefold()`. The taken-name check is one `os.scandir` of the
+  configs directory, and it and the config write are held together under `PROFILE_LOCK`.
+- **The gap (O-3).** `PROFILE_LOCK` (`web_infra/provisioning.py`) is taken by the creating
+  branch of `_get_or_provision_candidate` and by `delete_user` across the row delete and the
+  config unlink. The second row delete and its failure branch are removed; the statement test
+  is back to one DELETE.
+- **After the config is gone (O-4).** Not changed. The import still raises
+  `FileNotFoundError`; the test now pins that and that no row is added. The first design
+  returned `None` here; the 12 call sites cast the result and read `.id`, so `None` would
+  have been a different unhandled error, and the existing one was kept.
+- **A failed row delete (O-5).** Caught, logged, and answered as the route's existing 500
+  with `remaining`, config kept, so the delete can be repeated.
+- **Settings.** The delete section is hidden for a sample profile. The names reach the page
+  from `_SAMPLE_PROFILES` through one data attribute on the section, so the list has one home.
+
+**Seen after the change** (same machine, same day):
+
+- `python -m pytest tests/test_users_routes.py tests/test_profile_delete.py
+  tests/test_app_security.py tests/test_web_infra.py tests/test_route_containment_gate.py
+  tests/test_profile_edits_reach_context.py tests/test_profile_fetch_route.py -q -n 0`:
+  `114 passed in 144.11s`.
+- `python -m pytest -m ux` on the two delete files, the first-run file, the new-user file and
+  the required-field file, `-n 0`, reruns off: `18 passed in 99.94s`.
+- Mutation: with the page's sample check removed,
+  `test_a_refused_delete_is_shown_and_changes_nothing` failed with
+  `Locator expected to be hidden` / `Actual value: visible`. The line was restored.
+
+### Limits, stated
+
+- **One process.** A host with several worker processes is not covered by an in-process lock.
+- **The lock is global, not per profile.** It is held on first-row creation, on profile
+  creation and on delete. A delete that waits on the database holds it for that wait.
+- **Lock order with the database (inferred, not reproduced).** A request that already holds
+  SQLite's writer lock and then needs `PROFILE_LOCK` while a delete holds it would stall the
+  delete until SQLite's busy timeout; the delete then answers 500 with the config kept. The
+  call sites read call provisioning before their other writes; that was read at four of the
+  12 sites, not all.
+- **The gap test's thread is given 0.5 s to finish inside the delete.** A machine slow enough
+  that a thread cannot start and run one query in that time would pass for the wrong reason
+  only if the lock were also missing; the test would then fail on the row it found.
+- **Profiles created before this change** under a reserved name in another letter case
+  (`Example`, `Bundled`) are not migrated or flagged.
+- **Not run on Linux or macOS** beyond what CI runs.

@@ -1474,8 +1474,10 @@
         </section>
         {#- Item 133: the one hard delete in the product. Hidden until a profile is
             selected (openSettingsDrawer in app.js); the handler asks for the profile's
-            name to be typed before it sends DELETE /api/users/<name>. -#}
-        <section class="settings-section hidden" id="deleteProfileSection">
+            name to be typed before it sends DELETE /api/users/<name>. Never shown for
+            a sample profile: the route refuses those, and the names come from the
+            route's own list (`_SAMPLE_PROFILES` in blueprints/users.py). -#}
+        <section class="settings-section hidden" id="deleteProfileSection" data-sample-profiles='{{ sample_profiles | tojson }}'>
           <h3 class="settings-section-title">Delete this profile</h3>
           <p class="edit-hint">Removes <strong id="deleteProfileName"></strong> from this computer for good: its career corpus, applications, uploaded résumés, generated documents and templates. Other profiles are not touched. There is no undo.</p>
           <button type="button" id="btnDeleteProfile" class="cb-btn cb-bg-danger" onclick="deleteProfile(this)">Delete profile…</button>

@@ -24,7 +24,7 @@ from pathlib import Path
 from types import ModuleType
 
 import pytest
-from playwright.sync_api import Page, expect
+from playwright.sync_api import Dialog, Page, expect
 
 from tests.ux.seeding import seed_user
 from ui_pages import BasePage, UserPickerPage
@@ -70,13 +70,74 @@ def _delete_selected(page: Page, name: str) -> None:
 
 
 @pytest.mark.ux
+def test_settings_offers_the_delete_control_for_an_ordinary_profile(
+    page: Page, live_server: str, profiles: None
+) -> None:
+    BasePage(page, live_server).load()
+    UserPickerPage(page, live_server).select(_ONE)
+    page.click(Settings.OPEN_PILL)
+    page.wait_for_selector(Settings.DRAWER, state="visible", timeout=DEFAULT_TIMEOUT_MS)
+    expect(page.locator(Settings.DELETE_PROFILE_SECTION)).to_be_visible()
+
+
+@pytest.mark.ux
+@pytest.mark.parametrize(
+    ("name", "says"),
+    [("Example", "reserved name"), ("bundled", "reserved name"), (_ONE, "already exists")],
+)
+def test_a_refused_new_profile_is_shown_and_creates_nothing(
+    page: Page, live_server: str, ux_app: ModuleType, profiles: None, name: str, says: str
+) -> None:
+    """Creating a reserved name, or a name that is taken, shows the route's message and
+    leaves the roster and the existing profile's config as they were."""
+    configs = ux_app.app.config["CONFIGS_DIR"]
+    before = {p.name: p.read_bytes() for p in configs.glob("*.config")}
+    BasePage(page, live_server).load()
+    picker = UserPickerPage(page, live_server)
+    listed = sorted(picker.options())
+    messages: list[str] = []
+
+    def _on_dialog(dialog: Dialog) -> None:
+        messages.append(dialog.message)
+        dialog.accept()
+
+    page.on("dialog", _on_dialog)
+    page.click(UserPicker.NEW_USER_LINK)
+    page.wait_for_selector(UserPicker.NEW_USERNAME, state="visible")
+    page.fill(UserPicker.NEW_USERNAME, name)
+    page.fill(UserPicker.NEW_NAME, "Someone New")
+    # The page reports a refusal with an alert, which is the event to wait for.
+    with page.expect_event("dialog", timeout=DEFAULT_TIMEOUT_MS):
+        page.click(UserPicker.CREATE_BUTTON)
+    expect(page.locator(UserPicker.NEW_USER_FORM)).to_be_visible()
+
+    assert len(messages) == 1, messages
+    assert says in messages[0]
+    assert sorted(picker.options()) == listed
+    assert {p.name: p.read_bytes() for p in configs.glob("*.config")} == before
+
+
+@pytest.mark.ux
 def test_a_refused_delete_is_shown_and_changes_nothing(
     page: Page, live_server: str, ux_app: ModuleType, profiles: None
 ) -> None:
     BasePage(page, live_server).load()
     picker = UserPickerPage(page, live_server)
     picker.select(_SAMPLE)
-    _delete_selected(page, _SAMPLE)
+
+    # Settings does not offer the control for a sample profile at all.
+    page.click(Settings.OPEN_PILL)
+    page.wait_for_selector(Settings.DRAWER, state="visible", timeout=DEFAULT_TIMEOUT_MS)
+    expect(page.locator(Settings.DELETE_PROFILE_SECTION)).to_be_hidden()
+
+    # The route is the floor under the hidden control. Show the control by hand and use it.
+    page.evaluate(
+        "() => document.getElementById('deleteProfileSection').classList.remove('hidden')"
+    )
+    page.click(Settings.DELETE_PROFILE_BTN)
+    page.wait_for_selector(ConfirmModal.OPEN, timeout=DEFAULT_TIMEOUT_MS)
+    page.fill(ConfirmModal.REQUIRE_INPUT, _SAMPLE)
+    page.click(ConfirmModal.OK)
 
     expect(page.locator(ErrorModal.MODAL)).to_be_visible()
     # The dialog's detail is a read-only text box, so the message is its value.

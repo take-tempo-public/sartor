@@ -16,6 +16,7 @@ P1 Hardening boundary: deterministic, no LLM calls (charter C-6).
 
 from __future__ import annotations
 
+import threading
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -25,6 +26,14 @@ if TYPE_CHECKING:
     from sqlalchemy.orm import Session
 
     from db.models import Candidate
+
+
+# A profile is a config file plus a candidate row, and the two share no transaction. This
+# lock is what joins them (item 133): creating a row from a config, creating a config, and
+# deleting a profile each hold it, so a row can't be created from a config that a delete is
+# about to remove. It is taken only on those three paths, never on a plain row lookup.
+# One process only: a host that runs several worker processes is not covered.
+PROFILE_LOCK = threading.Lock()
 
 
 def _get_or_provision_candidate(
@@ -37,6 +46,10 @@ def _get_or_provision_candidate(
     corpus write provisions the row on demand. Reuses the idempotent,
     non-destructive import_candidate_from_config (identity + skills + certs +
     education from configs/{user}.config). The caller owns the commit.
+
+    The row is created under `PROFILE_LOCK`, so a request that arrives while the profile is
+    being deleted waits for the delete and then finds no config: the import raises
+    `FileNotFoundError`, as it does for any profile whose config is gone, and no row is added.
     """
     from db.models import Candidate
 
@@ -44,7 +57,9 @@ def _get_or_provision_candidate(
     if candidate is None:
         from onboarding.corpus_import import import_candidate_from_config
 
-        import_candidate_from_config(safe_user, session, configs_dir=configs_dir)  # add + flush
+        with PROFILE_LOCK:
+            # add + flush; the import looks the row up again itself before adding one.
+            import_candidate_from_config(safe_user, session, configs_dir=configs_dir)
         candidate = session.query(Candidate).filter_by(username=safe_user).first()
     return candidate
 

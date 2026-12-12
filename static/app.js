@@ -2416,10 +2416,13 @@ function openSettingsDrawer() {
   const dismissers = Array.from(drawer.querySelectorAll('[data-settings-dismiss]'));
   dismissers.forEach(b => b.addEventListener('click', cleanup));
   drawer.addEventListener('keydown', onKey);
-  // Item 133: "Delete this profile" is offered only while a profile is selected.
+  // Item 133: "Delete this profile" is offered only while a profile is selected, and
+  // never for a sample profile, which the route refuses (its list rides on the section).
   const delSection = document.getElementById('deleteProfileSection');
   if (delSection) {
-    delSection.classList.toggle('hidden', !currentUser);
+    let samples = [];
+    try { samples = JSON.parse(delSection.dataset.sampleProfiles || '[]'); } catch (_) { samples = []; }
+    delSection.classList.toggle('hidden', !currentUser || samples.includes(currentUser));
     const delName = document.getElementById('deleteProfileName');
     if (delName) delName.textContent = currentUser || '';
   }

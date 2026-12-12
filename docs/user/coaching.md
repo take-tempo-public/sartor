@@ -97,8 +97,10 @@ from one of their runs, that fixture stays too.
 If Sartor says some of the profile could not be removed, a file is probably open in another
 program. Close it and delete the profile again; the second attempt finishes the job.
 
-The sample profiles `example` and `testuser` come with Sartor and can't be deleted this way;
-Sartor says so if you try.
+The sample profiles `example` and `testuser` come with Sartor and can't be deleted, so
+Settings doesn't show **Delete this profile** for them. For the same reason a new user can't
+be named `example`, `testuser` or `bundled`, or take a name that is already in use; Sartor
+says so when you click **Create**.
 
 To remove a single application and keep the person, retire it instead (see
 [Iterating](iterating.md#retiring-an-application); a retired application can be restored).

@@ -372,7 +372,8 @@ class TestDeleteProfile:
         row from that config (`_get_or_provision_candidate`). Here one arrives at the last
         possible moment: inside the unlink of the config, after the route has deleted the row.
         It must wait for the delete to finish and then create nothing, so the route never has
-        a row to mop up.
+        a row to mop up. What it gets is what any request for a profile with no config gets:
+        the import's `FileNotFoundError`.
         """
         import threading
 
@@ -400,7 +401,7 @@ class TestDeleteProfile:
         def _unlink_with_a_request_waiting(self, *args, **kwargs):
             if self == paths["config"]:
                 worker.start()
-                worker.join(timeout=1.0)
+                worker.join(timeout=0.5)
                 seen["finished_inside_the_delete"] = not worker.is_alive()
             return real_unlink(self, *args, **kwargs)
 
@@ -414,16 +415,17 @@ class TestDeleteProfile:
         assert seen.get("finished_inside_the_delete") is False, (
             "a request created or read the row while the delete was between its two steps"
         )
-        assert "error" not in seen, seen.get("error")
-        assert seen["row"] is None, "a row was created for a profile that was being deleted"
+        assert "row" not in seen, "a row was created for a profile that was being deleted"
+        assert isinstance(seen.get("error"), FileNotFoundError), seen
         assert r.status_code == 200, r.get_json()
         assert not paths["config"].exists()
         assert _table_counts()["candidate"] == 0, "a row with no profile behind it was left"
 
     def test_a_request_past_its_user_check_creates_no_row_once_the_config_is_gone(self, del_app):
-        """The other leftover path: a request that passed its user check while the config was
-        there and reaches provisioning after the delete has finished. It gets no row (the
-        callers already handle `None`), not a row and not an exception."""
+        """A request that passed its user check while the config was there and reaches
+        provisioning after the delete has finished. The import raises for the missing config
+        before it adds anything, so no row is left. Pinned, not changed: this held before the
+        lock too (`docs/dev/diagnosis/reserved-profile-names.md`, O-4)."""
         from db.session import get_session
         from web_infra.provisioning import _get_or_provision_candidate
 
@@ -433,11 +435,11 @@ class TestDeleteProfile:
 
         s = get_session()
         try:
-            row = _get_or_provision_candidate(s, "alice", configs_dir=del_app.configs)
+            with pytest.raises(FileNotFoundError):
+                _get_or_provision_candidate(s, "alice", configs_dir=del_app.configs)
             s.commit()
         finally:
             s.close()
-        assert row is None
         assert _table_counts()["candidate"] == 0
 
     def test_a_failed_row_delete_leaves_the_profile_listed_and_the_delete_repeatable(
