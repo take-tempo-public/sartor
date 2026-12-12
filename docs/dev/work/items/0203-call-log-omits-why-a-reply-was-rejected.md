@@ -3,7 +3,11 @@ schema = 1
 id = 203
 kind = "item"
 title = "The call log records that a model reply was rejected and retried, but not why"
-status = "open"
+status = "closed"
+resolution = "A rejected call-log row records the error class, the guard and, for a handle leak, the field path and handles (built 2026-12-10); 94 real rows carry the field. Closed at the owner's direction on 2026-12-11. The two unexamined observations moved to item 212."
+verified_by = [
+  "tests/test_call_record_identity.py::test_a_leak_rejection_names_the_guard_the_path_and_the_handles",
+]
 decision_owner = "agent"
 branches = ["feat/eval-keep-generated-text"]
 refs = [
@@ -52,3 +56,7 @@ Observed on `fix/merge-guard-heredoc-continuation`, by a scratch script that rea
 - Every `rejected_retried` row written after the feature commit (`c01e55fb`, 2026-12-10T17:37Z) carries the field: the 64 with it run from 19:27Z to 23:54Z. The 7 rows of that day without it run from 08:10Z to 08:38Z, before the commit. The 22 rows of 2026-11-01 predate it too.
 
 So the first "not done" above is now done. **Left open, for the owner to close or split:** the two observations under "not examined" at the top (0 cached tokens on retries; whether the pair fixtures ship handles) are still untouched, and closing this item would drop them from the board. Proposed `verified_by` if it is closed: `tests/test_call_record_identity.py::test_a_leak_rejection_names_the_guard_the_path_and_the_handles`.
+
+### 2026-12-11 -- closed; the two observations moved to item 212 (`chore/session-wrap-2026-12-11`)
+
+Owner, in chat, 2026-12-11: "close 203 and file new item with 2 new issues". The field is built and seen on 94 real rows (entry above). The two observations under "did not examine" at the top are now item 212 and are still unexamined.

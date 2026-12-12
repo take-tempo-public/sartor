@@ -3,7 +3,12 @@ schema = 1
 id = 211
 kind = "item"
 title = "Merge guard: a line continuation in a shell-fed heredoc hides an expansion from its merge"
-status = "open"
+status = "closed"
+resolution = "The guard joins continued lines in a heredoc body before placing a merge (PR #242, merged 2026-12-11). Closed at the owner's direction on 2026-12-11. Three other ways to split a command across heredoc lines were not probed and are not covered by this close."
+verified_by = [
+  "tests/test_enforcement_core.py::TestBlockMergeToMainUnit::test_heredoc_continuation_does_not_hide_an_expansion",
+  "tests/test_enforcement_core.py::TestBlockMergeToMainUnit::test_heredoc_continuation_without_an_expansion_beside_the_merge_is_allowed",
+]
 decision_owner = "user"
 branches = ["feat/handoff-template-at-own-commit", "fix/merge-guard-heredoc-continuation"]
 refs = [
@@ -75,3 +80,9 @@ Dossier, with the probe output before and after: `docs/dev/diagnosis/merge-guard
 - **Two forms that were allowed are now blocked, and neither is the defect.** Row 4 above (`git merge \` then `$BRANCH`), which this item called correctly allowed, and a prose line that ends in a backslash, holds a `$`, and is followed by a line with `git merge`. In both, the same text on one line was already blocked before this change (checked against the old guard file). They are the existing "a merge beside any expansion in unparsed text" over-block reaching one more spelling; not narrowed, because the older over-blocks are the owner's to discuss.
 - **Status left open:** the decision owner is the user. Proposed `verified_by` for the close: `tests/test_enforcement_core.py::TestBlockMergeToMainUnit::test_heredoc_continuation_does_not_hide_an_expansion`.
 - From "Not known" above: row 3 was not traced further. Not probed: a `$(` split across lines, a newline inside quotes, `<<-` with tabs, a heredoc the guard does not recognise.
+
+### 2026-12-11 -- closed at the owner's direction (`chore/session-wrap-2026-12-11`)
+
+Owner, in chat, 2026-12-11: "close 211 if you are confident that it is closed". Basis: the mechanism was confirmed by changing it, four cases failed before the fix and pass after, and both test functions run in the gate and CI. PR #242 merged as `6f414379`.
+
+**Not covered by this close:** a `$(` opened on one line and closed on another, a newline inside quotes, `<<-` with tabs, and a heredoc the guard does not recognise. None was probed. Each would be a separate way past the guard, to be filed if found. The two spellings the fix newly blocks are accepted by the owner and listed in `docs/dev/tooling.md`.

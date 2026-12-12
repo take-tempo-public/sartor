@@ -117,3 +117,7 @@ exists in the app (`_take_run_slot` in `blueprints/diagnostics.py:64` covers eva
   application was not examined).
 - **Not done:** the mutation check of the browser test's "plain confirm afterwards" arm. The dialog resets the
   confirm button both on open and on close, so removing either one alone would not fail the test.
+
+### 2026-12-11 -- the owner keeps this open (`chore/session-wrap-2026-12-11`)
+
+Owner, in chat, 2026-12-11: "keep 133 open for its unfixed points". The route and UI merged as PR #241 (`380905ee`). What is not fixed is listed in the entries above.

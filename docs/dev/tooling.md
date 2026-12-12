@@ -76,6 +76,29 @@ under several adapters: the Claude dispatchers above, the opt-in git hooks in
 | `block-doubled-backslash` | Bash | — | — | on Windows, a command containing two consecutive backslashes, which the Bash tool halves before bash parses (item 142) | none; write the script with the Write tool and run it by path, or use the PowerShell tool |
 | `block-long-bash-command` | Bash | — | — | on Windows, a command too long to reach bash whole: Git Bash cuts the Bash tool's command line at 8,186 characters (item 158) | none; write the script with the Write tool and run it by path, or split the command |
 
+### What `block-merge-to-main` refuses that is harmless
+
+The guard blocks when it cannot tell where a merge lands. On a feature branch that refuses five
+spellings that would have been safe. The owner accepted all five on 2026-12-11: each has a
+one-step way round, and narrowing the guard is how items 210 and 211 opened.
+
+- **A merge after something that can move**, such as `tar -C out -xf a.tar && git merge origin/main`
+  (also `cd`, `--git-dir`, `GIT_DIR=`). Anything that can move makes the place unknown for the
+  rest of the line. Way round: run the merge as its own command.
+- **A merge inside a quoted shell with a variable**, such as `bash -c "git merge $BRANCH"`. A merge
+  beside a `$` or a backtick in text the guard does not parse is refused. Way round: run the merge
+  as its own command.
+- **A `git` command holding a backslash**, such as a Windows path after `-C`. The backslash sends
+  the command to the older word rule. Way round: use forward slashes.
+- **In a heredoc fed to a shell, `git merge` continued onto a next line that holds `$BRANCH`.**
+  Continued lines are joined (item 211), so it reads as its one-line form. Way round: run the
+  merge as its own command.
+- **In a heredoc fed to a shell, a prose line that ends in a backslash and holds a `$`, before a
+  `git merge` line.** The same joining. Way round: don't end a prose line with a backslash.
+
+Measured in [`diagnosis/merge-guard-direction.md`](diagnosis/merge-guard-direction.md) and
+[`diagnosis/merge-guard-heredoc-continuation.md`](diagnosis/merge-guard-heredoc-continuation.md).
+
 Plan approval (`check-plan-approved`) runs inside the Edit/Write dispatcher, but it is not a
 `guards/` module ([`plan_gate.py`](../../scripts/enforcement/plan_gate.py) is Claude-only:
 plan mode has no git-hook or CI equivalent), so it has no row here.

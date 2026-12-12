@@ -460,3 +460,39 @@ claimed, status stays `watching`.**
 - **Next move this makes possible:** loop the reorder test locally with full output saved until a
   stall is caught whole, then read `awaiting_body` and the per-frame check from it. Dozens of runs
   at about 12 s each, on a machine with memory to spare.
+
+### 2026-12-11 - the store is refreshed: the stall is common on CI, in three tests (`chore/session-wrap-2026-12-11`)
+
+`python -m scripts.flake_rates collect`, run at the owner's direction ("run collect") in seven
+batches (`--limit 20` to `--limit 200`; a first background run of the whole range was stopped by
+the harness for low memory before it wrote anything). Seven new shards under
+`docs/dev/flake-rates/runs/`. The store now holds 368 distinct runs, 354 ingested, from 2026-08-03
+to 2026-12-12; 10 recent runs' logs could not be fetched ("log not found") in any batch.
+
+`python -m scripts.flake_rates report --tier ux`, verbatim lines:
+
+```
+flake-rates: 2666/2670 session(s) reconciled (4 excluded)
+  3.6%    2.1%    13/362       350     11  ux                tests/ux/regression/test_20260604_bullet_drag_reorder.py::test_keyboard_reorder_persists_and_reset_reverts
+pre-drain (ux): 40 unintended stall(s) in 17020 reach(es) over 148 session(s); 336 stall(s) in all, the rest deliberate; 206 session(s) carry no report
+    tests/ux/regression/test_20260604_bullet_drag_reorder.py::test_keyboard_reorder_persists_and_reset_reverts - stalled in 19 session(s)
+    tests/ux/regression/test_20260611_compose_add_title.py::test_add_title_then_pin_persists - stalled in 7 session(s)
+    tests/ux/regression/test_20260611_compose_order_no_recommendations.py::test_no_recommendations_order_persists_on_reload - stalled in 14 session(s)
+```
+
+What this shows, and no more:
+
+- **The bounded stall happens on CI in 40 of 148 sessions that carry the report**, spread over
+  three tests. The reorder test is the most frequent (19), not the only one. Items and dossiers
+  until now named only the reorder test.
+- **The reorder test's failed attempts: 13 in 362 over the whole store** (it was 5 in 153 on
+  2026-10-02). How many of the 13 fall after the wait was bounded on 2026-10-15 was not split out.
+- The 206 sessions with no report are from before 2026-10-15.
+
+**Consequence for landing:** `python -m scripts.ci_wait` exits 3 on any PR whose UX run has one
+of these stalls (the owner, 2026-12-11: "keep exit 3"). On this history that is about one run in
+four. The six PRs merged on 2026-12-11 each read "2 deliberate, 0 unintended".
+
+**Not done:** no per-session look at which reach stalled in the two other tests; no split of the
+failures by date; no hypothesis. The local capture loop above is still the next move, and it now
+has three tests to choose from. Status stays `watching`.

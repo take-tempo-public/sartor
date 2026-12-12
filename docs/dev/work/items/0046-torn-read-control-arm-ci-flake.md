@@ -93,3 +93,31 @@ arm, or a load-tolerant trigger wait — is a deliberate design choice for
 the UX-flake cluster (46/47/62), not a drive-by edit from a hooks branch;
 an always-skipping experiment silently rots, which is presumably why the
 author made invalid-experiment a FAILURE.
+
+### 2026-12-11 — blocked PR #246; the escalation signal above has fired
+
+PR #246 (`chore/session-wrap-2026-12-11`, a branch that changes docs, work items,
+flake-rate data and a handoff, and no code) went red on the required check "Lint,
+type-check, test (py3.13)", CI run `48928429342`:
+
+```
+FAILED tests/test_hardening.py::TestWriteContextAtomic::test_reader_never_observes_a_partial_file - AssertionError: harness never reproduced a torn read — the assertion below proves nothing
+1 failed, 4741 passed, 24 skipped in 67.12s
+```
+
+The py3.11 and py3.12 legs passed on the same commit (`55557425`) in the same run.
+`python -m scripts.ci_wait 246` exited 1 and the PR was not merged on that run.
+
+Counting PRs this test has turned red: #99 (this item's filing, run `30940947527`),
+#246 (above), and PR #216 (run `48255618096`, py3.13 leg, green on attempt 2) as the
+handoffs record it; the #216 run was not re-read for this entry and was never written
+on this item before now. All three are the py3.13 leg only. That is past this item's
+own line, "if this blocks a second PR, it stops being a watch item".
+
+**No mechanism authored on that branch (declared, C-11).** The owner's approval covered
+recording this here and in the handoff; a change to the test was not in scope. The
+status is left at `watching` for the same reason; the next session should move it to
+`open` and take it. What a fix has to decide is unchanged from the 2026-08-12 entry:
+the control arm must tear on demand (a writer the test makes slow on purpose, so the
+reader cannot miss the window) instead of hoping the runner is slow enough. Why only
+py3.13 loses the race is not known; nobody has measured it.

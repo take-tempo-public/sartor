@@ -3845,3 +3845,11 @@ unfixed certification-requirement defect (item 194).
 **Verified no-edit:** a grep of `docs/wiki/pages` for `close-out step 4` and for `step 4` near `consum` returns no line. No page repeats the citation. No page was edited and no audit was needed.
 
 **Retune signal:** none from this pass.
+
+## 2026-12-11 — scoped close-out check, `chore/session-wrap-2026-12-11` (verified no-edit)
+
+**Trigger:** the branch adds a subsection to `docs/dev/tooling.md` listing five harmless spellings the `block-merge-to-main` guard refuses. The file is wiki-relevant. The rest of the branch is work items, flake-rate shards and a handoff. Scoped to this branch: the checkpoint is not advanced.
+
+**Verified no-edit:** a grep of `docs/wiki/pages` for `over-block` and for `block-merge-to-main` returns no line. No page describes what the guard refuses. No page was edited and no audit was needed.
+
+**Retune signal:** none from this pass.
