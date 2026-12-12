@@ -238,8 +238,9 @@ therefore runs in two stages bracketing the main-loop gate:
    `RELEASE_ARC.md` second-gate amendment: the committed tree is re-gated).
 7. **PR ceremony — §11.5.1 halt point, owner-gated, outside the pipeline:**
    push/PR/merge only with the owner's confirmation, waited on with
-   `python -m scripts.ci_wait <n>` (exit 3 = green-after-retries — stop and
-   look, never merge on it reflexively).
+   `python -m scripts.ci_wait <n>` (exit 3 = green, but a test needed a retry
+   or the UX tier reported an unintended pre-drain stall — stop and look,
+   never merge on it reflexively).
 8. **Durable capture (C-8):** the run report and the Workflow `journal.jsonl`
    are the audit trail; write the report (or its path) into the branch's
    durable record in the turn you receive it, not at close-out. The report's

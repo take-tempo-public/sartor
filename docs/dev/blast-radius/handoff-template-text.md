@@ -67,6 +67,30 @@ Run on `docs/handoff-template-text` at `297676d3`, before any edit.
 | 11 | `docs/wiki/pages/consistency-tracks-enforcement.md:111` | no change | Describes the recurrence section, not these lines. |
 | 12 | Records that quote the old lines: earlier blast-radius and diagnosis dossiers, reviews, `RELEASE_CHECKLIST.md`, work items, `CHANGELOG.md` | no change | Dated records of what the text was. |
 
+### Added 2026-12-11, before a fourth edit: the exit-3 sentence
+
+The owner, in chat on 2026-12-11, on `ci_wait` now exiting 3 for an unintended pre-drain stall
+(item 30, `fix/keyboard-reorder-instrument`): "keep exit 3, document it accurately, continue".
+The template's close-out step 4 (`:353` to `:356`, a verbatim section) says exit 0 means "no test
+needed a retry" and "3 = green-after-retries". Both are now incomplete.
+
+Enumeration, on this branch at `9be4ff44`, before the edit:
+`git grep -n -i "green-after-retries\|GREEN WITH RERUNS\|exit 3\|\*\*3 = "` over `*.md`, `*.py`,
+`*.mjs` and `*.yml`, leaving out handoffs, work items, dossiers, reviews, `CHANGELOG.md`,
+`RELEASE_CHECKLIST.md` and the wiki log, then kept to lines about `ci_wait`, reruns or retries:
+9 lines in 8 files.
+
+| # | Site | Decision | Rationale |
+|---|---|---|---|
+| 13 | `docs/dev/AGENT_HANDOFF_TEMPLATE.md:353-356` | update | The surface. Exit 0 and exit 3 both gain the pre-drain stall. |
+| 14 | `docs/dev/maintainer-lane.md:79` (close-out step 4) | update | The same sentence, and the canonical one. |
+| 15 | `docs/dev/n1-baseline-pipeline.md:241` | update | "exit 3 = green-after-retries" in the pipeline's PR step. |
+| 16 | `scripts/ci_wait.py` (docstring, exit table, label) | no change | Already says both, since `297676d3`. It is the source the three docs are corrected to. |
+| 17 | `docs/wiki/pages/code-module-map.md:162` | no change | Corrected and audited on `fix/keyboard-reorder-instrument`. |
+| 18 | `scripts/flake_rates.py:117` | no change | "Mirrors `ci_wait`'s 'green, but look' exit 3": names the exit, not its causes. |
+| 19 | `tests/test_work_items_closure_bar.py:110` | no change | A fixture string for the closure bar, not a description. |
+| 20 | Handoffs written before this edit | no change | Checked against their own commit's template (row 2). |
+
 ---
 
 ## Deferred

@@ -350,9 +350,11 @@ selector) — and **decide-and-document each site before the first edit.**
    divergence fails loudly instead of silently manufacturing a merge commit.
    **`scripts/ci_wait.py` is the single definition of "the PR is green" — never
    hand-roll a watcher, a poll loop, or a `gh pr checks … | jq` one-liner.** It
-   exits **0** only when every required check passed *and* no test needed a
-   retry; **3 = green-after-retries** (charter C-7 rule 3 — stop and look, do
-   not merge on it reflexively), **1** a failing required check plus its log
+   exits **0** only when every required check passed, no test needed a retry
+   *and* the UX tier reported no unintended pre-drain stall; **3 = green, but
+   stop and look**: a test needed a retry, or the UX tier's pre-drain report
+   shows a stall outside the tests that stall on purpose (charter C-7 rule 3 —
+   do not merge on it reflexively), **1** a failing required check plus its log
    tail, **8** the deadline expiring, **2** a wrapper error. Two hand-rolled
    30-minute watches once ran to completion emitting *nothing* while a required
    check was already red — that silence is the failure this replaces.

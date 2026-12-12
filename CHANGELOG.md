@@ -32,6 +32,7 @@ A developer-process change. Nothing in the app changes.
 
 - **The template's two gate lines say `python -m scripts.gate`.** They listed three commands, fewer than the gate runs.
 - **Binding rule 3 points at `AGENTS.md`, "Branch before code changes",** in place of the name of a memory file that only one machine has.
+- **Exit 3 of `python -m scripts.ci_wait` is described as it now behaves** in the template, `docs/dev/maintainer-lane.md` and `docs/dev/n1-baseline-pipeline.md`: green, but a test needed a retry or the UX tier reported an unintended pre-drain stall. The owner confirmed the exit code on 2026-12-11.
 
 Handoffs written before this change are still accepted: each is checked against the template as it was at its own commit. Consumer list: `docs/dev/blast-radius/handoff-template-text.md`.
 
