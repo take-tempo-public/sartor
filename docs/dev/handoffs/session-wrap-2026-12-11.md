@@ -8,8 +8,8 @@
 > - **Session `e265219a-5ccc-4a2c-bf56-0972788603f3`** wrote this handoff. It consumed `docs/dev/handoffs/handoff-template-at-own-commit.md` at `main` `b452c226`; its ledger file is `docs/dev/ledger/e265219a-5ccc-4a2c-bf56-0972788603f3.jsonl`.
 > - **This supersedes `docs/dev/handoffs/handoff-template-text.md`,** which the same session wrote before any of its PRs merged. That file is kept as a record; do not consume it.
 > - **Written last, on purpose.** The owner, 2026-12-11: "write the handoff aftee the work is complete so that it is accurate and can capture anything that arises" and "no separate branch for handoffs. the handoffs should be in each branch. if this is the way we do it, we can re-open the branch if there are issues and make new commits with handoff changes and resubmit." So a handoff is the last commit of a working branch, after that branch's gate and the results of everything before it are known. If this file turns out wrong after its PR merges, reopen the branch; do not make a handoff-only branch.
-> - **The one thing this file cannot know is its own PR.** Check `git log --oneline -5 main` and `gh pr list --state open --author "@me"`.
-> - **The session was compacted twice** (ledger lines at 2026-12-11T22:53Z and 23:52Z). Statements about the hours before 23:52Z that are not backed by a commit, a dossier or an item are from a summary. Check the ledger file for a third line.
+> - **The one thing this file cannot know is whether its own PR merged.** Check `git log --oneline -5 main` and `gh pr list --state open --author "@me"`. What it does know: PR #246's first CI run (`48928429342`, on `55557425`) was red on the required py3.13 check, from the item 46 flake (see "Recurrences", 11). `ci_wait 246` exited 1 and nothing merged on that run. The owner then approved adding this note and merging if the next run is green; the commit carrying this note started that next run.
+> - **The session was compacted three times** (ledger lines at 2026-12-11T22:53Z, 23:52Z and 2026-12-12T05:02Z). Statements about the hours before 23:52Z that are not backed by a commit, a dossier or an item are from a summary. Check the ledger file for a third line.
 > - **`python -m scripts.ci_wait` exits 3 for two reasons now:** a test needed a retry, or the UX tier's pre-drain report shows a stall outside the two tests that stall on purpose. The owner confirmed it ("keep exit 3, document it accurately, continue"). The close-out text below says so.
 > - **Three subagent kinds were used:** one code reviewer on the profile-delete diff, the wiki scribe, and the wiki grounding auditor. No paid model call or eval.
 
@@ -130,6 +130,7 @@ The authoritative home is `docs/dev/work/BOARD.md`. Header on this branch: **Ope
 - **`CLAUDE.local.md:30`** still points at a memory file by path (item 177 point 11's other site). It is the owner's private file.
 - **A shell write to a tracked file is seen by no guard** (see "Recurrences", 7). Is that worth a mechanism?
 - **Closing an item whose decision owner is the user** is accepted by `work_items check` (see "Recurrences", 8). Worth a check?
+- **Item 46 has now turned three PRs red** (#99, #216 as the handoffs record it, #246; see "Recurrences", 11). Its status is still `watching` because moving it was not in what the owner approved. Should the next run fix the test's control arm (5 under "What this branch should build")?
 
 ### Declared, not filed — new in this session (`e265219a`), all six branches
 
@@ -781,6 +782,7 @@ The full set is in `docs/dev/handoffs/gate-skips-linked-worktrees.md` and, behin
 8. **I closed an item whose decision owner is the user** (211) before the owner said so, then reverted it. `work_items check` accepts it because the closure bar checks for an artifact, not for who decides. **No mechanism authored.** Unenforced; in "Still owed" above.
 9. **A handoff written before the work was done went stale before it merged.** First instance the owner named; the repo's close-out text puts the handoff "before the merge" and says nothing about a stack of branches. **No mechanism authored:** the owner's rule is recorded in this file's header and in a memory note, which is prose. Said plainly: unenforced. A check is possible (refuse a pointer whose handoff names an open PR of its own session as unknown) and was not designed.
 10. **The witness pause after hand-backs and mid-run questions** (item 169's class). It worked as built. No new mechanism.
+11. **A known flaky test turned this branch's own PR red** (item 46, written after the PR was opened). PR #246, CI run `48928429342`, py3.13 leg only: `tests/test_hardening.py::TestWriteContextAtomic::test_reader_never_observes_a_partial_file`, `AssertionError: harness never reproduced a torn read`, `1 failed, 4741 passed, 24 skipped`. The branch changes no code. It is the test's control arm: the unsafe writer did not tear on that runner. Same failure as PR #99 and, as the handoffs record it, PR #216. `ci_wait` exited 1 and held the merge, which is the mechanism working. **No mechanism authored for the flake itself:** the owner's approval covered recording it, not changing the test. Declared gap; item 46 has the dated entry and the shape of a fix. That the cause is timing is read from the assertion, not measured.
 
 ---
 
@@ -788,7 +790,7 @@ The full set is in `docs/dev/handoffs/gate-skips-linked-worktrees.md` and, behin
 
 **The owner chose the first job, 2026-12-11: "item 30 capture loop first next run".** That is 1 below. The rest is not prescribed. The list is ordered for **a long unattended run**: first what needs nothing from the owner, then what waits on the owner. Each branch needs its own plan.
 
-**Before the owner leaves, ask in one sitting** (this is what made this session's run possible): which of 2 to 4 below are in scope after 1; push, PR and merge on `ci_wait` exit 0, or stop at pushed PRs; the gate memory rule again; whether pruning merged branches is approved; and the questions under "Still owed by the owner". Quote the answers into the plan file.
+**Before the owner leaves, ask in one sitting** (this is what made this session's run possible): which of 2 to 5 below are in scope after 1; push, PR and merge on `ci_wait` exit 0, or stop at pushed PRs; the gate memory rule again; whether pruning merged branches is approved; and the questions under "Still owed by the owner". Quote the answers into the plan file.
 
 Needs no owner input once scoped:
 
@@ -797,11 +799,13 @@ Needs no owner input once scoped:
 3. **Item 133's unfixed points**, if the owner wants them before 1.1.0: the delete race, the tracked example configs, the two values in `static/app.js` not reset on a user change. Each needs a red test first.
 4. **A board-reduction sitting:** far over the ceiling of 10. Many `open` items may be closable on existing evidence; closing needs a `verified_by` artifact and, where `decision_owner = "user"`, the owner's word.
 
+5. **Item 46, make the torn-read test's control arm tear on demand.** It has turned three PRs red on the py3.13 leg, this session's last one among them. Test-only change in `tests/test_hardening.py`; first measure how often the control arm misses (loop the one test), then make the unsafe writer slow on purpose so the reader cannot miss the window. Move the item to `open` when taking it.
+
 Waits on the owner:
 
-5. **Item 194** and the eval chain (184, 185, 186): spend approval, the hand-read call, tier sizes.
-6. **Item 209**, the banned-phrase change: the golden cell edits need the owner's go at the time.
-7. **Items 3 and 7**, the owner's own.
+6. **Item 194** and the eval chain (184, 185, 186): spend approval, the hand-read call, tier sizes.
+7. **Item 209**, the banned-phrase change: the golden cell edits need the owner's go at the time.
+8. **Items 3 and 7**, the owner's own.
 
 Scope is bounded to what the owner picks and the items named for it. Do not expand beyond that.
 
