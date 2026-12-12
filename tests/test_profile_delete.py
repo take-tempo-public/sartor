@@ -441,5 +441,7 @@ class TestDeleteProfile:
         finally:
             event.remove(engine, "before_cursor_execute", _record)
         deletes = [s for s in statements if s.lstrip().upper().startswith("DELETE")]
-        assert len(deletes) == 1, deletes
-        assert len(statements) <= 6, statements
+        # Two, not one: the row is deleted again once the config has gone, for a row
+        # re-created in between (the race test above). Still no walk over child rows.
+        assert len(deletes) == 2, deletes
+        assert len(statements) <= 8, statements

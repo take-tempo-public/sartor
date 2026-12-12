@@ -19,6 +19,7 @@ first, so no run can remove a real template folder.
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from types import ModuleType
 
@@ -78,8 +79,10 @@ def test_a_refused_delete_is_shown_and_changes_nothing(
     _delete_selected(page, _SAMPLE)
 
     expect(page.locator(ErrorModal.MODAL)).to_be_visible()
-    expect(page.locator(ErrorModal.TEXT)).to_contain_text("sample profile")
-    expect(page.locator(ErrorModal.TEXT)).to_contain_text("HTTP 403")
+    # The dialog's detail is a read-only text box, so the message is its value.
+    shown = page.locator(ErrorModal.TEXT)
+    expect(shown).to_have_value(re.compile(f"{_SAMPLE} is a sample profile"))
+    expect(shown).to_have_value(re.compile("HTTP 403"))
     expect(page.locator(UserPicker.SELECT)).to_have_value(_SAMPLE)
     assert _SAMPLE in picker.options()
     assert (ux_app.app.config["CONFIGS_DIR"] / f"{_SAMPLE}.config").exists()
