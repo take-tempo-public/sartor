@@ -1,0 +1,15 @@
+A. extraction rows (analyze_extraction and its retry), all dates, status ok
+  whole request < 4096: rows=437 with_any_cached_tokens=0 size_range=1602..3838
+  whole request >= 4096: rows=43 with_any_cached_tokens=38 size_range=4102..11105
+    cached-token range on those rows: 4247..10612; dates 2026-06-17..2026-10-01
+  models on extraction rows: {'claude-haiku-4-5-20251001': 480}
+B. retry rows (attempt 2 or call ending _retry) since 2026-12-10, by call
+  analyze_extraction_retry: rows=5 cache_read>0=0 input_sum=13138 model=claude-haiku-4-5-20251001
+  analyze_synthesis_retry: rows=5 cache_read>0=5 input_sum=10395 model=claude-sonnet-5
+  recommend_retry: rows=30 cache_read>0=0 input_sum=51125 model=claude-haiku-4-5-20251001
+  recommend_summary_retry: rows=31 cache_read>0=0 input_sum=36362 model=claude-haiku-4-5-20251001
+  parse_outcome counts since 2026-12-10: {'accepted_first_try': 997, 'None': 1132, 'rejected_retried': 71, 'accepted_after_retry': 70, 'refused': 29, 'accepted_soft_leak': 1}
+C. judge rows since 2026-12-10
+  judge_grade: rows=984 input_sum=9674752 output_sum=460863 cached_rows=0 cases=132 rows_per_case=6..35
+  judge_distinctiveness: rows=148 input_sum=119787 output_sum=11692 cached_rows=0 cases=132 rows_per_case=1..5
+  all Haiku rows since 2026-12-10: rows=1903 input_sum=11500278

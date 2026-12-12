@@ -5,7 +5,7 @@ kind = "item"
 title = "Extraction retries report no cached tokens, and pair prompts may carry no handles for the leak guard"
 status = "open"
 decision_owner = "agent"
-branches = ["chore/session-wrap-2026-12-11"]
+branches = ["chore/session-wrap-2026-12-11", "chore/extraction-cache-and-pair-handles"]
 refs = [
   "docs/dev/diagnosis/extraction-retry-rate.md",
   "docs/dev/work/items/0203-call-log-omits-why-a-reply-was-rejected.md",
@@ -39,3 +39,16 @@ Each observation has a dossier entry saying what was seen (with its citation) an
 ### 2026-12-11 -- filed on chore/session-wrap-2026-12-11
 
 Filed from item 203's "Two things the same look saw and did not examine". Nothing was examined in filing it. The candidate causes under 1 are guesses and are labelled as such.
+
+### 2026-12-12 -- both looked at on chore/extraction-cache-and-pair-handles, no model call
+
+Evidence, outputs and citations: `docs/dev/diagnosis/extraction-retry-rate.md`, section "2026-12-12".
+
+- **Both questions were already answered when this item was filed.** The first by item 137's Finding 3 (2026-10-19) and `docs/dev/architecture.md:748`; the second, for the sweep's four pairs, by `docs/dev/diagnosis/extraction-placement-handle-leak.md:134` (2026-12-10). The split from item 203 did not look there.
+- **1. Cached tokens: the cause is request length.** Haiku 4.5's minimum cacheable length is 4,096 tokens (the provider's prompt-caching page, read 2026-12-12). Every extraction request since 2026-12-10 is 1,998 to 2,953 input tokens. Across the whole call log, 0 of 437 extraction rows under 4,096 tokens show cached tokens and 38 of 43 at or above it do, so the cache marker works when the request is long enough. Retries on Haiku pay the full input price: 66 retry rows and 100,625 input tokens since 2026-12-10.
+- **Reason it needs no fix:** a request under the minimum cannot be cached by moving the marker, and padding it is not proposed. It reopens only if the Haiku pin moves (item 137; the minimum for Haiku 5.5 is 512).
+- **2. Pair handles: all 36 pair fixtures ship handles and have the guard on** (6 to 21 handles each), as do all 96 cells. Reason it needs no fix: the thing feared is not the case.
+- **Seen and proposed, not done:**
+  - Two comments in `analyzer.py` (`:2056`, `:2470`) state the caching rule in a way that is false for the Haiku calls. A comment fix; not in this branch's scope.
+  - The eval judge sends no cache marker. `judge_grade` is 84% of the Haiku input tokens since 2026-12-10 (984 rows, 9,674,752 tokens, each request over the minimum). Whether to restructure the judge request so the graded material is cached is the owner's call and needs a calibration check; it is not filed as its own item.
+- **Stays open** until the owner says whether the two proposals are filed, done or dropped. The "done when" above is otherwise met: each observation has a dossier entry with its citation and a recorded reason it needs no fix.
