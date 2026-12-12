@@ -363,6 +363,64 @@ class TestDeleteProfile:
         assert not paths["config"].exists()
         assert del_app.client.get("/api/users").get_json() == []
 
+    def test_a_row_provisioned_in_the_gap_before_the_config_goes_is_not_left_behind(
+        self, del_app, monkeypatch
+    ):
+        """Item 133's race, made to happen on purpose.
+
+        Any request for the profile that arrives while its config still exists can create the
+        row from that config (`_get_or_provision_candidate`). Here that happens at the last
+        possible moment: inside the unlink of the config, after the route has deleted the row.
+        """
+        paths = _seed_files(del_app, "alice")
+        _seed_rows("alice")
+        real_unlink = Path.unlink
+        provisioned: list[bool] = []
+
+        def _provision_then_unlink(self, *args, **kwargs):
+            if self == paths["config"]:
+                from db.session import get_session
+                from web_infra.provisioning import _get_or_provision_candidate
+
+                s = get_session()
+                try:
+                    row = _get_or_provision_candidate(s, "alice", configs_dir=del_app.configs)
+                    s.commit()
+                    provisioned.append(row is not None)
+                finally:
+                    s.close()
+            return real_unlink(self, *args, **kwargs)
+
+        monkeypatch.setattr(Path, "unlink", _provision_then_unlink)
+        r = _delete(del_app, "alice")
+        monkeypatch.setattr(Path, "unlink", real_unlink)
+
+        assert provisioned == [True], "the interleaving this test exists for did not happen"
+        assert r.status_code == 200, r.get_json()
+        assert not paths["config"].exists()
+        assert _table_counts()["candidate"] == 0, "a row with no profile behind it was left"
+        assert del_app.client.get("/api/candidates/roster").get_json()["candidates"] == []
+
+    @pytest.mark.parametrize("name", ["example", "testuser"])
+    def test_the_sample_profiles_are_refused(self, del_app, name):
+        """`configs/example.config` and `configs/testuser.config` are tracked files, and a
+        source checkout lists them as profiles. Deleting one would dirty the checkout, so the
+        route refuses them by name, with the typed name correct and before anything is removed."""
+        paths = _seed_files(del_app, name)
+        _seed_rows(name)
+        before = _table_counts()
+        r = _delete(del_app, name)
+        assert r.status_code == 403, r.get_json()
+        assert "sample profile" in r.get_json()["error"]
+        for path in paths.values():
+            assert path.exists(), path
+        assert _table_counts() == before
+        assert del_app.client.get("/api/users").get_json() == [name]
+
+    def test_a_name_that_only_contains_a_sample_name_is_not_refused(self, del_app):
+        _seed_files(del_app, "example2")
+        assert _delete(del_app, "example2").status_code == 200
+
     def test_delete_uses_a_bounded_number_of_statements(self, del_app):
         """The cascade is the database's work: the route does not walk child rows."""
         from sqlalchemy import event
