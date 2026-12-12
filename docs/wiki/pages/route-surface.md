@@ -340,10 +340,13 @@ inventory:
   [`blueprints/users.py:delete_user`](../../../blueprints/users.py)
   (`DELETE /api/users/<username>`, item 133). The body must carry
   `{"confirm": "<username>"}`, and the name must be the stored one exactly,
-  letter case included. It removes the user's folders under `RESUMES_DIR`,
-  `OUTPUT_DIR` and `PERSONAS_DIR`, then the `candidate` row with one DELETE
+  letter case included. Refused (403) before anything is removed: the sample
+  profiles in `_SAMPLE_PROFILES`. It removes the user's folders under
+  `RESUMES_DIR`, `OUTPUT_DIR` and `PERSONAS_DIR`, then the `candidate` row
   (the schema's cascades clear the dependent rows), then the config last: the
-  config is what makes a profile exist. A folder that cannot be removed
+  config is what makes a profile exist. The row is deleted once more after the
+  config has gone, for a row another request re-created in between. A folder
+  that cannot be removed
   answers 500 with what remains, leaves the row and the config untouched, and
   the delete can be repeated. Every path is checked before anything is
   removed; a folder that does not resolve to exactly `<root>/<user>` is

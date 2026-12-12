@@ -363,6 +363,91 @@ class TestDeleteProfile:
         assert not paths["config"].exists()
         assert del_app.client.get("/api/users").get_json() == []
 
+    def test_a_row_provisioned_in_the_gap_before_the_config_goes_is_not_left_behind(
+        self, del_app, monkeypatch
+    ):
+        """Item 133's race, made to happen on purpose.
+
+        Any request for the profile that arrives while its config still exists can create the
+        row from that config (`_get_or_provision_candidate`). Here that happens at the last
+        possible moment: inside the unlink of the config, after the route has deleted the row.
+        """
+        paths = _seed_files(del_app, "alice")
+        _seed_rows("alice")
+        real_unlink = Path.unlink
+        provisioned: list[bool] = []
+
+        def _provision_then_unlink(self, *args, **kwargs):
+            if self == paths["config"]:
+                from db.session import get_session
+                from web_infra.provisioning import _get_or_provision_candidate
+
+                s = get_session()
+                try:
+                    row = _get_or_provision_candidate(s, "alice", configs_dir=del_app.configs)
+                    s.commit()
+                    provisioned.append(row is not None)
+                finally:
+                    s.close()
+            return real_unlink(self, *args, **kwargs)
+
+        monkeypatch.setattr(Path, "unlink", _provision_then_unlink)
+        r = _delete(del_app, "alice")
+        monkeypatch.setattr(Path, "unlink", real_unlink)
+
+        assert provisioned == [True], "the interleaving this test exists for did not happen"
+        assert r.status_code == 200, r.get_json()
+        assert not paths["config"].exists()
+        assert _table_counts()["candidate"] == 0, "a row with no profile behind it was left"
+
+    def test_a_failure_of_the_second_row_delete_does_not_turn_a_finished_delete_into_an_error(
+        self, del_app, monkeypatch
+    ):
+        """By the second row delete the folders, the rows and the config are gone: the profile
+        is deleted. If that last statement fails (a locked database, say) the answer is still
+        the deleted profile, not a bare 500 the person cannot act on: a retry would be a 404."""
+        import blueprints.users as users_module
+
+        paths = _seed_files(del_app, "alice")
+        _seed_rows("alice")
+        real = users_module._delete_candidate_row
+        calls: list[str] = []
+
+        def _fail_second_time(username: str) -> int:
+            calls.append(username)
+            if len(calls) == 2:
+                raise RuntimeError("database is locked")
+            return real(username)
+
+        monkeypatch.setattr(users_module, "_delete_candidate_row", _fail_second_time)
+        r = _delete(del_app, "alice")
+
+        assert calls == ["alice", "alice"]
+        assert r.status_code == 200, r.get_data(as_text=True)[:200]
+        assert r.get_json()["ok"] is True
+        assert not paths["config"].exists()
+        assert _table_counts()["candidate"] == 0
+
+    @pytest.mark.parametrize("name", ["example", "testuser"])
+    def test_the_sample_profiles_are_refused(self, del_app, name):
+        """`configs/example.config` and `configs/testuser.config` are tracked files, and a
+        source checkout lists them as profiles. Deleting one would dirty the checkout, so the
+        route refuses them by name, with the typed name correct and before anything is removed."""
+        paths = _seed_files(del_app, name)
+        _seed_rows(name)
+        before = _table_counts()
+        r = _delete(del_app, name)
+        assert r.status_code == 403, r.get_json()
+        assert "sample profile" in r.get_json()["error"]
+        for path in paths.values():
+            assert path.exists(), path
+        assert _table_counts() == before
+        assert del_app.client.get("/api/users").get_json() == [name]
+
+    def test_a_name_that_only_contains_a_sample_name_is_not_refused(self, del_app):
+        _seed_files(del_app, "example2")
+        assert _delete(del_app, "example2").status_code == 200
+
     def test_delete_uses_a_bounded_number_of_statements(self, del_app):
         """The cascade is the database's work: the route does not walk child rows."""
         from sqlalchemy import event
@@ -383,5 +468,7 @@ class TestDeleteProfile:
         finally:
             event.remove(engine, "before_cursor_execute", _record)
         deletes = [s for s in statements if s.lstrip().upper().startswith("DELETE")]
-        assert len(deletes) == 1, deletes
-        assert len(statements) <= 6, statements
+        # Two, not one: the row is deleted again once the config has gone, for a row
+        # re-created in between (the race test above). Still no walk over child rows.
+        assert len(deletes) == 2, deletes
+        assert len(statements) <= 8, statements

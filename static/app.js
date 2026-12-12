@@ -514,6 +514,15 @@ async function createUser() {
 async function onUserSelect() {
   const username = document.getElementById('userSelect').value;
   const userPanel = document.getElementById('panelUser');
+  // Item 133: the two handles every Compose and preview request is built from belong to
+  // the profile they were made for. Dropped when a DIFFERENT profile, or none, is selected
+  // (a delete ends here with none). Before the first await, so nothing set after this call
+  // returns is undone by it. The same profile again keeps them: a Pipeline row re-selects
+  // its own candidate, who may be the one at work.
+  if (username !== currentUser) {
+    lastContextPath = '';
+    _composeApplicationId = null;
+  }
   if (!username) {
     currentUser = '';
     // Selection cleared → re-lock the box open so it can't be collapsed shut

@@ -80,6 +80,11 @@ logger = logging.getLogger(__name__)
 
 users_bp = Blueprint("users", __name__)
 
+# The sample profiles whose files the repository tracks (`configs/example.config`,
+# `configs/testuser.config`, `resumes/testuser/`). A source checkout lists them as profiles,
+# and deleting one there removes tracked files, so `delete_user` refuses them by name.
+_SAMPLE_PROFILES = frozenset({"example", "testuser"})
+
 
 @users_bp.route("/")
 def index() -> ResponseReturnValue:
@@ -243,10 +248,14 @@ def delete_user(username: str) -> ResponseReturnValue:
     (a profile named `bundled`, in a checkout), and a plain file that carries the profile's
     name (`personas/cover_letter.html`).
 
+    Refused (403) before anything is removed: the sample profiles in `_SAMPLE_PROFILES`.
+
     Not removed: rows in `logs/llm_calls.jsonl` (owner decision, 2026-12-11) and annotation
-    fixtures, which are keyed by fixture name. Not guarded: a request for the same profile
-    that lands between the row's delete and the config's can re-create an empty row; the
-    app has no per-profile lock.
+    fixtures, which are keyed by fixture name. A request for the same profile that lands
+    between the row's delete and the config's can re-create an empty row, so the row is
+    deleted once more after the config has gone. Not guarded: a request that was already
+    past its user check when the config went and writes its row after that second delete;
+    the app has no per-profile lock.
     """
     if secure_filename(username) != username:
         return jsonify({"error": "Invalid username"}), 400
@@ -254,6 +263,16 @@ def delete_user(username: str) -> ResponseReturnValue:
     safe_user = _safe_username(username, configs_dir=configs_dir)
     if not safe_user or not _config_stored_as(safe_user, configs_dir):
         return jsonify({"error": "User not found"}), 404
+    if safe_user in _SAMPLE_PROFILES:
+        return (
+            jsonify(
+                {
+                    "error": f"{safe_user} is a sample profile that comes with Sartor, "
+                    "so it can't be deleted here."
+                }
+            ),
+            403,
+        )
     data = request.get_json(silent=True)
     confirm = data.get("confirm") if isinstance(data, dict) else None
     if not isinstance(confirm, str) or confirm != safe_user:
@@ -317,6 +336,20 @@ def delete_user(username: str) -> ResponseReturnValue:
             logger.exception("Deleting profile %s: could not remove its config", safe_user)
         else:
             removed.append("config")
+            # A request that arrived while the config still existed can have re-created the
+            # row from it. With the config gone no new request can, so one more delete
+            # removes whatever was created in that gap. Almost always it deletes nothing.
+            # If it fails, the profile is deleted all the same (its rows went with the first
+            # delete and a retry would be a 404), so the failure is logged, not answered.
+            try:
+                if _delete_candidate_row(safe_user) and "database" not in removed:
+                    removed.append("database")
+            except Exception:
+                logger.exception(
+                    "Deleting profile %s: the follow-up row delete failed; an empty row "
+                    "created at the last moment may remain",
+                    safe_user,
+                )
     if "config" not in removed:
         return (
             jsonify(

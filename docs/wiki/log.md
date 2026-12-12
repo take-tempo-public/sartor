@@ -3861,3 +3861,15 @@ unfixed certification-requirement defect (item 194).
 **Verified no-edit:** a grep of `docs/wiki` for `gitattributes` returns lines in this log only. No page describes the line-ending rules. No page was edited and no audit was needed.
 
 **Retune signal:** none from this pass.
+
+## 2026-12-12 — scoped close-out pass, `fix/profile-delete-leftovers` (two pages edited)
+
+**Trigger:** the branch changes `blueprints/users.py` (`delete_user`: a second row delete after the config has gone, and a 403 for the sample profiles) and `static/app.js` (`onUserSelect` clears the page's application handles on a change of profile). Both are wiki-relevant by `scripts/wiki_relevance.py`. Scoped to this branch: the checkpoint is not advanced.
+
+**Edited:** `pages/route-surface.md`, the `blueprints/users.py` bullet (the sample-profile refusal; "with one DELETE" replaced by the order as it now is and the second delete). `pages/managing-users.md`, `## Deleting a user` (one sentence: the sample profiles cannot be deleted and the app says so). Each by a `wiki-scribe`; the orchestrator re-wrote the scribe's clause about the second delete in `route-surface.md`, which read as contradicting "the config last" and ran past the page's line width.
+
+**Audited:** each changed passage by a fresh `wiki-grounding-auditor`, every claim in the passage and not only the new ones. `route-surface.md` bullet: SUPPORTED 10, DRIFTED 0, UNSUPPORTED 0. `managing-users.md` section and its cite block: SUPPORTED 11, DRIFTED 0, UNSUPPORTED 0. The auditors read the working tree; neither page's other sections were audited.
+
+**Verified no-edit:** the `onUserSelect` change. The scribe judged it internal page state that does not belong in the user-tier section. A grep of `docs/wiki/pages` for `_composeApplicationId` and `lastContextPath` returns six lines, all in `pages/frontend-wizard.md` (what each step is gated on, and that no live path was found where `lastContextPath` is set while `_composeApplicationId` is null). The orchestrator read them against the change: the two handles are cleared together, so none of the six is made false, and no line on that page says what a change of profile does to them. That page was not edited and not audited. (This paragraph first said the grep returned no line; that was written before the grep was run and was wrong.)
+
+**Retune signal:** none from this pass.

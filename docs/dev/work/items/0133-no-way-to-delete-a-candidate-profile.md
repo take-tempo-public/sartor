@@ -5,7 +5,7 @@ kind = "item"
 title = "There is no way to delete a candidate profile"
 status = "open"
 decision_owner = "user"
-branches = ["feat/user-docs"]
+branches = ["feat/user-docs", "fix/profile-delete-leftovers"]
 refs = ["blueprints/users.py", "templates/index.html:102-168"]
 summary = "Built on feat/profile-delete: DELETE route plus Settings control with a typed-name confirm. Owner closes."
 ```
@@ -121,3 +121,14 @@ exists in the app (`_take_run_slot` in `blueprints/diagnostics.py:64` covers eva
 ### 2026-12-11 -- the owner keeps this open (`chore/session-wrap-2026-12-11`)
 
 Owner, in chat, 2026-12-11: "keep 133 open for its unfixed points". The route and UI merged as PR #241 (`380905ee`). What is not fixed is listed in the entries above.
+
+### 2026-12-12 -- the three unfixed points (`fix/profile-delete-leftovers`)
+
+Owner's scope, 2026-12-12: "Item 133 unfixed points". Evidence, red tests and the review: `docs/dev/diagnosis/profile-delete-leftovers.md`.
+
+- **Fixed: the gap row.** The route deletes the row once more after the config has gone. A forced interleaving left one row before the change and none after.
+- **Fixed: the sample profiles.** The route answers 403 for `example` and `testuser`; Settings shows the message. **By name**, as the approved plan decided: a profile a person created with one of those names cannot be deleted from Settings either. That is for the owner to confirm or change.
+- **Fixed: the page's handles.** Selecting a different profile, or deleting the selected one, clears `lastContextPath` and `_composeApplicationId`. Selecting the same profile again keeps them.
+- **From the independent review, fixed with a red test:** a failure of the second row delete answered a bare 500 after the profile was already gone; it is now logged and the delete is answered as done.
+- **Still not covered:** a request already past its user check when the config went can leave a row (no per-profile lock); other page state of the previous profile's run survives a switch; whether a stale handle could reach another profile's application was not examined. **Not touched:** the macOS case-variant check, call-log rows of a deleted profile, a profile named `bundled`.
+- **Stays open.** The owner closes it.
