@@ -3837,3 +3837,11 @@ unfixed certification-requirement defect (item 194).
 **Second commit, same branch:** the exit-3 sentence in the template, `docs/dev/maintainer-lane.md` and `docs/dev/n1-baseline-pipeline.md` now names the pre-drain stall. A grep of `docs/wiki/pages` for `green-after-retries` returns one line, the `scripts/ci_wait.py` row of `code-module-map`, which was corrected and audited on `fix/keyboard-reorder-instrument`. No page edit.
 
 **Retune signal:** none from this pass.
+
+## 2026-12-11 — scoped close-out check, `docs/charter-c9-step-cite` (verified no-edit)
+
+**Trigger:** the branch changes one citation in clause C-9's source note in `docs/governance/charter.md` (the consume rule is the maintainer lane's close-out step 5, not `AGENTS.md`'s step 4) and adds a dated entry beside it. The file is wiki-relevant. Scoped to this branch: the checkpoint is not advanced.
+
+**Verified no-edit:** a grep of `docs/wiki/pages` for `close-out step 4` and for `step 4` near `consum` returns no line. No page repeats the citation. No page was edited and no audit was needed.
+
+**Retune signal:** none from this pass.

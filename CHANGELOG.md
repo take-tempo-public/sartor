@@ -26,6 +26,14 @@ Until now nothing in Sartor removed a person: no route, no control, no script. T
 
 **Not covered:** nothing stops a delete while another request for the same profile is still running, and one that lands at the last moment can leave an empty database row behind. In a source checkout the tracked `configs/example.config` and `configs/testuser.config` are listed as profiles and can be deleted like any other. A profile can be named `bundled`, which shares a folder with the shipped templates in a source checkout; that profile's own uploaded templates are therefore left in place when it is deleted.
 
+### Changed: charter clause C-9 cites the right step for the consume rule (`docs/charter-c9-step-cite`, item 135)
+
+A governance citation, amended by the charter's ceremony. No rule changes.
+
+- Clause C-9's source note said the rule "run the consume check and stop on a blocked result" is `AGENTS.md`'s close-out step 4. The checklist lives in `docs/dev/maintainer-lane.md` since 2026-09-28, where that rule is step 5. The note now says so, with a dated entry in the charter beside it.
+
+Needs the owner's sign-off at merge (ceremony step 3).
+
 ### Changed: the handoff template names the gate command and points at a repo file (`docs/handoff-template-text`, items 135 and 177)
 
 A developer-process change. Nothing in the app changes.
