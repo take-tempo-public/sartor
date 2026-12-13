@@ -83,7 +83,9 @@ EXEMPT_PATHS: dict[str, str] = {
     "docs/dev/handoffs/fix-ci-wait-required-from-protection.md": _HANDOFF_REASON,
 }
 
-_SEP = r"(?:\\{1,2}|/|%5[Cc]|%2[Ff])"
+# One or more backslashes: a path escaped once has two, and escaped twice (JSON inside JSON)
+# has four.
+_SEP = r"(?:\\+|/|%5[Cc]|%2[Ff])"
 _SEGMENT = r"([A-Za-z0-9][A-Za-z0-9._-]*)"
 # Three anchors: a Windows drive (plain or URL-encoded colon); an MSYS or WSL drive mount;
 # a POSIX home root. The POSIX and mount forms must start a path, which is what keeps a

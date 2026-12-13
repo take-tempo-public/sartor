@@ -36,6 +36,9 @@ class TestProfilePaths:
             pytest.param(
                 f"C:{_BS}{_BS}{_USERS}{_BS}{_BS}{_NAME}{_BS}{_BS}x", id="doubled-backslash"
             ),
+            pytest.param(
+                f"C:{_BS * 4}{_USERS}{_BS * 4}{_NAME}{_BS * 4}x", id="escaped-twice-backslash"
+            ),
             pytest.param(f"C:/{_USERS}/{_NAME}/AppData", id="forward-slash"),
             pytest.param(f"c:{_BS}users{_BS}{_NAME}", id="lower-case"),
             pytest.param(f"C%3A%5C{_USERS}%5C{_NAME}%5CAppData", id="url-encoded-backslash"),
@@ -134,7 +137,7 @@ class TestEmailAddresses:
             pytest.param("@app.route('/x')", id="flask-route"),
             pytest.param("pip install pkg@1.2.3", id="version-pin"),
             pytest.param("uses: actions/checkout@v4.1.0", id="action-ref"),
-            pytest.param(f"'x = 1{_BS}n@pytest.mark.xfail'", id="escaped-newline-decorator"),
+            pytest.param(f"'x = 1{_BS}n{_AT}pytest.mark.xfail'", id="escaped-newline-decorator"),
             pytest.param("`app.py`+@app.route", id="plus-before-decorator"),
             pytest.param("app.py+@app.route", id="plus-before-decorator-bare"),
             pytest.param("git clone git@github.com:org/repo.git", id="ssh-remote"),
