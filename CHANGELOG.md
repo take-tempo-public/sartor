@@ -13,6 +13,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed: a new profile is selected under the name it was stored as (`fix/created-profile-selection`, item 107)
+
+- **After Create, the picker selects the profile that was made.** The page used to select the name as typed. When the stored name differed (an email address typed as the username loses its `@`), nothing was selected and the person had to find the new profile in the list. The page now selects the name in the server's answer, which it already received. Evidence: `docs/dev/diagnosis/created-profile-selection.md`; `tests/ux/regression/test_20261213_first_run_account_name.py`.
+- **Not changed:** an email address can still become a profile name. That is item 107's open question.
+
 ### Added: a commit holding a local account path is refused before it exists (`feat/personal-detail-commit-guard`)
 
 - **A new guard, `block-personal-detail`, reads the staged files of a commit.** It uses the patterns and allow-lists of the item 213 check (`scripts/enforcement/personal_detail.py`) and refuses a `git commit` whose staged files hold a local account path, a `pytest-of-<name>` folder or an address on no allow-list. It runs in the Claude Code Bash dispatcher and in the opt-in `.githooks/pre-commit` hook, so a commit made outside Claude Code is covered when the hooks are installed. Its report gives file, line and kind, never the value.
