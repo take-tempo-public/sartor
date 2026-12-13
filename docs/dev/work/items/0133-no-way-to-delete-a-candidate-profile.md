@@ -7,7 +7,7 @@ status = "open"
 decision_owner = "user"
 branches = ["feat/user-docs", "fix/profile-delete-leftovers"]
 refs = ["blueprints/users.py", "templates/index.html:102-168"]
-summary = "Built on feat/profile-delete: DELETE route plus Settings control with a typed-name confirm. Owner closes."
+summary = "Delete route and Settings control built; four uncovered points go to the next run before the owner closes."
 ```
 
 **Observed in code (2026-09-29).** `blueprints/users.py` defines list, create, config, fetch and
@@ -143,3 +143,21 @@ Owner, question dialog, 2026-12-12: "Samples + bundled + existing (Recommended)"
 - **Corrected:** the earlier entry's "a request already past its user check when the config went can leave a row" was read from the code and is false. The import raises before adding a row (dossier O-4).
 - **Still not covered:** more than one server process; other page state of the previous profile's run after a switch; whether a stale handle could reach another profile's application; the macOS case-variant check; call-log rows of a deleted profile.
 - **Stays open.** The owner closes it.
+
+### 2026-12-12 -- the owner: cover what is not covered before closing (`docs/next-run-handoff`)
+
+Owner, in chat, 2026-12-12, asked whether the item can close: "let's hit what is not covered in the next session
+befpre closing". Nothing was built on this branch. The next unattended run takes these on `fix/profile-delete-uncovered`,
+each starting from a reproduction or an instrument:
+
+1. **Whether a stale page handle can reach another profile's application.** Never examined. Application ids can be
+   reused by the database, and the page keeps handles from the previous profile's run.
+2. **A delete that meets a busy database.** It holds `PROFILE_LOCK` while it waits and answers 500 after the folders
+   are already gone (`docs/dev/diagnosis/reserved-profile-names.md`, "Limits").
+3. **A reused name adopts leftovers.** The taken-name check reads config files only; a folder or a row left under
+   that name by an earlier failure would belong to the new profile.
+4. **Page state of the previous profile's run after a switch**, beyond the two handles already cleared.
+
+**Declared, and not taken by that run:** more than one server process (the lock is per process; the app ships as one
+process) and the macOS letter-case check. Neither can be tested on the machine the run uses. Call-log rows of a deleted
+profile stay, by the owner's decision of 2026-12-11.
