@@ -183,6 +183,40 @@ scrambled bullets, missing sections — fix it on the corpus tab. Correcting
 it once here is cheaper than fighting bad source data in every later
 application.
 
+### Settings
+
+Click **⚙ Settings** in the top bar. The panel that slides in holds the
+profile of the user you have selected, and a few controls that belong
+to no single step.
+
+**Profile.** **Name**, **Email**, **Phone**, **LinkedIn** and
+**Website** are the facts about you that Sartor works from. **Notes**
+holds standing directions for the AI, such as "Remote-only positions".
+**Portfolio URLs** takes one link per line. Click **Save config** to
+keep your changes.
+
+**Skills**, **Certifications** and **Education** can be typed here only
+until your career corpus exists. After that each one shows "Managed in
+your Career corpus now", with a **Go to Career corpus →** button: the
+corpus is where you edit them from then on.
+
+**Fetch profile content** is optional. It saves your profile, then
+reads the text at your LinkedIn, website and portfolio links so the AI
+can use it as extra context.
+
+**Diagnostics.** **Open dashboard ↗** opens the diagnostics dashboard
+in a new tab.
+
+**Delete this profile** appears when a user is selected. It removes
+that user's corpus, applications, uploaded résumés, generated documents
+and templates from this computer, with no undo; see
+[Coaching several people](coaching.md). **Quit Sartor** appears when
+Sartor was started in a way that lets it stop itself; see
+[Installing Sartor](install.md).
+
+The **i** next to the panel's title opens a short explanation of the
+panel, as it does on every section of the app.
+
 ---
 
 Once the corpus is populated, click the **Tailor** tab in the top bar.

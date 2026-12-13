@@ -2431,9 +2431,6 @@ function openSettingsDrawer() {
   const drawer = document.getElementById('settingsDrawer');
   if (!drawer) return;
   const trigger = document.getElementById('settingsPill');
-  const focusable = drawer.querySelectorAll(
-    'button, input, textarea, select, a[href]',
-  );
   const cleanup = () => {
     drawer.classList.add('hidden');
     drawer.removeEventListener('keydown', onKey);
@@ -2442,7 +2439,17 @@ function openSettingsDrawer() {
   };
   const onKey = (e) => {
     if (e.key === 'Escape') { e.preventDefault(); cleanup(); return; }
-    if (e.key !== 'Tab' || focusable.length === 0) return;
+    if (e.key !== 'Tab') return;
+    // Item 138: the controls that can take focus NOW, read at the keypress. The list
+    // used to be taken once at open and included hidden controls (the three "Go to
+    // Career corpus" buttons, and "Delete profile…" when no profile is selected). With
+    // a hidden control last, Shift+Tab from the first control went nowhere (observed
+    // with no profile selected: 19 controls, the last one hidden), and the last
+    // VISIBLE control was not the one the wrap was tied to.
+    const focusable = Array.from(
+      drawer.querySelectorAll('button, input, textarea, select, a[href]'),
+    ).filter(el => !el.disabled && el.getClientRects().length > 0);
+    if (focusable.length === 0) return;
     const first = focusable[0];
     const last = focusable[focusable.length - 1];
     if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
@@ -2687,6 +2694,21 @@ const _HELP_REGISTRY = {
     tip: 'Pipeline',
   },
 
+  // ---- Settings drawer (item 138) --------------------------------------
+  settingsDrawer: {
+    title: 'Settings',
+    learnMore: 'user-walkthrough#settings',
+    body: 'Your profile for the selected user: name, contact details, notes and '
+      + 'portfolio links. Sartor treats it as the facts about you when it '
+      + 'tailors a résumé, and Notes holds standing directions for the AI. '
+      + 'Skills, certifications and education are entered here only until '
+      + 'your Career corpus exists; after that you edit them on the Career '
+      + 'corpus tab. Save config keeps your changes. Settings is also where '
+      + 'you open the diagnostics dashboard, delete a profile and, when it is '
+      + 'offered, quit Sartor.',
+    tip: 'Settings',
+  },
+
   // ---- KW3 first-run tour stops with no panel of their own -------------
   // These fire once at a milestone in the first run; their topic is covered
   // by the nearest section’s (i) for later reference (see _maybeFireTourStop).
@@ -2748,16 +2770,21 @@ function openHelpModal(blockId, triggerEl) {
 }
 
 // Inject the (i)-circle (+ optional inline short-form) into each registered
-// .cb-panel block. Idempotent — re-running never double-injects. Non-panel
-// targets are skipped this branch (tab-level help is a later branch).
+// block. Idempotent — re-running never double-injects. Two kinds of block carry
+// help: a .cb-panel (icon appended to its .panel-header) and a .settings-drawer
+// (item 138: icon placed straight after the title in its .settings-drawer-header,
+// so it is the drawer's first control and stays left of Close). Anything else is
+// skipped (tab-level help is a later branch).
 function _initHelp() {
   Object.keys(_HELP_REGISTRY).forEach((blockId) => {
     const block = document.getElementById(blockId);
-    if (!block || !block.classList.contains('cb-panel')) return;
+    if (!block) return;
+    const isDrawer = block.classList.contains('settings-drawer');
+    if (!isDrawer && !block.classList.contains('cb-panel')) return;
     if (document.getElementById('help-icon-' + blockId)) return;  // already injected
     const entry = _HELP_REGISTRY[blockId];
 
-    const header = block.querySelector('.panel-header');
+    const header = block.querySelector(isDrawer ? '.settings-drawer-header' : '.panel-header');
     if (header) {
       // .has-help-icon keeps the title + icon grouped left and pins the
       // collapse chevron (::after) right; see static/style.css.
@@ -2776,7 +2803,9 @@ function _initHelp() {
       });
       // stopPropagation so opening help never toggles the panel's collapse.
       icon.onclick = (e) => { e.stopPropagation(); openHelpModal(blockId, icon); };
-      header.appendChild(icon);
+      const drawerTitle = isDrawer ? header.querySelector('.cb-modal-title') : null;
+      if (drawerTitle) drawerTitle.insertAdjacentElement('afterend', icon);
+      else header.appendChild(icon);
     }
 
     if (entry.short) {

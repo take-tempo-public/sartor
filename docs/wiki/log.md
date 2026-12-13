@@ -3933,3 +3933,15 @@ unfixed certification-requirement defect (item 194).
 **Verified no-edit:** a grep of `docs/wiki/pages` for `ex.com` and for `ALLOWED_ADDRESSES` returns no line; no page quotes the example or the allow-list. No behaviour of `generator.py` changes. No scribe or auditor ran.
 
 **Checkpoint:** not advanced (scoped pass).
+
+## 2026-12-13 — scoped close-out pass, `feat/settings-help-bubble` (item 138)
+
+**Trigger:** the branch changes `static/app.js` (`_initHelp` accepts the Settings drawer; `openSettingsDrawer`'s Tab trap reads visible controls at each keypress; a `settingsDrawer` help entry), a path `scripts/wiki_relevance.py` classifies as wiki-relevant. `static/style.css` and `docs/user/walkthrough.md` change too.
+
+**Edited:** `pages/frontend-wizard.md`, "In-app help + the KW3 first-run tour": four sentences added after the `_initHelp` sentence (the drawer is a registered block that is not a `.cb-panel`; where the icon goes; the shared raised `z-index` rule; the Tab trap), and the next sentence's opening reworded to carry on from them. **Written by the orchestrator, not a scribe**: the change was two facts in one paragraph, and a scribe told to add a sentence has re-flowed and dropped text before (the retune signal above).
+
+**Audited:** the passage, by a fresh `wiki-grounding-auditor` reading the working tree after the edit had landed, told to refute each claim: SUPPORTED 8, DRIFTED 0, UNSUPPORTED 0. Its line numbers were not re-checked by me; the claims are the ones I wrote from the code.
+
+**Not edited:** `pages/managing-users.md` and `pages/importing-your-experience.md` mention the Settings drawer for its fields and its delete control, which this branch does not change. No page describes the drawer's Tab trap. A branch earlier in this run, `test/reorder-stall-request-times`, touches no wiki-relevant path by `is_wiki_relevant`.
+
+**Checkpoint:** not advanced (scoped pass).

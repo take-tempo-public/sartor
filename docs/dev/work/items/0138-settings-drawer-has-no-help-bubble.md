@@ -5,7 +5,7 @@ kind = "item"
 title = "The Settings drawer has no help bubble"
 status = "open"
 decision_owner = "user"
-branches = ["feat/docs-assets-enforcement"]
+branches = ["feat/docs-assets-enforcement", "feat/settings-help-bubble"]
 refs = [
   "static/app.js:2383",
   "templates/index.html:1316",
@@ -29,3 +29,13 @@ Epic 39 merged as PR #150 and closed. The owner directed its open children to st
 ### 2026-12-13 -- the owner's pick on the decisions page (`feat/first-run-account-name`)
 
 Owner, decisions page, saved 2026-12-13 07:14 UTC: "Build in a later run". Recorded only: owner, question dialog, 2026-12-12, on picks that ask for work outside this run's four branches, "Record only (Recommended)". Nothing was done on this item in this run.
+
+### 2026-12-13 -- built, as an open PR for the owner to read (`feat/settings-help-bubble`)
+
+Owner, question dialog, 2026-12-13, on this run's scope: "Item 138 Settings help". Carried from the previous session: "Leave those two as open PRs (Recommended)".
+
+- **Built:** `_initHelp` (`static/app.js`) accepts a `.settings-drawer` block and places the (i) after the title in its header; a `settingsDrawer` entry in `_HELP_REGISTRY`; a `### Settings` section in `docs/user/walkthrough.md` as the "Read more" target.
+- **Two things the drawer being a dialog required:** `#helpModal` joins the raised `z-index` rule of the confirm and error dialogs (`static/style.css`); without it the help's close button is covered (the test reported `settings-drawer-body` under the pointer when the rule was taken out). And the drawer's Tab trap now reads visible controls at each keypress: with no profile selected its last control was the hidden delete button, so Shift+Tab from the first control did nothing (a scratch probe: 19 controls, 4 hidden, the last one hidden).
+- **Tests:** `tests/ux/regression/test_20261213_settings_help_bubble.py` (four, each red before the build; the fourth stayed red until the trap fix), and one more scan in `tests/ux/a11y/test_axe_smoke.py` with the help open over the drawer.
+- **Not done:** the edit drawer (`#editDrawer`) has the same shape and no help; nobody asked for it. What Tab did from the last visible control before the trap fix was not observed.
+- **Stays open:** its decision owner is the user, and the PR is theirs to read and merge.

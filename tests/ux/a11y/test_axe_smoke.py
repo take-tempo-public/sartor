@@ -211,6 +211,14 @@ def test_axe_main_tabs_and_settings(page: Page, live_server: str, ux_app: Module
     page.wait_for_selector(Settings.DRAWER, state="visible")
     found["settings-drawer"] = _axe_serious(page)
 
+    # Item 138: the drawer's own help, the one place the help dialog opens on top of
+    # another dialog. Closed again so the next step's click is not under it.
+    page.click(Help.icon("settingsDrawer"))
+    page.wait_for_selector(Help.MODAL, state="visible")
+    found["settings-drawer-help"] = _axe_serious(page)
+    page.click(Help.CLOSE)
+    page.wait_for_selector(Help.MODAL, state="hidden")
+
     # Item 133: the confirm dialog in its typed-name shape (a labelled text field and a
     # disabled confirm button), which no other scan opens. Cancelled, so nothing is deleted.
     page.click(Settings.DELETE_PROFILE_BTN)

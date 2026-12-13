@@ -13,6 +13,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added: the Settings panel has a help bubble (`feat/settings-help-bubble`, item 138)
+
+- **Settings now has the same "i" as every other section.** It sits next to the panel's title, opens a short explanation of what the panel holds, and links to a new **Settings** section in the user walkthrough.
+- **The help opens on top of the panel.** The shared help dialog used to sit below the Settings panel in stacking order, so opened from there its buttons would have been covered. It now shares the raised order of the confirm and error dialogs.
+- **Fixed on the way: the Settings panel's keyboard trap counted hidden controls.** With a hidden control last (the delete button when no profile is selected), Shift+Tab from the first control did nothing. The trap now reads the controls that can take focus at each keypress, so Shift+Tab wraps to the last visible control and Tab from it wraps back. What Tab did from the last visible control before the change was not observed.
+
 ### Fixed: a new profile is selected under the name it was stored as (`fix/created-profile-selection`, item 107)
 
 - **After Create, the picker selects the profile that was made.** The page used to select the name as typed. When the stored name differed (an email address typed as the username loses its `@`), nothing was selected and the person had to find the new profile in the list. The page now selects the name in the server's answer, which it already received. Evidence: `docs/dev/diagnosis/created-profile-selection.md`; `tests/ux/regression/test_20261213_first_run_account_name.py`.

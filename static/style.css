@@ -2846,7 +2846,16 @@ textarea:focus-visible {
    on it (observed: the Cancel button was unreachable by mouse). Scoped to the two shared
    dialogs a drawer control can open; every other `.cb-modal` keeps its order. */
 #cbConfirmModal,
-#errorModal { z-index: 1600; }
+#errorModal,
+#helpModal { z-index: 1600; }
+/* Item 138: #helpModal joined the rule above when the drawer got its own help bubble
+   (the same case: a dialog opened from inside the drawer), so the comment's "two shared
+   dialogs" is now three. The (i) sits straight after the title; its auto right margin
+   takes the row's free space, so title and (i) stay together and Close stays right. */
+.settings-drawer-header .help-info {
+  margin-left: 8px;
+  margin-right: auto;
+}
 .settings-drawer-header {
   display: flex;
   align-items: center;
