@@ -3925,3 +3925,11 @@ unfixed certification-requirement defect (item 194).
 **Verified no-edit:** `grep -rn "createUser" docs/wiki/pages` returns two lines. `pages/managing-users.md:9` names `createUser` in its grounding stamp only, and a search of that page for "select" finds the delete section alone: the page does not say which name is selected after a create. `pages/frontend-wizard.md:494` says `createUser` arms the help tour, which this branch keeps. No page states the behaviour that changed, so no page is edited. No scribe or auditor ran.
 
 **Checkpoint:** not advanced (scoped pass).
+
+## 2026-12-13 — scoped close-out pass, `chore/fixture-addresses-example-com` (verified no-edit)
+
+**Trigger:** the branch changes one word in a docstring of `generator.py` (a made-up address in an example of a glued header line moves to `example.com`), a path `scripts/wiki_relevance.py` classifies as wiki-relevant. `scripts/enforcement/personal_detail.py`, the other non-test file it touches, is not wiki-relevant by `is_wiki_relevant`.
+
+**Verified no-edit:** a grep of `docs/wiki/pages` for `ex.com` and for `ALLOWED_ADDRESSES` returns no line; no page quotes the example or the allow-list. No behaviour of `generator.py` changes. No scribe or auditor ran.
+
+**Checkpoint:** not advanced (scoped pass).

@@ -55,18 +55,12 @@ PLACEHOLDER_SEGMENTS: dict[str, str] = {
 }
 
 # Exact addresses, lower case, that are not on a reserved domain and are still not a
-# person's. All but the first were in the tree when the check was written (2026-12-12): made-up
-# addresses in tests and one docstring, on short domains that are not reserved. New fixtures
-# should use example.com and need no entry here.
+# person's. The seven made-up fixture addresses on short real domains that were listed here
+# when the check was written (2026-12-12) moved to example.com on 2026-12-13 and need no
+# entry. A new fixture uses example.com; an entry here is for a string that only looks
+# like a mailbox.
 ALLOWED_ADDRESSES: dict[str, str] = {
     "git@github.com": "the SSH remote form of a GitHub URL, not a mailbox",
-    "engineerjane@ex.com": "made-up sample in a generator.py comment about a glued header",
-    "a@x.com": "made-up fixture address in tests/test_corpus_import.py",
-    "na@b.com": "made-up fixture address in tests/test_golden_set.py",
-    "t@e.com": "made-up committer identity in tests/test_hook_witnesses.py",
-    "a@b.co": "made-up fixture address in tests/test_profile_delete.py",
-    "a@b.com": "made-up fixture address in tests/test_render_parity.py",
-    "new@bie.dev": "made-up fixture address in the first-run UX regression test",
 }
 
 _HANDOFF_REASON = (

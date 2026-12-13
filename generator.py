@@ -69,7 +69,7 @@ def _normalize_markdown(content: str) -> str:
 
     Not handled (rare, left to LLM-side):
       The name / subtitle / contact triad smushed into the first line
-      (e.g. `# Jane DoeSenior EngineerJane@ex.com`). There is no clean
+      (e.g. `# Jane DoeSenior EngineerJane@example.com`). There is no clean
       algorithmic signal for where each chunk ends — the LLM should
       emit them on separate lines. A prompt-side fix in
       `analyzer.py:RESUME_RULES` is the right lever; this normalizer

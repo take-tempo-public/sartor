@@ -1834,7 +1834,7 @@ class TestParser:
             gs.parse_resume("# Name\n\nonly one line\n")
         with pytest.raises(ValueError, match="full stop"):
             gs.parse_resume(
-                "# N\n\na@b.com | (555) 010-0000 | l.in/x\n\n## Skills\n\nno full stop\n"
+                "# N\n\na@example.com | (555) 010-0000 | l.in/x\n\n## Skills\n\nno full stop\n"
             )
 
     def test_the_converter_refuses_a_persona_it_cannot_reproduce(self, tmp_path: Path) -> None:

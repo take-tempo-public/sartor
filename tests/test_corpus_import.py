@@ -71,7 +71,7 @@ class TestImportCandidate:
             "alice",
             {
                 "name": "Alice",
-                "email": "a@x.com",
+                "email": "a@example.com",
                 "phone": "555-0100",
                 "linkedin_url": "https://linkedin.com/in/alice",
                 "website_url": "",
@@ -87,7 +87,7 @@ class TestImportCandidate:
 
         c = db_session.query(Candidate).filter_by(username="alice").one()
         assert c.name == "Alice"
-        assert c.email == "a@x.com"
+        assert c.email == "a@example.com"
         assert c.linkedin_url == "https://linkedin.com/in/alice"
         assert c.notes == "Remote only."
 

@@ -316,7 +316,7 @@ def _typography_template(path: Path, font: str | None) -> Path:
 
     para("NAME", size=18, centered=True)
     para("Subtitle", size=12, centered=True)
-    para("a@b.com", size=10, centered=True)
+    para("a@example.com", size=10, centered=True)
     para("EXPERIENCE", size=13, bold=True)
     para("Acme, Engineer\t2015 - 2020", size=11, bold=True, right_tab=True)
     para("A role subtitle", size=11)

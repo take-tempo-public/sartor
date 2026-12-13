@@ -127,7 +127,7 @@ def test_post_create_corpus_landing_explained_once(
     page.wait_for_selector(UserPicker.NEW_NAME, state="visible", timeout=DEFAULT_TIMEOUT_MS)
     page.fill(UserPicker.NEW_NAME, "New Bie")
     assert page.input_value(UserPicker.NEW_USERNAME) == "new-bie"
-    page.fill(UserPicker.NEW_EMAIL, "new@bie.dev")
+    page.fill(UserPicker.NEW_EMAIL, "new@example.com")
     page.click(UserPicker.CREATE_BUTTON)
     page.wait_for_function(
         "() => document.getElementById('userSelect').value === 'new-bie'",
