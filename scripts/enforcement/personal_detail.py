@@ -112,6 +112,7 @@ _EMAIL = re.compile(
 _RESERVED_DOMAINS = ("example.com", "example.org", "example.net")
 _RESERVED_TLDS = (".example", ".invalid", ".test", ".localhost")
 _NOREPLY_LOCALS = frozenset({"noreply", "no-reply"})
+_GITHUB_NOREPLY_HOST = "users.noreply.github.com"
 
 
 @dataclass(frozen=True)
@@ -132,7 +133,8 @@ def _address_is_allowed(local: str, domain: str) -> bool:
         return True
     if any(domain.endswith("." + reserved) for reserved in _RESERVED_DOMAINS):
         return True
-    if local in _NOREPLY_LOCALS or domain.endswith("noreply.github.com"):
+    # An exact host, not a suffix: "evilnoreply.github.com" is somebody's own domain.
+    if local in _NOREPLY_LOCALS or domain == _GITHUB_NOREPLY_HOST:
         return True
     return f"{local}@{domain}" in ALLOWED_ADDRESSES
 

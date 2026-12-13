@@ -130,6 +130,13 @@ class TestEmailAddresses:
     def test_a_reserved_or_noreply_address_is_left_alone(self, address: str) -> None:
         assert personal_detail.find(f"contact {address} today") == []
 
+    def test_a_domain_that_only_ends_like_a_noreply_host_is_found(self) -> None:
+        """Found by CodeQL on the PR: a suffix test let any domain ending in the no-reply
+        host's letters through. Only GitHub's own no-reply host is allowed."""
+        address = f"{_NAME}{_AT}evilnoreply.github.com"
+        assert _kinds(f"contact {address} today") == ["email"]
+        assert _kinds(f"contact {_NAME}{_AT}example.com.evil.io today") == ["email"]
+
     @pytest.mark.parametrize(
         "text",
         [
