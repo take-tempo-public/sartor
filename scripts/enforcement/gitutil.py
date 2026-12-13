@@ -8,7 +8,8 @@ git_grep_source.py` pattern.
 from __future__ import annotations
 
 import subprocess
-from collections.abc import Mapping
+import tempfile
+from collections.abc import Iterator, Mapping, Sequence
 from pathlib import Path
 
 
@@ -78,6 +79,85 @@ def staged_files(diff_filter: str = "ACM", pathspec: str | None = None) -> list[
     if result.returncode != 0:
         return []
     return [line for line in result.stdout.splitlines() if line]
+
+
+def staged_paths(cwd: str | None = None) -> list[str]:
+    """Paths whose staged content this commit adds or changes, repo-root-relative.
+
+    Unlike `staged_files`, the listing is NUL-separated, so a path is never quoted or
+    escaped, and rename detection is off, so a file renamed and edited in one commit is
+    listed under its new name as an addition instead of being dropped by the filter. A
+    deletion has no staged content and is left out. `[]` when git fails (not a repository).
+    """
+    try:
+        result = subprocess.run(  # fixed argv, no shell, local git only
+            [  # noqa: S607 - `git` intentionally resolved from PATH
+                "git",
+                "diff",
+                "--cached",
+                "--name-only",
+                "-z",
+                "--no-renames",
+                "--diff-filter=ACM",
+            ],
+            cwd=cwd,
+            capture_output=True,
+            check=False,
+        )
+    except OSError:
+        return []
+    if result.returncode != 0:
+        return []
+    return [path for path in result.stdout.decode("utf-8", errors="replace").split("\0") if path]
+
+
+def staged_blobs(paths: Sequence[str], cwd: str | None = None) -> Iterator[tuple[str, bytes]]:
+    """Yield `(path, staged bytes)` for each of `paths`, from ONE `git cat-file --batch`.
+
+    One process for the whole list, where `staged_content` costs one `git show` per path:
+    a guard that reads every staged file runs inside a hook with a timeout, and a hook that
+    outruns its timeout does not block. The request list goes in through a temporary file
+    and the answer is read one object at a time, so at most one blob is held in memory and
+    the pipe cannot fill while git waits on its input.
+
+    A path git cannot resolve in the index, an entry that is not a blob (a submodule), and
+    a path holding a newline (the batch protocol is line-based) are skipped, not raised.
+    """
+    wanted = [path for path in paths if "\n" not in path]
+    if not wanted:
+        return
+    with tempfile.TemporaryFile() as request:
+        request.write("".join(f":{path}\n" for path in wanted).encode("utf-8"))
+        request.seek(0)
+        try:
+            proc = subprocess.Popen(  # fixed argv, no shell, local git only
+                ["git", "cat-file", "--batch"],  # noqa: S607 - `git` resolved from PATH
+                cwd=cwd,
+                stdin=request,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.DEVNULL,
+            )
+        except OSError:
+            return
+        try:
+            out = proc.stdout
+            if out is None:  # stdout=PIPE always gives a stream; this narrows the type
+                return
+            for path in wanted:
+                header = out.readline().rstrip(b"\n").split(b" ")
+                if header == [b""]:
+                    return  # git stopped early
+                if header[-1] in (b"missing", b"ambiguous"):
+                    continue
+                size = int(header[-1])
+                data = out.read(size)
+                out.read(1)  # the newline git writes after each object
+                if header[-2] == b"blob":
+                    yield path, data
+        finally:
+            if proc.stdout is not None:
+                proc.stdout.close()
+            proc.wait()
 
 
 def staged_content(path: str) -> str:

@@ -13,7 +13,9 @@ It matches the *shape*, never one machine's name, so no account name is written 
 
 Where it binds: ``tests/test_personal_detail_check.py`` runs `scan_tracked` in the non-UX
 tier, which is part of ``python -m scripts.gate`` and of CI. So a finding is caught before a
-merge. It is not caught before a local commit: there is no commit-time or Edit-time guard.
+merge. The ``block-personal-detail`` guard (``guards/block_personal_detail.py``) runs the same
+search over the staged files of a commit; its own docstring says which commits it sees. There
+is no Edit-time guard.
 
 Limits (charter C-0): a pattern check finds the spellings it knows. It does not find a name
 written in prose, a name inside an image, a path spelling nobody thought of, or an account
@@ -32,7 +34,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator, Mapping
+    from collections.abc import Iterable, Iterator, Mapping
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -177,28 +179,43 @@ def tracked_files() -> list[str]:
     return [path for path in out.decode("utf-8").split("\0") if path]
 
 
-def _is_exempt(path: str) -> bool:
+def is_exempt(path: str) -> bool:
+    """True for a repo-relative path the scan does not read (`EXEMPT_PATHS`)."""
     return path in EXEMPT_PATHS or path.startswith(
         tuple(prefix for prefix in EXEMPT_PATHS if prefix.endswith("/"))
     )
 
 
-def scan_tracked() -> dict[str, list[Finding]]:
-    """Findings per tracked path. Each file is read once; binary files are skipped."""
+def scan_blobs(blobs: Iterable[tuple[str, bytes]]) -> dict[str, list[Finding]]:
+    """Findings per path over `(path, bytes)` pairs, read one at a time.
+
+    The one decision shared by the gate's whole-tree scan and the commit-time guard's
+    staged scan: an exempt path and a binary blob are skipped, the rest is decoded and
+    searched.
+    """
     found: dict[str, list[Finding]] = {}
-    for path in tracked_files():
-        if _is_exempt(path):
-            continue
-        try:
-            raw = (_REPO_ROOT / path).read_bytes()
-        except OSError:
-            continue  # tracked but absent from the working tree (deleted, not yet committed)
-        if b"\0" in raw[:8192]:
+    for path, raw in blobs:
+        if is_exempt(path) or b"\0" in raw[:8192]:
             continue
         findings = find(raw.decode("utf-8", errors="replace"))
         if findings:
             found[path] = findings
     return found
+
+
+def _tracked_blobs() -> Iterator[tuple[str, bytes]]:
+    for path in tracked_files():
+        if is_exempt(path):
+            continue  # before the read, so an exempt file costs no I/O
+        try:
+            yield path, (_REPO_ROOT / path).read_bytes()
+        except OSError:
+            continue  # tracked but absent from the working tree (deleted, not yet committed)
+
+
+def scan_tracked() -> dict[str, list[Finding]]:
+    """Findings per tracked path. Each file is read once; binary files are skipped."""
+    return scan_blobs(_tracked_blobs())
 
 
 def format_report(found: Mapping[str, list[Finding]]) -> str:

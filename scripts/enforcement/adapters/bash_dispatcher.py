@@ -4,7 +4,8 @@ assume-guard`, mirroring PX-37's `claude_dispatcher.py` for Edit|Write).
 
 Runs all the Bash-matcher guards — block-secrets, block-merge-to-main,
 ruff-changed, verify-binary-on-path, (Epic C C1c) block-subagent-git-stash,
-(item 142) block-doubled-backslash, and (item 158) block-long-bash-command — in
+(item 142) block-doubled-backslash, (item 158) block-long-bash-command, and
+block-personal-detail (the commit-time half of item 213) — in
 one process against one stdin read,
 replacing the separate settings.json hook entries that each execed
 `claude_hook.py <name>` on their own (`hooks/block-secrets.sh`,
@@ -59,6 +60,9 @@ _GUARD_ORDER: tuple[str, ...] = (
     # Item 158 (owner-directed 2026-10-08): on Windows Git Bash cuts the Bash tool's
     # command line at 8,186 characters — C-11 recurrence, see the guard's docstring.
     "block-long-bash-command",
+    # Owner-directed 2026-12-12: the commit-time half of item 213. A staged file holding a
+    # local account path is refused before the commit exists; see the guard's docstring.
+    "block-personal-detail",
 )
 
 

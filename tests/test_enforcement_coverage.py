@@ -40,6 +40,8 @@ _GUARDS_DIR = _REPO_ROOT / "scripts" / "enforcement" / "guards"
 #:           real, but outside Claude Code nothing enforces it.
 _BINDS_NON_CLAUDE_AGENTS: dict[str, bool] = {
     "block_merge_to_main": True,
+    "block_personal_detail": True,  # the commit-time half of item 213; the gate test
+    # (tests/test_personal_detail_check.py) runs the same search over the whole tree for everyone
     "block_secrets": True,  # also the CI backstop (ci_backstop.py) — the widest reach here
     "require_feature_branch": True,
     "route_security_lint": True,

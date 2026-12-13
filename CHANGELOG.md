@@ -13,6 +13,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added: a commit holding a local account path is refused before it exists (`feat/personal-detail-commit-guard`)
+
+- **A new guard, `block-personal-detail`, reads the staged files of a commit.** It uses the patterns and allow-lists of the item 213 check (`scripts/enforcement/personal_detail.py`) and refuses a `git commit` whose staged files hold a local account path, a `pytest-of-<name>` folder or an address on no allow-list. It runs in the Claude Code Bash dispatcher and in the opt-in `.githooks/pre-commit` hook, so a commit made outside Claude Code is covered when the hooks are installed. Its report gives file, line and kind, never the value.
+- **It reads the staged version, in two git processes whatever the file count.** One listing and one `git cat-file --batch`, through two new helpers in `scripts/enforcement/gitutil.py` (`staged_paths`, `staged_blobs`). The whole-tree scan stays with the gate test.
+- **Limits.** The Claude Code check runs before the command, so `git commit -a`, `git commit <path>` and `git add … && git commit` in one command are judged on what was staged beforehand; the git hook sees all three, and `--no-verify` skips it. A commit made in another directory than the session's (`git -C <dir> commit`) is checked against the wrong index. The gate test and CI still read every tracked file.
+
 ### Added: a check that stops a local account path from being committed (`feat/personal-detail-check`, item 213)
 
 - **The gate now fails on personal detail in a tracked file.** `scripts/enforcement/personal_detail.py` reads every tracked text file once for a user-profile path with a real account segment (backslash, doubled backslash, forward slash, URL-encoded, MSYS, WSL, Linux and macOS spellings), a `pytest-of-<name>` temp folder, and an email address that is not on a reserved example domain, a no-reply address, or the module's short exact list. `tests/test_personal_detail_check.py` runs it in the gate and in CI. A failure names the file, the line and the kind and never prints what it found.

@@ -26,6 +26,7 @@ if str(_REPO_ROOT) not in sys.path:
 from scripts.enforcement import gitutil  # noqa: E402
 from scripts.enforcement.guards import (  # noqa: E402
     block_merge_to_main,
+    block_personal_detail,
     block_secrets,
     require_feature_branch,
     route_security_lint,
@@ -50,6 +51,7 @@ def _pre_commit() -> int:
     checks = (
         require_feature_branch.git_precommit_check,
         block_secrets.git_precommit_check,
+        block_personal_detail.git_precommit_check,
         route_security_lint.git_precommit_check,
         ruff_changed.git_precommit_check,
         lambda: validate_context.git_precommit_check(_REPO_ROOT),

@@ -168,6 +168,15 @@ Important hooks for any agent writing code here:
   `docs/dev/diagnosis/bash-tool-transport.md`). The way through: write
   the script with the Write tool and run it by path. `MSYS=noglob` is
   no fix: it breaks quoting (item 157). Allows everything off Windows.
+- `block-personal-detail` — blocks a `git commit` whose staged files
+  hold a local account path, a `pytest-of-<name>` folder or an address
+  on no allow-list (the commit-time half of item 213; patterns in
+  `scripts/enforcement/personal_detail.py`). It reads the staged
+  version, not the working file, and its report gives file, line and
+  kind, never the value. The way through: fix the file and re-stage it.
+  It runs before the command, so stage first and commit in a separate
+  command: `git commit -a` and `git add … && git commit` are judged on
+  what was staged beforehand (C-0).
 - `wiki-freshness-reminder` — non-blocking nudge after
   `git commit` when `docs/wiki/` may be stale (silent until the
   first `/wiki-ingest` sets a baseline; never auto-ingests).
@@ -188,10 +197,10 @@ Important hooks for any agent writing code here:
 settings.json hook is exactly
 `python3 "${CLAUDE_PROJECT_DIR}/scripts/enforcement/adapters/hook.py" <name>`.
 No shell wrapper sits in between, and `tests/test_settings_hooks_python_direct.py`
-fails on any other shape. The seven Bash-matcher guards (`block-secrets`,
+fails on any other shape. The eight Bash-matcher guards (`block-secrets`,
 `block-merge-to-main`, `ruff-changed`, `verify-binary-on-path`,
 `block-subagent-git-stash`, `block-doubled-backslash`,
-`block-long-bash-command`) run in the `bash-dispatcher` process. The plan gate and
+`block-long-bash-command`, `block-personal-detail`) run in the `bash-dispatcher` process. The plan gate and
 the seven Edit|Write guards run in the `edit-write-dispatcher` process (PX-37). That
 is one process per matcher, with no-short-circuit aggregation. A hook that outruns its
 timeout is cancelled by the harness, and a cancelled PreToolUse hook does **not**

@@ -11,7 +11,7 @@
 
 | Hook | Guards run | git event |
 |---|---|---|
-| [`pre-commit`](pre-commit) | `require-feature-branch`, `block-secrets`, `route-security-lint`, `ruff-changed`, `validate-context` | before an ordinary commit is created |
+| [`pre-commit`](pre-commit) | `require-feature-branch`, `block-secrets`, `block-personal-detail`, `route-security-lint`, `ruff-changed`, `validate-context` | before an ordinary commit is created |
 | [`pre-merge-commit`](pre-merge-commit) | `block-merge-to-main` | before a non-fast-forward merge commit is created (git ≥ 2.24) |
 | [`pre-push`](pre-push) | `block-merge-to-main` | before a push updates a remote ref |
 

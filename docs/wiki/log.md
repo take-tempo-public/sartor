@@ -3895,3 +3895,11 @@ unfixed certification-requirement defect (item 194).
 **Verified no-edit:** no wiki page quotes either changed line. The check this branch adds reads every tracked file, `docs/wiki/` included, and reports no finding after the scrub, so no page held the path that was replaced. No scribe or auditor was run, because no page text changed.
 
 **Checkpoint:** not advanced (scoped pass).
+
+## 2026-12-12 — scoped close-out pass, `feat/personal-detail-commit-guard` (verified no-edit)
+
+**Trigger:** the branch adds a guard, `block-personal-detail`, and touches four paths `scripts/wiki_relevance.py` classifies as wiki-relevant: `CLAUDE.md` (one hook bullet; "seven Bash-matcher guards" became eight), `docs/dev/tooling.md` (one roster row; the personal-detail paragraph rewritten as two halves), `docs/governance/enforcement.md` (one guard name added to the git-hook row of the reach table) and `scripts/enforcement/adapters/git_hook.py` (the guard added to `_pre_commit`).
+
+**Verified no-edit:** `pages/governance-extraction.md` is the page that describes guard routing. Its list (lines 150 to 152) names the guards on the Claude-Code-only path; the new guard is routed by `git_hook.py`, so it does not belong in that list and the list is still complete. A grep of `docs/wiki/pages` for `fourteen`, `seven Bash`, `seven guards`, `six guards` and `personal` returned no line about a guard count or the personal-detail check, so no page states a number or a limit this branch changed. `pages/consistency-tracks-enforcement.md:142` says the git-hook adapter is tool-agnostic, which still holds. No scribe or auditor was run, because no page text changed.
+
+**Checkpoint:** not advanced (scoped pass).
