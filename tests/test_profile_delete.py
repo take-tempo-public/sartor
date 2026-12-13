@@ -670,3 +670,96 @@ class TestDeleteProfile:
         # re-created in between to delete a second time. No walk over child rows.
         assert len(deletes) == 1, deletes
         assert len(statements) <= 8, statements
+
+
+def _application_rows() -> list[tuple[int, str]]:
+    """`(application id, owner's username)` for every application, by id."""
+    from db.models import Application, Candidate
+    from db.session import get_session
+
+    s = get_session()
+    try:
+        rows = (
+            s.query(Application.id, Candidate.username)
+            .join(Candidate, Candidate.id == Application.candidate_id)
+            .order_by(Application.id)
+            .all()
+        )
+        return [(int(app_id), str(username)) for app_id, username in rows]
+    finally:
+        s.close()
+
+
+class TestWhatADeleteLeavesReachable:
+    """Item 133, the points its 2026-12-12 entry lists as not covered. Each test records what
+    the code was seen to do (`docs/dev/diagnosis/profile-delete-uncovered.md`)."""
+
+    def test_an_application_id_is_handed_to_the_next_profile(self, del_app):
+        """Point 1. `application.id` is a plain integer key, so the database gives the id a
+        delete freed to the next application made, and the id-keyed routes answer for
+        whoever holds it now."""
+        _seed_files(del_app, "alice")
+        _seed_rows("alice")
+        before = _application_rows()
+        assert [owner for _, owner in before] == ["alice"]
+        stale_id = before[0][0]
+
+        assert _delete(del_app, "alice").status_code == 200
+        assert del_app.client.get(f"/api/applications/{stale_id}").status_code == 404
+
+        _seed_files(del_app, "bob")
+        _seed_rows("bob")
+        assert _application_rows() == [(stale_id, "bob")]
+        answer = del_app.client.get(f"/api/applications/{stale_id}")
+        assert answer.status_code == 200
+        assert answer.get_json()["candidate_username"] == "bob"
+
+    def test_a_delete_that_meets_a_busy_database_loses_nothing_and_can_be_repeated(self, del_app):
+        """Point 2. Another connection holds the database's write lock for the whole delete."""
+        import sqlite3
+
+        from db.session import get_engine
+
+        paths = _seed_files(del_app, "alice")
+        _seed_rows("alice")
+        blocker = sqlite3.connect(str(get_engine().url.database), timeout=0.1, isolation_level=None)
+        try:
+            blocker.execute("BEGIN IMMEDIATE")
+            r = _delete(del_app, "alice")
+        finally:
+            blocker.execute("ROLLBACK")
+            blocker.close()
+
+        assert r.status_code == 500
+        body = r.get_json()
+        assert body["remaining"] == ["database", "config"]
+        assert sorted(body["removed"]) == ["output", "personas", "resumes"]
+        # The folders are gone; the rows and the config are whole; the profile is listed.
+        assert not paths["resumes"].exists()
+        assert not paths["output"].exists()
+        assert not paths["personas"].exists()
+        assert paths["config"].exists()
+        assert del_app.client.get("/api/users").get_json() == ["alice"]
+        counts = _table_counts()
+        assert (counts["candidate"], counts["application"], counts["bullet"]) == (1, 1, 1)
+
+        # With the database free again, the same delete finishes the job.
+        again = _delete(del_app, "alice")
+        assert again.status_code == 200, again.get_json()
+        assert _table_counts()["candidate"] == 0
+        assert not paths["config"].exists()
+
+    def test_a_new_profile_adopts_what_an_old_one_left(self, del_app):
+        """Point 3, AS OBSERVED BEFORE THE FIX (first commit; the fix commit replaces this).
+        A row and folders under a name with no config are what a config removed by hand, or
+        a delete cut short, leaves behind. A new profile of that name gets the old rows."""
+        paths = _seed_files(del_app, "ghost")
+        _seed_rows("ghost")
+        paths["config"].unlink()
+        assert del_app.client.get("/api/users").get_json() == []
+
+        r = del_app.client.post("/api/users", json={"username": "ghost", "name": "New Person"})
+        assert r.status_code == 200, r.get_json()
+        skills = del_app.client.get("/api/users/ghost/skills").get_json()["skills"]
+        assert [s["name"] for s in skills] == ["skill-ghost"]
+        assert (paths["resumes"] / "nested" / "file.txt").exists()
