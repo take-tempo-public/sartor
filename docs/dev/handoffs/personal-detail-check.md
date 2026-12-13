@@ -73,7 +73,7 @@ On this branch, on top of `aca0bf31`:
 - After the scrub: all tests in the file pass. One scan of the tracked tree took about 3 s.
 - `git diff --stat` for the scrub: 14 insertions, 13 deletions across the ten files and the ledger file; line endings unchanged on the three files I checked.
 
-**Gate:** `python -m scripts.gate` on tip `8a6a693f`, local Windows, 2026-12-12, one run: log marker `GATE_EXIT=0`; `4861 passed, 9 skipped in 360.78s` (non-UX); `205 passed, 4870 deselected, 1 xfailed, 1 xpassed in 485.18s` (UX); `gate: all steps passed.` `python -m scripts.gate --result`: `PASSED on this tree -- exit 0, failed step None, finished 2026-12-12T17:53:29-0800, HEAD 8a6a693`. No ` RERUN` line in the log. Pre-drain report: `2 stall(s) in 115 reach(es)`, both in tests that stall on purpose. This handoff's own commit came after that run and changes only this file and the session's ledger file; the personal-detail test was run again on it (below, in the commit's own check).
+**Gate:** `python -m scripts.gate` on tip `8a6a693f`, local Windows, 2026-12-12, one run: log marker `GATE_EXIT=0`; `4861 passed, 9 skipped in 360.78s` (non-UX); `205 passed, 4870 deselected, 1 xfailed, 1 xpassed in 485.18s` (UX); `gate: all steps passed.` `python -m scripts.gate --result`: `PASSED on this tree -- exit 0, failed step None, finished 2026-12-12T17:53:29-0800, HEAD 8a6a693`. No ` RERUN` line in the log. Pre-drain report: `2 stall(s) in 115 reach(es)`, both in tests that stall on purpose. This handoff's two commits came after that run and change only this file and the session's ledger file. With the handoff staged, the doc, ledger and personal-detail tests were run again: `482 passed, 4595 deselected`.
 
 ---
 
@@ -108,7 +108,7 @@ The authoritative home is `docs/dev/work/BOARD.md`. Header on this branch: **Ope
 - **Wiki:** two wiki-relevant files changed by one word each; logged in `docs/wiki/log.md` as verified no-edit. No scribe or auditor ran.
 - **Shell writes to tracked files, declared:** the scrub script; the wiki log entry appended with `cat >>`; `ruff format`; this handoff assembled by a scratch script from content files plus byte copies of the first handoff.
 - **A second plan file exists** at `~/.claude/plans/personal-detail-check-item-213.md`, written before I learned that plan mode names its own file. It is a duplicate of the branch B section and was never the approved file.
-- **Memory:** no note written on this branch.
+- **Memory:** one note updated (`feedback-unattended-session-decisions-upfront`, with its index line): one plan approval covers one branch, because the gate retires it on merge. It was written after this handoff's first version was pushed; that version said no note had been written, and this version corrects it.
 - **Not verified:** the check on Linux or macOS beyond what CI runs; its cost on a much larger tree.
 - **Scratch only, not in the repo** (session scratchpad): `b/` (the survey, report and scrub scripts, the red logs, the commit message, the wiki log entry), the gate logs, `wait_marker.py`, and this handoff's content files and assembly script. **`b/red-gate.log` holds the account name** (it is the output of the bare-`assert` version of the gate test) and is deleted at close-out.
 
