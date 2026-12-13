@@ -148,6 +148,11 @@ def create_user() -> ResponseReturnValue:
     taken (409). Both are compared without regard to letter case, because `Alice.config` and
     `alice.config` are one file on a case-insensitive filesystem. Before item 133 a taken
     name was accepted and that profile's config was rewritten with blanks.
+
+    Also refused (409, with `leftovers`): a name with no config that still has a row or a
+    folder holding something under it (`_profile_leftovers`). The new profile would
+    otherwise take those over as its own. If that check itself fails, nothing is created
+    and the answer is 500.
     """
     data = request.json
     username = data.get("username", "").strip()
@@ -178,21 +183,114 @@ def create_user() -> ResponseReturnValue:
     }
     configs_dir = current_app.config["CONFIGS_DIR"]
     wanted = f"{safe}.config".casefold()
-    # The check and the write go together under the lock, so two requests for one name
-    # can't both pass the check. One directory listing, the one `list_users` reads.
+    leftovers: list[str] = []
+    unchecked = False
+    # The checks and the write go together under the lock, so two requests for one name
+    # can't both pass them. One directory listing, the one `list_users` reads; then, for a
+    # free name only, one listing per profile folder and one indexed lookup.
     with provisioning.PROFILE_LOCK:
         with os.scandir(configs_dir) as entries:
             taken = any(entry.name.casefold() == wanted for entry in entries)
         if not taken:
-            _save_config(safe, config, configs_dir=configs_dir)
+            try:
+                leftovers = _profile_leftovers(safe)
+            except Exception:
+                logger.exception("Creating profile %s: could not check for leftovers", safe)
+                unchecked = True
+            if not leftovers and not unchecked:
+                _save_config(safe, config, configs_dir=configs_dir)
     if taken:
         return (
             jsonify({"error": f"A profile named {safe} already exists. Choose another name."}),
             409,
         )
+    if unchecked:
+        return (
+            jsonify(
+                {
+                    "error": "Sartor could not check whether that name is free, so no "
+                    "profile was created. Try again."
+                }
+            ),
+            500,
+        )
+    if leftovers:
+        what = ", ".join(_LEFTOVER_WORDS[label] for label in leftovers)
+        return (
+            jsonify(
+                {
+                    "error": f"The name {safe} still has data stored under it from a "
+                    f"profile that was not fully removed: {what}. Choose another name, or "
+                    "remove what is left first.",
+                    "leftovers": leftovers,
+                }
+            ),
+            409,
+        )
     (current_app.config["RESUMES_DIR"] / safe).mkdir(exist_ok=True)
     logger.info("Created user: %s", safe)
     return jsonify({"username": safe, "config": config})
+
+
+# A profile's three folders: the label the routes answer with, and the config key of the
+# root each lives under. `delete_user` removes them; `_profile_leftovers` looks in them.
+_PROFILE_FOLDERS = (
+    ("resumes", "RESUMES_DIR"),
+    ("output", "OUTPUT_DIR"),
+    ("personas", "PERSONAS_DIR"),
+)
+
+# How `create_user` names each leftover to the person.
+_LEFTOVER_WORDS = {
+    "resumes": "a résumés folder",
+    "output": "an output folder",
+    "personas": "a templates folder",
+    "database": "records in the database",
+}
+
+
+def _folder_holds_something(folder: Path) -> bool:
+    """Whether `folder` is a directory with at least one entry. Reads one entry at most.
+
+    Missing, or a file of that name, is False: neither is a profile's folder. A directory
+    that is there but can't be listed is True, so the caller refuses rather than adopts.
+    """
+    try:
+        with os.scandir(folder) as entries:
+            return next(entries, None) is not None
+    except (FileNotFoundError, NotADirectoryError):
+        return False
+    except OSError:
+        return True
+
+
+def _profile_leftovers(name: str) -> list[str]:
+    """What is stored under `name` when no config carries it (item 133).
+
+    Returns the labels of the profile folders that hold something, in `_PROFILE_FOLDERS`
+    order, then `"database"` if a `candidate` row has exactly that username. An empty folder
+    holds nothing to take over and is not listed. Cost: one directory read per folder and one
+    lookup on the unique `candidate.username` index, whatever the database holds.
+
+    Called by `create_user` under `PROFILE_LOCK`, for a name with no config. Raises what the
+    database raises; the caller answers that as "could not check".
+    """
+    from db.models import Candidate
+    from db.session import get_session, init_db
+
+    left = [
+        label
+        for label, key in _PROFILE_FOLDERS
+        if _folder_holds_something(current_app.config[key] / name)
+    ]
+    init_db()
+    session = get_session()
+    try:
+        if session.query(Candidate.id).filter_by(username=name).first() is not None:
+            left.append("database")
+    finally:
+        session.close()
+    return left
 
 
 def _resolves_to(path: Path, expected: Path) -> bool:
@@ -316,11 +414,7 @@ def delete_user(username: str) -> ResponseReturnValue:
     bundled_dir = current_app.config["BUNDLED_PERSONAS_DIR"]
     to_remove: list[tuple[str, Path]] = []
     kept: list[str] = []
-    for label, key in (
-        ("resumes", "RESUMES_DIR"),
-        ("output", "OUTPUT_DIR"),
-        ("personas", "PERSONAS_DIR"),
-    ):
+    for label, key in _PROFILE_FOLDERS:
         root = current_app.config[key]
         target = root / safe_user
         if not os.path.lexists(target):

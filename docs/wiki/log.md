@@ -3903,3 +3903,17 @@ unfixed certification-requirement defect (item 194).
 **Verified no-edit:** `pages/governance-extraction.md` is the page that describes guard routing. Its list (lines 150 to 152) names the guards on the Claude-Code-only path; the new guard is routed by `git_hook.py`, so it does not belong in that list and the list is still complete. A grep of `docs/wiki/pages` for `fourteen`, `seven Bash`, `seven guards`, `six guards` and `personal` returned no line about a guard count or the personal-detail check, so no page states a number or a limit this branch changed. `pages/consistency-tracks-enforcement.md:142` says the git-hook adapter is tool-agnostic, which still holds. No scribe or auditor was run, because no page text changed.
 
 **Checkpoint:** not advanced (scoped pass).
+
+## 2026-12-13 — scoped close-out pass, `fix/profile-delete-uncovered` (two pages edited)
+
+**Trigger:** the branch changes `blueprints/users.py` (`create_user` refuses a name that still has a row or a folder holding something under it, through the new `_profile_leftovers`) and `static/app.js` (`onUserSelect` resets the previous profile's run through the new `_resetRunState`, which "Start new tailoring" now shares). Both are wiki-relevant.
+
+**Edited:** `pages/route-surface.md`, the `blueprints/users.py` bullet: what `create_user` refuses for a name with no config, the `leftovers` key, the lock, and the answer when the check raises. `pages/managing-users.md`: one sentence under "Adding a user" (a name with data still stored under it) and one under "Switching users" (what is cleared from the page). A `wiki-scribe` drafted each page. The orchestrator did not keep either draft as written. The `managing-users.md` draft joined the paragraph's lines and dropped part of an existing sentence ("Once you have several people set up, a searchable list of candidates appears"), so the page was restored from git and the two sentences were placed by hand. The `route-surface.md` draft said the helper "queries the database index" and returns into the response body; the orchestrator re-wrote the passage against the code.
+
+**Audited:** each changed passage by a fresh `wiki-grounding-auditor`, dispatched after the edits had landed. `managing-users.md`, both sentences: SUPPORTED 7, DRIFTED 0, UNSUPPORTED 0. `route-surface.md`, first round: SUPPORTED 8, UNSUPPORTED 1 ("holding at least one entry" left out that a folder which is there but cannot be listed also refuses the name). The orchestrator added that clause. Second round, a fresh auditor on the corrected passage: SUPPORTED 9, DRIFTED 0, UNSUPPORTED 0. `python scripts/wiki_cites.py` printed `wiki_cites: OK (0 violation(s), 0 removed cite(s) listed)` before the correction and again after it.
+
+**Not edited:** `pages/frontend-wizard.md`. A grep of `docs/wiki/pages` for `startNewTailoring` and `_resetRunState` returned no line, and that page's `onUserSelect` passages are about the landing tab and the status write, which this branch does not change.
+
+**Checkpoint:** not advanced (scoped pass).
+
+**Retune signal:** a scribe told to add one sentence re-flowed the paragraph and lost existing text. Diff every scribe edit line by line before the audit; a scribe's report of what it added does not show what it removed.

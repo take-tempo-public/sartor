@@ -28,14 +28,18 @@ with your full name — type it and sartor derives a username automatically (you
 still edit the username by hand if you want a different one). A new username cannot be
 `example`, `testuser`, or `bundled` (letter case does not matter), and cannot be one
 that already exists for another profile; if either is true, a pop-up message says why,
-the form stays open, and no profile is created. Fill in your contact details and create the profile —
+the form stays open, and no profile is created. A name is also refused if sartor still
+has data stored under it from a profile that was not fully removed; the pop-up message
+says what is left. Fill in your contact details and create the profile —
 sartor sets up your own space and starts your first [[career-corpus]] when you import a
 résumé (see [[importing-your-experience]]).
 
 ## Switching users
 Pick a different name from the same dropdown to switch. sartor loads that person's
 profile — their corpus, their settings, their tailored applications — and leaves yours
-untouched. Once you have several people set up, a searchable list of candidates appears
+untouched. The job posting you pasted, the analysis, the clarifying questions and the
+document in the editor are cleared from the page, so one person's work is not shown
+under another's name. Once you have several people set up, a searchable list of candidates appears
 above the dropdown so you can find someone by name instead of scrolling a plain list —
 it's just a faster way to reach the same dropdown underneath, so nothing about switching
 changes `[synthesis]`.

@@ -105,18 +105,32 @@ def _survivors(state: dict[str, object]) -> list[str]:
 
 
 @pytest.mark.ux
-def test_what_a_profile_switch_leaves_on_the_page(
+def test_selecting_another_profile_clears_the_previous_profiles_run(
     page: Page, live_server: str, profiles: None
 ) -> None:
-    """INSTRUMENT (first commit): prints what is left after a switch. The assertion is the
-    state as it was observed before any fix; the fix commit replaces it."""
     BasePage(page, live_server).load()
     UserPickerPage(page, live_server).select(_ONE)
     page.evaluate(_SET_RUN_STATE)
 
+    # The same profile again (what a Pipeline row does): still that profile's run.
+    page.evaluate(_SELECT, _ONE)
+    assert _survivors(page.evaluate(_READ_RUN_STATE)) == sorted(_CLEAN)
+
     page.evaluate(_SELECT, _TWO)
     expect(page.locator(UserPicker.SELECT)).to_have_value(_TWO)
     page.wait_for_selector(UserPicker.SELECT_READY, state="attached")
-    left = _survivors(page.evaluate(_READ_RUN_STATE))
-    print(f"left after a switch to another profile: {left}")
-    assert left == sorted(_CLEAN), left
+    assert _survivors(page.evaluate(_READ_RUN_STATE)) == []
+
+
+@pytest.mark.ux
+def test_selecting_no_profile_clears_the_previous_profiles_run(
+    page: Page, live_server: str, profiles: None
+) -> None:
+    """The wordmark's way home, and where a profile delete ends: nothing selected."""
+    BasePage(page, live_server).load()
+    UserPickerPage(page, live_server).select(_ONE)
+    page.evaluate(_SET_RUN_STATE)
+
+    page.evaluate(_SELECT, "")
+    expect(page.locator(UserPicker.SELECT)).to_have_value("")
+    assert _survivors(page.evaluate(_READ_RUN_STATE)) == []

@@ -749,17 +749,75 @@ class TestWhatADeleteLeavesReachable:
         assert _table_counts()["candidate"] == 0
         assert not paths["config"].exists()
 
-    def test_a_new_profile_adopts_what_an_old_one_left(self, del_app):
-        """Point 3, AS OBSERVED BEFORE THE FIX (first commit; the fix commit replaces this).
-        A row and folders under a name with no config are what a config removed by hand, or
-        a delete cut short, leaves behind. A new profile of that name gets the old rows."""
+    @pytest.mark.parametrize("left", ["database", "resumes", "output", "personas"])
+    def test_a_name_with_something_left_under_it_is_refused(self, del_app, left):
+        """Point 3. A row, or a folder that holds something, under a name with no config is
+        what a config removed by hand leaves behind. The name is refused, the answer says
+        what is left, and nothing is created or changed."""
+        if left == "database":
+            _seed_rows("ghost")
+        else:
+            folder = getattr(del_app, left) / "ghost"
+            folder.mkdir(parents=True)
+            (folder / "kept.txt").write_text("from before", encoding="utf-8")
+        counts = _table_counts()
+
+        r = del_app.client.post("/api/users", json={"username": "ghost", "name": "New Person"})
+
+        assert r.status_code == 409, r.get_json()
+        body = r.get_json()
+        assert body["leftovers"] == [left]
+        assert "ghost" in body["error"]
+        assert not (del_app.configs / "ghost.config").exists()
+        assert del_app.client.get("/api/users").get_json() == []
+        assert _table_counts() == counts
+        if left != "database":
+            assert (getattr(del_app, left) / "ghost" / "kept.txt").read_text(
+                encoding="utf-8"
+            ) == "from before"
+
+    def test_the_refusal_lists_everything_left_in_one_answer(self, del_app):
         paths = _seed_files(del_app, "ghost")
         _seed_rows("ghost")
         paths["config"].unlink()
-        assert del_app.client.get("/api/users").get_json() == []
 
         r = del_app.client.post("/api/users", json={"username": "ghost", "name": "New Person"})
+
+        assert r.status_code == 409, r.get_json()
+        assert r.get_json()["leftovers"] == ["resumes", "output", "personas", "database"]
+
+    def test_an_empty_folder_or_a_file_of_that_name_does_not_refuse_the_name(self, del_app):
+        """An empty folder holds nothing to take over, and a file that carries the name is
+        not a profile's folder (the delete route leaves such a file alone too)."""
+        (del_app.resumes / "ghost").mkdir(parents=True)
+        del_app.personas.mkdir(parents=True, exist_ok=True)
+        (del_app.personas / "ghost").write_text("a file, not a folder", encoding="utf-8")
+
+        r = del_app.client.post("/api/users", json={"username": "ghost", "name": "New Person"})
+
         assert r.status_code == 200, r.get_json()
-        skills = del_app.client.get("/api/users/ghost/skills").get_json()["skills"]
-        assert [s["name"] for s in skills] == ["skill-ghost"]
-        assert (paths["resumes"] / "nested" / "file.txt").exists()
+        assert del_app.client.get("/api/users").get_json() == ["ghost"]
+
+    def test_the_leftovers_check_adds_one_statement_and_no_per_row_work(self, del_app):
+        """One lookup by the indexed username, whatever the database holds."""
+        from sqlalchemy import event
+
+        from db.session import get_engine
+
+        for name in ("alice", "bob", "carol"):
+            _seed_rows(name)
+        statements: list[str] = []
+
+        def _record(_conn, _cursor, statement, *_rest):
+            statements.append(statement)
+
+        engine = get_engine()
+        event.listen(engine, "before_cursor_execute", _record)
+        try:
+            r = del_app.client.post("/api/users", json={"username": "dave", "name": "Dave"})
+        finally:
+            event.remove(engine, "before_cursor_execute", _record)
+
+        assert r.status_code == 200, r.get_json()
+        selects = [s for s in statements if s.lstrip().upper().startswith("SELECT")]
+        assert len(selects) == 1, statements

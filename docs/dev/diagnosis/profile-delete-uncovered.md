@@ -85,6 +85,27 @@ Everything below was run on this branch's base, `160d7a26`, where `blueprints/us
   `git grep -c 'route("/api/applications/<int:application_id>' -- blueprints` printed
   `blueprints/applications.py:18` and `blueprints/templates.py:3`.
 
+- **O-7. Found while fixing point 3: the first version of the fix made an existing test
+  reach the checkout's own database.** With the leftovers check in place and
+  `tests/test_users_routes.py`'s `users_app` fixture unchanged,
+  `python -m pytest tests/test_profile_delete.py tests/test_users_routes.py -p no:cacheprovider -o addopts= -q`
+  printed:
+
+  ```
+  FAILED tests/test_users_routes.py::TestCreateUser::test_happy_path_writes_config_and_resumes_dir
+  1 failed, 65 passed in 14.76s
+  ```
+
+  with `assert 409 == 200` and, in that test's captured output,
+  `INFO  [alembic.runtime.migration] Context impl SQLiteImpl.` That fixture redirects the
+  folders and not the database, so `init_db()` ran against `db/resume.sqlite` in the
+  checkout, and the lookup ran on the engine the previous test file had left behind, which
+  held a row for the same name. No `Running upgrade` line was printed, and
+  `ls -la --time-style=full-iso db/resume.sqlite` showed the same modification time before
+  and after (`2026-10-17 15:21:50`). The fixture now takes a fresh temp database, after
+  which the same command printed `75 passed in 15.07s` (with
+  `tests/test_profile_edits_reach_context.py` added to it).
+
 ---
 
 ## Falsified
@@ -138,7 +159,64 @@ The experiments that had to fail before each fix was written. Their red runs are
 
 ## The fix
 
-_Filled in by the fix commits._
+- **Point 3, built to the owner's pick "Refuse the name and say what is left"
+  (2026-12-13 04:12 UTC).** `create_user` (`blueprints/users.py`) asks `_profile_leftovers`
+  about a name that has no config, under the same `PROFILE_LOCK` as the taken-name check and
+  the write. A `candidate` row of exactly that username, or a profile folder that holds at
+  least one entry, refuses the name with 409, a message that names what is left, and a
+  `leftovers` list in the delete route's own words (`resumes`, `output`, `personas`,
+  `database`). Nothing is created. If the check itself fails, the answer is 500 and nothing
+  is created. Cost for a free name: one directory read per folder (three) and one lookup on
+  the unique `candidate.username` index.
+  - Red before the fix:
+    `python -m pytest tests/test_profile_delete.py -k TestWhatADeleteLeavesReachable -p no:cacheprovider -o addopts= -q`
+    printed `6 failed, 3 passed, 33 deselected in 9.95s`.
+  - **Decided here, not by the pick:** an empty folder does not refuse the name, and neither
+    does a file that carries the name. An empty folder holds nothing to take over, and the
+    delete route already treats a same-named file as not the profile's folder. The owner may
+    want the stricter reading.
+  - **Not built:** a way to remove leftovers from the product. The message tells the person
+    to choose another name or remove what is left; removing it is done by hand.
+
+- **Point 4.** `onUserSelect` (`static/app.js`) resets the run when a different profile, or
+  none, is selected: it calls `_resetRunState()`, which is the reset that "Start new
+  tailoring" already did, moved into one function both use, and it clears the three latches,
+  the loop-back note, the refinement proposal and the retired gap-fill keys. Selecting the
+  same profile again keeps everything.
+  - Red before the fix:
+    `python -m pytest tests/ux/regression/test_20261213_profile_switch_page_state.py -m ux -p no:cacheprovider -o addopts= -q`
+    printed `2 failed in 6.83s`, each with `Left contains 17 more items`.
+  - Green after, with the two earlier profile-delete browser files added to the command:
+    `12 passed in 23.85s`.
+
+- **Mutation check.** Ten single changes to the two fixes (folders not checked, row not
+  checked, an empty folder counted, leftovers ignored, no reset on a switch, each latch kept,
+  the Compose notes kept, the same profile reset too) each made at least one of the tests
+  above fail; none survived.
+
+- **Point 2: nothing changed**, by the owner's pick "Reproduce first, fix if data is lost"
+  (2026-12-13 04:12 UTC). No data is lost (O-2). Two things were seen and left: the message
+  blames an open file when the cause is a busy database, and the lock is held for the
+  roughly six seconds the database waits.
+
+- **Point 1: real, and not fixed at the database.** The fix that removes it is to stop the
+  database reusing ids (`AUTOINCREMENT` on the id-keyed tables), which is a schema migration
+  that rebuilds tables holding the owner's data. That is the owner's decision and was not
+  started. What this branch does about it is point 4: one tab no longer carries anything
+  keyed to the old id across a switch.
+
+### Limits, stated
+
+- A second browser tab that still holds an old application id is served whatever application
+  holds that id now (O-1). Not changed here.
+- A request already in flight for the previous profile when the switch happens can still
+  write its answer onto the page afterwards. Not examined.
+- The leftovers check compares the row's username exactly. On a filesystem that ignores
+  letter case the folder check does not, because the filesystem answers for it.
+- More than one server process, and the macOS letter-case check: declared on the item, not
+  examined.
+- No autouse fixture keeps a test from reaching the checkout's own database (O-7). The one
+  fixture this branch's change exposed was fixed; the general gap is reported, not closed.
 
 ---
 
