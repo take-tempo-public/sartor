@@ -25,3 +25,7 @@ more" target), so whether it's wanted is the owner's call.
 ### 2026-10-02 — re-parented out of epic 39 (`chore/release-v1.1.0`)
 
 Epic 39 merged as PR #150 and closed. The owner directed its open children to stand on their own under Open, rather than hold the epic open.
+
+### 2026-12-13 -- the owner's pick on the decisions page (`feat/first-run-account-name`)
+
+Owner, decisions page, saved 2026-12-13 07:14 UTC: "Build in a later run". Recorded only: owner, question dialog, 2026-12-12, on picks that ask for work outside this run's four branches, "Record only (Recommended)". Nothing was done on this item in this run.

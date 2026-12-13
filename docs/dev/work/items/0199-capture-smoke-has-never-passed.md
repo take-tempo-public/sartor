@@ -42,3 +42,7 @@ Nothing in the workflow was changed when this was filed.
 ## Updates
 
 ### 2026-12-08 — filed during fix/wheel-install
+
+### 2026-12-13 -- the owner's pick on the decisions page (`feat/first-run-account-name`)
+
+Owner, decisions page, saved 2026-12-13 07:16 UTC: "Stop the schedule until decided". Recorded only: owner, question dialog, 2026-12-12, on picks that ask for work outside this run's four branches, "Record only (Recommended)". Nothing was done on this item in this run. The schedule was not stopped: that is a change to a workflow file, outside this run's branches.

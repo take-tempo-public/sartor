@@ -32,3 +32,7 @@ processes causing a later test failure.
 All of them read stdin, which fits a process blocked on a stdin that never reached EOF. **That
 mechanism has not been verified:** parent liveness and pipe state weren't checked. Nothing was
 killed.
+
+### 2026-12-13 -- the owner's pick on the decisions page (`feat/first-run-account-name`)
+
+Owner, decisions page, saved 2026-12-13 07:14 UTC: "Re-check once, then close". Recorded only: owner, question dialog, 2026-12-12, on picks that ask for work outside this run's four branches, "Record only (Recommended)". Nothing was done on this item in this run. The re-check and the close it asks for are the next run's.

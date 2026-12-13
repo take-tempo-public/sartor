@@ -416,3 +416,7 @@ under memory pressure. **Evidence it is not a code failure:** the named test fil
 passed in 6.5 s), and this branch changes no Python behaviour (docs, three registry edits). **It is also not a pass:** `python -m scripts.gate
 --result` reports STALE (the last green run is from `c5a5560`). A clean full run is still owed before the PR; per the harness notice it is not
 restarted without the owner asking. No orphaned pytest, browser or bash processes remained afterwards (checked by command line).
+
+### 2026-12-13 -- the owner's pick on the decisions page (`feat/first-run-account-name`)
+
+Owner, decisions page, saved 2026-12-13 07:13 UTC: "Approve the remaining deletions next session". Recorded only: owner, question dialog, 2026-12-12, on picks that ask for work outside this run's four branches, "Record only (Recommended)". Nothing was done on this item in this run.

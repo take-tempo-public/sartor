@@ -90,3 +90,7 @@ edit is its own commit, made before this branch's handoff is stamped.
 `docs/charter-c9-step-cite` and waits for the owner's sign-off at merge. The test this item
 proposed (the template's close-out block against `maintainer-lane.md`) is not built; nothing but
 this hand edit keeps the two in step.
+
+### 2026-12-13 -- the owner's pick on the decisions page (`feat/first-run-account-name`)
+
+Owner, decisions page, saved 2026-12-13 07:14 UTC: "Build the test in a later run, then close". Recorded only: owner, question dialog, 2026-12-12, on picks that ask for work outside this run's four branches, "Record only (Recommended)". Nothing was done on this item in this run.
