@@ -523,3 +523,19 @@ test, cap 150 runs"). **No fix, no code change, status stays `watching`.**
 - **Next move this makes possible:** print each request's `t_request` and `t_finished` in the
   stall record (the census holds them already) and catch a few more, to see whether the order
   repeats. That is a test edit and more loop runs: not approved, proposed to the owner.
+
+### 2026-12-13 - three stalls in one CI run of this test; the owner puts the investigation first for the next session (`test/close-out-copies-in-step`)
+
+- **Seen on PR #260** (`chore/fixture-addresses-example-com`), CI run 49120841493, read through `python -m scripts.ci_wait 260`, which ended exit 3. As printed:
+  ```
+  ci-wait: pre-drain - 5 stall(s) in 115 reach(es) over 1 ux session(s); 2 deliberate, 3 unintended
+  ci-wait: PRE-DRAIN STALL ALARM - 3 unintended stall(s)
+      tests/ux/regression/test_20260604_bullet_drag_reorder.py::test_keyboard_reorder_persists_and_reset_reverts - stalled 5 s
+  ci-wait: no absorbed reruns found in any required run log
+  ```
+  The stalled line was printed three times. Every required check passed and the test passed.
+- **The same day, on PRs #258 and #259:** `2 stall(s) in 115 reach(es) ...; 2 deliberate, 0 unintended`, exit 0 each. The four local gates of the day each read `2 stall(s) in 115 reach(es)`.
+- **What #260 changes:** seven made-up fixture addresses and one docstring. It touches neither this test nor the Compose page. That the stall is unrelated to the change is my reading, not something shown.
+- **The run's stall record was not downloaded or read.** Only the `ci_wait` lines above were seen. Whether these three stalls have the shape of the 2026-12-12 capture is not known.
+- **CI was not re-run.** The owner, told of the exit 3 and what the PR holds: "yes, merge 260 and add the item 30 entry". #260 was merged on that word.
+- **Next session, by the owner's instruction:** "that ux tier test keep giving us issues ... add that investigation to the next session". The candidate is the next move the 2026-12-12 entry proposes: print each request's `t_request` and `t_finished` in the stall record, catch more stalls, and see whether the order repeats. It needs the owner's approval of a plan when that session starts. No fix is designed here, and the status stays `watching`.

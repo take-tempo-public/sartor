@@ -3,7 +3,12 @@ schema = 1
 id = 135
 kind = "item"
 title = "Copies of the close-out protocol drift from docs/dev/maintainer-lane.md: the template's step 1 and charter.md:206's step number"
-status = "open"
+status = "closed"
+resolution = "The template's two gate lines and the charter's step number were corrected (2026-12-11), and a test now fails when a command in the template's close-out block is not in the same step of docs/dev/maintainer-lane.md. Closed on the owner's pick of 2026-12-13."
+verified_by = [
+  "tests/test_close_out_copies_in_step.py::test_every_command_in_a_template_step_is_in_the_same_lane_step",
+  "tests/test_close_out_copies_in_step.py::TestTheParser::test_the_old_drift_is_caught",
+]
 decision_owner = "user"
 branches = ["feat/dev-docs"]
 refs = [
@@ -11,7 +16,7 @@ refs = [
   "docs/dev/maintainer-lane.md",
   "docs/governance/charter.md:206",
 ]
-summary = "Template close-out step 1 says ruff+mypy+pytest (gate runs 6); charter:206 cites step 4 for a step-5 rule."
+summary = "Closed 2026-12-13: the template and charter lines are corrected and a test holds the template's commands to the lane."
 ```
 
 **Observed (2026-09-30, `feat/dev-docs`):**
@@ -94,3 +99,14 @@ this hand edit keeps the two in step.
 ### 2026-12-13 -- the owner's pick on the decisions page (`feat/first-run-account-name`)
 
 Owner, decisions page, saved 2026-12-13 07:14 UTC: "Build the test in a later run, then close". Recorded only: owner, question dialog, 2026-12-12, on picks that ask for work outside this run's four branches, "Record only (Recommended)". Nothing was done on this item in this run.
+
+### 2026-12-13 -- the test built; closed on the owner's pick (`test/close-out-copies-in-step`)
+
+Owner, decisions page, saved 2026-12-13 07:14 UTC: "Build the test in a later run, then close"; in this session's scope by the owner's choice "Sweep of the work picks".
+
+- **The test:** `tests/test_close_out_copies_in_step.py`. Both documents must number steps 0 to 5, and every command the template's step N gives (a code span whose first word is a tool name) must be in the lane's step N. `13 passed in 4.71s`.
+- **Shown to catch the drift this item recorded.** On the real template text, changed in memory only: step 1 as it read before 2026-12-11 (`ruff check .` + `mypy .` + `pytest`) leaves those three commands missing from the lane's step 1; `gh pr merge <n> --merge` changed to `--squash` in step 4 is reported missing. The same two cases are committed tests on built text.
+- **What the real comparison covers today:** the template gives 0, 1, 1, 0, 7 and 3 commands in steps 0 to 5, and the lane 1, 2, 1, 0, 8 and 4.
+- **The charter sentence has landed:** `docs/governance/charter.md:240` cites `docs/dev/maintainer-lane.md`'s close-out step 5 (commit `6619325b`, an ancestor of `main`).
+
+**Limits, stated:** the test compares commands, not prose, and one way only. A template step that words a rule differently from the lane with no command changed still passes, and so does a lane command the template leaves out. Steps 0 and 3 of the template hold no command, so nothing in them is compared. The charter's step number is not checked by any test.
