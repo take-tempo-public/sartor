@@ -42,6 +42,12 @@ class PredrainTally:
     reaches: int = 0
     waited_s: float = 0.0
     stalls: list[tuple[str, float]] = field(default_factory=list)
+    #: Whole stall records, one JSON line each, from a test that carries the wide
+    #: instrument (today the keyboard-reorder test). ``tests/ux/conftest.py`` prints
+    #: them after the summary, because a passing test's captured output is printed
+    #: nowhere and a CI stall otherwise leaves only its count
+    #: (docs/dev/diagnosis/reorder-stall-request-times.md, O-1).
+    records: list[str] = field(default_factory=list)
 
 
 PREDRAIN = PredrainTally()

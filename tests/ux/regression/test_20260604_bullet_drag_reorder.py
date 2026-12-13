@@ -16,6 +16,7 @@ re-fetches GET `/composition` and re-reads the saved order.
 
 from __future__ import annotations
 
+import json
 import os
 import socket
 import threading
@@ -39,7 +40,7 @@ from ui_pages import (
 )
 from ui_pages.base import DEFAULT_TIMEOUT_MS
 from ui_pages.selectors import Compose, Wizard
-from ui_pages.wizard_compose import predrain_networkidle
+from ui_pages.wizard_compose import PREDRAIN, predrain_networkidle
 
 _JD = "Senior Backend Engineer — Kubernetes latency at scale, Kafka, Postgres."
 _K8S = "Reduced Kubernetes"
@@ -139,9 +140,44 @@ class _NetworkCensus:
         page.on("frameattached", lambda f: self._on_frame("attached", f))
         page.on("framenavigated", lambda f: self._on_frame("navigated", f))
         page.on("framedetached", lambda f: self._on_frame("detached", f))
+        # Item 30 (docs/dev/diagnosis/reorder-stall-request-times.md): the main
+        # frame's own lifecycle events, on the same clock as everything else.
+        page.on("domcontentloaded", lambda _p: self._on_page("domcontentloaded"))
+        page.on("load", lambda _p: self._on_page("load"))
 
     def _rel(self, t: float | None) -> float | None:
         return None if t is None else round(t - self._t0, 3)
+
+    def now_s(self) -> float:
+        """Seconds since the census was installed: the ONE clock that requests,
+        frame events and `_wait_settled` reaches are all stamped on, so their
+        order can be read off a single record (the 2026-12-12 capture could not
+        place a frame commit against a reach: reorder-stall-capture.md I-1).
+        """
+        return round(time.monotonic() - self._t0, 3)
+
+    def _on_page(self, event: str) -> None:
+        self.frame_timeline.append({"t_s": self.now_s(), "event": f"page_{event}"})
+
+    def request_timeline(self) -> list[dict[str, object]]:
+        """EVERY request the census saw, in start order, with its start,
+        headers and body-finished times on the census clock. `slowest_finished`
+        names three; the order of all of them is what a stall is read against.
+        """
+        recs = sorted(self._records.values(), key=lambda r: r.t_request)
+        return [
+            {
+                "url": r.url,
+                "method": r.request.method,
+                "resource_type": r.resource_type,
+                "frame_url": r.frame_url,
+                "t_request_s": self._rel(r.t_request),
+                "t_response_s": self._rel(r.t_response),
+                "t_finished_s": self._rel(r.t_finished),
+                "failure": r.failure,
+            }
+            for r in recs
+        ]
 
     def _on_request(self, request: Request) -> None:
         self.hit_counts[request.url] = self.hit_counts.get(request.url, 0) + 1
@@ -288,6 +324,16 @@ def _install_settle_instrument(
 
     def _dump(record: dict[str, object]) -> None:
         print(f"\n[settle-instrument] {record}")
+        # Kept for the run's terminal summary too (tests/ux/conftest.py): this
+        # print is captured output, which pytest shows only for a failing test,
+        # and a stalled attempt passes.
+        PREDRAIN.records.append(
+            json.dumps(
+                {"test": os.environ.get("PYTEST_CURRENT_TEST", ""), **record},
+                default=str,
+                separators=(",", ":"),
+            )
+        )
         if log_path:
             with open(log_path, "a", encoding="utf-8") as fh:
                 fh.write(f"{record}\n")
@@ -304,12 +350,14 @@ def _install_settle_instrument(
         into["awaiting_body"] = census.awaiting_body()
         into["failed_requests"] = census.failed()
         into["slowest_finished"] = census.slowest_finished()
+        into["captured_at_s"] = census.now_s()
+        into["request_timeline"] = census.request_timeline()
         into["frame_timeline"] = list(census.frame_timeline)
         into["frames"] = _frame_state(page)
         into["hit_counts"] = dict(census.hit_counts)
 
     def _instrumented_wait_settled(self: WizardComposePage) -> None:
-        record: dict[str, object] = {"reach": len(reaches) + 1}
+        record: dict[str, object] = {"reach": len(reaches) + 1, "t_start_s": census.now_s()}
         t_start = time.monotonic()
         try:
             self.page.wait_for_selector(
@@ -323,7 +371,9 @@ def _install_settle_instrument(
             # settle gate below had already held (dossier O-1, O-3, O-4). A stall is
             # now a recorded event, not a failure; it is counted in the `[ux]
             # networkidle pre-drain` summary line (tests/ux/conftest.py).
+            record["t_predrain_start_s"] = census.now_s()
             networkidle_s, timed_out = predrain_networkidle(self.page)
+            record["t_predrain_end_s"] = census.now_s()
             record["networkidle_s"] = round(networkidle_s, 3)
             record["networkidle_timed_out"] = timed_out
             if timed_out:
@@ -381,6 +431,10 @@ def _dump_reaches_summary(reaches: list[dict[str, object]], census: _NetworkCens
     if log_path:
         with open(log_path, "a", encoding="utf-8") as fh:
             fh.write(f"SUMMARY reaches={reaches} hit_counts={census.hit_counts}\n")
+            # The whole run on one clock, written for clean runs too: a stalled
+            # run's order means nothing without a clean run's order beside it.
+            fh.write(f"REQUEST_TIMELINE {census.request_timeline()}\n")
+            fh.write(f"FRAME_TIMELINE {census.frame_timeline}\n")
 
 
 def _reach_compose(

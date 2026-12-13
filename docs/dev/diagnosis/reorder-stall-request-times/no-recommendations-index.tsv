@@ -1,0 +1,21 @@
+run	exit	seconds	stalls	predrain_line
+001	0	20.3	0	networkidle pre-drain: 0 stall(s) in 9 reach(es), 0.7 s waiting
+002	0	20.3	0	networkidle pre-drain: 0 stall(s) in 9 reach(es), 0.7 s waiting
+003	0	19.3	0	networkidle pre-drain: 0 stall(s) in 9 reach(es), 0.7 s waiting
+004	0	19.1	0	networkidle pre-drain: 0 stall(s) in 9 reach(es), 0.8 s waiting
+005	0	18.7	0	networkidle pre-drain: 0 stall(s) in 9 reach(es), 1.6 s waiting
+006	0	18.0	0	networkidle pre-drain: 0 stall(s) in 9 reach(es), 0.7 s waiting
+007	0	17.2	0	networkidle pre-drain: 0 stall(s) in 9 reach(es), 0.7 s waiting
+008	0	17.0	0	networkidle pre-drain: 0 stall(s) in 9 reach(es), 0.7 s waiting
+009	0	16.6	0	networkidle pre-drain: 0 stall(s) in 9 reach(es), 0.8 s waiting
+010	0	16.7	0	networkidle pre-drain: 0 stall(s) in 9 reach(es), 0.7 s waiting
+011	0	16.0	0	networkidle pre-drain: 0 stall(s) in 9 reach(es), 0.7 s waiting
+012	0	15.3	0	networkidle pre-drain: 0 stall(s) in 9 reach(es), 0.7 s waiting
+013	0	16.4	0	networkidle pre-drain: 0 stall(s) in 9 reach(es), 0.7 s waiting
+014	0	16.6	0	networkidle pre-drain: 0 stall(s) in 9 reach(es), 0.7 s waiting
+015	0	16.6	0	networkidle pre-drain: 0 stall(s) in 9 reach(es), 1.6 s waiting
+016	0	16.0	0	networkidle pre-drain: 0 stall(s) in 9 reach(es), 0.7 s waiting
+017	0	17.2	0	networkidle pre-drain: 0 stall(s) in 9 reach(es), 0.7 s waiting
+018	0	15.6	0	networkidle pre-drain: 0 stall(s) in 9 reach(es), 0.7 s waiting
+019	0	16.4	0	networkidle pre-drain: 0 stall(s) in 9 reach(es), 0.7 s waiting
+020	0	15.8	0	networkidle pre-drain: 0 stall(s) in 9 reach(es), 1.6 s waiting
