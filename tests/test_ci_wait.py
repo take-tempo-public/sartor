@@ -520,6 +520,19 @@ class TestPredrainScan:
         assert scan.unintended == ()
         assert scan.consistent
 
+    def test_a_stall_record_line_is_not_a_stall(self) -> None:
+        """The whole-record line printed after the report (item 30,
+        docs/dev/diagnosis/reorder-stall-request-times.md) names a test and holds times,
+        and must add no stall of its own."""
+        record = (
+            f"{_JOB}\tUNKNOWN STEP\t2026-12-13T20:30:04.6690000Z [ux] stall-record 1/1: "
+            f'{{"test":"{_P1} (call)","reach":9,"networkidle_s":5.004,'
+            '"networkidle_timed_out":true}\n'
+        )
+        assert ci_wait.scan_predrain(_REAL_PREDRAIN_LOG + record) == ci_wait.scan_predrain(
+            _REAL_PREDRAIN_LOG
+        )
+
     def test_a_log_without_the_report_is_not_measured(self) -> None:
         scan = ci_wait.scan_predrain(_CLEAN_LOG)
         assert scan.lines == 0

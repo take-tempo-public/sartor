@@ -16,6 +16,7 @@ re-fetches GET `/composition` and re-reads the saved order.
 
 from __future__ import annotations
 
+import json
 import os
 import socket
 import threading
@@ -39,7 +40,7 @@ from ui_pages import (
 )
 from ui_pages.base import DEFAULT_TIMEOUT_MS
 from ui_pages.selectors import Compose, Wizard
-from ui_pages.wizard_compose import predrain_networkidle
+from ui_pages.wizard_compose import PREDRAIN, predrain_networkidle
 
 _JD = "Senior Backend Engineer — Kubernetes latency at scale, Kafka, Postgres."
 _K8S = "Reduced Kubernetes"
@@ -323,6 +324,16 @@ def _install_settle_instrument(
 
     def _dump(record: dict[str, object]) -> None:
         print(f"\n[settle-instrument] {record}")
+        # Kept for the run's terminal summary too (tests/ux/conftest.py): this
+        # print is captured output, which pytest shows only for a failing test,
+        # and a stalled attempt passes.
+        PREDRAIN.records.append(
+            json.dumps(
+                {"test": os.environ.get("PYTEST_CURRENT_TEST", ""), **record},
+                default=str,
+                separators=(",", ":"),
+            )
+        )
         if log_path:
             with open(log_path, "a", encoding="utf-8") as fh:
                 fh.write(f"{record}\n")

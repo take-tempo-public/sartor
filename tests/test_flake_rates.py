@@ -603,6 +603,21 @@ class TestPredrainReport:
         assert session.unparsed_lines == 0
         assert session.reconciled, session.anomalies
 
+    def test_a_stall_record_line_changes_nothing(self) -> None:
+        """The whole-record line the ux tier prints after the report (item 30,
+        `docs/dev/diagnosis/reorder-stall-request-times.md`) is for a person: the session
+        still reconciles and the report reads the same with it as without it."""
+        record = (
+            f"{_UX_JOB}\tUNKNOWN STEP\t2026-12-13T20:30:04.6690000Z [ux] stall-record 1/1: "
+            f'{{"test":"{_P1_NODEID} (call)","reach":9,"networkidle_timed_out":true}}'
+        )
+        lines = [*_UX_SESSION_LINES[:-1], *_PREDRAIN_LINES, record, _UX_SESSION_LINES[-1]]
+        with_record = _make_session(_UX_JOB, 0, lines)
+        without = _make_session(_UX_JOB, 0, _UX_SESSION_WITH_PREDRAIN)
+        assert with_record.unparsed_lines == 0
+        assert with_record.reconciled, with_record.anomalies
+        assert with_record.predrain == without.predrain
+
     def test_the_report_is_recorded_on_the_session(self) -> None:
         session = _make_session(_UX_JOB, 0, _UX_SESSION_WITH_PREDRAIN)
         assert session.predrain.lines == 1

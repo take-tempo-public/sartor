@@ -99,6 +99,12 @@ def _report_predrain_stalls() -> None:
     )
     for nodeid, seconds in PREDRAIN.stalls:
         _safe_print(f"  {nodeid or '<unknown test>'} - stalled {seconds:.1f} s")
+    # Whole records, after the lines the two parsers read. A passing test's captured
+    # output is printed nowhere, so without this a CI stall leaves only its count
+    # (docs/dev/diagnosis/reorder-stall-request-times.md, O-1). The prefix is one the
+    # parsers do not match, and a record never holds the detail-line wording.
+    for n, record in enumerate(PREDRAIN.records, 1):
+        _safe_print(f"[ux] stall-record {n}/{len(PREDRAIN.records)}: {record}")
 
 
 def pytest_terminal_summary(

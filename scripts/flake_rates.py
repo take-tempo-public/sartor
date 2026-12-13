@@ -527,6 +527,13 @@ def parse_session(job: str, session_index: int, body_lines: Sequence[str]) -> Se
             # Item 30. Authoritative parse is `scan_predrain` on the joined text; its
             # `<nodeid> - stalled N s` detail lines fall to the nodeid-start rule below.
             continue
+        if "[ux] stall-record " in line:
+            # Item 30 (docs/dev/diagnosis/reorder-stall-request-times.md): a whole stall
+            # record, printed after the report for a person to read. Nothing is parsed
+            # from it; known here only so it does not count as an unparsed line and
+            # leave the session unreconciled, as the report line itself once did. The
+            # output shape is unchanged, so PARSER_VERSION is not bumped.
+            continue
 
         outcome_match = outcome_re.match(line)
         if outcome_match is not None:

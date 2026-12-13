@@ -539,3 +539,14 @@ test, cap 150 runs"). **No fix, no code change, status stays `watching`.**
 - **The run's stall record was not downloaded or read.** Only the `ci_wait` lines above were seen. Whether these three stalls have the shape of the 2026-12-12 capture is not known.
 - **CI was not re-run.** The owner, told of the exit 3 and what the PR holds: "yes, merge 260 and add the item 30 entry". #260 was merged on that word.
 - **Next session, by the owner's instruction:** "that ux tier test keep giving us issues ... add that investigation to the next session". The candidate is the next move the 2026-12-12 entry proposes: print each request's `t_request` and `t_finished` in the stall record, catch more stalls, and see whether the order repeats. It needs the owner's approval of a plan when that session starts. No fix is designed here, and the status stays `watching`.
+
+### 2026-12-13 - the investigation: no stall in 100 local runs; a CI stall now leaves its record (`test/reorder-stall-request-times`)
+
+Full record: `docs/dev/diagnosis/reorder-stall-request-times.md` (O-1 to O-7, I-1, I-2). Owner, question dialog, 2026-12-13, on scope: "Item 30 investigation"; on a fix if the order repeats: "Report only (Recommended)". **Evidence only. No fix, no product code, status stays `watching`.**
+
+- **The PR #260 CI log holds no stall record**, only the five summary lines, and the run uploaded no artifact. A passing test's captured output is printed nowhere, so the shape of those three stalls cannot be recovered.
+- **The instrument is wider:** every request's start, headers and finish times, and each reach stamped on the frame timeline's clock.
+- **No stall locally:** 60 runs of the reorder test and 20 each of the two other tests that stall on CI, all clean. Counts, not a rate.
+- **Seen in the 60 clean runs:** in all 720 reaches a main-frame request finished after the last preview-frame navigation. The one stalled run on record (2026-12-12) showed the other order. That fits the hypothesis in `reorder-networkidle-empty-census.md` I-8 and does not show it: no stalled run has been read with the new instrument.
+- **A stall record now reaches the job log:** the UX tier prints `[ux] stall-record <n>/<N>: {json}` after its pre-drain report, for a test that carries the instrument (today the reorder test only). `flake_rates` and `ci_wait` read their lines the same with it as without; each has a test.
+- **Proposed to the owner, not built:** read the record of the next CI stall (`gh run view <run> --job <ux job> --log`), which settles whether the order repeats; choose between a test-side and a page-side fix only then; optionally give the two other tests the instrument first.
