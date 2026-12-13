@@ -2,7 +2,8 @@
 
 The route saves the upload, then runs the shared ingest_one_resume which
 calls extract_experiences_and_skills (Haiku, F-02: one call returns both
-experiences and a flat skills list). We patch extract_experiences_and_skills
+experiences and a flat skills list; since item 105 the import calls
+`extract_resume`, which also returns education). We patch extract_resume
 + the Anthropic client so no API credit is spent; parse_resume on .md is
 deterministic and runs for real.
 """
@@ -81,9 +82,11 @@ def _patch_extract(experiences=None, skills=None):
     call returns both experiences and skills — ingest_one_resume imports it
     lazily, so patching the source attribute is what the existing
     extract_experiences patches also relied on)."""
+    # Item 105: the import calls `extract_resume` (roles, skills, education); a patch left
+    # on the older two-part name would no longer apply.
     return patch(
-        "onboarding.extract_experiences.extract_experiences_and_skills",
-        return_value=(experiences if experiences is not None else [], skills or []),
+        "onboarding.extract_experiences.extract_resume",
+        return_value=(experiences if experiences is not None else [], skills or [], []),
     )
 
 

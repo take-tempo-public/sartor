@@ -3945,3 +3945,19 @@ unfixed certification-requirement defect (item 194).
 **Not edited:** `pages/managing-users.md` and `pages/importing-your-experience.md` mention the Settings drawer for its fields and its delete control, which this branch does not change. No page describes the drawer's Tab trap. A branch earlier in this run, `test/reorder-stall-request-times`, touches no wiki-relevant path by `is_wiki_relevant`.
 
 **Checkpoint:** not advanced (scoped pass).
+
+## 2026-12-13 — scoped close-out pass, `feat/education-import-review` (item 105)
+
+**Trigger:** the branch changes `db/models.py`, `db/build_context.py`, `corpus_to_json_resume.py`, `onboarding/extract_experiences.py`, `onboarding/corpus_import.py`, `blueprints/corpus/career_assets.py`, `blueprints/corpus/_shared.py`, `blueprints/corpus/curation.py`, `analyzer.py` (`PROMPT_VERSION` only) and `static/app.js`: a résumé import now stores education entries as rows waiting for review.
+
+**Edited (by the orchestrator, not a scribe; same reason as the entry above):**
+
+- `pages/career-corpus.md`, "Education & certifications": the sentence that said there is no review step now says typed entries need none and imported education entries are accepted or rejected; certifications are not imported.
+- `pages/corpus-data-model.md`: one sentence added (`Education` carries `is_pending_review` and `source` since migration `0017`, no CHECK on `source`); one sentence corrected (the prompt builder reads active, not-pending `Education` rows; `Certification` is still read without an `is_active` filter).
+- `pages/importing-your-experience.md`: the grounding header names `extract_resume` and `_insert_pending_education`; two sentences on education added to "Import a résumé".
+
+**Audited:** the changed passages on all three pages by one fresh `wiki-grounding-auditor` reading the working tree, told to refute: `career-corpus.md` SUPPORTED 7, `corpus-data-model.md` SUPPORTED 2, `importing-your-experience.md` SUPPORTED 2; DRIFTED 0, UNSUPPORTED 0. It also reported a stale module docstring in `blueprints/corpus/career_assets.py` (not a wiki claim), corrected on the branch. `scripts/wiki_cites.py` ran through `tests/test_wiki_cites.py`.
+
+**Not edited:** `pages/corpus-to-output-reach.md` says the context builder "formats education and certification entries for the prompt", which still holds. `pages/education-degree-field-rendering.md` is about the degree and field mapping, unchanged. `pages/context-set-contract.md` names `education_lines`, whose shape is unchanged. `pages/code-module-map.md` names `extract_experiences`, which still exists.
+
+**Checkpoint:** not advanced (scoped pass).

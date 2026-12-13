@@ -172,6 +172,14 @@ then makes one short AI call to split it into roles, titles and
 bullets. The result becomes your **career corpus**, the pool every
 application draws from.
 
+The same call picks up the schools and degrees in your résumé's
+education section. They are listed in the **Education** section of the
+corpus tab, under a line that says how many are "from your résumé to
+review", each with **Accept** and **Reject**. Sartor does not use an
+education entry until you accept it. A rejected entry is not offered
+again by a later import; you can still add it by hand with
+**+ Add education**.
+
 **Why a structured corpus instead of just a file:** the wizard needs to
 recommend, pin, exclude and reorder individual bullets for each job.
 That only works if each bullet is its own item, not text buried inside

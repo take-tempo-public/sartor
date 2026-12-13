@@ -537,6 +537,8 @@ def ingest_resume_to_corpus(username: str) -> ResponseReturnValue:
             "bullets_created": report.bullets_created,
             "alternate_titles_created": report.alternate_titles_created,
             "skills_created": report.skills_created,
+            # Item 105: education entries stored for review by this upload.
+            "education_created": report.education_created,
             "experiences_dropped": report.experiences_dropped,
             "dropped_experiences": report.dropped_experiences,
             "experiences_needing_month": report.experiences_needing_month,

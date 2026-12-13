@@ -253,6 +253,12 @@ class Corpus:
     EDUCATION_SECTION = "#educationEditorSection"
     EDUCATION_LIST = "#educationEditorList"
     ADD_EDUCATION_BUTTON_NAME = "Add education"
+    # Item 105: an entry a résumé import stored for review, and its two controls.
+    EDUCATION_ROW = "#educationEditorList .education-editor-row"
+    EDUCATION_PENDING_ROW = "#educationEditorList .education-pending-row"
+    EDUCATION_PENDING_LABEL = "#educationEditorList .education-pending-label"
+    EDUCATION_ACCEPT = "[data-action='accept-education']"
+    EDUCATION_REJECT = "[data-action='reject-education']"
     CERTIFICATIONS_SECTION = "#certificationsEditorSection"
     CERTIFICATIONS_LIST = "#certificationsEditorList"
     ADD_CERTIFICATION_BUTTON_NAME = "Add certification"

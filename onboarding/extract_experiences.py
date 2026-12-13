@@ -21,7 +21,7 @@ from __future__ import annotations
 
 import logging
 import re
-from typing import Any, TypedDict
+from typing import Any, NamedTuple, TypedDict
 
 import anthropic
 from pydantic import BaseModel, ConfigDict
@@ -58,6 +58,24 @@ class ExtractedExperience(TypedDict, total=False):
     bullets: list[ExtractedBullet]
 
 
+class ExtractedEducation(TypedDict):
+    """One education entry extracted by the LLM, in the `Education` model's own column names."""
+
+    institution: str
+    degree: str | None
+    field: str | None
+    start_date: str | None  # YYYY-MM or YYYY
+    end_date: str | None
+
+
+class ExtractedResume(NamedTuple):
+    """Everything one extraction call returns (item 105 added `education`)."""
+
+    experiences: list[ExtractedExperience]
+    skills: list[str]
+    education: list[ExtractedEducation]
+
+
 # ---------------------------------------------------------------------------
 # System prompt
 # ---------------------------------------------------------------------------
@@ -72,13 +90,14 @@ class ExtractResponse(BaseModel):
     model_config = ConfigDict(extra="allow")
     experiences: Any
     skills: Any = None
+    education: Any = None
 
 
 EXTRACT_EXPERIENCES_SYSTEM_PROMPT = """You are a resume parser converting unstructured resume text into a structured career corpus.
 
-Your job: identify each distinct job/role the candidate has held and extract the company, dates, role title, and bullets EXACTLY as written. You also collect the flat list of skills the résumé names explicitly. You preserve the candidate's voice and the literal text of each bullet — you do not rewrite, expand, or summarize.
+Your job: identify each distinct job/role the candidate has held and extract the company, dates, role title, and bullets EXACTLY as written. You also collect the flat list of skills the résumé names explicitly, and the education entries it lists. You preserve the candidate's voice and the literal text of each bullet — you do not rewrite, expand, or summarize.
 
-OUTPUT SHAPE: JSON object with two keys:
+OUTPUT SHAPE: JSON object with three keys:
 - "experiences" — array of objects, each with these fields:
   - "company" (string, required) — the employer/organization name
   - "location" (string, optional) — city/state if shown
@@ -91,14 +110,34 @@ OUTPUT SHAPE: JSON object with two keys:
       - "text" (string, required) — VERBATIM text from the resume. Strip leading bullet glyphs (•, -, *) and surrounding whitespace, but preserve every word, number, and punctuation mark inside.
       - "suggested_tags" (array of strings) — 0-3 short tags identifying domains/skills/tech mentioned (e.g. "kubernetes", "leadership", "user-research"). Lowercase, hyphenated.
 - "skills" — array of strings. Every distinct skill, tool, technology, language, framework, or platform literally named in a Skills / Technical Skills / Technologies section of the résumé. Copy each name as written on the résumé — do not normalize casing, do not merge synonyms, do not invent anything not explicitly listed. Do NOT pull skills out of bullet prose or job descriptions — only from an explicit skills-style section. If the résumé has no such section, return an empty array.
+- "education" — array of objects, one per school or program; described under EDUCATION below.
 
 RULES:
-- NEVER invent companies, dates, titles, bullets, or skills. If the source is ambiguous, leave the field empty or null (or omit the skill).
+- NEVER invent companies, schools, degrees, dates, titles, bullets, or skills. If the source is ambiguous, leave the field empty or null (or omit the skill or the education entry).
 - NEVER rephrase bullets. Copy them as written — that's the candidate's voice and the grounding signal for the whole pipeline. If the bullet runs over multiple lines in the source, join them with a single space; otherwise preserve verbatim.
 - A role INTRO / SCOPE paragraph (prose describing the role, not an achievement) goes in "summary", NEVER in "bullets". Achievement lines go in "bullets".
 - Multiple roles at the same company become MULTIPLE experiences (one per distinct title + date range). Don't merge them.
-- If a section is non-experience and not a skills list (Education, Projects, Publications) — IGNORE IT. This call returns experiences + a flat skills list only. Other extractors handle the rest.
+- If a section is not experience, not a skills list and not education (Projects, Publications, Certifications) — IGNORE IT. This call returns experiences, a flat skills list and education only.
 - If you cannot identify even a start YEAR for an experience, OMIT THE WHOLE EXPERIENCE rather than guessing. A bare year is enough to keep the role. Dates anchor the audit trail.
+
+EDUCATION (the third key):
+- "education" — array of objects, one per school or program listed in an Education section (or a section that plainly is one, such as "Education & Training" or "Academic Background"). Each has:
+  - "institution" (string, required) — the school's name as written
+  - "degree" (string or null) — the degree or credential as written (e.g. "B.S.", "Master of Arts", "Diploma"). Do not expand or abbreviate it. null if none is named.
+  - "field" (string or null) — the field of study as written (e.g. "Biology"). null if none is named.
+  - "start_date" (string or null) — "YYYY-MM" or "YYYY", only when the résumé shows a start
+  - "end_date" (string or null) — "YYYY-MM" or "YYYY". A single year on the line is the end date. null if no year is shown.
+  If the résumé has no education section, return an empty array.
+
+EDUCATION EXAMPLES:
+Résumé line: "B.S. Biology, Lakeview College, 2012"
+OK: {"institution": "Lakeview College", "degree": "B.S.", "field": "Biology", "start_date": null, "end_date": "2012"}
+NOT OK: {"institution": "Lakeview College", "degree": "Bachelor of Science", "field": "Biology", "start_date": "2008", "end_date": "2012"} — the degree was expanded and the start year was invented.
+Résumé line, under "Education & Certifications": "Certified Scrum Master, 2021"
+OK: leave it out of "education" — a certification, licence or course certificate is not an education entry.
+NOT OK: {"institution": "Certified Scrum Master", "degree": null, "field": null, "start_date": null, "end_date": "2021"} — a certificate's name was returned as a school.
+
+FINAL RULE:
 - Output JSON only — no markdown fences, no preamble, no commentary."""
 
 
@@ -139,20 +178,45 @@ def extract_experiences_and_skills(
     username: str = "",
     run_id: str = "",
 ) -> tuple[list[ExtractedExperience], list[str]]:
-    """Extract structured experiences AND a flat skills list — ONE Haiku call (F-02).
+    """Extract structured experiences AND a flat skills list (F-02).
+
+    A thin wrapper over `extract_resume()` (the same single Haiku call) for callers
+    that do not want the education entries. Returns `(experiences, skill_names)`.
+    """
+    extracted = extract_resume(client, resume_text, username=username, run_id=run_id)
+    return extracted.experiences, extracted.skills
+
+
+def extract_resume(
+    client: anthropic.Anthropic,
+    resume_text: str,
+    *,
+    username: str = "",
+    run_id: str = "",
+) -> ExtractedResume:
+    """Extract experiences, a flat skills list and education entries in ONE Haiku call.
 
     The résumé text is already in the model's context for experience
-    extraction, so the skills list rides along on the same request instead of
-    paying for a second Haiku round trip. Returns `(experiences, skill_names)`.
+    extraction, so the skills list (F-02) and the education entries (item 105)
+    ride along on the same request instead of paying for more round trips.
 
-    `skill_names` are stripped and deduplicated case-insensitively (first-seen
-    casing wins) but NOT checked against the candidate's existing corpus —
-    the caller (`onboarding.corpus_import`) does that dedup before inserting
-    pending Skill rows.
+    `skills` are stripped and deduplicated case-insensitively (first-seen
+    casing wins); `education` entries are cleaned by `_normalize_education_list`.
+    Neither is checked against the candidate's existing corpus — the caller
+    (`onboarding.corpus_import`) does that before inserting pending rows. An
+    answer with no `education` key (an older reply) yields an empty list.
     """
     if not resume_text.strip():
-        return [], []
+        return ExtractedResume([], [], [])
 
+    # The task line is deliberately the one it was before education was added, and the
+    # system prompt keeps its education section AFTER the rules. Measured on the committed
+    # pm-senior résumé (2026-12-13, evals/TUNING_LOG.md): with the task line naming
+    # education and the section placed among the keys, the model moved a role's first
+    # bulleted scope line into "summary" in 8 of 8 calls, against 1 of 8 for the prompt
+    # before the change. This arrangement: 5 of 12. So asking for education still raises
+    # how often that happens; the arrangement lowers it and does not remove it. Education
+    # came back correct in every call of every arrangement.
     user_prompt = (
         "<task>Extract experiences AND a flat skills list from the resume below. "
         "Return JSON with 'experiences' and 'skills' arrays. "
@@ -183,7 +247,8 @@ def extract_experiences_and_skills(
 
     experiences = [_normalize_experience(exp) for exp in raw_experiences if isinstance(exp, dict)]
     skills = _normalize_skill_list(data.get("skills"))
-    return experiences, skills
+    education = _normalize_education_list(data.get("education"))
+    return ExtractedResume(experiences, skills, education)
 
 
 # ---------------------------------------------------------------------------
@@ -302,11 +367,65 @@ def _normalize_skill_list(raw: object) -> list[str]:
     return out
 
 
+def _clean_date(value: object) -> str:
+    """Return a date field as a stripped string.
+
+    A model can send a bare year as a number (`2012`); that is kept as "2012". A bool
+    is an int in Python and is not a year.
+    """
+    if isinstance(value, int) and not isinstance(value, bool):
+        return str(value)
+    return _clean_str(value)
+
+
+def _normalize_education_list(raw: object) -> list[ExtractedEducation]:
+    """Clean a raw LLM education list (item 105).
+
+    An entry without an institution is dropped: that column is the row's one
+    required field. A date that is not "YYYY" or "YYYY-MM" becomes None and the
+    entry is kept (unlike a role, an education row needs no date). An entry that
+    repeats an earlier one (same institution, degree and field, case ignored) is
+    dropped. Dedup against the candidate's stored rows happens in
+    `onboarding.corpus_import`, not here.
+    """
+    if not isinstance(raw, list):
+        return []
+    out: list[ExtractedEducation] = []
+    seen: set[tuple[str, str, str]] = set()
+    for item in raw:
+        if not isinstance(item, dict):
+            continue
+        institution = _clean_str(item.get("institution"))
+        if not institution:
+            continue
+        degree = _clean_str(item.get("degree")) or None
+        field = _clean_str(item.get("field")) or None
+        key = (institution.lower(), (degree or "").lower(), (field or "").lower())
+        if key in seen:
+            continue
+        seen.add(key)
+        start_date = _clean_date(item.get("start_date"))
+        end_date = _clean_date(item.get("end_date"))
+        out.append(
+            {
+                "institution": institution,
+                "degree": degree,
+                "field": field,
+                "start_date": start_date if _DATE_RE.match(start_date) else None,
+                "end_date": end_date if _DATE_RE.match(end_date) else None,
+            }
+        )
+    return out
+
+
 __all__ = [
     "EXTRACT_EXPERIENCES_SYSTEM_PROMPT",
     "EXTRACT_REQUIRED_KEYS",
     "ExtractedBullet",
+    "ExtractedEducation",
     "ExtractedExperience",
+    "ExtractedResume",
     "extract_experiences",
     "extract_experiences_and_skills",
+    "extract_resume",
 ]

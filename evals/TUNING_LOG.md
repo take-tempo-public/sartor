@@ -3602,3 +3602,56 @@ this log, `evals/results/`, `docs/dev/perf/` and the handoffs before this change
 `$0.6678`, is off by an amount that depends on its mix). They are left as dated records. To re-cost a past run, take its
 window of `logs/llm_calls.jsonl` and run each record through `hardening.compute_call_cost` on a tree at or after this
 change. Evidence and the correction: `docs/dev/diagnosis/model-pricing-rates.md`. No prompt changed; no `PROMPT_VERSION` bump.
+
+---
+
+## The import's extraction call also returns education — 2026-12-13 — `feat/education-import-review` (item 105) — `2026-12-10.2` → `2026-12-13.2`
+
+**What changed.** `EXTRACT_EXPERIENCES_SYSTEM_PROMPT` (`onboarding/extract_experiences.py`) no longer tells the model to
+ignore education. It describes an `education` array (institution, degree, field, start and end date) with two OK / NOT OK
+worked examples (an expanded degree with an invented start year; a certificate returned as a school).
+
+**How it was checked.** No committed eval reaches this call (`evals/catalog/extract_experiences.toml` is `pending` on
+item 184), so the check was real calls on the three committed synthetic résumés, read by hand. Haiku 4.5, one call at a
+time. No judge, no rubric, no score.
+
+**Education: correct in every call.** 34 calls on this branch's code across all arrangements, 3 fixtures: each returned the
+one education line of its résumé as school, degree, field and end year, with a null start date (none is written). The
+`data-scientist-junior` résumé has two bullets under its education line (coursework, a capstone); they are not carried,
+because the row has no column for them.
+
+**A side effect on roles, found by the hand-read.** On `pm-senior`, two roles open with a bulleted line that describes the
+role's scope. Counted per call: did the model move those two lines out of `bullets` into the role's `summary`
+(bullet counts 6/3/1) or keep them (6/4/2)?
+
+| Arrangement | Calls | Moved the scope lines |
+|---|---|---|
+| Prompt before the change (`2026-12-10.2`, detached worktree at `b92742c3`) | 8 | 1 |
+| First arrangement: education among the keys, user task line names education | 8 | 8 |
+| Trial B: education section moved after the rules | 6 | 3 |
+| Trial C: first arrangement, user task line as before | 2 | 1 |
+| Trial D and the committed prompt (B and C together): 6 trial calls, then 6 with the committed code | 12 | 5 (1 of 6, then 4 of 6) |
+
+The moved text is not lost: the import stores a role's `summary` as a pending role intro. But it is a change in what the
+call does with roles that nobody asked for. **Asking for education raises how often it happens; the committed arrangement
+lowers that and does not remove it.** Not measured: the other two fixtures under the old prompt (their roles came back the
+same in every new-prompt call: `sre-mid-level` 5 and 4 bullets with no summary, `data-scientist-junior` 4 bullets with a
+summary), any real résumé, `.docx` or `.pdf` input.
+
+**What did we learn?**
+
+- A one-call read would have passed this change: the first call's education was right, and the role difference only showed
+  against the old prompt. Read the parts of the answer the change was not about, against the old prompt.
+- The outcome is two-valued per call and the rate moves with prompt layout, so six calls an arm is too few to rank
+  arrangements: trial D read 1 of 6 and the same text then read 4 of 6.
+- **Open for the owner:** accept the shift, or take education out of this call (a second Haiku call for education alone,
+  or a deterministic read of the parsed Education section), which would leave the roles prompt as it was.
+
+**Spend.** 34 calls in `logs/llm_calls.jsonl` (`username` `eval-one-cell`, run ids `item105-*`, 2026-12-13): 70,907 input
+and 34,358 output tokens, `$0.2427` at `$1 / $5` per million. Plus 8 calls of the old prompt whose log was in the
+detached worktree and was removed with it before it was read: about `$0.054`, estimated from the one row read
+(1,578 in, 1,029 out). About `$0.30` in all, against an approval of `$2`.
+
+**Label caveat.** The 34 rows are all labelled `2026-12-13.1`, a version that was never committed, and cover four prompt
+texts (the first arrangement, trials B and D, and the committed text; trial C changed the user prompt only). Tell them
+apart by `prompt_sha256` and run id. The committed version is `2026-12-13.2`.
