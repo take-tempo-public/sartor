@@ -1,0 +1,38 @@
+```toml
+schema = 1
+id = 217
+kind = "item"
+title = "CodeQL findings never block a merge, and the open alerts are untracked"
+status = "open"
+decision_owner = "user"
+branches = ["chore/board-picks-sweep"]
+refs = [
+  ".github/workflows/codeql.yml",
+  "hardening.py",
+  "web_infra/security.py",
+  "docs/dev/work/items/0200-ci-gaps-found-in-the-release-readiness-review.md",
+]
+summary = "The required CodeQL checks pass when the scan completes; 276 open alerts on 2026-12-08, 46 high, none reviewed."
+```
+
+Split out of item 200 (point 2) on the owner's pick of 2026-12-13: "Split into three items".
+
+**Observed 2026-12-08 on `main` at `14b3352` (item 200's observation, not re-checked today):**
+
+- The required checks are the two `Analyze` jobs, which pass when the scan completes. The separate `CodeQL` result
+  check failed on PR #214 ("48 new alerts including 10 high") and is advisory.
+- Compared against `main`, that PR added 4 alerts, all `py/import-and-import-from` notes in
+  `tests/test_eval_runner.py`.
+- `main` had 276 open alerts, 48 of them high (46 after the PR). The high ones are mostly `py/path-injection` in
+  `hardening.py` and `web_infra/security.py`, plus `py/bad-tag-filter` in two scripts. **They were not reviewed.**
+- `codeql.yml` scans `tests/` too (no `paths-ignore`).
+
+**For the owner:** do the high alerts get a triage branch before 1.1.0, and should a new high alert block a merge?
+A memory note records that CodeQL loses track of the `_within` containment check, so some path-injection alerts
+may be false; that is a reading to test in the triage, not a finding.
+
+## Updates
+
+### 2026-12-13 -- filed on `chore/board-picks-sweep`
+
+Filed from item 200's point 2. Nothing built; the alert counts are five days old.

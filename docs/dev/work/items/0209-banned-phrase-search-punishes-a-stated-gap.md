@@ -59,3 +59,11 @@ of `docs/dev/diagnosis/owner-options-2026-12.md`:
 ## Updates
 
 ### 2026-12-11 -- filed on `chore/board-picks-2026-12`
+
+### 2026-12-13 -- the owner's go for the four cell edits (`chore/board-picks-sweep`)
+
+Asked in the item 194 walk-through (question dialog) whether the four golden cell edits have the owner's go, and when. The owner: "Go, on its own branch later (Recommended)". The go is given for the four cells whose banned list names the candidate's own degree field (`Interaction Design`), to be built with the résumé-only search on a branch of its own in a later run, before `golden-v1` freezes. Nothing was edited in this session. The re-judge is still a paid run with its own ask. Status unchanged.
+
+### 2026-12-13 -- the owner's pick on the decisions page (`chore/board-picks-sweep`)
+
+Owner, decisions page, saved 2026-12-13 11:20 UTC: "Hold with item 194". Owner, question dialog, 2026-12-13, on the picks saved after the session began: "Record all, do status changes (Recommended)". Recorded. It agrees with the owner's dialog answer of the same day in the entry above: the go for the four cell edits is given, and they are built later, before the freeze.

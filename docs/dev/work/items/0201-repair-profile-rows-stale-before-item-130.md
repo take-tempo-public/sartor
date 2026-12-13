@@ -34,3 +34,28 @@ stale on any machine was not measured.
 ### 2026-12-13 -- the owner's pick on the decisions page (`feat/first-run-account-name`)
 
 Owner, decisions page, saved 2026-12-13 07:17 UTC: "Measure first, then decide". Recorded only: owner, question dialog, 2026-12-12, on picks that ask for work outside this run's four branches, "Record only (Recommended)". Nothing was done on this item in this run.
+
+### 2026-12-13 -- measured on this machine, on the owner's pick "Measure first, then decide" (`chore/board-picks-sweep`)
+
+A read-only scratch script opened `db/resume.sqlite` in read-only mode and compared each `candidate` row with its
+config file on the six fields `sync_candidate_profile` copies (`SETTINGS_PROFILE_FIELDS`), the same way that function
+reads them (an empty value and a missing one count as equal). It printed counts and field names only; no value from
+a row or a config was printed. The database file's modification time was the same before and after.
+
+```
+fields compared: ['name', 'email', 'phone', 'linkedin_url', 'website_url', 'notes']
+candidate rows: 6
+config files: 4
+rows with no config file: 2
+rows matching their config on every field: 3
+rows differing on at least one field: 1
+differing rows per field: {'name': 0, 'email': 1, 'phone': 1, 'linkedin_url': 0, 'website_url': 0, 'notes': 1}
+```
+
+**What it shows:** on this machine one profile of four is stale, on three fields, Notes among them. **What it does
+not show:** which side is the newer one (the comparison cannot tell a stale row from a config edited by hand); which
+profile it is (not printed); anything about another machine. Two rows have no config file; whether those are
+leftovers of deleted profiles or demo rows was not looked at.
+
+**For the owner, now with a number:** repair once at start-up (copy config to row for every profile, the same copy a
+Settings save makes), or leave it to the next Settings save. Not designed here. Status unchanged.

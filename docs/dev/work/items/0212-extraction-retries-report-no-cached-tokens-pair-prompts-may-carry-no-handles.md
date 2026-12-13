@@ -52,3 +52,7 @@ Evidence, outputs and citations: `docs/dev/diagnosis/extraction-retry-rate.md`, 
   - Two comments in `analyzer.py` (`:2056`, `:2470`) state the caching rule in a way that is false for the Haiku calls. A comment fix; not in this branch's scope.
   - The eval judge sends no cache marker. `judge_grade` is 84% of the Haiku input tokens since 2026-12-10 (984 rows, 9,674,752 tokens, each request over the minimum). Whether to restructure the judge request so the graded material is cached is the owner's call and needs a calibration check; it is not filed as its own item.
 - **Stays open** until the owner says whether the two proposals are filed, done or dropped. The "done when" above is otherwise met: each observation has a dossier entry with its citation and a recorded reason it needs no fix.
+
+### 2026-12-13 -- the owner's pick on the decisions page (`chore/board-picks-sweep`)
+
+Owner, decisions page, saved 2026-12-13 11:29 UTC: "Fix comments, file the judge idea, close". Owner, question dialog, 2026-12-13, on the picks saved after the session began: "Record all, do status changes (Recommended)". Recorded only. The two comment lines in `analyzer.py` are not edited, the judge idea is not filed and the item is not closed in this session: the owner's answer on scope left items 212 and 206 for a later run.

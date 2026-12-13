@@ -100,3 +100,16 @@ All 132 golden-v1 fixtures, assemble mode, one at a time, `PROMPT_VERSION` `2026
 ### 2026-12-13 -- the owner's pick on the decisions page (`feat/first-run-account-name`)
 
 Owner, decisions page, saved 2026-12-13 07:13 UTC: "Walk me through it next session". Recorded only: owner, question dialog, 2026-12-12, on picks that ask for work outside this run's four branches, "Record only (Recommended)". Nothing was done on this item in this run.
+
+### 2026-12-13 -- the walk-through with the owner; four calls answered (`chore/board-picks-sweep`)
+
+The open calls were put to the owner one by one in a question dialog, from this item and `docs/dev/diagnosis/eval-calibration-run.md`. The item held no single list of them; the four below are the session's reading of what was open. The owner's answers, quoted:
+
+- **Tier sizes (scope 4):** "12 / 36 / 132 as proposed (Recommended)". Sentinel 12 fixtures (one per level in three fields), day to day 36 (24 singles, 12 pairs), full golden 132. The costs beside them (about $2, $6 and $21) are assemble mode, one worker. Which fixtures go in each tier is not chosen yet.
+- **Reading before the freeze:** "Read all 73 first". The 73 cells not yet read whole are read before `golden-v1` freezes. The read is free. A fault it finds is put to the owner before any cell is regenerated: regeneration is paid, and it makes the 2026-12-10 calibration figures stale for the cells it touches. Not started.
+- **Item 209's four cell edits:** "Go, on its own branch later (Recommended)". The go is given; the edits and the résumé-only search are built on their own branch in a later run, before the freeze. Not in this session's stack.
+- **Generate mode:** "Full generate calibration first". All 132 fixtures are calibrated in generate mode before the freeze. **No spend is approved by this answer**: the earlier estimate was a floor of $25.21, and the run needs its own spend ask and the paid ladder at the time.
+
+**The order this gives, as the session reads it (not the owner's words):** read the 73 cells; item 209's branch; the generate-mode calibration; retire `evals/fixtures/synthetic/` (scope 5); freeze (scope 6). The 73-cell read comes before any further paid run, because a fault it finds changes cells.
+
+**Not asked in the walk-through, still on this item:** `AUTHOR_EFFORT = "low"`; whether the cut-off `sales-senior` request was billed; whether keep-awake prevents standby. Judge-to-judge agreement is item 189's. Status unchanged.

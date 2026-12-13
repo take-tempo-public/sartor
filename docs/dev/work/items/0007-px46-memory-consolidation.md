@@ -420,3 +420,31 @@ restarted without the owner asking. No orphaned pytest, browser or bash processe
 ### 2026-12-13 -- the owner's pick on the decisions page (`feat/first-run-account-name`)
 
 Owner, decisions page, saved 2026-12-13 07:13 UTC: "Approve the remaining deletions next session". Recorded only: owner, question dialog, 2026-12-12, on picks that ask for work outside this run's four branches, "Record only (Recommended)". Nothing was done on this item in this run.
+
+### 2026-12-13 -- the owner's approvals; 17 files deleted, the 12 merged files held (`chore/board-picks-sweep`)
+
+All 29 remaining candidates still existed, and the backup folder `memory-backup-2026-10-18` (266 entries) held every one. The three batches were put to the owner in a question dialog, each with why, risk and how checked. **The owner approved:** "12 merged files (Recommended)", "15 seam and lint records (Recommended)" and "2 partial files, fact homed first". The owner did not select deleting the backup folder; it stays.
+
+- **Deleted, 17:** the 15 draft-list FOLD files (8 seam-move records, 7 lint and typing records) and the 2 PARTIAL files. Memory entries went from 200 to 183 (`ls | wc -l`).
+- **The two unhomed facts were moved first.** The `docs/RELEASE_ARC.md` against `docs/dev/RELEASE_ARC.md` path trap is now in `feedback-verify-existence-before-asserting-absence`. The wiki clean-lint commit order is now in `reference-wiki-freshness-detect-vs-correct`, marked as not verified since and possibly obsolete.
+- **Index and links:** `MEMORY.md` lost its two lines for the deleted groups and its "historical" line now names only `project-go-public-ci-state`. Links to deleted files were removed from `feedback-no-waves-until-reliable`, `reference-dashboard-education-ported-help`, `reference-plugin-activation` and `reference-wiki-freshness-detect-vs-correct`. A search of the folder for the 17 names finds only the two "carried here from the deleted ..." lines.
+- **The 12 merged files were NOT deleted.** The approval was given on my statement that I would compare each with its survivor and keep any whose text was not all there. A scratch script split each merged file into sentences and looked for each in its survivor: every survivor names its merged file, and in every pair most sentences are absent (from 11 of 26 to 18 of 18), because the October merges carried condensed text and not the wording. Deleting them removes wording held only in the backup folder. Put back to the owner; nothing done until answered.
+- **Not checked:** whether the 15 deleted records' how-to in `docs/dev/engineering-recipes.md` is still accurate; that doc was not re-read today.
+
+### 2026-12-13 -- the 12 merged files: the owner's rule, applied (`chore/board-picks-sweep`)
+
+Put back to the owner with the comparison above. The owner asked what the choice affects, what precedent it sets and how it compares with the charter; then proposed a scheme, in the owner's words: "if we keep the duplication and keep memory notes like records, we could still do the summary/condensing and point to the oringals. future agents would read summaries for compressed context and have access to original information referenced in compressed record." Asked whether to apply it, the owner: "Yes, apply it".
+
+**The rule, for next time:**
+
+- A memory note is **deleted** only when its facts have a home in the repo (the 85 of 2026-10-18 and the 17 of today).
+- A note **merged into another note is kept**, marked superseded, and pointed to. The survivor is the condensed, current version; the original is frozen and holds the detail.
+- The backup folder `memory-backup-2026-10-18` stays until the owner decides otherwise.
+
+**Applied:** each of the 12 originals opens, after its frontmatter, with a one-line banner naming its survivor and saying it is frozen (12 files, counted by a search for the banner). Every survivor already named its original. In `MEMORY.md` the two that had lines of their own (`design-sprint-interactive-elicitation`, `enforcement-first-governance`) are now listed as siblings of their survivors, and the header line says what a SUPERSEDED banner means. I had told the owner three had lines of their own; it was two, the third (`git-diff-trailing-slash-quoting`) was already a sibling.
+
+**What the charter says, as read today:** no clause covers keeping or deleting a memory note (a search of `docs/governance/charter.md` for "memory" finds W-2 and C-11 only; the whole charter was not read). The scheme follows two existing practices: the wiki (a condensed page that cites its source) and the records rule (`docs/dev/docs-ia-design.md`, "keep the old one around, but mark it as superseded").
+
+**Not verified:** how the memory recall chooses files, so whether a superseded original can be surfaced ahead of its survivor is unknown. The banner is the only protection, and it is prose: **unenforced**.
+
+**What is left on this item:** the 44 FOLD files deferred to item 176; the sweep's STALE flags that were reported and not applied; the close, which is the owner's.

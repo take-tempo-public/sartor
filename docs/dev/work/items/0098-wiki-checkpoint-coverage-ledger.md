@@ -88,3 +88,7 @@ reported figure. Blast-radius dossier owed on the implementing branch.
 Filed at the owner's direction after the measurement above. Diagnosis also captured in session
 memory `reference-wiki-checkpoint-ratchet-defect`. Not implemented; queued as an early factory
 test card alongside other open ledger items, ahead of Epics C/D/E.
+
+### 2026-12-13 -- the owner's pick on the decisions page (`chore/board-picks-sweep`)
+
+Owner, decisions page, saved 2026-12-13 11:23 UTC: "Build in a later run". Owner, question dialog, 2026-12-13, on the picks saved after the session began: "Record all, do status changes (Recommended)". Recorded only. Not built in this session.

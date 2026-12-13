@@ -45,3 +45,7 @@ Step 3a merged as PR #200 (`acf6d6f`). The owner reviewed the 48-cell matrix aga
 - **No USAJOBS fetch, no key, no charter change.** The golden set is authored and committed; the exploration set becomes a seeded draw from the matrix. Recorded in design doc 6.5, which supersedes the proposal there.
 - **Government register is about 5% of the fixtures**, written in the model's own words from our brief; no third-party posting text.
 - **Mismatched pairs are in the set** (career changers and career advancers), derived from existing cells with no new prose. How they are graded is steps 8 and 9.
+
+### 2026-12-13 -- the owner's pick on the decisions page (`chore/board-picks-sweep`)
+
+Owner, decisions page, saved 2026-12-13 11:28 UTC: "Keep open". Owner, question dialog, 2026-12-13, on the picks saved after the session began: "Record all, do status changes (Recommended)". Recorded only. No change.

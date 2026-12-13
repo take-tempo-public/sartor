@@ -3,7 +3,9 @@ schema = 1
 id = 128
 kind = "item"
 title = "Stray python3.13 processes from earlier sessions left running"
-status = "open"
+status = "closed"
+resolution = "Re-checked once on 2026-12-13: no python process older than the day remained. Closed on the owner's pick."
+closure_exception = "Owner, decisions page pick saved 2026-12-13 07:14 UTC: 'Re-check once, then close'. No falsifiable artifact: the item records an observation of processes, not a defect with a fix."
 decision_owner = "user"
 branches = ["feat/docs-ia-design"]
 refs = ["AGENTS.md"]
@@ -36,3 +38,14 @@ killed.
 ### 2026-12-13 -- the owner's pick on the decisions page (`feat/first-run-account-name`)
 
 Owner, decisions page, saved 2026-12-13 07:14 UTC: "Re-check once, then close". Recorded only: owner, question dialog, 2026-12-12, on picks that ask for work outside this run's four branches, "Record only (Recommended)". Nothing was done on this item in this run. The re-check and the close it asks for are the next run's.
+
+### 2026-12-13 -- re-checked once and closed, on the owner's pick (`chore/board-picks-sweep`)
+
+`Get-CimInstance Win32_Process -Filter "Name like 'python%'"` printed two processes, both started 2026-12-13 02:58
+and both `python.exe -m isidium.store.client.cli mcp` from another project's environment (one the parent of the
+other). No `python3 -c` stdin reader, no `security_reminder_hook.py`, nothing dated before today. The 13 processes
+of the 2026-10-02 inventory are gone; what ended them was not established (a restart of the machine is the
+likely cause, not checked). Nothing was killed in this session.
+
+**Not established, and closed without it:** why those processes were left blocked on stdin in the first place.
+If stray hook processes are seen again, that is a recurrence and wants a mechanism (C-11), not a new note.

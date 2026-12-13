@@ -64,3 +64,7 @@ model was called.
   import and say plainly that education is added by hand.
 - **Not run:** a `.docx` or `.pdf` résumé. The owner's own import of 2026-09-02 was not inspected.
 - **Stays open**, waiting on the owner's choice of fix.
+
+### 2026-12-13 -- the owner's pick on the decisions page (`chore/board-picks-sweep`)
+
+Owner, decisions page, saved 2026-12-13 11:25 UTC: "Build in this run". Owner, question dialog, 2026-12-13, on the picks saved after the session began: "Record all, do status changes (Recommended)". It matches the plan approved for this session: the build is the session's last branch, `feat/education-import-review`.

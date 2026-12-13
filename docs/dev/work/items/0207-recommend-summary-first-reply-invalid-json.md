@@ -42,3 +42,7 @@ change needs its own branch and a `PROMPT_VERSION` bump.
 ## Updates
 
 ### 2026-12-11 -- filed on `chore/board-picks-2026-12`
+
+### 2026-12-13 -- the owner's pick on the decisions page (`chore/board-picks-sweep`)
+
+Owner, decisions page, saved 2026-12-13 11:16 UTC: "Read the replies in a later run, then report". Owner, question dialog, 2026-12-13, on the picks saved after the session began: "Record all, do status changes (Recommended)". Recorded only. Nothing was read in this session.

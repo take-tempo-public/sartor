@@ -3,7 +3,8 @@ schema = 1
 id = 137
 kind = "item"
 title = "Review current Claude models and call settings for performance and cost"
-status = "open"
+status = "blocked"
+blocked_on = "the evaluation chain: items 194, 184, 185, 186 (owner's pick, decisions page, 2026-12-13)"
 decision_owner = "agent"
 epic = 180
 depends_on = [190]
@@ -299,3 +300,7 @@ This item is now a child of epic 180 (the eval redesign build order) and is **st
 start until steps 1 to 10 have landed. The four A/B answers above stand. Decision 3 bears on it: the judge model is chosen at step 9
 (item 189), not now, and with no human-labelled gold set (decision 5) the calibration is judge-to-judge agreement. Nothing else in this
 item changed; it stays open.
+
+### 2026-12-13 -- the owner's pick on the decisions page (`chore/board-picks-sweep`)
+
+Owner, decisions page, saved 2026-12-13 11:26 UTC: "Mark blocked on the evaluation chain". Owner, question dialog, 2026-12-13, on the picks saved after the session began: "Record all, do status changes (Recommended)". Done: status is now `blocked`. The pick does not list the chain; `blocked_on` names items 194, 184, 185 and 186, which is this session's reading of it.

@@ -3,7 +3,11 @@ schema = 1
 id = 202
 kind = "item"
 title = "The career_corpus block the product prompts read carries no field of study and no certification issuer"
-status = "open"
+status = "closed"
+resolution = "The product prompts are shown the stored field of study and certification issuer in corpus mode (fix/corpus-prompt-field-issuer, PROMPT_VERSION 2026-12-10.1). A paid A/B of 16 runs showed no composite change. Closed on the owner's pick of 2026-12-13."
+verified_by = [
+  "tests/test_corpus_mode_prompt.py::TestCandidateProfileEducationAndCertifications::test_new_keys_replace_the_names_only_lines",
+]
 decision_owner = "user"
 branches = ["fix/judge-source-field-issuer", "fix/corpus-prompt-field-issuer"]
 refs = [
@@ -50,3 +54,7 @@ Owner decision (2026-12-10): yes, show the stored field and issuer. Built, statu
 - Open observation, not settled: `analyze_extraction` was retried in 4 of 8 after-arm runs and 1 of 8 before-arm runs
   (the item 140 handle guard). Recorded on item 140 for its probe.
 - Status stays `open` until the owner closes it.
+
+### 2026-12-13 -- closed on the owner's pick (`chore/board-picks-sweep`)
+
+Owner, decisions page, saved 2026-12-13 11:11 UTC: "Close". Owner, question dialog, 2026-12-13, on the picks saved after the session began: "Record all, do status changes (Recommended)". Closed. The `verified_by` test was found by a search of `tests/` for the two new context keys and read by name and docstring; it was not run alone in this session (it runs in the gate). Still open elsewhere, not here: item 204, and the extraction-retry observation on item 140.

@@ -12,7 +12,7 @@ refs = [
   "docs/dev/work/items/0171-*.md",
   "docs/dev/work/items/0139-*.md",
 ]
-summary = "capture-smoke failed all 5 scheduled runs: no ANTHROPIC_API_KEY secret. Add a key, or build a key-free demo import?"
+summary = "capture-smoke failed all 5 scheduled runs (no API key). Schedule stopped 2026-12-13 until the owner decides."
 ```
 
 **Observed 2026-12-08** (item 171 noted three failures and did not examine the cause).
@@ -46,3 +46,12 @@ Nothing in the workflow was changed when this was filed.
 ### 2026-12-13 -- the owner's pick on the decisions page (`feat/first-run-account-name`)
 
 Owner, decisions page, saved 2026-12-13 07:16 UTC: "Stop the schedule until decided". Recorded only: owner, question dialog, 2026-12-12, on picks that ask for work outside this run's four branches, "Record only (Recommended)". Nothing was done on this item in this run. The schedule was not stopped: that is a change to a workflow file, outside this run's branches.
+
+### 2026-12-13 -- the schedule stopped, on the owner's pick (`chore/board-picks-sweep`)
+
+`.github/workflows/capture-smoke.yml` no longer has a `schedule:` trigger; `workflow_dispatch` stays. A comment in the
+file gives the cron line to put back and names this item. **Not run:** the workflow, by dispatch or otherwise; it
+would still fail without a key. **Left stale on purpose:** the docstring of `scripts/capture_screenshots.py` (near
+line 44) still says "monthly cron + manual workflow_dispatch". It was not edited because the schedule may come back
+when this item is decided; correct it then, whichever way the decision goes. The item stays open: the three choices
+above (a key, a key-free path, or no schedule for good) are still the owner's.

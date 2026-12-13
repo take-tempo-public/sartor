@@ -47,3 +47,7 @@ consumer list comes first.
 ## Updates
 
 ### 2026-12-11 -- filed on `chore/board-picks-2026-12`
+
+### 2026-12-13 -- the owner's pick on the decisions page (`chore/board-picks-sweep`)
+
+Owner, decisions page, saved 2026-12-13 11:20 UTC: "Fix with a file lock in a later run". Owner, question dialog, 2026-12-13, on the picks saved after the session began: "Record all, do status changes (Recommended)". Recorded only. Not built in this session; eval runs stay one worker wide until it is.

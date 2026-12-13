@@ -20,10 +20,13 @@ name: Capture-screenshots smoke check
 # schedule/dispatch-only (never runs on push/PR), same reasoning as
 # codeql.yml / scorecard.yml being split out. Not a PR-required check.
 
+# The monthly schedule (06:00 UTC on the 1st, cron "0 6 1 * *") is stopped
+# until work item 199 is decided: every scheduled run failed for want of an
+# ANTHROPIC_API_KEY secret (owner's pick, 2026-12-13: "Stop the schedule until
+# decided"). Manual dispatch still works. To restore the schedule, put back:
+#   schedule:
+#     - cron: "0 6 1 * *"
 on:
-  schedule:
-    # 06:00 UTC on the 1st of each month.
-    - cron: "0 6 1 * *"
   workflow_dispatch: {}
 
 permissions:
