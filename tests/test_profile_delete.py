@@ -391,7 +391,9 @@ class TestDeleteProfile:
     def test_a_stale_page_cannot_bring_a_deleted_profile_back(self, del_app):
         paths = _seed_files(del_app, "alice")
         assert _delete(del_app, "alice").status_code == 200
-        r = del_app.client.put("/api/users/alice/config", json={"name": "Alice", "email": "a@b.co"})
+        r = del_app.client.put(
+            "/api/users/alice/config", json={"name": "Alice", "email": "a@example.com"}
+        )
         assert r.status_code == 404
         assert not paths["config"].exists()
         assert del_app.client.get("/api/users").get_json() == []
@@ -498,7 +500,9 @@ class TestDeleteProfile:
 
         monkeypatch.setattr(users_module, "validate_config", _deleted_meanwhile)
         monkeypatch.setattr(users_module, "_save_config", _recording_save)
-        r = del_app.client.put("/api/users/alice/config", json={"name": "Alice", "email": "a@b.co"})
+        r = del_app.client.put(
+            "/api/users/alice/config", json={"name": "Alice", "email": "a@example.com"}
+        )
 
         assert r.status_code == 404, r.get_json()
         assert not paths["config"].exists(), "the save brought a deleted profile back"
@@ -519,11 +523,13 @@ class TestDeleteProfile:
             return real_save(*args, **kwargs)
 
         monkeypatch.setattr(users_module, "_save_config", _recording_save)
-        r = del_app.client.put("/api/users/alice/config", json={"name": "Alice", "email": "a@b.co"})
+        r = del_app.client.put(
+            "/api/users/alice/config", json={"name": "Alice", "email": "a@example.com"}
+        )
 
         assert r.status_code == 200, r.get_json()
         assert held_at_save == [True]
-        assert json.loads(paths["config"].read_text(encoding="utf-8"))["email"] == "a@b.co"
+        assert json.loads(paths["config"].read_text(encoding="utf-8"))["email"] == "a@example.com"
 
     def test_creating_a_profile_checks_and_writes_under_the_lock(self, del_app, monkeypatch):
         import threading
