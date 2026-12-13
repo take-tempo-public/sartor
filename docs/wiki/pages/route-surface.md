@@ -340,6 +340,16 @@ inventory:
   (`POST /api/users`) returns 400 if the name is in
   [`blueprints/users.py:_RESERVED_PROFILE_NAMES`](../../../blueprints/users.py)
   or 409 if already taken, both comparisons case-insensitive.
+  A name with no config is also refused with 409 when
+  [`blueprints/users.py:_profile_leftovers`](../../../blueprints/users.py)
+  finds something stored under it: one of the three folders in `_PROFILE_FOLDERS`
+  holding at least one entry (a folder that is there but cannot be listed counts
+  too), or a `candidate` row with exactly that username.
+  The answer carries the labels it found as `leftovers`, and no config is written.
+  An empty folder is not listed. The check runs under
+  [`web_infra/provisioning.py:PROFILE_LOCK`](../../../web_infra/provisioning.py)
+  together with the taken-name check and the write; if it raises, the route
+  answers 500 and nothing is created.
   [`blueprints/users.py:delete_user`](../../../blueprints/users.py)
   (`DELETE /api/users/<username>`, item 133). The body must carry
   `{"confirm": "<username>"}`, and the name must be the stored one exactly,

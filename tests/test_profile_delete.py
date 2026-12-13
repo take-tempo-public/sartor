@@ -670,3 +670,154 @@ class TestDeleteProfile:
         # re-created in between to delete a second time. No walk over child rows.
         assert len(deletes) == 1, deletes
         assert len(statements) <= 8, statements
+
+
+def _application_rows() -> list[tuple[int, str]]:
+    """`(application id, owner's username)` for every application, by id."""
+    from db.models import Application, Candidate
+    from db.session import get_session
+
+    s = get_session()
+    try:
+        rows = (
+            s.query(Application.id, Candidate.username)
+            .join(Candidate, Candidate.id == Application.candidate_id)
+            .order_by(Application.id)
+            .all()
+        )
+        return [(int(app_id), str(username)) for app_id, username in rows]
+    finally:
+        s.close()
+
+
+class TestWhatADeleteLeavesReachable:
+    """Item 133, the points its 2026-12-12 entry lists as not covered. Each test records what
+    the code was seen to do (`docs/dev/diagnosis/profile-delete-uncovered.md`)."""
+
+    def test_an_application_id_is_handed_to_the_next_profile(self, del_app):
+        """Point 1. `application.id` is a plain integer key, so the database gives the id a
+        delete freed to the next application made, and the id-keyed routes answer for
+        whoever holds it now."""
+        _seed_files(del_app, "alice")
+        _seed_rows("alice")
+        before = _application_rows()
+        assert [owner for _, owner in before] == ["alice"]
+        stale_id = before[0][0]
+
+        assert _delete(del_app, "alice").status_code == 200
+        assert del_app.client.get(f"/api/applications/{stale_id}").status_code == 404
+
+        _seed_files(del_app, "bob")
+        _seed_rows("bob")
+        assert _application_rows() == [(stale_id, "bob")]
+        answer = del_app.client.get(f"/api/applications/{stale_id}")
+        assert answer.status_code == 200
+        assert answer.get_json()["candidate_username"] == "bob"
+
+    def test_a_delete_that_meets_a_busy_database_loses_nothing_and_can_be_repeated(self, del_app):
+        """Point 2. Another connection holds the database's write lock for the whole delete."""
+        import sqlite3
+
+        from db.session import get_engine
+
+        paths = _seed_files(del_app, "alice")
+        _seed_rows("alice")
+        blocker = sqlite3.connect(str(get_engine().url.database), timeout=0.1, isolation_level=None)
+        try:
+            blocker.execute("BEGIN IMMEDIATE")
+            r = _delete(del_app, "alice")
+        finally:
+            blocker.execute("ROLLBACK")
+            blocker.close()
+
+        assert r.status_code == 500
+        body = r.get_json()
+        assert body["remaining"] == ["database", "config"]
+        assert sorted(body["removed"]) == ["output", "personas", "resumes"]
+        # The folders are gone; the rows and the config are whole; the profile is listed.
+        assert not paths["resumes"].exists()
+        assert not paths["output"].exists()
+        assert not paths["personas"].exists()
+        assert paths["config"].exists()
+        assert del_app.client.get("/api/users").get_json() == ["alice"]
+        counts = _table_counts()
+        assert (counts["candidate"], counts["application"], counts["bullet"]) == (1, 1, 1)
+
+        # With the database free again, the same delete finishes the job.
+        again = _delete(del_app, "alice")
+        assert again.status_code == 200, again.get_json()
+        assert _table_counts()["candidate"] == 0
+        assert not paths["config"].exists()
+
+    @pytest.mark.parametrize("left", ["database", "resumes", "output", "personas"])
+    def test_a_name_with_something_left_under_it_is_refused(self, del_app, left):
+        """Point 3. A row, or a folder that holds something, under a name with no config is
+        what a config removed by hand leaves behind. The name is refused, the answer says
+        what is left, and nothing is created or changed."""
+        if left == "database":
+            _seed_rows("ghost")
+        else:
+            folder = getattr(del_app, left) / "ghost"
+            folder.mkdir(parents=True)
+            (folder / "kept.txt").write_text("from before", encoding="utf-8")
+        counts = _table_counts()
+
+        r = del_app.client.post("/api/users", json={"username": "ghost", "name": "New Person"})
+
+        assert r.status_code == 409, r.get_json()
+        body = r.get_json()
+        assert body["leftovers"] == [left]
+        assert "ghost" in body["error"]
+        assert not (del_app.configs / "ghost.config").exists()
+        assert del_app.client.get("/api/users").get_json() == []
+        assert _table_counts() == counts
+        if left != "database":
+            assert (getattr(del_app, left) / "ghost" / "kept.txt").read_text(
+                encoding="utf-8"
+            ) == "from before"
+
+    def test_the_refusal_lists_everything_left_in_one_answer(self, del_app):
+        paths = _seed_files(del_app, "ghost")
+        _seed_rows("ghost")
+        paths["config"].unlink()
+
+        r = del_app.client.post("/api/users", json={"username": "ghost", "name": "New Person"})
+
+        assert r.status_code == 409, r.get_json()
+        assert r.get_json()["leftovers"] == ["resumes", "output", "personas", "database"]
+
+    def test_an_empty_folder_or_a_file_of_that_name_does_not_refuse_the_name(self, del_app):
+        """An empty folder holds nothing to take over, and a file that carries the name is
+        not a profile's folder (the delete route leaves such a file alone too)."""
+        (del_app.resumes / "ghost").mkdir(parents=True)
+        del_app.personas.mkdir(parents=True, exist_ok=True)
+        (del_app.personas / "ghost").write_text("a file, not a folder", encoding="utf-8")
+
+        r = del_app.client.post("/api/users", json={"username": "ghost", "name": "New Person"})
+
+        assert r.status_code == 200, r.get_json()
+        assert del_app.client.get("/api/users").get_json() == ["ghost"]
+
+    def test_the_leftovers_check_adds_one_statement_and_no_per_row_work(self, del_app):
+        """One lookup by the indexed username, whatever the database holds."""
+        from sqlalchemy import event
+
+        from db.session import get_engine
+
+        for name in ("alice", "bob", "carol"):
+            _seed_rows(name)
+        statements: list[str] = []
+
+        def _record(_conn, _cursor, statement, *_rest):
+            statements.append(statement)
+
+        engine = get_engine()
+        event.listen(engine, "before_cursor_execute", _record)
+        try:
+            r = del_app.client.post("/api/users", json={"username": "dave", "name": "Dave"})
+        finally:
+            event.remove(engine, "before_cursor_execute", _record)
+
+        assert r.status_code == 200, r.get_json()
+        selects = [s for s in statements if s.lstrip().upper().startswith("SELECT")]
+        assert len(selects) == 1, statements

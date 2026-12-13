@@ -530,9 +530,21 @@ async function onUserSelect() {
   // (a delete ends here with none). Before the first await, so nothing set after this call
   // returns is undone by it. The same profile again keeps them: a Pipeline row re-selects
   // its own candidate, who may be the one at work.
+  // The rest of that profile's run goes with them (item 133, the uncovered points): what
+  // is shown (posting, analysis, clarify questions, the Step 6 document), the paths of
+  // the documents it produced, and the Compose state. The three once-per-application
+  // latches go too, because the database can hand a deleted application's id to the next
+  // one (docs/dev/diagnosis/profile-delete-uncovered.md, O-1 and O-4).
   if (username !== currentUser) {
     lastContextPath = '';
     _composeApplicationId = null;
+    _resetRunState();
+    _composeLoopbackNote = null;
+    _composeRefinementProposal = null;
+    _retiredGapFillKeys = [];
+    _draftSummaryFiredForApp = null;
+    _gapFillFiredForApp = null;
+    _roleIntroDraftFiredForApp = null;
   }
   if (!username) {
     currentUser = '';
@@ -637,6 +649,17 @@ function _resetIterationState() {
 // leaks forward. Fixes the "no way to start over without a browser refresh" gap.
 function startNewTailoring() {
   if (!currentUser) { _toast('Select a user first.', true); return; }
+  _resetRunState();
+  // 5. Back to Step 1 (wizardInit resets _wizardStep, re-renders, re-locks).
+  wizardInit();
+  setStatus('READY');
+  _toast('Started a new tailoring run.');
+}
+
+// What one tailoring run leaves on the page, put back to empty. Shared by "Start new
+// tailoring" and by a change of profile (onUserSelect), so the two can't drift apart.
+// Synchronous, and it navigates nowhere: each caller decides where the wizard goes next.
+function _resetRunState() {
   // 1. Clear the Step-1 inputs + analysis view.
   const jd = document.getElementById('jdText');
   if (jd) jd.value = '';
@@ -663,10 +686,6 @@ function startNewTailoring() {
   //    contenteditable surface read via innerText — see _readEditorText).
   const preview = document.getElementById('resumePreview');
   if (preview) preview.innerText = '';
-  // 5. Back to Step 1 (wizardInit resets _wizardStep, re-renders, re-locks).
-  wizardInit();
-  setStatus('READY');
-  _toast('Started a new tailoring run.');
 }
 
 // Wordmark / logo click → route home: clear the selected user (onUserSelect's

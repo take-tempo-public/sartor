@@ -5,9 +5,9 @@ kind = "item"
 title = "There is no way to delete a candidate profile"
 status = "open"
 decision_owner = "user"
-branches = ["feat/user-docs", "fix/profile-delete-leftovers"]
+branches = ["feat/user-docs", "fix/profile-delete-leftovers", "fix/profile-delete-uncovered"]
 refs = ["blueprints/users.py", "templates/index.html:102-168"]
-summary = "Delete route and Settings control built; four uncovered points go to the next run before the owner closes."
+summary = "Four uncovered points examined: two fixed, one left by pick; application id reuse awaits the owner."
 ```
 
 **Observed in code (2026-09-29).** `blueprints/users.py` defines list, create, config, fetch and
@@ -161,3 +161,29 @@ each starting from a reproduction or an instrument:
 **Declared, and not taken by that run:** more than one server process (the lock is per process; the app ships as one
 process) and the macOS letter-case check. Neither can be tested on the machine the run uses. Call-log rows of a deleted
 profile stay, by the owner's decision of 2026-12-11.
+
+### 2026-12-13 -- the four uncovered points, each reproduced first (`fix/profile-delete-uncovered`)
+
+Owner's scope, 2026-12-12: "Item 133 uncovered points". Picks read from the decisions page: "Refuse the name and say
+what is left" (saved 2026-12-13 04:12 UTC) and "Reproduce first, fix if data is lost" (saved 2026-12-13 04:12 UTC).
+Evidence, red tests and the mutation check: `docs/dev/diagnosis/profile-delete-uncovered.md`.
+
+1. **A stale handle and another profile's application: real, and not fixed at the database.** The database gives a
+   deleted application's id to the next application, and the id-keyed routes answer for whoever holds it. In one tab
+   nothing keyed to the old id survives a switch any more (point 4). A second tab left open on the old id is still
+   served the new application. Stopping the reuse is a schema migration over tables that hold the owner's data: **for
+   the owner to decide**, not started.
+2. **A delete that meets a busy database: reproduced, nothing changed.** No data is lost; the profile stays listed and
+   the same delete finishes once the database is free. Seen and left: the message blames an open file, and the lock is
+   held for about six seconds.
+3. **Fixed: a reused name no longer adopts leftovers.** `POST /api/users` answers 409 with `leftovers` for a name that
+   still has a row, or a folder that holds something. **Decided by the session, not by the pick:** an empty folder, or
+   a file of that name, does not refuse the name. Nothing in the product removes leftovers; that is done by hand.
+4. **Fixed: the page.** Selecting a different profile, or none, resets the previous profile's run: all seventeen
+   pieces of state that were seen to survive. Selecting the same profile again keeps them.
+
+- **Also fixed:** `tests/test_users_routes.py`'s `users_app` fixture did not redirect the database, so with the new
+  check a test reached the checkout's own database file (dossier O-7; the file was not modified).
+- **Still not covered:** the second tab (point 1); a request in flight during a switch; more than one server process;
+  the macOS letter-case check; call-log rows of a deleted profile (owner's decision of 2026-12-11).
+- **Stays open.** The owner closes it.

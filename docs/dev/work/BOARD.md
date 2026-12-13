@@ -14,7 +14,7 @@ Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-e
 - **105** -- Corpus import produced bullets and skills but no education entries (`agent`) -- Corpus import produced bullets and skills but no education rows; parse-vs-persist not yet distinguished.
 - **107** -- First run offers no account-naming step; the account is named after the email address (`agent`) -- No first-run step to name the account; it defaults to the email address while settings shows the real name.
 - **128** -- Stray python3.13 processes from earlier sessions left running (`user`) -- D1 close-out saw several python3.13 processes started 2026-09-18..25 (~0 MB), not that session's own.
-- **133** -- There is no way to delete a candidate profile (`user`) -- Delete route and Settings control built; four uncovered points go to the next run before the owner closes.
+- **133** -- There is no way to delete a candidate profile (`user`) -- Four uncovered points examined: two fixed, one left by pick; application id reuse awaits the owner.
 - **135** -- Copies of the close-out protocol drift from docs/dev/maintainer-lane.md: the template's step 1 and charter.md:206's step number (`user`) -- Template close-out step 1 says ruff+mypy+pytest (gate runs 6); charter:206 cites step 4 for a step-5 rule.
 - **138** -- The Settings drawer has no help bubble (`user`) -- _initHelp attaches only to .cb-panel; Settings is a drawer, so it gets no (i) bubble or Learn more link.
 - **139** -- capture_screenshots leaves its demo user behind: cleanup skips on failure, and DB rows always persist (`agent`) -- cleanup() runs only on success; demo DB rows are never removed, so a stale import blocks later runs.

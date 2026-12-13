@@ -20,11 +20,19 @@ import pytest
 
 
 @pytest.fixture
-def users_app(tmp_path):
-    """Factory app whose Config points every path under tmp_path."""
+def users_app(tmp_path, monkeypatch, _migrated_template_db):
+    """Factory app whose Config points every path under tmp_path, on a fresh temp database.
+
+    The database is redirected too since item 133's leftovers check: `POST /api/users` now
+    looks for a `candidate` row of the wanted name. Without the redirect that lookup ran
+    against whichever database the process last used, and `init_db()` ran against the
+    checkout's own database file (`docs/dev/diagnosis/profile-delete-uncovered.md`, O-7).
+    """
     from app import create_app
     from config import Config
+    from tests.conftest import _fresh_migrated_db
 
+    _fresh_migrated_db(tmp_path, monkeypatch, _migrated_template_db, filename="users.sqlite")
     cfg = Config(base_dir=tmp_path)  # ensure_dirs() makes configs/resumes/output
     return types.SimpleNamespace(
         app=create_app(cfg),
