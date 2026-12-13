@@ -2619,7 +2619,7 @@ items — in `RELEASE_ARC.md` "v1.1.0 close-out — reconciliation"._
 - [x] **`chore/scrub-local-eval-paths` private-clone / personal-path exposure — RESOLVED** on
       `chore/scrub-local-eval-paths`, 2026-07-19 (step 6 of `RELEASE_ARC.md`'s v1.1.0
       close-out sequence). Was: `db/models.py:3` carried a dead docstring reference to the
-      owner's personal plans file (`C:\\Users\\iam\\.claude\\plans\\rosy-chasing-pinwheel.md`,
+      owner's personal plans file (`C:\\Users\\<acct>\\.claude\\plans\\rosy-chasing-pinwheel.md`,
       double-escaped inside a raw docstring), and `CHANGELOG.md`,
       `docs/dev/archive/ORCHESTRATION_PLAYBOOK.md`, `docs/dev/archive/generation-experience-rearchitecture.md`
       (×3), and `evals/TUNING_LOG.md` referenced the owner's private local testing clone by

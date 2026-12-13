@@ -13,6 +13,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added: a check that stops a local account path from being committed (`feat/personal-detail-check`, item 213)
+
+- **The gate now fails on personal detail in a tracked file.** `scripts/enforcement/personal_detail.py` reads every tracked text file once for a user-profile path with a real account segment (backslash, doubled backslash, forward slash, URL-encoded, MSYS, WSL, Linux and macOS spellings), a `pytest-of-<name>` temp folder, and an email address that is not on a reserved example domain, a no-reply address, or the module's short exact list. `tests/test_personal_detail_check.py` runs it in the gate and in CI. A failure names the file, the line and the kind and never prints what it found.
+- **Ten files on the tip were scrubbed.** The account segment in 13 paths and one temp-folder name became `<acct>`. Four older handoffs still hold the path: their text is fingerprinted in the provenance ledger, so they are exempted by path with that reason. Git history is unchanged.
+- **Limits.** It finds the spellings it knows, not a name in prose or in an image. It runs at the gate and CI, not at commit or edit time. A profile path must start at a drive or a filesystem root, so the app's `/api/users/<name>` routes are not findings.
+
 ### Fixed: a new profile can no longer take a reserved or existing name, and a delete leaves no row (`fix/reserved-profile-names`, item 133)
 
 - **Reserved names are refused.** `POST /api/users` answers 400 for `example`, `testuser` and `bundled`, in any letter case. The first two are the sample profiles; the third is the shipped templates' folder name. The new-profile form shows the route's message.
@@ -3697,7 +3703,7 @@ Docs/tooling-only; no code path outside `scripts/wiki_freshness.py` touched, no 
   `tests/test_wiki_freshness_gate.py::TestWikiFreshnessUnit::test_docs_site_changes_excluded_from_drift`
   pins the exclusion.
 - **Baked-in absolute-path scrub.** Genericized out-of-project absolute paths left in tracked docs:
-  `docs/dev/RELEASE_ARC.md` (`C:\Users\iam\...` reference-doc rows → `%USERPROFILE%\...`),
+  `docs/dev/RELEASE_ARC.md` (`C:\Users\<acct>\...` reference-doc rows → `%USERPROFILE%\...`),
   `docs/dev/ORCHESTRATION_PLAYBOOK.md` (a local out-of-project clone path genericized), and a comment in
   `tests/test_enforcement_core.py`. Path genericization only — no reword of sign-off-gated prose.
 - **Owner-handle/repo scrub, files-only** (no git-history rewrite). `amodal1/sartor` → `take-tempo-public/sartor`

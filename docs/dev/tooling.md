@@ -76,6 +76,15 @@ under several adapters: the Claude dispatchers above, the opt-in git hooks in
 | `block-doubled-backslash` | Bash | — | — | on Windows, a command containing two consecutive backslashes, which the Bash tool halves before bash parses (item 142) | none; write the script with the Write tool and run it by path, or use the PowerShell tool |
 | `block-long-bash-command` | Bash | — | — | on Windows, a command too long to reach bash whole: Git Bash cuts the Bash tool's command line at 8,186 characters (item 158) | none; write the script with the Write tool and run it by path, or split the command |
 
+**Not a guard, and so not in the table: the personal-detail check** (item 213).
+[`scripts/enforcement/personal_detail.py`](../../scripts/enforcement/personal_detail.py)
+reads every tracked text file for a local account path (a user-profile path or a
+`pytest-of-<name>` folder with a real account segment) and for an email address outside its
+allow-lists. It has no Claude adapter and no git hook. It binds through
+[`tests/test_personal_detail_check.py`](../../tests/test_personal_detail_check.py), which
+runs in the gate and in CI, so a finding stops a merge and does not stop a local commit. Its
+allow-lists and limits are in the module.
+
 ### What `block-merge-to-main` refuses that is harmless
 
 The guard blocks when it cannot tell where a merge lands. On a feature branch that refuses five

@@ -3887,3 +3887,11 @@ unfixed certification-requirement defect (item 194).
 **Checkpoint:** not advanced (scoped pass).
 
 **Retune signal:** an auditor dispatched in the same batch as an orchestrator edit can read the page before the edit lands. Dispatch the audit after the edit's result is back.
+
+## 2026-12-12 — scoped close-out pass, `feat/personal-detail-check` (verified no-edit)
+
+**Trigger:** the branch touches two wiki-relevant paths, `docs/dev/RELEASE_ARC.md` and `docs/dev/RELEASE_CHECKLIST.md`. In each, one line changed: the account segment of a local path became `<acct>` (item 213's scrub). The other paths on the branch (`scripts/enforcement/personal_detail.py`, its test, eight dossiers, `CHANGELOG.md`, `docs/dev/tooling.md`, the item file) are not classified wiki-relevant by `scripts/wiki_relevance.py`.
+
+**Verified no-edit:** no wiki page quotes either changed line. The check this branch adds reads every tracked file, `docs/wiki/` included, and reports no finding after the scrub, so no page held the path that was replaced. No scribe or auditor was run, because no page text changed.
+
+**Checkpoint:** not advanced (scoped pass).

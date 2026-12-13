@@ -80,7 +80,7 @@ and `_FIXTURE_CALLS` is tied to a stubbed run by `tests/test_eval_spend.py` (its
 `rows` count per kind.
 
 Computed figures, commands run on this branch (scratch copy of the output at
-`C:\Users\iam\AppData\Local\Temp\claude\s\836646682840\scratchpad\est.txt`):
+`C:\Users\<acct>\AppData\Local\Temp\claude\s\836646682840\scratchpad\est.txt`):
 
 ```
 $ PYTHONUTF8=1 python evals/runner.py --suite synthetic --subset smoke --estimate     (exit 0)

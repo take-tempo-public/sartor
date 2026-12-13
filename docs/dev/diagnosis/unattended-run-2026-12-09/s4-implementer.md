@@ -33,7 +33,7 @@ The script appends a ledger line to `docs/dev/ledger/<session>.jsonl` on every `
 | `seed-import-unknown-keys.md` | consumed, exit 0 | BLOCKED, exit 1 |
 | `repo-defects-sweep.md` | consumed, exit 0 | BLOCKED, exit 1 |
 
-Each BLOCKED run reported two verbatim mismatches (Binding rules, Close-out checklist). After the probe `git status --short` was empty and `ls docs/dev/ledger | grep -c s4-probe` gave 0: nothing leaked into the repo. Scratch files: `C:\Users\iam\AppData\Local\Temp\claude\s\836646682840\scratchpad\probe\`.
+Each BLOCKED run reported two verbatim mismatches (Binding rules, Close-out checklist). After the probe `git status --short` was empty and `ls docs/dev/ledger | grep -c s4-probe` gave 0: nothing leaked into the repo. Scratch files: `C:\Users\<acct>\AppData\Local\Temp\claude\s\836646682840\scratchpad\probe\`.
 
 Not verified: each edit blocking on its own (follows from the code and the one-error-per-section output, not run singly); the handoffs of the five branches not yet written.
 

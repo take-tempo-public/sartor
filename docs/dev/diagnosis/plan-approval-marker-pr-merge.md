@@ -54,7 +54,7 @@ own HEAD (`867cb04`), not copied from the prior file:**
    the quoted text is `Merge made by`.
 
 3. `~/.claude/plans/.approved-C--Dev-sartor`, read READ-ONLY (never modified):
-   content is `C:/Users/iam/.claude/plans/harmonic-stirring-wreath.md`. Precise
+   content is `C:/Users/<acct>/.claude/plans/harmonic-stirring-wreath.md`. Precise
    mtimes via `stat -c '%Y'`: marker = `1785985618` (2026-08-05 20:06:58 **-0700**,
    i.e. `2026-08-06T03:06:58Z` — the original write-up of this dossier stamped this
    `Z` directly onto the local-offset clock time instead of converting; corrected
@@ -82,7 +82,7 @@ own HEAD (`867cb04`), not copied from the prior file:**
 **D2 — isolated reproduction**, throwaway `HOME` + throwaway git repo, `HOME`
 and `CLAUDE_PROJECT_DIR` overridden only for the hook subprocess's own
 environment (never the real session's). Script:
-`C:\Users\iam\AppData\Local\Temp\claude\C--Dev-sartor\c8caf603-88cf-46b6-b2aa-77d41a898d3c\scratchpad\repro_marker_survives.py`
+`C:\Users\<acct>\AppData\Local\Temp\claude\C--Dev-sartor\c8caf603-88cf-46b6-b2aa-77d41a898d3c\scratchpad\repro_marker_survives.py`
 (not committed — throwaway, per the established convention in
 `tests/test_plan_approval_scoping.py`'s own docstring). Both scenarios advance
 the throwaway repo's `HEAD` to a **genuine ≥2-parent merge commit** first (via a
@@ -170,11 +170,11 @@ discipline:
    preserves_the_plan_and_writes_a_receipt` failed reproducibly under
    `pytest -n 8` (3/3) but passed in isolation — not flakiness, a real defect
    masked by a machine-specific coincidence. Reproduced directly:
-   `env["HOME"] = 'C:\Users\iam\AppData\Local\Temp\...'` fed to a bash
+   `env["HOME"] = 'C:\Users\<acct>\AppData\Local\Temp\...'` fed to a bash
    subprocess comes back as `bash`'s own `$HOME` already POSIX-translated
    (`/tmp/...` or `/c/...`, confirmed via a standalone repro, not inferred).
    A **native** `python3.exe` (not MSYS-compiled) does not understand that
-   syntax: `Path('/c/Users/iam/x').resolve()` → `C:\c\Users\iam\x`, which does
+   syntax: `Path('/c/Users/<acct>/x').resolve()` → `C:\c\Users\iam\x`, which does
    not exist (`Path.is_dir()` → `False`, confirmed directly). It "worked" in
    one earlier serial run purely because `C:\tmp` happens to be a real,
    coincidental junction to this specific machine's temp dir — not a
