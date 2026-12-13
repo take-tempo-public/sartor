@@ -5,13 +5,13 @@ kind = "item"
 title = "Corpus import produced bullets and skills but no education entries"
 status = "open"
 decision_owner = "agent"
-branches = ["docs/container-persistence-guidance"]
+branches = ["docs/container-persistence-guidance", "fix/education-import"]
 refs = [
   "corpus_to_json_resume.py:906",
   "blueprints/corpus/_shared.py:270",
   "onboarding/corpus_import.py",
 ]
-summary = "Corpus import produced bullets and skills but no education rows; parse-vs-persist not yet distinguished."
+summary = "Traced: education is parsed, the extraction is told to ignore it, nothing stores it. Fix awaits the owner."
 ```
 
 **Observed by the owner during a live import** (2026-09-02, macOS native install). Bullets
@@ -43,3 +43,24 @@ specific to education rather than a broken import path.
 
 Owner's words: "not sure if it just wasn't parsed or missing from import." Filed as a thing
 to verify, not a defect with a known cause.
+
+### 2026-12-13 -- traced stage by stage; no fix built (`fix/education-import`)
+
+Owner's scope, 2026-12-12: "Item 105 education import". Trace and evidence: `docs/dev/diagnosis/education-import.md`;
+the committed trace is `tests/test_education_import_trace.py`. Only the committed synthetic résumé was used, and no
+model was called.
+
+- **The question the item asks is answered: parsed, and never stored.** The parser keeps the Education section, and
+  the section is in the text the extraction call receives. That call's instructions say to ignore education, its
+  answer has two parts (roles and skills), and nothing after it handles education. An upload wrote one role, two
+  skills and no education row, even with a model answer that carried education.
+- **The candidate mechanism above is falsified.** Education is not dropped at review; it never reaches it.
+- **The one import path that writes education** is the config's `education_summary`, which a new profile starts
+  with empty.
+- **No fix was built.** Owner, question dialog, 2026-12-12, for a trace that shows the fix needs a prompt change or a
+  new flow: "Stop that branch, report (Recommended)". The dossier lists three ways to close the gap and the decision
+  each needs: the extraction call also returns education (a prompt change, a version bump and an eval run); a
+  deterministic step that stores the parsed section as one row (rows would be live without review); or leave the
+  import and say plainly that education is added by hand.
+- **Not run:** a `.docx` or `.pdf` résumé. The owner's own import of 2026-09-02 was not inspected.
+- **Stays open**, waiting on the owner's choice of fix.
