@@ -2,7 +2,7 @@
 
 Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-edited. Regenerate with `python -m scripts.work_items board --write`.
 
-**Open 31 / 10 ceiling -- OVER** | Blocked 4 | Deferred 9 | Watching 44 | Epics 7 | Closed 112
+**Open 30 / 10 ceiling -- OVER** | Blocked 4 | Deferred 9 | Watching 44 | Epics 7 | Closed 113
 
 ## Open
 
@@ -30,7 +30,6 @@ Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-e
 - **207** -- recommend_summary returns invalid JSON on about a quarter of first replies (`user`) -- 31 of 132 recommend_summary and 14 of 132 recommend first replies were invalid JSON; retries passed; replies unread.
 - **208** -- Separate processes appending to the call log lose and tear rows (`user`) -- 3 processes appending 3000 rows each kept 7383 of 9000, 43 torn. Spend is read from this log; eval runs stay one-wide.
 - **212** -- Extraction retries report no cached tokens, and pair prompts may carry no handles for the leak guard (`agent`) -- Split from item 203, neither examined: 0 cached tokens on extraction retries; pair prompts may ship no handles.
-- **213** -- No check stops a local account path or other personal detail from being committed (`agent`) -- Build a fail-closed personal-detail check, local account paths included; 14 files on main already hold one.
 
 ## Blocked
 
@@ -167,7 +166,7 @@ Build the eval redesign (design doc section 9): steps 1-10 are items 181-190, st
 - **197** -- The fabricated-specifics check skips non-bullet lines and false-flags a true derived tenure in a bullet (`agent`) -- compute_fabricated_specifics reads bullets only, and flags a true years figure derived from dates.
 - **209** -- The banned-phrase search marks down a letter for honestly naming a skill the candidate lacks (`user`) -- Grounding 2.50 with a banned-phrase hit, 4.77 without. Owner picked: search the résumé only and fix 4 cells.
 
-## Closed (112)
+## Closed (113)
 
 - 1 -- Quality gate unrunnable by an agent in one shot (2026-07-28, chore/work-item-tracking: root cause found (real ~30min runtime, no mystery kill); -n auto lands for the non-UX tier in scripts/gate.py, cutting it substantially; UX-tier flakiness confirmed as this project's pre-existing, CI-accepted (--reruns 2) characteristic, not a new problem, and deliberately left un-parallelized.)
 - 6 -- PX-39 real-corpus Sonnet-5 baseline (Closed 2026-07-28 (docs/pipeline-truth-and-era4-baseline) with a different deliverable than filed: the analyze+generate split-pair metric this item planned has no subject anymore, because fix/compose-frozen-composition (merged 2026-07-06, one day into this era) retired generate() from the dominant real-corpus path. Defined a new Era 4 in PERFORMANCE_HISTORY.md instead (total LLM wall-clock+cost per application per run_id): frozen path n=13 p50=109.3s $0.2508, legacy path n=2 (86.2s/163.9s, no p50 published). Zero new spend, 128 records copied from owner's E2E clone. Also found the wizard-rail gap that lets a user reach legacy generate() by accident (filed as a new item) and the check_refinement_scope untelemetered-call gap (filed as a new item).)
@@ -281,3 +280,4 @@ Build the eval redesign (design doc section 9): steps 1-10 are items 181-190, st
 - 203 -- The call log records that a model reply was rejected and retried, but not why (A rejected call-log row records the error class, the guard and, for a handle leak, the field path and handles (built 2026-12-10); 94 real rows carry the field. Closed at the owner's direction on 2026-12-11. The two unexamined observations moved to item 212.)
 - 210 -- block-merge-to-main judges the word main, not where a merge lands (The guard places a merge by where it lands (PR #239, merged 2026-12-11). Closed at the owner's direction on 2026-12-11. One known way past it is item 211; the over-blocks the fix added are still to be discussed with the owner.)
 - 211 -- Merge guard: a line continuation in a shell-fed heredoc hides an expansion from its merge (The guard joins continued lines in a heredoc body before placing a merge (PR #242, merged 2026-12-11). Closed at the owner's direction on 2026-12-11. Three other ways to split a command across heredoc lines were not probed and are not covered by this close.)
+- 213 -- No check stops a local account path or other personal detail from being committed (A check now fails the gate and CI on a local account path, a pytest-of-<name> folder or a non-allow-listed email address in a tracked file (feat/personal-detail-check, 2026-12-12). Ten tip files were scrubbed. Not covered by this close: four older handoffs still hold the path and are exempted by path; git history is unchanged; there is no commit-time or edit-time guard.)

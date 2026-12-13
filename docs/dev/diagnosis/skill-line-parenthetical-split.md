@@ -173,7 +173,7 @@ existing delimiter regex so current delimiter semantics are unchanged — only
 the "ignore delimiters nested inside `()`/`[]`" behavior is added. JS gets a
 small mirrored helper (`_splitOutsideBrackets`) since it can't share the
 Python code. Full design in the approved plan
-(`C:\Users\iam\.claude\plans\polymorphic-waddling-cookie.md`).
+(`C:\Users\<acct>\.claude\plans\polymorphic-waddling-cookie.md`).
 
 ---
 

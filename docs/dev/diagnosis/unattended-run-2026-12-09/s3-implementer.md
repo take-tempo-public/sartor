@@ -31,7 +31,7 @@ All ids are `tests/ux/regression/test_20261209_corpus_count_retired.py::test_cor
 
 - Red, on HEAD before the fix: `2 failed, 3 passed in 68.38s`, exit 1. Failures: `retired-only-ticked` (`Actual value: 0 experiences`) and `mix-ticked` (`Actual value: 1 experience`). Single-case re-run of `retired-only-ticked` (after moving the hint assertion above the count): exit 1, card count, retired-card count and hint assertions passed, count assertion failed.
 - Green, after the fix: `5 passed in 33.64s`, exit 0, first attempt, no `RERUN` line in the log.
-- Logs: `C:\Users\iam\AppData\Local\Temp\claude\s\836646682840\scratchpad\s3-red.log`, `s3-red2.log`, `s3-green.log` (scratch, not committed; the numbers above are copied from them).
+- Logs: `C:\Users\<acct>\AppData\Local\Temp\claude\s\836646682840\scratchpad\s3-red.log`, `s3-red2.log`, `s3-green.log` (scratch, not committed; the numbers above are copied from them).
 - Only this test file was run. The whole UX suite was not run (instruction). Not verified: other UX tests that tick "Show retired" (`tests/ux/regression/test_20260629_corpus_retire_and_busy.py`) were not run; a grep found no test asserting the count text other than the new one.
 
 ## Sandbox confirmed before running

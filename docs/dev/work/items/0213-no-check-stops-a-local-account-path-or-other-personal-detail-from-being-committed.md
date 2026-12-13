@@ -3,15 +3,20 @@ schema = 1
 id = 213
 kind = "item"
 title = "No check stops a local account path or other personal detail from being committed"
-status = "open"
+status = "closed"
+resolution = "A check now fails the gate and CI on a local account path, a pytest-of-<name> folder or a non-allow-listed email address in a tracked file (feat/personal-detail-check, 2026-12-12). Ten tip files were scrubbed. Not covered by this close: four older handoffs still hold the path and are exempted by path; git history is unchanged; there is no commit-time or edit-time guard."
+verified_by = [
+  "tests/test_personal_detail_check.py::test_no_tracked_file_holds_personal_detail",
+  "tests/test_personal_detail_check.py::TestProfilePaths::test_a_real_account_segment_is_found",
+]
 decision_owner = "agent"
-branches = ["fix/reorder-stall-capture"]
+branches = ["fix/reorder-stall-capture", "feat/personal-detail-check"]
 refs = [
   "scripts/enforcement/guards/block_secrets.py",
   "docs/dev/diagnosis/reorder-stall-capture.md",
   "tests/test_gitattributes_coverage.py",
 ]
-summary = "Build a fail-closed personal-detail check, local account paths included; 14 files on main already hold one."
+summary = "A gate test now fails on a local account path or a non-allow-listed address in a tracked file; four older handoffs are exempt and still hold one."
 ```
 
 Filed on 2026-12-12 at the owner's direction ("add a PII check that incudes that to our next
@@ -72,3 +77,41 @@ Decisions the plan has to bring to the owner:
 
 A pattern check finds the spellings it knows. It does not find a name written in prose, a
 screenshot, or a path spelling nobody thought of.
+
+## 2026-12-12, `feat/personal-detail-check`: built
+
+The plan was approved by the owner through the plan gate on 2026-12-12; it answered the four
+decisions above as follows.
+
+- **The 14 files:** both. Ten were scrubbed at the tip (the account segment became `<acct>`
+  in 13 paths and one `pytest-of-` name). Four handoffs were left as committed and exempted
+  by path, because each has `generated` and `consumed` events with a fingerprint in
+  `docs/dev/ledger/`: `chore-merge-channel-alignment.md`, `chore-scrub-local-eval-paths.md`,
+  `feat-verify-dont-assume-guard.md`, `fix-ci-wait-required-from-protection.md`. I did not
+  test whether a scrub would in fact break any check that reads those fingerprints.
+- **Placeholders:** an explicit table in the module, each with its reason. A segment that
+  does not start with a letter or digit (`<you>`, `{username}`) never matches.
+- **Where it runs:** a gate test over tracked files only. No commit-time guard.
+- **The Edit and Write path:** not built. `block-secrets` is unchanged.
+
+Seen (local Windows, 2026-12-12):
+
+- Before the scrub, `python -m pytest tests/test_personal_detail_check.py -q -n 0`:
+  `1 failed, 52 passed`. The failing gate test listed 14 findings in the ten files (13
+  `profile-path`, 1 `pytest-temp`).
+- The first version of the gate test used a bare `assert`, and pytest printed the findings
+  with the value in them. Changed to `pytest.fail` with the report, and `Finding` keeps its
+  value out of its repr. With one file put back, the failing output named the file, line and
+  kind and held no value.
+- After the scrub: `54 passed`. One full scan of the tracked tree took about 3 s.
+- Email addresses: eight exact addresses are on the allow-list (seven made-up fixture
+  addresses on short real domains, and the SSH remote form of a GitHub URL). The vendored
+  `static/vendor/` directory is exempt: `paged.polyfill.js` carries a package author's
+  address.
+
+Left for the owner, not decided here:
+
+- The four exempted handoffs still hold the account path at the tip.
+- `docs/dev/perf/data/large-corpus-curve.json` records three API URLs for a profile named
+  `robert`. That is a route, not a path, and the check does not report it.
+- History still holds everything the tip held.

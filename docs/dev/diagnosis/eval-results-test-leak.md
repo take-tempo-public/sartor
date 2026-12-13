@@ -49,7 +49,7 @@ All on `main` at `18dbc26`, 2026-10-19, read-only.
   identical before and after (`diff` of `ls`, printed `REAL_DIR_UNCHANGED`), so the lone test writes to the checkout it runs from.
 - **Regression test fails on unchanged code.** `tests/test_eval_runner.py::TestRunSuite::test_run_suite_default_out_dir_follows_patched_results_dir`
   copied into the same worktree: `1 failed`, `AssertionError: assert WindowsPath('C:/Dev/sartor-leak-repro/evals/results')
-  == WindowsPath('C:/Users/iam/AppData/Local/Temp/pytest-of-iam/pytest-7129/test_run_suite_default_out_dir0/patched_results')`
+  == WindowsPath('C:/Users/<acct>/AppData/Local/Temp/pytest-of-<acct>/pytest-7129/test_run_suite_default_out_dir0/patched_results')`
   (`result.out_path` was `.../evals/results/20261019_205006Z.jsonl`). Real dir again unchanged. (The log also shows
   `Fixture load failed: corpus ... jd.txt` in the worktree: a gitignored fixture absent from a fresh checkout, unrelated.)
 

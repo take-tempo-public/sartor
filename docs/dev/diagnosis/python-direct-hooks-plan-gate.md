@@ -209,7 +209,7 @@ and on `mark` sat below their own medians under load.
 
 - `ExitPlanMode` on `main` at about 06:25Z.
 - Snapshot `2026-10-07T06:26:16Z`: `.approved-C--Dev-sartor` (mtime `23:25:38 -0700`) →
-  `C:/Users/iam/.claude/plans/peppy-beaming-koala.md`; `.current-C--Dev-sartor` → the same file;
+  `C:/Users/<acct>/.claude/plans/peppy-beaming-koala.md`; `.current-C--Dev-sartor` → the same file;
   **no `.approved-branch-C--Dev-sartor`**. So `mark` completed this time.
 - Then `git checkout -b fix/python-direct-hooks-plan-gate`. The first Write after that (this
   dossier) **succeeded**. The stamp then read `branch=fix/python-direct-hooks-plan-gate`,
