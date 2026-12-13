@@ -16,7 +16,7 @@ refs = [
   "docs/dev/diagnosis/reorder-stall-capture.md",
   "tests/test_gitattributes_coverage.py",
 ]
-summary = "A gate test now fails on a local account path or a non-allow-listed address in a tracked file; four older handoffs are exempt and still hold one."
+summary = "A gate test fails on a local account path in a tracked file; four older handoffs are exempt and still hold one."
 ```
 
 Filed on 2026-12-12 at the owner's direction ("add a PII check that incudes that to our next
