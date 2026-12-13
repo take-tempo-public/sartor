@@ -17,7 +17,7 @@ import json
 from types import ModuleType
 
 import pytest
-from playwright.sync_api import Page, Route, expect
+from playwright.sync_api import FilePayload, Page, Route, expect
 
 from tests.ux.seeding import seed_user
 from ui_pages import BasePage, CorpusPage, UserPickerPage
@@ -197,10 +197,12 @@ def test_an_upload_with_no_roles_still_shows_the_education_it_stored(
         )
 
     page.route("**/corpus/ingest-resume", _answer)
-    page.set_input_files(
-        "#corpusIngestFile",
-        files=[{"name": "resume.md", "mimeType": "text/markdown", "buffer": b"# Someone\n"}],
-    )
+    upload: FilePayload = {
+        "name": "resume.md",
+        "mimeType": "text/markdown",
+        "buffer": b"# Someone\n",
+    }
+    page.set_input_files("#corpusIngestFile", files=[upload])
 
     expect(page.locator("#ingestResult")).to_contain_text("2 education entries to review")
     expect(page.locator(Corpus.EDUCATION_PENDING_ROW)).to_have_count(2)
