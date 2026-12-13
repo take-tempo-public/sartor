@@ -12,12 +12,14 @@ check it tests.
 from __future__ import annotations
 
 import subprocess
+import sys
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
 import pytest
 
-from scripts.enforcement import personal_detail
+from scripts.enforcement import gitutil, personal_detail
 from scripts.enforcement.adapters import bash_dispatcher, claude_hook, git_hook
 from scripts.enforcement.guards import block_personal_detail
 
@@ -139,6 +141,81 @@ class TestStagedContentDecides:
         assert not block_personal_detail.check_staged(str(tmp_path)).blocked
 
 
+def _stage_under_raw_name(repo: Path, raw_name: bytes, content: str) -> None:
+    """Put `content` in the index under a name no working file needs to carry."""
+    (repo / "payload.tmp").write_text(content, encoding="utf-8")
+    blob_id = subprocess.run(
+        ["git", "hash-object", "-w", "payload.tmp"],
+        cwd=repo,
+        check=True,
+        capture_output=True,
+    ).stdout.strip()
+    (repo / "payload.tmp").unlink()
+    subprocess.run(  # noqa: S603
+        ["git", "update-index", "--add", "--cacheinfo", b"100644," + blob_id + b"," + raw_name],
+        cwd=repo,
+        check=True,
+        capture_output=True,
+    )
+
+
+class TestNothingIsSkippedQuietly:
+    """The blob is asked for by its id, so the name it is staged under cannot hide it."""
+
+    # Both odd-name tests run on Linux and macOS only (CI): git on Windows refuses to stage
+    # a name with a newline (exit 128, seen 2026-12-12) and Windows passes arguments as text.
+    @pytest.mark.skipif(sys.platform == "win32", reason="git on Windows refuses the name")
+    def test_a_name_holding_a_newline_is_read(self, repo: Path) -> None:
+        _stage_under_raw_name(repo, b"odd\nname.md", _FINDING)
+        assert block_personal_detail.check_staged(str(repo)).blocked
+
+    @pytest.mark.skipif(sys.platform == "win32", reason="Windows passes arguments as text")
+    def test_a_name_that_is_not_utf8_is_read(self, repo: Path) -> None:
+        _stage_under_raw_name(repo, b"caf\xe9.md", _FINDING)
+        result = block_personal_detail.check_staged(str(repo))
+        assert result.blocked
+        assert any("profile-path" in line for line in result.messages)
+
+    def test_a_blob_longer_than_the_cap_keeps_the_stream_in_step(
+        self, repo: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """The unread tail of one blob must not be taken for the header of the next."""
+        monkeypatch.setattr(block_personal_detail, "MAX_SCAN_BYTES", 64)
+        _stage(repo, "a-long.md", "x" * 500 + "\n")
+        _stage(repo, "b-late.md", "y" * 200 + f"\n{_FINDING}\n")
+        _stage(repo, "c-early.md", f"{_FINDING}\n" + "z" * 500)
+        messages = block_personal_detail.check_staged(str(repo)).messages
+        assert "c-early.md:1: profile-path" in messages
+        # Past the cap: not searched at commit time. The gate test reads whole files.
+        assert not any(line.startswith(("a-long.md", "b-late.md")) for line in messages)
+
+    def test_an_unreadable_answer_is_a_refusal_not_an_exception(
+        self, repo: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """An exception would stop the other Bash guards, which share the process."""
+        _stage(repo, "notes.md", _CLEAN)
+
+        def broken(*_args: object, **_kwargs: object) -> Iterator[tuple[str, bytes]]:
+            raise gitutil.StagedReadError("git's answer ended early")
+            yield  # pragma: no cover - makes this a generator, as the real one is
+
+        monkeypatch.setattr(gitutil, "staged_blobs", broken)
+        result = block_personal_detail.check_staged(str(repo))
+        assert result.blocked
+        assert "could not be read" in result.messages[0]
+
+    def test_a_blob_id_git_does_not_have_is_a_refusal(
+        self, repo: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        _stage(repo, "notes.md", _CLEAN)
+        monkeypatch.setattr(
+            gitutil, "staged_blob_ids", lambda cwd=None: [("notes.md", "0" * 39 + "1")]
+        )
+        result = block_personal_detail.check_staged(str(repo))
+        assert result.blocked
+        assert "could not be read" in result.messages[0]
+
+
 class TestCostIsFixed:
     def test_two_git_processes_whatever_the_file_count(
         self, repo: Path, monkeypatch: pytest.MonkeyPatch
@@ -167,9 +244,31 @@ class TestClaudeAdapter:
         payload = {"cwd": str(repo), "tool_input": {"command": "git commit -m x"}}
         assert block_personal_detail.claude_check(payload).blocked
 
+    @pytest.mark.parametrize(
+        "command",
+        [
+            "git -C . commit -m x",
+            "git -c user.name=t commit -m x",
+            "git --no-pager commit -m x",
+            "git add notes.md && git commit -m x",
+            "cd . ; git  commit --amend --no-edit",
+        ],
+    )
+    def test_a_commit_behind_git_options_is_checked(self, repo: Path, command: str) -> None:
+        _stage(repo, "notes.md", _FINDING)
+        payload = {"cwd": str(repo), "tool_input": {"command": command}}
+        assert block_personal_detail.claude_check(payload).blocked
+
     def test_another_command_is_not(self, repo: Path) -> None:
         _stage(repo, "notes.md", _FINDING)
-        for command in ("git status", "git add notes.md", "echo commit", ""):
+        for command in (
+            "git status",
+            "git add notes.md",
+            "echo commit",
+            "git status && echo commit",
+            "git log --oneline | grep commit",
+            "",
+        ):
             payload = {"cwd": str(repo), "tool_input": {"command": command}}
             assert not block_personal_detail.claude_check(payload).blocked, command
 

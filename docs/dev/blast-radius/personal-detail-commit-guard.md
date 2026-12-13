@@ -12,13 +12,27 @@
 `scripts/enforcement/gitutil.py`. The change **adds two functions and changes no existing
 one**:
 
-- `staged_paths(cwd=None) -> list[str]`: the staged paths this commit adds or changes, from
-  one NUL-separated `git diff --cached --name-only -z --no-renames --diff-filter=ACM`.
-- `staged_blobs(paths, cwd=None) -> Iterator[tuple[str, bytes]]`: the staged bytes of each
-  path, from one `git cat-file --batch`.
+- `staged_blob_ids(cwd=None) -> list[tuple[str, str]]`: the path and the staged blob id of
+  each file this commit adds or changes, from one NUL-separated
+  `git diff --cached --raw -z --no-renames --no-abbrev --diff-filter=ACM`.
+- `staged_blobs(entries, cwd=None, max_bytes=...) -> Iterator[tuple[str, bytes]]`: the staged
+  bytes of each entry, from one `git cat-file --batch` asked by blob id.
+- `StagedReadError`: raised by `staged_blobs` when git's answer cannot be read.
 
 Two imports are added at module level: `tempfile`, and `Iterator` and `Sequence` next to the
 existing `Mapping`.
+
+**Revised 2026-12-12, after the first commit of this branch (`71b35ea0`) and before the
+second.** The first version added `staged_paths` and a `staged_blobs` that asked git for
+`:<path>`. An automated review of that commit pointed out three things, each checked against
+the code and found right: a path that is not valid UTF-8 was decoded with replacement and
+then asked for under the wrong name, so git answered `missing` and the file was skipped
+without a word; a blob was read whole whatever its size; and a malformed answer raised inside
+the Bash dispatcher, which runs every Bash guard in one process. So the helpers now ask by
+blob id, read at most `max_bytes` of each blob, and raise one named error that the guard turns
+into a refusal. `staged_paths` is gone; it had one caller, on this branch only, and was never
+on `main`. The enumeration below was re-run for the new names (`staged_blob_ids`,
+`StagedReadError`: no hit outside this file before the edit).
 
 Not changed: `repo_root`, `_run`, `git_branch`, `staged_files`, `staged_content`, their
 signatures, their return values, and what they do on failure.
@@ -105,7 +119,7 @@ Python-only tooling and is not imported by the app).
 | 10 | `scripts/enforcement/guards/route_security_lint.py:22,89,93` | no change | Keeps the existing helpers. See Deferred. |
 | 11 | `scripts/enforcement/guards/ruff_changed.py:18,84,93` | no change | Keeps `staged_files`; ruff needs paths, not content. See Deferred. |
 | 12 | `scripts/enforcement/guards/validate_context.py:19,75,79` | no change | Keeps the existing helpers. See Deferred. |
-| 13 | `scripts/enforcement/guards/block_personal_detail.py` (new) | new consumer | The only caller of `staged_paths` and `staged_blobs`. |
+| 13 | `scripts/enforcement/guards/block_personal_detail.py` (new) | new consumer | The only caller of `staged_blob_ids` and `staged_blobs`, and the only handler of `StagedReadError`. |
 | 14 | `tests/test_evidence_gate.py:315-325` | no change | Asserts that only `gitutil` reads `CLAUDE_PROJECT_DIR` as a root. The new functions read no environment variable. |
 | 15 | `scripts/enforcement/blast_radius.py:155`, `scripts/enforcement/plan_gate.py:36` | no change | The registry entry and a comment. |
 

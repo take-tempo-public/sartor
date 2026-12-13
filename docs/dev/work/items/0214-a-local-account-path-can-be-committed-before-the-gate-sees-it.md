@@ -39,7 +39,7 @@ uncovered points, Item 105 education import, Item 107 account naming". On whethe
 commit-time guard at all, earlier the same day: "yes".
 
 **Built.** `scripts/enforcement/guards/block_personal_detail.py`, guard name
-`block-personal-detail`. It lists the staged paths and reads the staged version of each with
+`block-personal-detail`. It lists the staged files and reads the staged version of each with
 one `git cat-file --batch` (two git processes whatever the file count), then runs item 213's
 own search over them. The report gives file, line and kind, never the value.
 
@@ -63,6 +63,38 @@ own search over them. The report gives file, line and kind, never the value.
   `git commit <path>` and `git add ... && git commit` in one command are judged on what was
   staged beforehand. The git hook sees them; it is opt-in.
 - `git commit --no-verify` skips the git hook.
-- A commit made in another directory than the session's is checked against the wrong index.
-- A staged path that holds a newline is not read.
+- A commit made in another repository or worktree than the session's is matched, then checked
+  against the session's index.
+- The command is matched by a pattern. A git alias, or a script that commits, is not seen by
+  the Claude Code check.
+- Only the first 16 MiB of a staged blob are searched.
 - Nothing runs at edit time. The gate test and CI still read every tracked file.
+
+### 2026-12-12 -- second commit: three points from an automated review of the first
+
+An automated security review ran on the first commit (`71b35ea0`) and named three things. I
+checked each against the code; each was right.
+
+1. **A staged file could be skipped without a word.** The first version asked git for
+   `:<path>`, with the path decoded from git's listing. A name that is not valid UTF-8 was
+   decoded with replacement, asked for under the wrong name, answered `missing`, and skipped.
+   Now the listing carries each staged blob's id and the blob is asked for by id; the path is
+   used for the report only. A name holding a newline is read too, which the first version
+   left out on purpose.
+2. **A blob was read whole, and a malformed answer raised.** The guard runs in the one process
+   that runs every Bash guard, so an exception there would have kept the others' refusals from
+   being reported. Now at most 16 MiB of a blob is read, the rest is dropped from the stream,
+   and any failure to read is a refusal that says nothing was checked.
+3. **`git -C <dir> commit` and `git -c k=v commit` were not matched.** The pattern was the one
+   `ruff-changed` uses. Now it matches `git`, anything but a command separator, then `commit`.
+
+**Seen after the change** (2026-12-12, local Windows):
+`python -m pytest tests/test_personal_detail_commit_guard.py`: `28 passed, 2 skipped`. The two
+skipped tests stage a file under a name with a newline and under a name that is not UTF-8;
+git on Windows refuses the first (`exit status 128`, seen in the first run of that test) and
+Windows passes arguments as text, so both run on Linux and macOS only. **I have not seen
+those two pass**; CI on Linux is where they run.
+
+**Observation for another branch, not acted on:** `ruff-changed` still uses the narrow pattern
+(`git commit` with nothing between), and the Bash dispatcher does not catch an exception from
+one guard on behalf of the others. Neither was changed here.
