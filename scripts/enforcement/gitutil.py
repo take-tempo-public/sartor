@@ -8,7 +8,8 @@ git_grep_source.py` pattern.
 from __future__ import annotations
 
 import subprocess
-from collections.abc import Mapping
+import tempfile
+from collections.abc import Iterator, Mapping, Sequence
 from pathlib import Path
 
 
@@ -78,6 +79,119 @@ def staged_files(diff_filter: str = "ACM", pathspec: str | None = None) -> list[
     if result.returncode != 0:
         return []
     return [line for line in result.stdout.splitlines() if line]
+
+
+class StagedReadError(RuntimeError):
+    """`staged_blobs` could not read git's answer; what was not read was not checked."""
+
+
+_GITLINK_MODE = "160000"  # a submodule entry: its id names a commit in another repository
+_DISCARD_CHUNK = 1 << 20
+
+
+def staged_blob_ids(cwd: str | None = None) -> list[tuple[str, str]]:
+    """`(path, staged blob id)` for each file this commit adds or changes.
+
+    One `git diff --cached --raw -z`. The path is for reports only and is never handed back
+    to git: a name that is not valid UTF-8 is decoded with its odd bytes escaped, which is
+    safe to print and would not find the file again. The blob id is what `staged_blobs`
+    asks for. Rename detection is off, so a file renamed and edited in one commit is listed
+    under its new name as an addition instead of being dropped by the filter. A deletion has
+    no staged content and is left out, as is a submodule entry. `[]` when git cannot be run
+    or fails (not a repository).
+    """
+    try:
+        result = subprocess.run(  # fixed argv, no shell, local git only
+            [  # noqa: S607 - `git` intentionally resolved from PATH
+                "git",
+                "diff",
+                "--cached",
+                "--raw",
+                "-z",
+                "--no-renames",
+                "--no-abbrev",
+                "--diff-filter=ACM",
+            ],
+            cwd=cwd,
+            capture_output=True,
+            check=False,
+        )
+    except OSError:
+        return []
+    if result.returncode != 0:
+        return []
+    # `:<old mode> <new mode> <old id> <new id> <status>` NUL `<path>` NUL, repeated.
+    fields = result.stdout.split(b"\0")
+    entries: list[tuple[str, str]] = []
+    for meta, raw_path in zip(fields[0::2], fields[1::2], strict=False):
+        parts = meta.decode("ascii", errors="replace").split(" ")
+        if len(parts) != 5 or not parts[0].startswith(":"):
+            raise StagedReadError("git's staged listing is not in the expected form")
+        if parts[1] == _GITLINK_MODE:
+            continue
+        entries.append((raw_path.decode("utf-8", errors="backslashreplace"), parts[3]))
+    return entries
+
+
+def staged_blobs(
+    entries: Sequence[tuple[str, str]], cwd: str | None = None, max_bytes: int = 1 << 24
+) -> Iterator[tuple[str, bytes]]:
+    """Yield `(path, staged bytes)` for each `(path, blob id)`, from ONE `git cat-file --batch`.
+
+    One process for the whole list, where `staged_content` costs one `git show` per path:
+    a guard that reads every staged file runs inside a hook with a timeout, and a hook that
+    outruns its timeout does not block. The request list goes in through a temporary file
+    and the answer is read one object at a time, so the pipe cannot fill while git waits on
+    its input and at most `max_bytes` of one blob is held in memory. The rest of a larger
+    blob is read and dropped, which keeps the stream in step for the next one.
+
+    Raises `StagedReadError` when git cannot be started, an id is missing, or an answer does
+    not parse. Nothing is skipped quietly: the caller decides what an unread file means.
+    """
+    if not entries:
+        return
+    with tempfile.TemporaryFile() as request:
+        request.write("".join(f"{blob_id}\n" for _, blob_id in entries).encode("ascii"))
+        request.seek(0)
+        try:
+            proc = subprocess.Popen(  # fixed argv, no shell, local git only
+                ["git", "cat-file", "--batch"],  # noqa: S607 - `git` resolved from PATH
+                cwd=cwd,
+                stdin=request,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.DEVNULL,
+            )
+        except OSError as exc:
+            raise StagedReadError("git could not be started") from exc
+        try:
+            out = proc.stdout
+            if out is None:  # stdout=PIPE always gives a stream; this narrows the type
+                raise StagedReadError("git gave no output stream")
+            for path, blob_id in entries:
+                header = out.readline().rstrip(b"\n").split(b" ")
+                if len(header) != 3 or header[0].decode("ascii", "replace") != blob_id:
+                    raise StagedReadError("git's answer for a staged file did not parse")
+                try:
+                    size = int(header[2])
+                except ValueError as exc:
+                    raise StagedReadError("git's answer carried no size") from exc
+                data = out.read(min(size, max_bytes))
+                unread = size - len(data)
+                while unread > 0:
+                    dropped = out.read(min(unread, _DISCARD_CHUNK))
+                    if not dropped:
+                        raise StagedReadError("git's answer ended early")
+                    unread -= len(dropped)
+                if out.read(1) != b"\n":  # the newline git writes after each object
+                    raise StagedReadError("git's answer ended early")
+                if header[1] == b"blob":
+                    yield path, data
+        finally:
+            if proc.stdout is not None:
+                proc.stdout.close()
+            if proc.poll() is None:
+                proc.kill()  # the reader stopped early; do not leave git writing to no one
+            proc.wait()
 
 
 def staged_content(path: str) -> str:

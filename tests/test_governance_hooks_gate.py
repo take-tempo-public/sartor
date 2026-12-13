@@ -143,6 +143,15 @@ command too long to reach bash whole is refused: Git Bash silently cuts its comm
 (``docs/dev/diagnosis/bash-tool-transport.md``). It is the C-11 guard for six recorded
 refusals. It runs inside ``bash-dispatcher``, so ``BASH_DISPATCHED_GUARD_NAMES`` grows with
 it, and ``BLOCKER_HOOKS`` is unchanged. The count goes 13 → 14.
+
+**Amended 2026-12-12** (``feat/personal-detail-commit-guard``; owner-directed, the
+commit-time half of item 213): **``block-personal-detail`` is a FIFTEENTH enforced blocker
+RULE.** A ``git commit`` whose staged files hold a local account path, a ``pytest-of-<name>``
+folder or an address on no allow-list is refused, using the patterns of
+``scripts/enforcement/personal_detail.py``. It is the C-11 guard for personal detail reaching
+a commit before the gate test could see it. It runs inside ``bash-dispatcher`` and in the
+git ``pre-commit`` hook, so ``BASH_DISPATCHED_GUARD_NAMES`` grows with it, and
+``BLOCKER_HOOKS`` is unchanged. The count goes 14 → 15.
 """
 
 from __future__ import annotations
@@ -167,10 +176,11 @@ from scripts.enforcement.adapters import (
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SETTINGS = REPO_ROOT / ".claude" / "settings.json"
 
-# The fourteen enforced RULES (governance invariant). See the amendments above for each
+# The fifteen enforced RULES (governance invariant). See the amendments above for each
 # deliberate change in the count.
 BLOCKER_RULE_NAMES = frozenset(
     {
+        "block-personal-detail",
         "block-merge-to-main",
         "block-secrets",
         "check-plan-approved",
@@ -224,6 +234,7 @@ BASH_DISPATCHED_GUARD_NAMES = frozenset(
         "block-subagent-git-stash",
         "block-doubled-backslash",
         "block-long-bash-command",
+        "block-personal-detail",
     }
 )
 
@@ -312,11 +323,12 @@ def test_blockers_reach_exit_2(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) 
     turn a blocked guard into exit 2 (the per-guard matrix through the real hook entry is
     `tests/test_enforcement_core.py`). `plan-write-landed` is proven on its own handler.
     """
-    assert len(BLOCKER_RULE_NAMES) == 14, (
-        "Fourteen enforced blocker RULES: F-gov-04's seven, plus require-evidence-before-fix "
+    assert len(BLOCKER_RULE_NAMES) == 15, (
+        "Fifteen enforced blocker RULES: F-gov-04's seven, plus require-evidence-before-fix "
         "(C-7), verify-binary-on-path, interrogative-witness (item 87), "
         "block-subagent-git-stash (Epic C C1c), plan-write-landed (item 143), "
-        "block-doubled-backslash (item 142) and block-long-bash-command (item 158). Changing "
+        "block-doubled-backslash (item 142), block-long-bash-command (item 158) and "
+        "block-personal-detail (the commit-time half of item 213). Changing "
         "this count is a governance change — make it deliberately."
     )
     dispatched = DISPATCHED_GUARD_NAMES | BASH_DISPATCHED_GUARD_NAMES

@@ -44,7 +44,7 @@ fails on any other shape). The hook's name is the last word of its command.
 | Hook | Event (matcher) | Kind | What it does | Escape hatch |
 |---|---|---|---|---|
 | `edit-write-dispatcher` | PreToolUse (`Edit\|Write`) | **blocks** | Runs the plan gate (`check-plan-approved`) and then the seven Edit/Write guards below, in one process. The plan gate blocks edits outside `~/.claude/plans/` without an approved plan, or after a newer unapproved plan, and retires an approval once its branch has merged or is gone ([`plan_gate.py`](../../scripts/enforcement/plan_gate.py)) | per guard; the plan gate has none, only `ExitPlanMode` creates its marker |
-| `bash-dispatcher` | PreToolUse (`Bash`) | **blocks** | Runs the seven Bash guards below in one process | per guard |
+| `bash-dispatcher` | PreToolUse (`Bash`) | **blocks** | Runs the eight Bash guards below in one process | per guard |
 | `plan-write-landed` | PreToolUse (`ExitPlanMode`) | **blocks** | Refuses approval while the plan file's last Write/Edit has not landed, so the dialog would show the old text (item 143) | none; re-run the Write |
 | `mark-plan-approved` | PostToolUse (`ExitPlanMode`) | lifecycle | Writes the per-project approval marker for the plan just approved | — |
 | `wiki-freshness-reminder` | PostToolUse (`Bash`) | witness | After a commit, says when `docs/wiki/` may be stale. Always exits 0 | — |
@@ -76,14 +76,23 @@ under several adapters: the Claude dispatchers above, the opt-in git hooks in
 | `block-doubled-backslash` | Bash | — | — | on Windows, a command containing two consecutive backslashes, which the Bash tool halves before bash parses (item 142) | none; write the script with the Write tool and run it by path, or use the PowerShell tool |
 | `block-long-bash-command` | Bash | — | — | on Windows, a command too long to reach bash whole: Git Bash cuts the Bash tool's command line at 8,186 characters (item 158) | none; write the script with the Write tool and run it by path, or split the command |
 
-**Not a guard, and so not in the table: the personal-detail check** (item 213).
+| `block-personal-detail` | Bash | yes | — (the gate test below runs the same search) | a `git commit` whose staged files hold a local account path, a `pytest-of-<name>` folder or an address on no allow-list; the report gives file, line and kind, never the value | none; fix the file and re-stage it |
+
+**The personal-detail check has two halves** (item 213).
 [`scripts/enforcement/personal_detail.py`](../../scripts/enforcement/personal_detail.py)
-reads every tracked text file for a local account path (a user-profile path or a
-`pytest-of-<name>` folder with a real account segment) and for an email address outside its
-allow-lists. It has no Claude adapter and no git hook. It binds through
-[`tests/test_personal_detail_check.py`](../../tests/test_personal_detail_check.py), which
-runs in the gate and in CI, so a finding stops a merge and does not stop a local commit. Its
-allow-lists and limits are in the module.
+holds the patterns, the allow-lists and their limits: a local account path (a user-profile
+path or a `pytest-of-<name>` folder with a real account segment) and an email address outside
+the allow-lists.
+
+- **Whole tree, at the gate and in CI.**
+  [`tests/test_personal_detail_check.py`](../../tests/test_personal_detail_check.py) reads
+  every tracked text file, so a finding stops a merge.
+- **Staged files, at commit time.** `block-personal-detail` reads the staged version of each
+  staged file, in two git processes whatever the file count. The Claude Code check runs
+  before the command does, so `git commit -a`, `git commit <path>` and `git add … && git
+  commit` in one command are judged on what was staged beforehand; the `.githooks`
+  `pre-commit` hook runs inside git and sees all three. `--no-verify` skips the git hook.
+  The rest of its limits are in the guard's docstring.
 
 ### What `block-merge-to-main` refuses that is harmless
 

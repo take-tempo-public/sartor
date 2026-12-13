@@ -1590,6 +1590,7 @@ class TestBashDispatcher:
             "block-subagent-git-stash",
             "block-doubled-backslash",
             "block-long-bash-command",
+            "block-personal-detail",
         }
 
     @pytest.mark.skipif(sys.platform != "win32", reason="the guard gates Windows only")
