@@ -45,3 +45,40 @@ exceptions with reason text, by an agent's report); how many records would need 
 ## Updates
 
 ### 2026-12-11 -- filed on `chore/board-picks-2026-12`
+
+### 2026-12-12 -- a second exception: the account-path scrub rewrote eight records (`docs/next-run-handoff`)
+
+The scrub on `feat/personal-detail-check` (commit `f1fdfa42`, PR #252) replaced the local account name with the
+placeholder `<acct>` in every tracked file the item 213 check listed. Eight of those files are records under
+`docs/dev/docs-ia-design.md` section 3 rule 1:
+
+- `docs/dev/diagnosis/console-smoke-cost-copy.md`
+- `docs/dev/diagnosis/eval-results-test-leak.md`
+- `docs/dev/diagnosis/plan-approval-marker-pr-merge.md`
+- `docs/dev/diagnosis/python-direct-hooks-plan-gate.md`
+- `docs/dev/diagnosis/skill-line-parenthetical-split.md`
+- `docs/dev/diagnosis/unattended-run-2026-12-09/s3-implementer.md`
+- `docs/dev/diagnosis/unattended-run-2026-12-09/s4-implementer.md`
+- one released entry in `CHANGELOG.md`
+
+**It was done without knowing the rule.** The handoffs carried the rule as one line, "Do not edit another record",
+with no statement of what a record is. The session that ran the scrub did not know what the line referred to, said so
+in its handoff, and exempted only the four handoffs whose text the provenance ledger fingerprints. The plan the owner
+approved for that branch named handoffs and ledger files as the records to leave alone, and no others.
+
+**The owner's decision (question dialog, 2026-12-12): "Keep, record on item 206 (Recommended)".** The eight edits
+stay. Putting the text back would put the account path back at the tip, where the item 213 check now fails the gate.
+The four handoffs stay as committed, on the owner's word the same day: "we keep the handoffs for provenance and
+informing future agents if necessary".
+
+**What this adds to the question above.**
+
+- The item 213 check (`scripts/enforcement/personal_detail.py`) is a lint of option B's kind for one class of text.
+  Its `EXEMPT_PATHS` table, each entry with a reason, is the machine-readable list of records known to hold that text.
+- Two cases have now been decided by hand (item 129's wording, this scrub), which is option D in practice.
+- The one-line form of the rule failed: an agent that could not tell what a record was broke it. The handoff written
+  on this branch states the rule with the list of record kinds. That is prose, and it is **unenforced**: nothing
+  refuses an edit to a record.
+
+**Not verified:** whether any of the eight files is read by a check that compares its text to a stored value. The gate
+and CI passed on the scrubbed tree.
