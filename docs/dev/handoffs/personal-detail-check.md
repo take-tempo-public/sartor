@@ -1,4 +1,4 @@
-<!-- provenance: schema=1 session=105db186-795c-4005-bb26-e6a8f09e0fdb branch=feat/personal-detail-check commit=8a6a693f actor=amodal1 agent=anthropic/claude-fable-5-2 generated_at=2026-12-12 -->
+<!-- provenance: schema=1 session=105db186-795c-4005-bb26-e6a8f09e0fdb branch=feat/personal-detail-check commit=be1e4630 actor=amodal1 agent=anthropic/claude-fable-5-2 generated_at=2026-12-12 -->
 
 # Agent handoff — the gate now fails on a local account path in a tracked file (item 213); second and last branch of an unattended run; branch `feat/personal-detail-check`
 
@@ -9,6 +9,7 @@
 > - **This run was unattended and owner-approved** (question dialog and two plan approvals, 2026-12-12). Scope, in order: `fix/reserved-profile-names` (done, merged); this branch; `chore/board-reduction-options` (not built); deleting the old session scratchpads (done). Landing: "Push, PR, merge on exit 0 (Recommended)". **This file cannot know how its own push and PR went:** read `git log --oneline -8 main`, `git branch -a` and `gh pr list --state open --author "@me"` first.
 > - **The plan gate stopped this branch's first edit** ("PLAN RETIRED: branch 'fix/reserved-profile-names' has already merged"). I entered plan mode, rewrote the plan file for the two remaining branches and the owner approved it through `ExitPlanMode`. Nothing was bypassed.
 > - **A context compaction happened on the first branch.** What I carried across it came from a summary; I reconciled against git and the files before acting, and what I could not re-check is marked as such below.
+> - **This is the third version of this file.** The first two were pushed with the PR; each later version says what it corrects.
 > - **No subagent was used on this branch. No model call or eval was made by the product or the eval harness.**
 
 ---
@@ -66,6 +67,9 @@ On this branch, on top of `aca0bf31`:
 - `5cb9a5e8`: item 213's summary shortened to fit the 120-character cap. **`f1fdfa42` went in with `work_items check` failing**, because I piped the check through `tail` and read the pipe's exit code.
 - `8a6a693f`: the separator pattern takes any run of backslashes (red test first); one sample in the test file is built from pieces. **The gate test failed on `f1fdfa42` and `5cb9a5e8`**: once the test file was tracked, the check read that sample as an address. I found it on the next test run, before any gate or push.
 
+- `537dd17a`, `2215cfa0`: this handoff's first two versions (the second corrected a line about memory; see "Declared"). Both were pushed; PR #252 was opened on the first.
+- `be1e4630`: **the advisory CodeQL check failed on PR #252** (alert 484, `py/incomplete-url-substring-sanitization`, on the new module) while `python -m scripts.ci_wait 252` exited 0 on `2215cfa0`. The finding was right: the no-reply test was a suffix match, so a domain that only ended in the no-reply host's letters was allowed. I did not merge; I wrote a red test (`assert [] == ['email']`), made the match exact, and ran the gate again.
+
 **What was seen, and no more** (local Windows, Python 3.13, 2026-12-12; item 213's entry holds the detail):
 - Before the module existed: the test file failed at import.
 - With the module, before the scrub: `1 failed, 52 passed`; the gate test listed 14 findings in ten files (13 `profile-path`, 1 `pytest-temp`).
@@ -73,7 +77,12 @@ On this branch, on top of `aca0bf31`:
 - After the scrub: all tests in the file pass. One scan of the tracked tree took about 3 s.
 - `git diff --stat` for the scrub: 14 insertions, 13 deletions across the ten files and the ledger file; line endings unchanged on the three files I checked.
 
-**Gate:** `python -m scripts.gate` on tip `8a6a693f`, local Windows, 2026-12-12, one run: log marker `GATE_EXIT=0`; `4861 passed, 9 skipped in 360.78s` (non-UX); `205 passed, 4870 deselected, 1 xfailed, 1 xpassed in 485.18s` (UX); `gate: all steps passed.` `python -m scripts.gate --result`: `PASSED on this tree -- exit 0, failed step None, finished 2026-12-12T17:53:29-0800, HEAD 8a6a693`. No ` RERUN` line in the log. Pre-drain report: `2 stall(s) in 115 reach(es)`, both in tests that stall on purpose. This handoff's two commits came after that run and change only this file and the session's ledger file. With the handoff staged, the doc, ledger and personal-detail tests were run again: `482 passed, 4595 deselected`.
+**Gate:** `python -m scripts.gate`, local Windows, 2026-12-12, two runs on this branch, both passed.
+- On `8a6a693f`: log marker `GATE_EXIT=0`; `4861 passed, 9 skipped in 360.78s` (non-UX); `205 passed, 4870 deselected, 1 xfailed, 1 xpassed in 485.18s` (UX).
+- On `be1e4630`, the tip before this version of the handoff: log marker `GATE_EXIT=0`; `4862 passed, 9 skipped in 358.66s` (non-UX); `205 passed, 4871 deselected, 2 xpassed in 464.74s` (UX); `gate: all steps passed.` `python -m scripts.gate --result`: `PASSED on this tree -- exit 0, failed step None, finished 2026-12-12T18:20:13-0800, HEAD be1e463`.
+- Neither log has a ` RERUN` line. Pre-drain report in each: `2 stall(s) in 115 reach(es)`, both in tests that stall on purpose.
+- **Seen and not explained:** the UX tier reported `1 xfailed, 1 xpassed` on the first run (and on both of this session's earlier runs) and `2 xpassed` on the second. I did not look up which test is marked xfail or why it passed once. Nothing on this branch touches a UX test or the app.
+- The handoff's own commits change only this file and the session's ledger file. With the handoff staged, the doc, ledger and personal-detail tests were run again (first version: `482 passed, 4595 deselected`).
 
 ---
 
@@ -910,7 +919,9 @@ On this branch:
 2. **A check's exit code read through a pipe** (`work_items check | tail -1`, then a commit chained behind it). My memory notes name this trap; this is a recurrence, by me. **No mechanism authored on this branch.** A guard that refuses `&& git commit` after a piped check is conceivable in the Bash dispatcher; I did not build it and it was not in scope. Unenforced, and said here so it is not counted as covered.
 3. **A failure report that printed what it was built to hide** (pytest's assertion introspection printed the findings). First instance that I know of. **Mechanism authored on this branch:** `Finding` keeps its value out of its repr, pinned by `test_a_finding_does_not_show_its_value_when_printed`, and the gate test fails through `pytest.fail` with the value-free report.
 4. **A new check that fails on its own test file once that file is tracked.** Found by the check. Fixed by building the sample from pieces. No further mechanism: the gate test is the mechanism.
-5. **The plan gate retiring an approval mid-run** (a multi-branch plan approved once, then refused on the second branch). It worked as built. It costs an unattended run its later branches unless the owner is there to approve again. **No mechanism authored;** raised here for the owner: approve per branch up front, or accept the stop.
+5. **A merge rule satisfied while an advisory check was red** (`ci_wait` exit 0 with CodeQL failing on the branch's own new file). `ci_wait` reports advisory checks and never gates on them, as built. I read the failure before merging, and it was a real defect. **No mechanism authored:** nothing makes a session read a red advisory check that points at the branch's own diff. Unenforced; raised for the owner.
+6. **A handoff line made false by something done after it was written** (the memory line). Corrected by a second version. The standing rule is that the handoff is written last; I wrote a memory note after it. No mechanism authored.
+7. **The plan gate retiring an approval mid-run** (a multi-branch plan approved once, then refused on the second branch). It worked as built. It costs an unattended run its later branches unless the owner is there to approve again. **No mechanism authored;** raised here for the owner: approve per branch up front, or accept the stop.
 
 On this session's first branch (its handoff has the detail): a writer added to shared state without the lock its other writers hold (spy-lock tests authored; new writers unenforced); a test whose control depended on timing (rewritten; no general mechanism); a mechanism stated to the owner from reading code that a red test showed false; a subagent's report re-arming the witness pause; an audit dispatched alongside the edit it was meant to audit.
 
