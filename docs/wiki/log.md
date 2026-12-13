@@ -3917,3 +3917,11 @@ unfixed certification-requirement defect (item 194).
 **Checkpoint:** not advanced (scoped pass).
 
 **Retune signal:** a scribe told to add one sentence re-flowed the paragraph and lost existing text. Diff every scribe edit line by line before the audit; a scribe's report of what it added does not show what it removed.
+
+## 2026-12-13 — scoped close-out pass, `fix/created-profile-selection` (verified no-edit)
+
+**Trigger:** the branch changes `static/app.js` (`createUser` selects the profile name from the server's answer instead of the name as typed), a path `scripts/wiki_relevance.py` classifies as wiki-relevant.
+
+**Verified no-edit:** `grep -rn "createUser" docs/wiki/pages` returns two lines. `pages/managing-users.md:9` names `createUser` in its grounding stamp only, and a search of that page for "select" finds the delete section alone: the page does not say which name is selected after a create. `pages/frontend-wizard.md:494` says `createUser` arms the help tour, which this branch keeps. No page states the behaviour that changed, so no page is edited. No scribe or auditor ran.
+
+**Checkpoint:** not advanced (scoped pass).

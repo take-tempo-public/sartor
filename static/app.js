@@ -514,11 +514,16 @@ async function createUser() {
     const err = await res.json();
     return alert(err.error || 'Failed to create user');
   }
+  // Select the name the server stored, not the name as typed: `secure_filename` changes some
+  // names (an address loses its `@`), and a value that matches no option selects nothing.
+  let created = null;
+  try { created = await res.json(); } catch (_e) { /* answer without a body: use the typed name */ }
+  const storedName = (created && created.username) || data.username;
   hideNewUserForm();  // hide form, clear inputs, restore the "New user" button
   _armHelpTour();     // KW3: a brand-new user → walk them through the first run
   await loadUsers();
   loadCandidateRoster();  // the new candidate should appear in the roster too
-  document.getElementById('userSelect').value = data.username;
+  document.getElementById('userSelect').value = storedName;
   onUserSelect();
 }
 

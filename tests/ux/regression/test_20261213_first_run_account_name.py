@@ -10,8 +10,8 @@ it stands when Create is clicked. These tests pin what that form does today:
 * if the username field already holds an email address when the name is typed, which is what
   a browser's autofill does to a field marked `autocomplete="username"`, the name no longer
   reaches it, and the profile is created under the address with its `@` dropped.
-  The page then selects nothing, because it selects the name as typed and the server
-  stored a different one.
+  The page then selects that stored name (`fix/created-profile-selection`; before it,
+  the page selected the name as typed and so selected nothing).
 
 **What this does not show:** that an autofill is what happened on the owner's machine. Nothing
 here can observe that. It shows the form allows it, with no keystroke in the username field.
@@ -126,7 +126,13 @@ def test_an_autofilled_address_in_the_username_field_becomes_the_profile_name(
     config = fresh.app.config["CONFIGS_DIR"] / f"{_NAMED_AFTER_ADDRESS}.config"
     assert json.loads(config.read_text(encoding="utf-8"))["name"] == _NAME
 
-    # Second thing seen: nothing is selected afterwards. The page selects the name as it
-    # was typed (`createUser`, `static/app.js`), and the server stored a different one.
-    assert page.input_value(UserPicker.SELECT) == ""
-    assert page.evaluate("() => currentUser") == ""
+    # The page selects the name the server stored, not the name as typed. Before
+    # `fix/created-profile-selection` it selected the typed address, which matched no
+    # option, so nothing was selected (`createUser`, `static/app.js`).
+    page.wait_for_function(
+        "(name) => document.getElementById('userSelect').value === name",
+        arg=_NAMED_AFTER_ADDRESS,
+        timeout=DEFAULT_TIMEOUT_MS,
+    )
+    assert page.input_value(UserPicker.SELECT) == _NAMED_AFTER_ADDRESS
+    assert page.evaluate("() => currentUser") == _NAMED_AFTER_ADDRESS

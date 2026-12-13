@@ -82,3 +82,11 @@ pick says; for the owner):
 4. After a create, select the name the server answered with. This one is a defect whichever way the rest is decided.
 
 **Stays open**, waiting on the owner: build the new flow for the pick, or take some of the four smaller changes.
+
+### 2026-12-13 -- the owner's decisions; the fourth small change built (`fix/created-profile-selection`)
+
+Asked in a question dialog whether to build the new flow or take the smaller changes, the owner: "Design the new flow now". Before leaving for some hours the owner was asked how to hold the design sitting without them and answered: "Wait for me". So **no design was written in this session**; the sitting is the next session's, with the owner present. The owner also chose, in the scope dialog, "Small fix: created-profile name".
+
+**Built: small change 4.** After a create, the page selects the name in the server's answer, not the name as typed (`static/app.js`, `createUser`). Red first: with the trace test's last two assertions turned around, `1 failed, 2 passed in 53.91s`; after the fix, with the neighbouring first-run and profile tests, `14 passed in 26.56s`. Evidence: `docs/dev/diagnosis/created-profile-selection.md`.
+
+**Not built:** the naming flow (waits for the design sitting) and small changes 1 to 3 (not chosen). An email address in the username field still becomes the profile name. Status unchanged.
