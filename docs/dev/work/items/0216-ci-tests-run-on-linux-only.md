@@ -1,0 +1,32 @@
+```toml
+schema = 1
+id = 216
+kind = "item"
+title = "Every CI job runs on Linux: there is no Windows or macOS test job"
+status = "open"
+decision_owner = "user"
+branches = ["chore/board-picks-sweep"]
+refs = [
+  ".github/workflows/ci.yml",
+  "docs/dev/work/items/0200-ci-gaps-found-in-the-release-readiness-review.md",
+  "docs/dev/work/items/0145-launcher-and-per-os-pushbuttons.md",
+]
+summary = "ci.yml has no Windows or macOS job, though the launcher targets all three. Wanted before 1.1.0?"
+```
+
+Split out of item 200 (point 1) on the owner's pick of 2026-12-13: "Split into three items".
+
+**Observed 2026-12-08 on `main` at `14b3352` (item 200's observation, not re-checked today):** every CI job runs on
+`ubuntu-latest`. `.github/workflows/ci.yml` has no Windows or macOS job, though the launcher work (item 145) targets
+all three systems and the owner's first-run test was on macOS.
+
+**For the owner:** is a Windows or macOS job wanted before 1.1.0, and for which tier (the unit tests, or the browser
+tests too)? Not measured: how long either would take, or how many tests fail off Linux today. Two POSIX-only tests
+are skipped on Windows (`tests/test_personal_detail_commit_guard.py`), and local runs on this Windows machine pass
+the gate, which is evidence for Windows only as far as one machine goes.
+
+## Updates
+
+### 2026-12-13 -- filed on `chore/board-picks-sweep`
+
+Filed from item 200's point 1. Nothing built.

@@ -3,7 +3,7 @@ schema = 1
 id = 46
 kind = "item"
 title = "CI flake: test_reader_never_observes_a_partial_file's control arm fails when the naive writer doesn't tear"
-status = "open"
+status = "watching"
 decision_owner = "agent"
 refs = [
   "tests/test_hardening.py",
@@ -146,3 +146,7 @@ Dossier: `docs/dev/diagnosis/torn-read-control-arm.md`.
   mean something. Proposed `verified_by`, for the owner or a later session once that count
   exists: `tests/test_hardening.py::TestWriteContextAtomic::test_reader_never_observes_a_partial_file`
   with the run ids.
+
+### 2026-12-13 -- the owner's pick on the decisions page (`chore/board-picks-sweep`)
+
+Owner, decisions page, saved 2026-12-13 11:22 UTC: "Move to watching". Owner, question dialog, 2026-12-13, on the picks saved after the session began: "Record all, do status changes (Recommended)". Done: status is now `watching`.

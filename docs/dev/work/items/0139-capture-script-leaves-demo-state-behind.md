@@ -3,7 +3,7 @@ schema = 1
 id = 139
 kind = "item"
 title = "capture_screenshots leaves its demo user behind: cleanup skips on failure, and DB rows always persist"
-status = "open"
+status = "watching"
 decision_owner = "agent"
 branches = ["feat/docs-assets-enforcement"]
 refs = [
@@ -66,3 +66,9 @@ A third reviewer read the final code (`26d64ba2`) and ran only `tests/test_captu
 - A symlink or junction at a demo path is not tested.
 - A second Ctrl-C during cleanup skips the remaining steps.
 - Still not verified by a real run of the script, by design on this machine.
+
+## Updates
+
+### 2026-12-13 -- the owner's pick on the decisions page (`chore/board-picks-sweep`)
+
+Owner, decisions page, saved 2026-12-13 11:27 UTC: "Move to watching". Owner, question dialog, 2026-12-13, on the picks saved after the session began: "Record all, do status changes (Recommended)". Done: status is now `watching`.

@@ -82,3 +82,7 @@ informing future agents if necessary".
 
 **Not verified:** whether any of the eight files is read by a check that compares its text to a stored value. The gate
 and CI passed on the scrubbed tree.
+
+### 2026-12-13 -- the owner's pick on the decisions page (`chore/board-picks-sweep`)
+
+Owner, decisions page, saved 2026-12-13 11:16 UTC: "An errata file beside the records". Owner, question dialog, 2026-12-13, on the picks saved after the session began: "Record all, do status changes (Recommended)". Recorded only. The errata file is not designed or built in this session.

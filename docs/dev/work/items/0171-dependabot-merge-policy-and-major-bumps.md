@@ -184,3 +184,14 @@ main checkout. Not examined: the failing #127 log, the `capture-smoke.yml` failu
 ### 2026-12-13 -- the owner's pick on the decisions page (`feat/first-run-account-name`)
 
 Owner, decisions page, saved 2026-12-13 07:15 UTC: "Draft policy options for me next session". Recorded only: owner, question dialog, 2026-12-12, on picks that ask for work outside this run's four branches, "Record only (Recommended)". Nothing was done on this item in this run.
+
+### 2026-12-13 -- the four owner decisions, answered (`chore/board-picks-sweep`)
+
+`gh pr list --state open --author app/dependabot` today: **19 open PRs** (#10, #51, #54, #106, #109, #127, #137, #151, #175, #176, #177, #206, #207, #210, #212, #213, #220, #221, #236), the oldest from 2026-07-13. The four questions under "Owner decisions" were put to the owner in a question dialog, each option with its gain and risk. The answers, quoted:
+
+- **Q1, auto-merge:** "Yes, for those two classes (Recommended)". The two classes as asked: pip minor and patch except ruff; GitHub Actions minor and patch whose diff touches only workflows the PR checks run. It changes the ask-before-any-merge rule for bot PRs in those classes, and that change is to be written into `docs/dev/maintainer-lane.md` when the workflow is built.
+- **Q2, docs-site npm:** "No carve-out any more". The 2026-08-07 carve-out is withdrawn: docs-site follows the same table as everything else. **A consequence the session notes, not the owner's words:** the policy table's two docs-site rows said "owner decision, default manual" and "manual" for the framework bumps (`next`, `mermaid`); whether docs-site minor and patch now join the auto classes, and whether the framework bumps stay manual, is to be settled when the table is rewritten, by asking, not by reading this answer widely.
+- **Q3, the four release-path majors:** "Yes, resolve or pin with a reason (Recommended)". Before 1.1.0 each of #10, #51, #54 and #109 is bumped on a deliberate branch or kept at its pin with a written reason.
+- **Q4, merge queue:** "Yes, add a merge queue". It is a branch-protection change the owner makes by hand. Not looked at: how `scripts/ci_wait.py` and the close-out steps behave with a queue.
+
+**Nothing was built and no Dependabot PR was merged or closed.** The owner's instruction of 2026-12-08 (no Dependabot merges) stands until the workflow exists. Still owed before a build: the two "not yet observed" points above (why #127 fails; whether `release.yml` publishes on dispatch), the docs-site question under Q2, and the queue's effect on `ci_wait`. Status unchanged.

@@ -135,3 +135,7 @@ as an absolute path (the ini stays unshipped), and the shell ships as package da
 `tests/test_wheel_install.py` and a CI job now build and install the wheel. Still open for branch 2:
 the `[app]` extra, the stdlib-only launcher, and H2 (the index is checkout-only; `--setup` now skips
 it outside a checkout instead of reporting a failure).
+
+### 2026-12-13 -- the owner's pick on the decisions page (`chore/board-picks-sweep`)
+
+Owner, decisions page, saved 2026-12-13 11:27 UTC: "Keep open, own run next". Owner, question dialog, 2026-12-13, on the picks saved after the session began: "Record all, do status changes (Recommended)". Recorded only. Nothing was started; the launcher gets a run of its own.

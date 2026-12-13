@@ -39,3 +39,7 @@ before-and-after probe (the item 140 probe cost $0.87). The spend is the owner's
 ## Updates
 
 ### 2026-12-11 -- filed on `chore/board-picks-2026-12`
+
+### 2026-12-13 -- the owner's pick on the decisions page (`chore/board-picks-sweep`)
+
+Owner, decisions page, saved 2026-12-13 11:29 UTC: "Build a strip in the next run after this". Owner, question dialog, 2026-12-13, on the picks saved after the session began: "Record all, do status changes (Recommended)". Recorded only. Not built in this session.

@@ -3,11 +3,16 @@ schema = 1
 id = 133
 kind = "item"
 title = "There is no way to delete a candidate profile"
-status = "open"
+status = "closed"
+resolution = "A profile can be deleted from Settings (PRs #244 to #255): hard delete with the name typed, sample and reserved names refused, one lock so a delete leaves no row, a reused name refused while leftovers remain, and a profile switch clears the previous run on the page. Application id reuse is item 215. Closed on the owner's decision of 2026-12-13."
+verified_by = [
+  "tests/test_profile_delete.py::TestWhatADeleteLeavesReachable::test_a_delete_that_meets_a_busy_database_loses_nothing_and_can_be_repeated",
+  "tests/ux/regression/test_20261213_profile_switch_page_state.py",
+]
 decision_owner = "user"
 branches = ["feat/user-docs", "fix/profile-delete-leftovers", "fix/profile-delete-uncovered"]
 refs = ["blueprints/users.py", "templates/index.html:102-168"]
-summary = "Four uncovered points examined: two fixed, one left by pick; application id reuse awaits the owner."
+summary = "Closed 2026-12-13: profile delete built over PRs #244 to #255; application id reuse moved to item 215."
 ```
 
 **Observed in code (2026-09-29).** `blueprints/users.py` defines list, create, config, fetch and
@@ -187,3 +192,23 @@ Evidence, red tests and the mutation check: `docs/dev/diagnosis/profile-delete-u
 - **Still not covered:** the second tab (point 1); a request in flight during a switch; more than one server process;
   the macOS letter-case check; call-log rows of a deleted profile (owner's decision of 2026-12-11).
 - **Stays open.** The owner closes it.
+
+### 2026-12-13 -- closed on the owner's decision; id reuse moved to item 215 (`chore/board-picks-sweep`)
+
+Asked in a question dialog what to do about application id reuse, the owner: "Own item, decide before 1.1.0
+(Recommended)", an option that read "File the id reuse as its own item ... and close item 133 on what it has fixed".
+Item 215 is filed with the dossier's O-1, O-5 and O-6. The PR range in `resolution` is from the handoffs' record of
+this item's branches and was not re-derived from `git log`.
+
+**Closed with these still true, none of them fixed, each recorded above:**
+
+- An empty leftover folder, or a file that carries the name, does not refuse a reused name. Not asked today; unchanged.
+- Nothing in the product removes leftovers; the refusal tells the person to do it by hand.
+- A delete that meets a busy database answers with a message that blames an open file and holds the lock for about
+  six seconds. No data is lost (the owner's pick: "Reproduce first, fix if data is lost").
+- A request in flight during a profile switch can still write its answer onto the page. Not examined.
+- More than one server process, and the macOS letter-case check, were never tested.
+- Call-log rows of a deleted profile stay, by the owner's decision of 2026-12-11.
+
+The `verified_by` entries are a test and a test file named in this item's own entries and in the dossier; they were
+not run alone today (they run in the gate).

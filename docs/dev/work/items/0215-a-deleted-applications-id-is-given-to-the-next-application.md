@@ -1,0 +1,52 @@
+```toml
+schema = 1
+id = 215
+kind = "item"
+title = "A deleted application's id is given to the next application, and the id-keyed routes answer for whoever holds it"
+status = "open"
+decision_owner = "user"
+branches = ["chore/board-picks-sweep"]
+refs = [
+  "docs/dev/diagnosis/profile-delete-uncovered.md",
+  "db/models.py:751",
+  "blueprints/applications.py",
+  "blueprints/templates.py",
+  "tests/test_profile_delete.py",
+  "docs/dev/work/items/0133-no-way-to-delete-a-candidate-profile.md",
+]
+summary = "SQLite reuses a deleted application id; 21 routes answer by id alone. Stopping it is a migration: decide before 1.1.0."
+```
+
+Split out of item 133 on the owner's decision of 2026-12-13 (question dialog): "Own item, decide before 1.1.0
+(Recommended)". Nothing is built here. The evidence is item 133's, in
+`docs/dev/diagnosis/profile-delete-uncovered.md`; the three observations it rests on are quoted by their labels.
+
+**What was seen (2026-12-13, `fix/profile-delete-uncovered`):**
+
+- **O-1.** The database hands a deleted application's id to the next application, and the id-keyed route then
+  answers for the new owner. `tests/test_profile_delete.py`, `test_an_application_id_is_handed_to_the_next_profile`:
+  a profile with one application (id `n`) is deleted, `GET /api/applications/n` answers 404, a second profile is
+  seeded, its application holds id `n`, and `GET /api/applications/n` answers 200 naming the second profile.
+- **O-5.** `application.id` is a plain integer key (`db/models.py:751`); `grep -c "sqlite_autoincrement" db/models.py`
+  printed `0`.
+- **O-6.** Twenty-one routes are keyed by the application id alone (18 in `blueprints/applications.py`, 3 in
+  `blueprints/templates.py`).
+
+**What it means in use.** Since PR #255 one browser tab carries nothing keyed to the old id across a profile switch.
+A second tab left open on the old id would be served the new application. It needs one person, two tabs and a
+delete in between. That case was reasoned from O-1 and not driven in a browser.
+
+**What stopping it takes.** Never reusing an id means `AUTOINCREMENT` on the id-keyed tables, which in SQLite
+rebuilds each table: a schema migration over tables that hold the owner's data. It would want a consumer
+enumeration first (C-10), a backup, and a rehearsal on a copy of a real database. The other way, checking on each
+of the 21 routes that the application belongs to the profile the page is on, changes no schema and was not
+designed.
+
+**For the owner, before 1.1.0:** migrate, guard the routes, or record it as an accepted limit.
+
+## Updates
+
+### 2026-12-13 -- filed on `chore/board-picks-sweep`
+
+Filed when item 133 was closed. Not started. Which tables besides `application` are id-keyed in routes was not
+enumerated.

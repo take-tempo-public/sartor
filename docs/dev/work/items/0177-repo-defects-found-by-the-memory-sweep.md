@@ -126,3 +126,19 @@ template now reads ``(see `AGENTS.md`, "Branch before code changes")`` in place 
 `docs/dev/blast-radius/handoff-template-text.md`. **The other site of point 11 is untouched:**
 `CLAUDE.local.md:30` is the owner's private file. Point 11 is done for the repo and open for that
 file; the item stays open for its other points.
+
+### 2026-12-13 -- the owner's pick: what is left, listed; not closed (`chore/board-picks-sweep`)
+
+Owner, decisions page, saved 2026-12-13 11:27 UTC: "List what is left, close if only my file remains". Owner, question dialog, 2026-12-13, on the picks saved after the session began: "Record all, do status changes (Recommended)".
+
+**What is left, read from this item's own entries and not re-checked against the tree today:**
+
+- **Point 8** (tracked files name the e2e instance directory): the owner's call. Open.
+- **Point 9** (a guardrail owed for the Workflow tool relaying the last user prompt): needs a design. Open.
+- **Point 10** (`static/app.js` says tab-level help is "a later branch"): the owner's call. Open.
+- **Point 11:** the template site is done; the other site is `CLAUDE.local.md:30`, the owner's private file.
+- **Point 12** (item 156's note about the threaded `live_server`): needs a design. Open.
+- **Point 13** (`docs/dev/handoffs/diagnostics-run-cancel.md` and the threaded-server claim): the owner's call. Open.
+- Points 1 to 7 are recorded as corrected in the entries above.
+
+**More than the owner's file remains (points 8, 9, 10, 12 and 13), so the item is not closed.** Status unchanged.

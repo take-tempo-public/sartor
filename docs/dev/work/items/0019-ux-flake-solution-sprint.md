@@ -279,3 +279,7 @@ The owner chose "fix/* branch for item 30" from the three options in `docs/dev/d
   had chosen to stop at Phase A. This pick supersedes that. Neither figure was re-measured here.
 - Checked on this branch: `scripts/work_items.py` requires only that a `depends_on` id exists, so nothing in the
   script makes item 10 wait on this epic's status.
+
+### 2026-12-13 -- the owner's pick on the decisions page (`chore/board-picks-sweep`)
+
+Owner, decisions page, saved 2026-12-13 11:21 UTC: "Keep open, item 30 fix next". Owner, question dialog, 2026-12-13, on the picks saved after the session began: "Record all, do status changes (Recommended)". Recorded only. Item 30's fix is not in this session's approved plan and was not started.

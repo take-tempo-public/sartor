@@ -20,3 +20,7 @@ harness patch), A4 prior applications → Pipeline. Children: items 20, 34.
 ## Updates
 
 ### 2026-08-04 — filed during chore/v11-march-kickoff
+
+### 2026-12-13 -- the owner's pick on the decisions page (`chore/board-picks-sweep`)
+
+Owner, decisions page, saved 2026-12-13 11:21 UTC: "Have the next run read the children and report". Owner, question dialog, 2026-12-13, on the picks saved after the session began: "Record all, do status changes (Recommended)". Recorded only. The children were not read in this session.

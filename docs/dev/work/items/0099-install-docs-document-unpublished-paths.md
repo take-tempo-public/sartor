@@ -3,7 +3,8 @@ schema = 1
 id = 99
 kind = "item"
 title = "install.md documents two distribution paths that have never been published"
-status = "open"
+status = "blocked"
+blocked_on = "item 3: the owner-only GitHub settings that publishing needs (owner's pick, decisions page, 2026-12-13)"
 decision_owner = "agent"
 branches = [
   "feat/install-onboarding-preflight","docs/container-persistence-guidance"]
@@ -95,3 +96,7 @@ longer has, and to push every tag at once, which with ten older local tags makes
 workflow event at all. It now describes a TestPyPI rehearsal first and a single named tag.
 `release.yml` could also have published to PyPI from any manual run; it can't now
 (`tests/test_release_workflows.py`). Neither workflow has been executed, so this item stays open.
+
+### 2026-12-13 -- the owner's pick on the decisions page (`chore/board-picks-sweep`)
+
+Owner, decisions page, saved 2026-12-13 11:23 UTC: "Mark blocked on item 3". Owner, question dialog, 2026-12-13, on the picks saved after the session began: "Record all, do status changes (Recommended)". Done: status is now `blocked`, `blocked_on` item 3 (it already depended on item 3).

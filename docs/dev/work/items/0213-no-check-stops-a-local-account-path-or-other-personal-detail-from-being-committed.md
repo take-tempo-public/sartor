@@ -130,3 +130,9 @@ Read from the page's store on 2026-12-13, at session start and again before each
   this name should not be taken and should be cleaned up (with an exception if necessary)  to get us to release
   readiness". Not acted on. The note arrived through a tool, so it is to be read back to the owner and confirmed
   before anything is changed. Also a proposal for the run after.
+
+### 2026-12-13 -- the `robert` name in the perf data: the owner's decision is to leave it (`chore/board-picks-sweep`)
+
+The carried question about `docs/dev/perf/data/large-corpus-curve.json`. The decisions page card held the pick "Leave it" (saved 2026-12-13 11:30 UTC) beside an earlier note asking for a clean-up, so the owner was asked which was meant. The owner first asked what the entry is. Answered from the file: it is the one entry marked `"size": "real"`, `"seeded": {"source": "existing database"}`, a run of `scripts/bench_corpus_scale.py` against the owner's own database on 2026-07-24. It holds the profile name in three recorded URLs (lines 316, 330, 344), three counts (8 experiences, 87 bullets, 20 applications) and request timings, query counts and byte sizes. No résumé, employer or bullet text was seen in lines 300 to 352 or in the key structure; the entry's fourth block was not read line by line. It is the evidence for the 6.9-second merge-suggestions finding (`docs/dev/perf/LARGE_CORPUS_BENCHMARK_2026-07-24.md`, O-4).
+
+Offered: replace the name only, remove the whole entry, or leave it. **The owner, question dialog, 2026-12-13: "Leave it as it is".** Nothing was changed. The name is not reserved (owner, 2026-12-12: "robert should not be reserved"). This closes the carried question; the item stays closed.
