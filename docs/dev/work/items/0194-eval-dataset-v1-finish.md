@@ -96,3 +96,7 @@ Answers the 2026-10-31 finding that a record keeps neither the generated text no
 ### 2026-12-10 -- step 3, the calibration run, done on chore/eval-calibration-run
 
 All 132 golden-v1 fixtures, assemble mode, one at a time, `PROMPT_VERSION` `2026-12-10.2`: $21.34 against a cap of $27.81, no failed fixture. Results, method and what was not measured: `docs/dev/diagnosis/eval-calibration-run.md`; summary in `evals/TUNING_LOG.md`. **`scenario_misaligned`: 16 of 96 iteration cells (16.7%)**, reported and accepted per the owner's standing answer. Judge errors: 1 of 872 calls. `python -m evals.eval_catalog measure --write` was run and `evals/catalog/costs.json` is updated. **Judge-to-judge agreement was not measured** (each cell was judged once), so that part of step 3 is still open. **Found, not acted on:** grounding averages 2.50 over the 75 cells where the letter or résumé contains a banned phrase and 4.77 over the other 57, and most hits read are honest gap statements; 4 résumé hits are `Interaction Design` matching the candidate's own degree field. **Step 4 (tier sizes): a proposal only**, in the dossier. Steps 5 and 6 untouched. Status unchanged.
+
+### 2026-12-13 -- the owner's pick on the decisions page (`feat/first-run-account-name`)
+
+Owner, decisions page, saved 2026-12-13 07:13 UTC: "Walk me through it next session". Recorded only: owner, question dialog, 2026-12-12, on picks that ask for work outside this run's four branches, "Record only (Recommended)". Nothing was done on this item in this run.

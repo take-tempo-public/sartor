@@ -82,3 +82,7 @@ Filed at the owner's explicit request: *"make sure that we document that so that
 governance is extracted that is flagged as a gap that won't be missed."* Documented in the
 canonical enforcement home **and** pinned by a test, rather than recorded only here — a note
 alone would be the exact non-compliance C-11 was adopted the same day to forbid.
+
+### 2026-12-13 -- the owner's pick on the decisions page (`feat/first-run-account-name`)
+
+Owner, decisions page, saved 2026-12-13 07:14 UTC: "Keep open". Recorded only: owner, question dialog, 2026-12-12, on picks that ask for work outside this run's four branches, "Record only (Recommended)". Nothing was done on this item in this run.

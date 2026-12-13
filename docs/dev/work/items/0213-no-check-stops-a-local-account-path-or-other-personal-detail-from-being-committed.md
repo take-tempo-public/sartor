@@ -115,3 +115,18 @@ Left for the owner, not decided here:
 - `docs/dev/perf/data/large-corpus-curve.json` records three API URLs for a profile named
   `robert`. That is a route, not a path, and the check does not report it.
 - History still holds everything the tip held.
+
+### 2026-12-13 -- three picks from the decisions page (`feat/first-run-account-name`)
+
+Read from the page's store on 2026-12-13, at session start and again before each branch of the run; unchanged each time.
+
+- **Whether this item stays closed.** Owner, saved 2026-12-13 04:13 UTC: "Leave closed". It stays closed. The
+  commit-time guard was filed and closed as item 214 (`feat/personal-detail-commit-guard`).
+- **The seven allow-listed fixture addresses.** Owner, saved 2026-12-13 04:15 UTC: "Move them to example.com in a small
+  branch". Not done in this run: the owner had already said, in chat on 2026-12-12, that this stays a proposal for the
+  run after. It is in this run's closing report as that proposal.
+- **The `robert` profile name in `docs/dev/perf/data/large-corpus-curve.json`.** No option picked. The owner's note on
+  the card, saved 2026-12-13 04:15 UTC, quoted as stored: "this might be my private data. we want to make sure it isn't.
+  this name should not be taken and should be cleaned up (with an exception if necessary)  to get us to release
+  readiness". Not acted on. The note arrived through a tool, so it is to be read back to the owner and confirmed
+  before anything is changed. Also a proposal for the run after.

@@ -5,9 +5,9 @@ kind = "item"
 title = "First run offers no account-naming step; the account is named after the email address"
 status = "open"
 decision_owner = "agent"
-branches = ["docs/first-run-account-naming-finding"]
+branches = ["docs/first-run-account-naming-finding", "feat/first-run-account-name"]
 refs = ["onboarding/corpus_import.py", "docs/walkthrough.md"]
-summary = "No first-run step to name the account; it defaults to the email address while settings shows the real name."
+summary = "Traced: an address in the username field becomes the profile name. The picked naming step needs a new flow."
 ```
 
 **Observed by the owner on a first-run install** (2026-09-02, macOS native install, fresh
@@ -44,3 +44,41 @@ have, and item 105's education-import gap found in the same session.
 
 Owner's report, verbatim in substance: never had a chance to name the account; it imported a
 résumé and made the account name the email address, though settings had the name set.
+
+### 2026-12-13 -- the creation path traced; the picked naming step not built (`feat/first-run-account-name`)
+
+Owner's scope, 2026-12-12: "Item 107 account naming". Pick read from the decisions page before this branch started:
+"Ask for a name, pre-filled from the résumé" (saved 2026-12-13 04:12 UTC). The committed trace is
+`tests/ux/regression/test_20261213_first_run_account_name.py` (`3 passed in 7.29s`).
+
+**Where a profile's name comes from (read from code, then driven in a browser).**
+
+- One place creates a profile: `POST /api/users` (`blueprints/users.py`, `create_user`), called by the new-profile
+  form. A grep for an email-to-username derivation in the product found none; the item's own grep was right.
+- The name is whatever the form's username field holds when **Create** is clicked. The form asks for the full name
+  first and fills the username from it, and has done since `de8d6c9f` (2026-07-07), before the owner's observation.
+- **Seen in the browser:** when the username field already holds an email address, typing the name no longer
+  changes it. Any input in that field, a keystroke or not, stops the fill from the name (`_onNewUsernameInput`). The
+  field is marked `autocomplete="username"`, which is what a browser or a password manager fills with an address.
+  The profile is then created under the address with its `@` dropped, and its settings hold the real name. That
+  matches the owner's report line for line.
+- **Also seen:** after that create, no profile is selected. The page selects the name as typed (`createUser`,
+  `static/app.js:521`), and the server stored a different one.
+- **Not shown, and not showable from here:** that an autofill is what happened on the owner's machine on 2026-09-02.
+  The trace shows the form allows it with no keystroke in the username field. The commit the owner's install was
+  built from is not recorded.
+
+**Why the pick was not built.** Pre-filling the name from the résumé needs a résumé in hand before a profile
+exists. Every upload and import route today is under `/api/users/<username>/` and needs the profile first, and
+reading a name out of a résumé is a new parser step or a model call. That is a new import-before-create flow. Owner,
+question dialog, 2026-12-12, for exactly that case: "Stop that branch, report (Recommended)". Nothing was built.
+
+**Smaller changes that would stop an address becoming the name, without the new flow** (none built; none is what the
+pick says; for the owner):
+
+1. Mark the username field so browsers do not fill it as a login name.
+2. Count only a keystroke as "the person edited the username", not an autofill.
+3. Refuse a username that holds `@`, or fill it from the name instead.
+4. After a create, select the name the server answered with. This one is a defect whichever way the rest is decided.
+
+**Stays open**, waiting on the owner: build the new flow for the pick, or take some of the four smaller changes.

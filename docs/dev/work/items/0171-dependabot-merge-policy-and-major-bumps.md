@@ -180,3 +180,7 @@ Filed from a read-only board review at the owner's request. Evidence gathered wi
 triggers. Filed from a separate worktree off `main` because another agent was working in the
 main checkout. Not examined: the failing #127 log, the `capture-smoke.yml` failure cause, whether
 `release.yml` publishes on dispatch, and the contents of the 23 alerts.
+
+### 2026-12-13 -- the owner's pick on the decisions page (`feat/first-run-account-name`)
+
+Owner, decisions page, saved 2026-12-13 07:15 UTC: "Draft policy options for me next session". Recorded only: owner, question dialog, 2026-12-12, on picks that ask for work outside this run's four branches, "Record only (Recommended)". Nothing was done on this item in this run.
