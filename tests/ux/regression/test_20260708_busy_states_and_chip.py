@@ -727,201 +727,185 @@ def test_corpus_reload_preserves_scroll_position(
     assert after == before, f"scroll position not preserved: {before} -> {after}"
 
 
+# ---------------------------------------------------------------------------
+# Item 62. Two helpers for the test below. Both run inside ONE page.evaluate
+# and count animation frames, never wall-clock time, so the test does not
+# depend on how fast the machine is.
+# ---------------------------------------------------------------------------
+
+# Resolves once scrollHeight AND scrollY have both held still for 20 frames in
+# a row (the profile panel's collapse runs 240ms and a smooth scroll moves
+# every frame, so neither can hide inside 20 still frames). Gives up after 600
+# frames and says so; the caller asserts `stable`.
+_SCROLL_AND_HEIGHT_STABLE_JS = r"""
+() => new Promise((resolve) => {
+  let lastH = -1, lastY = -1, same = 0, frames = 0;
+  const tick = () => {
+    const h = document.documentElement.scrollHeight, y = window.scrollY;
+    same = (h === lastH && y === lastY) ? same + 1 : 0;
+    lastH = h; lastY = y; frames++;
+    if (same >= 20) return resolve({stable: true, h: h, y: y, frames: frames});
+    if (frames > 600) return resolve({stable: false, h: h, y: y, frames: frames});
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+})
+"""
+
+# Starts the wizard's own render (its smooth scrollIntoView), watches frame by
+# frame until the viewport has visibly left 0 and not yet reached the panel,
+# and only then issues the explicit scroll. `y_at_scroll` is the position the
+# animation had reached when the explicit scroll was made; `in_flight` is
+# false if the animation was never seen between its two ends.
+#
+# `viaTask` picks WHERE in the frame the explicit scroll is made, because that
+# decides the outcome in Chromium (item 62, 2026-12-13: 96 of 96 held inside
+# the frame callback, 0 of 96 from a task queued by it). false = inside the
+# animation-frame callback; true = from a setTimeout(0) queued in it, which is
+# how a click handler, a timer or a fetch continuation arrives.
+_EXPLICIT_SCROLL_DURING_WIZARD_SCROLL_JS = r"""
+([target, panelTop, viaTask]) => new Promise((resolve) => {
+  _wizardRender();
+  let frames = 0;
+  const act = () => {
+    const y = window.scrollY;
+    window.scrollTo(0, target);
+    resolve({in_flight: y > 0 && y < panelTop - 1, y_at_scroll: y, frames: frames});
+  };
+  const tick = () => {
+    const y = window.scrollY;
+    frames++;
+    if (y > 0 && y < panelTop - 1) {
+      return viaTask ? setTimeout(act, 0) : act();
+    }
+    if (y >= panelTop - 1 || frames > 600) {
+      return resolve({in_flight: false, y_at_scroll: y, frames: frames});
+    }
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+})
+"""
+
+
 @pytest.mark.ux
-@pytest.mark.xfail(
-    reason=(
-        "O-15 + F-7 (docs/dev/diagnosis/ux-scroll-wizard-rail-flake.md). Two reasons, "
-        "and the second is why this is not merely a flaky test: (1) F-7 established the "
-        "wizard rail is not involved in mode C at all — instrumenting the REAL test found "
-        "exactly one _wizardRender call in 6/6 runs, always early, and the 300->369 "
-        "signature is a height-tracking shift, not a scroll to #panelJD. So this asserts "
-        "a property of a NON-mechanism. (2) O-15: this instrument passes locally 5/5 but "
-        "fails on CI 3/3 with NEGATIVE drift (300->245), so its assertion is "
-        "environment-dependent — which is itself the finding, not a defect to tune away. "
-        "strict=False so BOTH outcomes are legal and the test keeps RUNNING on every CI "
-        "run: its xfail/xpass status is the live signal that caught the CI-vs-local "
-        "divergence in the first place, and that signal is the reason this is marked "
-        "rather than deleted. DO NOT 'fix' this by widening a tolerance or pinning the "
-        "number — if the question needs answering, re-run it sampling `h` at both ends, "
-        "on both environments."
-    ),
-    strict=False,
-)
-def test_wizard_render_smooth_scroll_creeps_explicit_baseline(
-    page: Page, live_server: str, ux_app: ModuleType, monkeypatch: pytest.MonkeyPatch
+@pytest.mark.parametrize("via_task", [False, True], ids=["frame-callback", "ordinary-task"])
+def test_explicit_scroll_during_wizard_smooth_scroll_is_final(
+    page: Page,
+    live_server: str,
+    ux_app: ModuleType,
+    monkeypatch: pytest.MonkeyPatch,
+    via_task: bool,
 ) -> None:
-    """C-7 INSTRUMENT for scroll-flake "mode C" (the last of four failure
-    modes of test_corpus_reload_preserves_scroll_position above; modes A/B/D
-    were fixed on fix/ux-scroll-position-flake -- see docs/dev/diagnosis/
-    ux-scroll-position-flake.md "## The fix" -- and are structurally
-    unrelated to this one, Inferred Sec3 there).
+    """An explicit scroll the product makes while the wizard's own smooth
+    scroll is still moving stays where it was put.
 
-    Isolates whether `_wizardRender`'s own `scrollIntoView({behavior:
-    'smooth'})` (app.js:7093-7095, fired by `wizardInit()` -- app.js:6969 --
-    which `onUserSelect()` -- app.js:451 -- calls as its LAST statement,
-    itself the tail of an async chain: loadConfig -> _landingTab ->
-    _activateTab -> _loadPersonaOptions -> wizardInit (A4, feat/prior-apps-
-    pipeline: the chain's own refreshApplications step was removed along with
-    the panel it refreshed) can still be mid-animation when an UNRELATED later explicit
-    `window.scrollTo()` sets a baseline -- and whether that baseline then
-    drifts, with ZERO corpus reload / refreshCorpus() / _captureScrollY /
-    _restoreScrollY involved anywhere in this test. This rules out any
-    interaction with the already-fixed capture/restore primitives entirely:
-    if this fails, the defect is proven to live in the wizard-render /
-    native-smooth-scroll path alone.
+    `_wizardRender()` ends in `scrollIntoView({behavior: 'smooth'})` on the
+    active step's panel. This test starts that scroll, waits until the viewport
+    is observably part-way there, makes an explicit `window.scrollTo(0, 300)`,
+    and requires the page to come to rest at exactly 300. It does so from both
+    places a caller can be: inside an animation-frame callback, and from an
+    ordinary task (how a click handler, a timer or a fetch continuation
+    arrives). In Chromium the browser alone honours only the first; the second
+    is the product's to guarantee (`static/app.js`, the wrapped `window.scrollTo`).
 
-    UserPickerPage.select() only waits for `#userSelect.value` to update --
-    fired SYNCHRONOUSLY by the native `change` event -- not for
-    onUserSelect()'s own async chain (and therefore not for wizardInit()) to
-    complete. So instead of guessing a wall-clock delay (which is exactly
-    what made the original failure CPU-load-dependent, ~12-17%/attempt), this
-    synchronizes on the scroll spy actually observing the wizard's own
-    `scrollIntoView` call fire -- deterministic w.r.t. WHEN the race window
-    opens, not IF it opens. No CPU saturation needed.
+    It replaces two non-strict xfail instruments (item 62). They asked this
+    question with a wall-clock wait on a page that had become too short to
+    scroll to 300 at all, so their baseline was the page's own scroll limit and
+    their outcome followed the profile panel's collapse, not the wizard's
+    scroll.
 
-    Falsification (charter C-7): if `after == before`, the wizard's animation
-    was NOT still live at this synchronization point and mode C's attributed
-    mechanism is at least incomplete as stated -- widen the instrument,
-    report, do not fix on this basis alone. If `after != before`, the
-    mechanism is confirmed at its simplest possible reproduction.
+    What makes this one deterministic:
+
+    - Nothing is touched until the select tail's own scroll and the profile
+      panel's collapse have come to rest, so no stray animation is in flight
+      when the test starts measuring.
+    - A spacer makes the page tall enough that both 300 and the panel's top
+      are reachable, so nothing is clamped.
+    - Every wait counts animation frames until height and position hold still;
+      there is no fixed sleep.
+    - A control arm runs first: the explicit scroll FIRST, then the render.
+      There the render is the later instruction and must win (the page ends at
+      the panel's top). If smooth scrolling did nothing in this browser, the
+      control fails and the test says so, where the main arm alone would pass
+      for the wrong reason.
+
+    Limits: the "ordinary task" is one position in the frame (a task queued
+    from the frame callback), the one measured to fail without the product's
+    guard; other positions are not enumerated. A person's own wheel or touch
+    scroll is not exercised. This is not a test of the Corpus or Compose scroll
+    capture and restore; those have their own tests in this file.
     """
     cid = seed_user(ux_app, "alice")
-    for i in range(20):
-        seed_exp_with_bullets(cid, company=f"Company {i}")
+    seed_exp_with_bullets(cid, company="Company 0")
     install_llm_stubs(ux_app, monkeypatch)
 
     page.add_init_script(_SCROLL_SPY_JS)
     BasePage(page, live_server).load()
     page.evaluate(_SCROLL_SPY_NAMED_HOOKS_JS)
-
     UserPickerPage(page, live_server).select("alice")
-    # No tab click, no refreshCorpus call anywhere in this test -- isolates
-    # wizardInit()'s own _wizardRender() scrollIntoView as the sole actor.
+    # The select tail's own wizardInit() render has fired; then let its scroll
+    # and the profile panel's collapse finish before anything is touched. (An
+    # explicit scroll made here while that scroll is still moving is the very
+    # case under test, and it must not be part of the setup.)
     page.wait_for_function(
         "() => (window.__scrollSpy || []).some(e => e.source === 'scrollIntoView')",
         timeout=15_000,
     )
+    tail = page.evaluate(_SCROLL_AND_HEIGHT_STABLE_JS)
+    assert tail["stable"], f"the select tail never came to rest: {tail}"
+    page.evaluate(
+        "() => { const s = document.createElement('div'); s.style.height = '3000px';"
+        " document.body.appendChild(s); window.scrollTo(0, 0); }"
+    )
+    settled = page.evaluate(_SCROLL_AND_HEIGHT_STABLE_JS)
+    if not settled["stable"] or settled["y"] != 0:
+        _dump_scroll_spy(page, "explicit-scroll-setup", settled["y"], 0)
+    assert settled["stable"] and settled["y"] == 0, f"setup did not settle at the top: {settled}"
 
-    page.evaluate("() => window.scrollTo(0, 300)")
-    before = page.evaluate("() => window.scrollY")
-    if before <= 0 or os.environ.get("SCROLL_SPY_ALWAYS"):
-        _dump_scroll_spy(page, "wizard-only-before", before)
-    assert before > 0, "test setup didn't actually scroll the page"
+    target = 300
+    geo = page.evaluate(
+        "() => { const p = document.getElementById('panelJD').getBoundingClientRect();"
+        " return {panel_top: p.top + window.scrollY,"
+        " max: document.documentElement.scrollHeight - window.innerHeight}; }"
+    )
+    panel_top = geo["panel_top"]
+    # The two landing places must be far enough apart to tell them from each
+    # other, and both must be reachable.
+    assert panel_top - target > 50, f"setup: panel top too close to {target}: {geo}"
+    assert geo["max"] > panel_top + 500, f"setup: page not tall enough: {geo}"
 
-    page.wait_for_timeout(100)  # give any in-flight animation frame(s) a chance to land
-    after = page.evaluate("() => window.scrollY")
-    if after != before or os.environ.get("SCROLL_SPY_ALWAYS"):
-        _dump_scroll_spy(page, "wizard-only-after", after, before)
-    assert after == before, (
-        f"_wizardRender's own scrollIntoView (app.js:7093-7095) creeps an "
-        f"unrelated later baseline with ZERO refreshCorpus / corpus-reload "
-        f"involvement: {before} -> {after}. Confirms mode C is a pure "
-        f"wizard-render / native-smooth-scroll race, structurally "
-        f"independent of _captureScrollY/_restoreScrollY (docs/dev/"
-        f"diagnosis/ux-scroll-wizard-rail-flake.md)."
+    # Control arm: explicit scroll first, render second. The render is the
+    # later instruction, so the page must end at the panel's top.
+    page.evaluate(f"() => {{ window.scrollTo(0, {target}); _wizardRender(); }}")
+    control = page.evaluate(_SCROLL_AND_HEIGHT_STABLE_JS)
+    if not control["stable"] or abs(control["y"] - panel_top) > 1:
+        _dump_scroll_spy(page, "explicit-scroll-control", control["y"], target)
+    assert control["stable"], f"control arm never came to rest: {control}"
+    assert abs(control["y"] - panel_top) <= 1, (
+        f"control arm: a render made AFTER an explicit scroll should take the page to the "
+        f"panel's top ({panel_top}), but it rested at {control['y']}. The wizard's smooth "
+        f"scroll is not doing what this test assumes, so the main arm would prove nothing."
     )
 
+    page.evaluate("() => window.scrollTo(0, 0)")
+    reset = page.evaluate(_SCROLL_AND_HEIGHT_STABLE_JS)
+    assert reset["stable"] and reset["y"] == 0, f"could not return to the top: {reset}"
 
-@pytest.mark.ux
-@pytest.mark.xfail(
-    reason=(
-        "F-4 (docs/dev/diagnosis/ux-scroll-wizard-rail-flake.md): this instrument "
-        "forces an ordering the REAL test never takes. Instrumenting "
-        "test_corpus_reload_preserves_scroll_position showed exactly ONE _wizardRender "
-        "call in 6/6 runs, always ~500ms BEFORE the baseline — there is no second call "
-        "and no late call in the wild. The behavior asserted here is real browser "
-        "behavior but is NOT mode C, so its outcome is not a gate signal (the dossier's "
-        "'## Acceptance bar' says so explicitly). Kept as negative-space coverage rather "
-        "than deleted: it is the evidence that killed the late-render theory. "
-        "strict=False because the underlying effect reproduces ~9/10, not 10/10, so it "
-        "may legitimately xpass."
-    ),
-    strict=False,
-)
-def test_wizard_render_firing_after_baseline_creeps_it(
-    page: Page, live_server: str, ux_app: ModuleType, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """C-7 INSTRUMENT, second experiment for mode C -- forces the OPPOSITE
-    ordering from test_wizard_render_smooth_scroll_creeps_explicit_baseline
-    above, after that test's own captured spy dump falsified the ordering it
-    assumed (see docs/dev/diagnosis/ux-scroll-wizard-rail-flake.md O-1/O-2):
-    there, wizardInit()'s scrollIntoView fired ~61ms BEFORE this test's own
-    `scrollTo(0, 300)`, and the explicit scrollTo cleanly CANCELLED the
-    in-flight smooth animation with zero drift. That is the opposite of what
-    a "residual, still-settling" animation implies.
-
-    This experiment tests the reverse: does a `_wizardRender()` call (the
-    same real production function, app.js:7043, called directly the same way
-    Chip 2's tests called `_captureScrollY`/`_restoreScrollY` directly)
-    firing AFTER an explicit baseline is already established creep that
-    baseline away? Rationale for trying this ordering: under CPU load,
-    wizardInit()'s OWN async chain (onUserSelect -> loadConfig ->
-    _landingTab -> ... -> wizardInit -> _wizardRender, app.js:394-451) could
-    plausibly be delayed past the point the corpus test has already clicked
-    the tab and established its own scrollTo(0,300) baseline -- i.e.
-    late-arriving, not residual-from-earlier.
-
-    CONFIRMED (O-2): with a 100ms read-delay (matching the real corpus
-    test's own `page.wait_for_timeout(100)`) this did not reproduce in 5/5
-    tries -- the ~69px animation (300 -> #panelJD's ~369) hadn't progressed
-    far enough to register a *different* value yet, even though the spy
-    still showed it in flight past the 100ms mark on inspection. Widening
-    the read-delay to 350ms -- still well under the real test's own total
-    elapsed time once `refreshCorpus()`'s corpus-card re-render/settle is
-    counted -- reproduces deterministically: 4/5 runs failed with the same
-    "before -> partial-target" shape mode C's own captured traces show
-    (`300 -> 306`, `300 -> 309`, etc. -- never `300 -> 369` exactly, because
-    a fresh 69px animation is caught at whatever point its 350ms window
-    lands, not necessarily its end). This is the confirmed mechanism: mode C
-    requires the wizard render's scrollIntoView to fire (or still be
-    animating) AFTER the baseline is read, not merely be a residual
-    animation from strictly before it.
-    """
-    cid = seed_user(ux_app, "alice")
-    for i in range(20):
-        seed_exp_with_bullets(cid, company=f"Company {i}")
-    install_llm_stubs(ux_app, monkeypatch)
-
-    page.add_init_script(_SCROLL_SPY_JS)
-    BasePage(page, live_server).load()
-    page.evaluate(_SCROLL_SPY_NAMED_HOOKS_JS)
-
-    UserPickerPage(page, live_server).select("alice")
-    # Let the FIRST (setup) scrollIntoView fully settle before this
-    # experiment's own baseline -- isolates a SECOND, later-firing render
-    # call as the sole variable, rather than confounding with the first.
-    page.wait_for_function(
-        "() => (window.__scrollSpy || []).some(e => e.source === 'scrollIntoView')",
-        timeout=15_000,
+    # Main arm: the render's smooth scroll is in flight when the explicit
+    # scroll is made.
+    fired = page.evaluate(_EXPLICIT_SCROLL_DURING_WIZARD_SCROLL_JS, [target, panel_top, via_task])
+    final = page.evaluate(_SCROLL_AND_HEIGHT_STABLE_JS)
+    if not fired["in_flight"] or not final["stable"] or final["y"] != target:
+        _dump_scroll_spy(page, "explicit-scroll-main", final["y"], target)
+    assert fired["in_flight"], (
+        f"the wizard's smooth scroll was never seen part-way ({fired}); the explicit scroll "
+        f"was not made during an animation, so this run shows nothing"
     )
-    page.wait_for_timeout(500)  # generous settle window for the first animation
-
-    page.evaluate("() => window.scrollTo(0, 300)")
-    before = page.evaluate("() => window.scrollY")
-    if before <= 0 or os.environ.get("SCROLL_SPY_ALWAYS"):
-        _dump_scroll_spy(page, "reversed-order-before", before)
-    assert before > 0, "test setup didn't actually scroll the page"
-
-    # Fire a SECOND _wizardRender() call directly -- the real production
-    # function, not a simulation -- immediately after the baseline is set.
-    page.evaluate("() => _wizardRender()")
-
-    # 350ms, not the real test's own 100ms: see O-2 in the docstring above --
-    # a plain 100ms window under-catches this specific ~69px animation, but
-    # the real corpus test's total elapsed time (refreshCorpus's own
-    # card-re-render/settle, which this isolated instrument deliberately
-    # doesn't call) plausibly provides the extra margin in the wild.
-    page.wait_for_timeout(350)
-    after = page.evaluate("() => window.scrollY")
-    if after != before or os.environ.get("SCROLL_SPY_ALWAYS"):
-        _dump_scroll_spy(page, "reversed-order-after", after, before)
-    assert after == before, (
-        f"a _wizardRender() call (app.js:7043) firing AFTER an explicit "
-        f"baseline creeps that baseline away within a 350ms read window: "
-        f"{before} -> {after}. Confirms mode C's mechanism requires the "
-        f"wizard render to fire LATE (after the baseline is set), not "
-        f"merely be a residual animation from before it (docs/dev/"
-        f"diagnosis/ux-scroll-wizard-rail-flake.md)."
+    assert final["stable"], f"main arm never came to rest: {final}"
+    assert final["y"] == target, (
+        f"an explicit scrollTo(0, {target}) made while the wizard's smooth scroll was in "
+        f"flight (at y={fired['y_at_scroll']}) did not hold: the page rested at {final['y']}"
     )
 
 

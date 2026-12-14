@@ -6397,20 +6397,58 @@ const _scrollRestoreNative = {
 };
 let _scrollCaptureOrdinal = 0;
 let _scrollInterruptGen = 0;
-window.scrollTo = function (...args) {
-  _scrollInterruptGen++;
-  return _scrollRestoreNative.scrollTo(...args);
-};
-window.scroll = function (...args) {
-  _scrollInterruptGen++;
-  return _scrollRestoreNative.scroll(...args);
-};
-window.scrollBy = function (...args) {
-  _scrollInterruptGen++;
-  return _scrollRestoreNative.scrollBy(...args);
-};
+
+// Item 62 — an explicit scroll made while one of this app's smooth scrolls is
+// still moving must end where it was put. Chromium honours that only when the
+// call is made inside an animation-frame callback. From an ordinary task (a
+// click handler, a timer, a fetch continuation) `window.scrollY` reads the new
+// position straight after the call and the animation then carries the page
+// somewhere else: measured 0 of 96 held, against 96 of 96 inside a frame
+// callback (work item 62, entries of 2026-12-13). Of seven ways tried from a
+// task — among them the raw scrollTo(scrollX, scrollY) "cancel" and
+// behavior:'instant' — only one held (20 of 20): apply the same position once
+// more in the next animation frame. That is what this does.
+//
+// Scope, deliberately narrow: it arms only after a smooth scroll launched
+// through the wrappers below, covers the next explicit window scroll(s), and
+// disarms once it has applied. The second application goes through the raw
+// call, so it does not bump _scrollInterruptGen, and it is skipped when
+// anything has bumped the generation since — a newer explicit scroll or a
+// newer smooth scroll is the later instruction and wins.
+// Covered by test_explicit_scroll_during_wizard_smooth_scroll_is_final.
+let _smoothScrollMayBeMoving = false;
+function _isSmoothScrollArg(arg) {
+  return !!arg && typeof arg === 'object' && arg.behavior === 'smooth';
+}
+function _holdExplicitScroll() {
+  if (!_smoothScrollMayBeMoving) return;
+  const gen = _scrollInterruptGen;
+  const x = window.scrollX;
+  const y = window.scrollY;
+  requestAnimationFrame(() => {
+    if (gen !== _scrollInterruptGen) return;
+    _scrollRestoreNative.scrollTo(x, y);
+    _smoothScrollMayBeMoving = false;
+  });
+}
+function _wrapExplicitWindowScroll(nativeFn) {
+  return function (...args) {
+    _scrollInterruptGen++;
+    const result = nativeFn(...args);
+    if (_isSmoothScrollArg(args[0])) {
+      _smoothScrollMayBeMoving = true;
+    } else {
+      _holdExplicitScroll();
+    }
+    return result;
+  };
+}
+window.scrollTo = _wrapExplicitWindowScroll(_scrollRestoreNative.scrollTo);
+window.scroll = _wrapExplicitWindowScroll(_scrollRestoreNative.scroll);
+window.scrollBy = _wrapExplicitWindowScroll(_scrollRestoreNative.scrollBy);
 Element.prototype.scrollIntoView = function (...args) {
   _scrollInterruptGen++;
+  if (_isSmoothScrollArg(args[0])) _smoothScrollMayBeMoving = true;
   return _scrollRestoreNative.scrollIntoView.apply(this, args);
 };
 

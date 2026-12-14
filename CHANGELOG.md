@@ -13,6 +13,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed: a scroll made while the page is still gliding to a step now ends where it was sent (`chore/scroll-creep-xfail-counts`, item 62)
+
+- **What was wrong.** Moving to a wizard step glides the page to that step's panel. If Sartor itself repositioned the page while that glide was still moving, the browser could carry the glide on from the new position and leave the page somewhere else. Measured in the test browser: from an ordinary click or timer the new position held in 0 of 96 tries.
+- **What changed.** When one of Sartor's own glides may still be moving, the next explicit reposition is applied once more on the following frame, which is the one way of seven tried that held (20 of 20). A newer scroll instruction still wins over it.
+- **Not covered:** your own wheel, trackpad or touch scrolling was not examined and is not changed. Only Chromium was measured.
+- **Tests:** two xfail instruments that no longer measured what they claimed are removed. One strict test replaces them and covers both the frame-callback and the ordinary-task case.
+
 ### Added: a résumé import keeps the education it finds, for you to review (`feat/education-import-review`, item 105)
 
 - **Importing a résumé now stores its education entries.** The import's one AI call used to be told to ignore education, so schools and degrees were dropped. It now returns them, and they are listed in the Career corpus tab's Education section as entries "from your résumé to review", each with **Accept** and **Reject**.

@@ -3961,3 +3961,11 @@ unfixed certification-requirement defect (item 194).
 **Not edited:** `pages/corpus-to-output-reach.md` says the context builder "formats education and certification entries for the prompt", which still holds. `pages/education-degree-field-rendering.md` is about the degree and field mapping, unchanged. `pages/context-set-contract.md` names `education_lines`, whose shape is unchanged. `pages/code-module-map.md` names `extract_experiences`, which still exists.
 
 **Checkpoint:** not advanced (scoped pass).
+
+## 2026-12-13 — scoped close-out pass, `chore/scroll-creep-xfail-counts` (item 62; verified no-edit)
+
+**Wiki-relevant path touched:** `static/app.js` (the wrapped `window.scrollTo` / `scroll` / `scrollBy` and `scrollIntoView`, beside `_scrollInterruptGen`: an explicit scroll made while a smooth scroll may be moving is applied once more in the next animation frame).
+
+**Verified no-edit:** a search of `docs/wiki/` for `_scrollInterruptGen`, `_captureScrollY`, `scroll restore` and `scrollIntoView` returns no page, so no page states anything this change makes false. No scribe or auditor ran. The other changed paths (`CHANGELOG.md`, one test file, one work item, a dossier addendum) are not wiki-relevant by `is_wiki_relevant`.
+
+**Checkpoint:** not advanced (scoped pass).
