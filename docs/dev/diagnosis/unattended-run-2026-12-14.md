@@ -104,6 +104,22 @@ merge.
 - The owner's rule for this (2026-12-14, "Gate's own check, nothing beside it") is being
   followed: a 10-minute wait, then one retry.
 
+- **Gate, retry, on `1c2225e9`: not stopped; FAILED on one real test.** Started 16:57:24Z
+  after the wait, 4.05 GB free by the gate's preflight, nothing of this session's running.
+  `1 failed, 4987 passed, 11 skipped in 380.11s`; 0 ` RERUN` lines; `gate: FAILED at
+  pytest -m "not ux" -n auto (exit 1)`; the UX tier did not run. The failure,
+  `tests/test_wiki_relevance_classification.py::test_every_top_level_entry_is_classified`:
+  `Unclassified top-level entr(y/ies) for wiki-relevance: ['docs/dev/unattended-runs.md']`.
+  This branch's defect: the new reference was not classified.
+- The owner was present and asked a question at this point. Asked whether to fix and re-gate,
+  the owner answered in chat: "continue this run as advised and we will hold a parallel
+  conversation about improving these runs and tracking fable usage". The session's model was
+  switched to Opus 5.5 by the owner (`/model opus`) before that answer.
+- Fix: `docs/dev/blast-radius/unattended-run-method.md` first (the module is a gated surface;
+  the guard refused the edit until it existed), then one entry in
+  `scripts/wiki_relevance.py:KNOWN_RELEVANT_TOP_LEVEL`. The four test files that touch the
+  module or the replay: `68 passed`.
+
 **Corrections to the approved plan's text**, found while re-deriving figures:
 
 - The plan says a gate "passed" at 2.21 GB on 2026-12-09. The record says it "ran to

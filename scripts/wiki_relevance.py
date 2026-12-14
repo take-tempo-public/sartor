@@ -250,6 +250,7 @@ KNOWN_RELEVANT_TOP_LEVEL = frozenset(
         "docs/dev/maintainer-lane.md",  # owner session protocol, split out of AGENTS.md (O-2, D3)
         "docs/dev/diagnostics.md",  # per-tab diagnostics console reference (Epic D D3)
         "docs/dev/tooling.md",  # hooks/guards/commands/subagents/skills roster (Epic D D3)
+        "docs/dev/unattended-runs.md",  # the unattended-run method (item 221, 2026-12-14)
     }
 )
 
