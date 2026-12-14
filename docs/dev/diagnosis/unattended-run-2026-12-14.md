@@ -169,6 +169,28 @@ merge.
   also reading stripped text). All fixed, 54 tests, replay output unchanged. A grounding auditor
   checked the wiki sentence and found the one before it overbroad; qualified.
 
+- **Gate on `73120145`: PASSED on this tree.** Started 18:38:22Z, 2.93 GB free. Default tier
+  `5042 passed, 11 skipped`; UX `221 passed`; 0 ` RERUN` lines; `[ux] networkidle pre-drain: 2
+  stall(s) in 115 reach(es)`. `gate --result: PASSED on this tree`.
+- **Pushed** as PR #270, based on branch A. Not merged: merges come after all building.
+
+## Branch C — `chore/run-picks-2026-12-14`
+
+- Decisions page re-read before the handoff: 34 picks, none newer than 2026-12-13T11:30:27Z.
+- Items 34, 208 and 219 closed on the owner's picks, each with `verified_by` tests; item 219's
+  point 5 filed as item 223 (deferred).
+- Item 206: `docs/dev/record-errata.md`, with a pointer from `docs-ia-design.md` §3 rule 1 and
+  its wiki page. Unenforced; the check stays on the item.
+- Item 171, read only: #127 fails the format check alone ("10 files would be reformatted", run
+  `48645328372`); a `release.yml` dispatch with `target = none` builds only
+  (`release.yml:17-20`, `:138`). Options for the open questions written on the item.
+- Item 177: the pick's condition is not met; unchanged. Item 213: the `robert` card checked and
+  reported; nothing edited.
+- `docs/dev/unattended-runs.md` reworded as one method among several (owner, 2026-12-14).
+- Reads sent to two Haiku subagents (the `robert` grep, item 177's list); each claim used was
+  re-checked by the session. The `robert` reader missed that a full personal name is in 3
+  tracked files; found by the session's own check and reported on item 213.
+
 **Corrections to the approved plan's text**, found while re-deriving figures:
 
 - The plan says a gate "passed" at 2.21 GB on 2026-12-09. The record says it "ran to

@@ -4003,3 +4003,13 @@ unfixed certification-requirement defect (item 194).
 **Verified no-edit:** `pages/deterministic-llm-boundary.md` describes the handle guard's rejection and retry, which this change does not touch.
 
 **Checkpoint:** not advanced (scoped pass).
+
+## 2026-12-14 — scoped close-out pass, `chore/run-picks-2026-12-14` (one page edited)
+
+**Wiki-relevant paths touched:** `docs/dev/record-errata.md` (new), `docs/dev/docs-ia-design.md` (§3 rule 1 points to it), `docs/dev/unattended-runs.md` (reworded as one method among several).
+
+**Edited:** `pages/docs-information-architecture.md`, the link-policy rule 1 line: a record found to be wrong is corrected in `docs/dev/record-errata.md`, not in the record. Written by the orchestrator (one sentence); not audited by a subagent. `scripts/wiki_cites.py`: 0 violations.
+
+**Verified no-edit:** no page names `docs/dev/unattended-runs.md` (grep of `docs/wiki/pages/` for `unattended-runs`: none).
+
+**Checkpoint:** not advanced (scoped pass).
