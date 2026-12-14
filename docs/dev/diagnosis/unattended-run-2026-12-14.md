@@ -209,9 +209,14 @@ merge.
   Shown: a throwaway untracked `docs/dev/zz-untracked-probe.md` turned it red, and was
   deleted. The new doc is classified (`scripts/wiki_relevance.py`), after this branch's
   consumer dossier `docs/dev/blast-radius/run-picks-2026-12-14.md`.
-- **A compaction row at 19:20:10Z** (`trigger: auto`), during that gate. This session's
-  context holds no summary later than the one ending near 17:31Z, so no rebuild is visible;
-  whether anything was dropped cannot be told from inside. Nothing after it rests on memory.
+- **A compaction row at 19:20:10Z** (`trigger: auto`), 21 s after that gate ended
+  (`GATE_END 2026-12-14T19:19:49Z` in its log). **It rebuilt this session's context from a
+  summary**, which ends with the gate's failure being read. Corrected in place on
+  2026-12-14 near 19:40Z, before this branch merged: the entry first said the context held no
+  summary later than 17:31Z and that the compaction was during the gate. Both were false, and
+  the first is the same wrong claim this log corrected at 17:32 (a rebuilt context does not
+  look rebuilt from inside). Found by matching the summary's last event to the row's time.
+  The fix, classification and test change after it were made from files, not from memory.
 - A third gate on the fix. The memory-stop retry is spent, so a memory stop now parks the
   branch NOT GATED.
 
