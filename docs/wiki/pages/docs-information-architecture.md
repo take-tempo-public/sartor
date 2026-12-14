@@ -46,7 +46,7 @@ The record-path classes live in one place, [`scripts/doc_registry.py:RECORD_PREF
 
 The link policy (`docs-ia-design.md` §3) has three parts:
 
-1. **Records are never rewritten.** A handoff, diagnosis or perf record keeps the paths that were true when it was written `[synthesis]`.
+1. **Records are never rewritten.** A handoff, diagnosis or perf record keeps the paths that were true when it was written `[synthesis]`. A record found to be wrong is corrected in [`docs/dev/record-errata.md`](../../dev/record-errata.md), not in the record (item 206) `[synthesis]`.
 2. **Live docs are rewritten by script, in the same commit as the move** via `scripts/docs_move.py`, which performs `git mv`s and rewrites relative links in live docs only `[synthesis]`.
 3. **The moved-paths map keeps records green** without rewriting them. `docs/dev/moved-paths.json` (old → new) is written by `docs_move.py` and consulted by `check_doc_links.py` **only for links originating in a record**. When such a link's target is missing, it resolves through the map `[synthesis]` (docs_move.py docstring).
 

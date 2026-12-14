@@ -235,7 +235,9 @@ enumeration has to confirm that every live citer is rewritten.
 1. **Records are never rewritten.** This covers the record directories above, the
    `docs/ux/onboarding_audit_*` file, `docs/dev/archive/**` after its one-time banner, and
    `CHANGELOG*.md` entries. A link inside a record keeps the path that was true when it was
-   written.
+   written. A record found to be wrong is corrected in
+   [`record-errata.md`](record-errata.md), not in the record (item 206, owner's pick
+   2026-12-13: "An errata file beside the records").
 2. **Live docs are rewritten by script, in the same commit as the move.** D2 gets a
    `scripts/docs_move.py` that takes a mapping (§2.1/§2.2 as data), performs the `git mv`s,
    and rewrites relative links in live docs only. The same commit carries the D2 coupling

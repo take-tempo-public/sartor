@@ -1,9 +1,12 @@
-# Unattended runs — how a multi-hour session works while the owner is away
+# Unattended runs — one way a multi-hour session works while the owner is away
 
-> **Purpose:** the method for an agent session that builds and lands several branches with
-> nobody watching: what is decided before the owner leaves, the order the work is built in,
-> what stops a branch, and what the owner finds in the morning. Written after the runs of
-> 2026-12-08, 2026-12-09 and 2026-12-13. Each rule that nothing enforces is marked unenforced.
+> **Purpose:** one method, the one used so far, for an agent session that builds and lands
+> several branches with nobody watching: what is decided before the owner leaves, the order the
+> work is built in, what stops a branch, and what the owner finds in the morning. Written after
+> the runs of 2026-12-08, 2026-12-09, 2026-12-13 and 2026-12-14. It is **a** method, not **the**
+> method: other approaches are expected for other kinds of work and other machines, and the
+> section "Other ways to run" names the ones already seen. Each rule that nothing enforces is
+> marked unenforced.
 > **Audience:** `dev` — the owner and any agent session planning or running an unattended
 > session in this repo. An outside contributor never needs it.
 > **Authoritative for:** the sitting's required questions, the build order, the memory-kill
@@ -24,6 +27,39 @@ one-branch session, each only on the owner's word in that run's plan:
 
 A plan that does not say these in the owner's words does not have them.
 
+## When this method fits
+
+The owner's words of 2026-12-14: "make sure that it's documented as A method and not THE method
+to do this. i supect we will develop some different approaches depending on context". This one
+was shaped by its conditions, and it fits while they hold:
+
+- **One laptop shared with other work,** where the session harness stops a background gate for
+  low memory. Most of the build order below exists to make that stop cheap.
+- **A small number of mostly independent items,** each of which fits on one branch.
+- **Work that is free to verify:** no paid call, no prompt change, nothing that needs the
+  owner's eyes on a screen.
+- **One orchestrating session** that holds the plan, with subagents for reading and review.
+
+When a condition changes, the method should be re-read, not stretched. A homelab machine with
+memory to spare, or a run of paid evals, would likely want a different order.
+
+## Other ways to run
+
+Seen or discussed so far, none adopted as a default:
+
+- **One pull request per stack instead of one per branch.** Used for the first phase of the
+  2026-12-14 run (#268, two branches). One CI run and one merge, and the plan's approval is not
+  retired until the end. The cost: one red check blocks every branch in it, a failure is harder
+  to place, and a revert takes the whole stack. It also departs from
+  [`maintainer-lane.md`](maintainer-lane.md) step 4, so the owner says so in the plan.
+- **A local gate only at the stack's tip.** Fewer gates, so fewer memory stops. The cost: no
+  local gate on each branch's own tree, and CI runs Linux only, so Windows-only behaviour is
+  seen once.
+- **An attended sprint session,** one branch at a time with the owner present for each merge:
+  the lane as written, with no advance answers needed.
+- **Larger planning or orchestration on a stronger model** and the build on Opus, or Opus for
+  both. The owner's note of 2026-12-14 is under "Model use".
+
 ## What the records show
 
 Read these before trusting any rule below. They are the evidence; this page is the reading of it.
@@ -34,7 +70,7 @@ Read these before trusting any rule below. They are the evidence; this page is t
 | 2026-12-09 | [`diagnosis/unattended-run-2026-12-09.md`](diagnosis/unattended-run-2026-12-09.md) | The same stop, about a minute after a gate started with 2.82 GB free. The gate process outlived its wrapper and finished red. A later gate started at 2.21 GB and was not stopped: its default tier ran to the end and failed on one real test. |
 | 2026-12-13 | [`handoffs/later-run-picks.md`](handoffs/later-run-picks.md) | The same stop on the second of three stacked branches. Branches 2 and 3 were committed without a gate and not pushed. |
 
-Three things follow, and the method is built on them:
+Three things follow, and this method is built on them:
 
 - **The memory stop is the normal way a run ends early.** It is on record in all three runs.
 - **Free memory at the start does not predict it.** A gate was stopped at 2.82 GB and another
@@ -117,6 +153,13 @@ one. The pull request's required checks are the only mechanism behind them.
   and stop rules, and what is not in the run. A plan with other headings gets a pointer to the
   file and no text. Beside a `fix/*` evidence dossier the plan's share is smaller and may be
   cut. The hook adds context and blocks nothing; nothing forces the reconciliation.
+  **A summary does not announce itself.** On 2026-12-14 the session wrote, after a compaction,
+  that its context was still whole; it had been rebuilt from a summary. Compare the summary's
+  last event with the ledger's `compacted` row before claiming anything about what survived.
+- **A compaction during a gate makes it stale.** The hook appends a `compacted` row to the
+  session's ledger file, a tracked file, so `python -m scripts.gate --result` then reads STALE
+  although the gate passed. On 2026-12-14 the owner chose to push on such a gate once, with the
+  pull request saying so; that was a one-time answer.
 - **The owner's standing authority covers only what the plan names.** It never covers an escape
   hatch, a tag, a release workflow or a Dependabot pull request.
 
@@ -163,6 +206,14 @@ The owner's instruction of 2026-12-13, "be judicious with fable usage overnight"
 as: fixed scope, no polling turns while a gate or a check runs, bulk reading and review sent to
 a cheaper model with an exact return format, and the session checking the cited lines. It is one
 night's instruction, restated in each plan, and not a standing rule until the owner says so.
+
+The owner on 2026-12-14: "continue with opus as orchestrating agent and rightsize model and effort
+for the various tasks", and "we will return to fable for some larger planning and orchestrating
+tasks, but opus mayb become the default depending on performnce over the next 2 days." That run
+used Opus to orchestrate, Sonnet for the refuting reviewer and the wiki auditor, and Haiku for
+mechanical reads. A reviewer without a shell reports reasoned findings: run each input before
+acting on it. On 2026-12-14 all nine held, and two the session found while fixing them did not
+come from the reviewer at all.
 
 ## Proposed, not adopted
 
