@@ -1,0 +1,106 @@
+# Run log — the unattended run of 2026-12-14
+
+> **Purpose:** what the run did, step by step, with exit codes and pull request numbers, so the
+> owner and the next session can check it against git. Appended as each step finishes.
+> **Audience:** `dev`.
+> **Authoritative for:** nothing. The branches, items and the handoff are the record; this is
+> the index.
+
+Session `e0b1aaa3-a38a-4ac4-b623-1388b30ee023`. Plan approved 2026-12-14 through `ExitPlanMode`.
+The method is in [`../unattended-runs.md`](../unattended-runs.md). Times are UTC.
+
+Approved: land last night's two branches as one pull request; then three stacked branches
+(the method reference and compaction replay; item 205's strip; the picks and item 206). Each push,
+pull request and merge on `ci_wait` exit 0. No paid call.
+
+## Phase 0 — start
+
+- Pointer check on `Handoff: docs/dev/handoffs/later-run-picks.md @ chore/later-run-picks
+  (6b830b23)`: OK. Done in plan mode, before approval.
+- `verify_doc_template.py … --event consumed`: exit 0, fingerprint `d5061e9796bd`. Done after
+  approval, because plan mode forbids the write.
+- Decisions page: 34 picks, none newer than 2026-12-13T11:30:27Z.
+
+## Phase 1 — last night's two branches, one pull request
+
+- `git merge main` into `chore/later-run-picks`: `23dbc676`. `git diff 6b830b23 HEAD` is empty.
+- Free memory at gate start: 4.69 GB (it read 1.9 GB about an hour earlier). Two `python`
+  processes started 07:23 local were running; they are not this session's and were left alone.
+- **Gate on the tree of `23dbc676`: `GATE_EXIT=0`.** `4954 passed, 11 skipped in 490.92s`;
+  `221 passed, 4965 deselected in 565.19s`; `[ux] networkidle pre-drain: 2 stall(s) in 115
+  reach(es), 31.7 s waiting`; 0 ` RERUN` lines; `gate --result: PASSED on this tree`.
+  Finished 16:19:15Z.
+- The tip of `fix/call-log-append-lock` (`418266ff`) was not gated alone, on the owner's answer
+  "One gate at the tip, one PR".
+- Pushed. **PR #268.**
+- `python -m scripts.ci_wait 268`: **exit 0**, `ci-wait: GREEN`; pre-drain `2 stall(s) in 115
+  reach(es) … 2 deliberate, 0 unintended`.
+- `gh pr merge 268 --merge`: merged as `bd68f3c4`. Done after branch A's first commit, for the
+  reason in the next section.
+
+## A plan-gate stamp, caught before the merge
+
+Writing the pull request's body file while `chore/later-run-picks` was checked out stamped this
+run's approval to that branch (`.approved-branch-…` read `branch=chore/later-run-picks`). The
+gate retires an approval when its stamped branch merges, so merging #268 first would have
+refused the first edit on branch A. Branch A was cut from `23dbc676` and its ledger commit made
+before the merge; the stamp then read `branch=feat/unattended-run-method`. No marker was touched
+by hand. **Change from the plan:** branch A starts from `23dbc676`, not from `main` after the
+merge.
+
+## Branch A — `feat/unattended-run-method`
+
+- `f280cd39`: the session's ledger file. No gate: one ledger file.
+- Red first: `tests/test_plan_replay_after_compaction.py`, 13 failed (the function did not
+  exist).
+- `plan_replay` in `scripts/enforcement/adapters/claude_context_hook.py`. Neither that file nor
+  `plan_gate.py` is on the gated-surface list, so no consumer dossier.
+- **A measurement changed the design.** Run against this session's own approved plan with a
+  3,500-character cap, the replay cut off inside "Method for this run" and lost the stop rules
+  and "Not in this run". The cap is now 7,000 with no dossier beside it and 3,500 beside one.
+  Re-run: 6,027 characters, all four sections whole, exit 0.
+- `docs/dev/unattended-runs.md`, item 221, `handoff-ledger-shrink-proposal.md`, this log.
+- **Mutation check, first pass:** 10 of 13 mutants killed. One survivor was a real fault (a
+  `# ` line ended a kept section, so a shell comment in a code block would have cut it), one
+  needed a test (the dossier's share beside a plan), one is equivalent (an empty plan path
+  fails the read and is caught either way).
+- **The reviewer (Sonnet, read-only, told to refute) found, and these were fixed before the
+  commit:**
+  1. The heading list fitted this run's plan only. Checked by me against the eight newest plan
+     files: four of them would have replayed nothing. The list now holds the headings those
+     plans used, matched as whole words, and a plan that matches none gets a pointer to its
+     file in place of silence.
+  2. A plan edited after its approval was replayed as approved. It now gets the pointer.
+  3. The frame called all the text the owner's. Only quoted text is; it now says so.
+  4. The 10,000-character sum left out the epic banner and the threshold notice. The reviewer
+     measured the existing dossier replay at about 270 characters over with both present, a
+     fault from before this branch. The dossier's share now comes out of what is left; three
+     new tests cover the combinations. The banner cannot appear on this machine (its branch
+     is gone), so those tests use text of the measured sizes.
+  5. The reference said the maintainer lane "binds it unchanged" while changing three of its
+     steps. It now names the three, each as the owner's word in the plan.
+  6. Item 221 and the reference cited item 108 for the owner's 2026-10-04 decision and listed
+     options that are in no repo file. Both now cite
+     `docs/dev/handoffs/chore-agent-doc-drift.md` and mark the wider reading as mine.
+  7. A header clause promised something the reference does not contain. Cut.
+- **Mutation check, second pass, after those fixes:** 18 of 19 killed. The survivor was a
+  term the new sum had made redundant; it is removed. `60 passed` on the two test files. The
+  live probe against this session's plan: exit 0, 6,093 characters, the four sections whole.
+- **Reviewer points not acted on:** the plan file is read whole (plans are a few kilobytes);
+  a session with no `CLAUDE_PROJECT_DIR` reads the `unknown` key, as the plan gate itself
+  does; a linked worktree is not stamped by the plan gate (not said in the reference). Its
+  "checked OK" list was not re-checked by me.
+
+**Corrections to the approved plan's text**, found while re-deriving figures:
+
+- The plan says a gate "passed" at 2.21 GB on 2026-12-09. The record says it "ran to
+  completion" and failed on one real test, with the browser tier not run
+  (`unattended-run-2026-12-09.md:326-331`). It was not stopped for memory, which is the point
+  the figure was used for.
+- The reviewer's count "4 of 17 branches gated at their own tip" is not re-checked and is not
+  used in the reference.
+
+**Slips, disclosed:**
+
+- One `sed` on a tracked file (`handoff-ledger-shrink-proposal.md`, one phrase), against this
+  run's own rule of Edit and Write tools only.

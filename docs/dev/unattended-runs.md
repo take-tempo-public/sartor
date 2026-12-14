@@ -1,0 +1,178 @@
+# Unattended runs — how a multi-hour session works while the owner is away
+
+> **Purpose:** the method for an agent session that builds and lands several branches with
+> nobody watching: what is decided before the owner leaves, the order the work is built in,
+> what stops a branch, and what the owner finds in the morning. Written after the runs of
+> 2026-12-08, 2026-12-09 and 2026-12-13. Each rule that nothing enforces is marked unenforced.
+> **Audience:** `dev` — the owner and any agent session planning or running an unattended
+> session in this repo. An outside contributor never needs it.
+> **Authoritative for:** the sitting's required questions, the build order, the memory-kill
+> rule and the run log. The close-out steps are in [`maintainer-lane.md`](maintainer-lane.md),
+> the clauses in [`../governance/charter.md`](../governance/charter.md), the gate in
+> [`scripts/gate.py`](../../scripts/gate.py). This page cites them and restates none.
+
+An unattended run is an ordinary session in the owner's lane with one difference: every
+question that would stop the work has to be answered before it starts.
+[`maintainer-lane.md`](maintainer-lane.md) binds it. Three things are done differently from a
+one-branch session, each only on the owner's word in that run's plan:
+
+- **The confirmation to push and merge is given in advance,** at the sitting, where the lane
+  asks for it at the time.
+- **One handoff covers the run,** written on the last branch, where the lane writes one per
+  branch.
+- **Merges wait until all building is done,** where the lane lands each branch as it closes.
+
+A plan that does not say these in the owner's words does not have them.
+
+## What the records show
+
+Read these before trusting any rule below. They are the evidence; this page is the reading of it.
+
+| Run | Record | What stopped it |
+|---|---|---|
+| 2026-12-08 | [`diagnosis/overnight-run-2026-12-08.md`](diagnosis/overnight-run-2026-12-08.md) | The session harness stopped package 3's gate: "stopped because the system is running low on memory". Free memory read 1.70 GB afterwards. Branches 3 to 5 waited for the owner. |
+| 2026-12-09 | [`diagnosis/unattended-run-2026-12-09.md`](diagnosis/unattended-run-2026-12-09.md) | The same stop, about a minute after a gate started with 2.82 GB free. The gate process outlived its wrapper and finished red. A later gate started at 2.21 GB and was not stopped: its default tier ran to the end and failed on one real test. |
+| 2026-12-13 | [`handoffs/later-run-picks.md`](handoffs/later-run-picks.md) | The same stop on the second of three stacked branches. Branches 2 and 3 were committed without a gate and not pushed. |
+
+Three things follow, and the method is built on them:
+
+- **The memory stop is the normal way a run ends early.** It is on record in all three runs.
+- **Free memory at the start does not predict it.** A gate was stopped at 2.82 GB and another
+  ran unstopped from 2.21 GB. Two readings are a small sample. A start threshold above the gate's own floor delays work and is not
+  shown to prevent anything.
+- **A stopped wrapper is not a stopped gate.** On 2026-12-09 the gate kept running after its
+  shell was killed. Check the process table before starting another.
+
+## When not to run unattended
+
+Leave the work for a sitting when it needs any of these:
+
+- a design choice the owner has not made, or a walk-through the owner asked for;
+- a spend the owner has not capped;
+- a schema migration, a prompt or model-pin change, a tag or a release workflow;
+- an edit to the plan gate or to a guard that governs the run itself. A fault there can stop
+  the session with nobody to clear it.
+
+## The sitting, before the owner leaves
+
+The session reviews the incoming handoff for the owner first, then asks every question below in
+one sitting. Each option carries its gain, its risk and a recommendation. The answers are quoted
+word for word in the plan file, and the plan is approved once through `ExitPlanMode`.
+
+1. **Scope.** Which items, and which are named as out.
+2. **Landing.** Whether approval covers each push, each PR, and each merge on
+   `python -m scripts.ci_wait <n>` exit 0. The plan lists what the first push makes public.
+3. **Spend.** A cap, or none. No cap means no paid call.
+4. **Design defaults.** For each fork the work can reach, the owner's pick, and what the run
+   does if a measurement rules the pick out.
+5. **The memory stop.** What the run may do when the harness stops a gate. The answer of
+   2026-12-14 is below.
+6. **Status calls the last handoff left open.**
+
+Unenforced: nothing checks that a plan carries these answers. The 2026-12-13 sitting left out
+question 5 although two earlier runs had hit the stop.
+
+**One approval covers one line of branches.** The plan gate stamps the approval to the branch
+being edited and retires it when that branch merges
+([`scripts/enforcement/plan_gate.py`](../../scripts/enforcement/plan_gate.py)). Any edit or
+write on a branch stamps it, including a file outside the repo. So make the first edit on the
+next branch before merging the one before it, or the merge retires the approval with nobody
+there to give another. The run of 2026-12-14 caught this one step short of the merge; its
+log has the detail.
+
+## The build order
+
+1. **Start.** Check the handoff pointer and record the `consumed` event, as
+   [`maintainer-lane.md`](maintainer-lane.md) says. Read the handoff's own-session blocks, the
+   git state and the owner's decisions page.
+2. **Gate before the next branch.** Gate, push and open the pull request for a branch before
+   building the one after it. A stop then leaves later work unbuilt, where it is easy to pick
+   up, and not built on an ungated base.
+3. **Nothing beside a gate.** While a gate runs, the session runs no reviewer, test, mutation
+   script or benchmark. Those finish before the gate starts.
+   [`scripts/gate.py`](../../scripts/gate.py) explains why the browser tier cannot share the
+   machine.
+4. **Stack, merge at the end.** Each branch is cut from the one before. Merges happen in order
+   after all building, each only on `ci_wait` exit 0. Any other exit stops that pull request
+   and every one behind it.
+5. **Per code branch:** the evidence or reproduction first, the consumer list where a guard
+   asks for one, one read-only reviewer told to refute, and a mutation check on each new
+   assertion.
+6. **One handoff, last,** on the last branch, after the results are known.
+
+Steps 2 to 4 are prose. Unenforced: no guard refuses a push of an ungated tree or a build on
+one. The pull request's required checks are the only mechanism behind them.
+
+## Stop rules
+
+- **A hook refusal:** name the hook and its message, and stop that branch.
+- **A measurement that contradicts the plan:** record it, stop that branch, and go on only to
+  work that does not depend on it.
+- **Two failed attempts at one obstacle:** stop that branch with a record.
+- **A compaction:** reconcile against git, the ledger and the plan file before anything else.
+  After a compaction the session-start hook copies back the approved plan's decision sections
+  ([`scripts/enforcement/adapters/claude_context_hook.py`](../../scripts/enforcement/adapters/claude_context_hook.py),
+  `plan_replay`). It finds them by heading, so name the plan's sections as that file's
+  `_PLAN_REPLAY_HEADINGS` lists them: the owner's answers, what the approval covers, the method
+  and stop rules, and what is not in the run. A plan with other headings gets a pointer to the
+  file and no text. Beside a `fix/*` evidence dossier the plan's share is smaller and may be
+  cut. The hook adds context and blocks nothing; nothing forces the reconciliation.
+- **The owner's standing authority covers only what the plan names.** It never covers an escape
+  hatch, a tag, a release workflow or a Dependabot pull request.
+
+## When the harness stops a gate for low memory
+
+The owner's answer of 2026-12-14, for the run of that night. A later run asks again.
+
+1. Wait 10 minutes.
+2. Confirm no process the session started is still running, the stopped gate's own included.
+3. Retry once. The gate's own preflight decides whether it starts. Record free memory at both
+   starts.
+4. A second stop parks the branch: commit it with NOT GATED in the subject, leave it unpushed,
+   and go on only with work that needs no gate.
+
+The harness's notice says not to restart the command unless asked. This rule is the owner
+asking, in advance, for one retry. It is not a licence to detach the gate from the harness or to
+retry twice.
+
+A mechanism in the repo for this machine's memory is out of scope by the owner's decision of
+2026-10-04, recorded in
+[`handoffs/chore-agent-doc-drift.md`](handoffs/chore-agent-doc-drift.md): the cause is the
+shared laptop. So this page proposes no change to the gate.
+
+## The run log
+
+One file per run, `docs/dev/diagnosis/unattended-run-<date>.md`, appended as each step
+finishes: exit codes, pull request numbers, free memory at each gate start, every stop and
+what was done about it. It is created on the first branch and finished on the last. The 2026-12-13
+run kept none, and its handoff had to carry the whole account.
+
+Unenforced: nothing checks that the log exists or is current.
+
+## What the owner finds in the morning
+
+The handoff's own-session blocks, in this order: what the run was approved to do and whether it
+finished; what landed, with commit and pull request numbers; what was seen and what was not
+seen; what the owner still owes; what the session declares and did not file. A failure leads its
+block. The handoff's shape is
+[`AGENT_HANDOFF_TEMPLATE.md`](AGENT_HANDOFF_TEMPLATE.md).
+
+## Model use
+
+The owner's instruction of 2026-12-13, "be judicious with fable usage overnight", has been read
+as: fixed scope, no polling turns while a gate or a check runs, bulk reading and review sent to
+a cheaper model with an exact return format, and the session checking the cited lines. It is one
+night's instruction, restated in each plan, and not a standing rule until the owner says so.
+
+## Proposed, not adopted
+
+- **A cap of three new branches a night** while the work is on this machine. Offered on
+  2026-12-14 and not taken.
+- **A push guard:** refuse a push unless `python -m scripts.gate --result` passes on the tree
+  being pushed. The handoff commit always lands after the gate, so the guard needs a designed
+  exemption first. See item 52.
+- **A check that an unattended plan carries the sitting's answers.** It would live in the plan
+  gate, so it is designed and built at a sitting.
+- **A shorter carried ledger in the handoff.** A draft change to charter W-1.4 is in
+  [`diagnosis/handoff-ledger-shrink-proposal.md`](diagnosis/handoff-ledger-shrink-proposal.md),
+  for the owner.

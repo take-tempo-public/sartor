@@ -2,7 +2,7 @@
 
 Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-edited. Regenerate with `python -m scripts.work_items board --write`.
 
-**Open 24 / 10 ceiling -- OVER** | Blocked 5 | Deferred 10 | Watching 45 | Epics 7 | Closed 122
+**Open 25 / 10 ceiling -- OVER** | Blocked 5 | Deferred 10 | Watching 45 | Epics 7 | Closed 122
 
 ## Open
 
@@ -25,6 +25,7 @@ Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-e
 - **217** -- CodeQL findings never block a merge, and the open alerts are untracked (`user`) -- The required CodeQL checks pass when the scan completes; 276 open alerts on 2026-12-08, 46 high, none reviewed.
 - **218** -- The Docker base image digest is never updated: dependabot.yml has no docker entry (`user`) -- Dockerfile says Dependabot bumps the base digest; dependabot.yml has no docker ecosystem, so nothing does.
 - **219** -- A test can reach the checkout's own database: no default redirect, and the path is outside Config (`user`) -- No autouse fixture keeps tests off db/resume.sqlite; it failed a gate on 2026-12-13. Build the redirect?
+- **221** -- The session harness stops a background gate for low memory: three unattended runs, no mechanism (`user`) -- The harness stopped a gate for low memory in the runs of 12-08, 12-09 and 12-13. A retry rule is agreed; no guard.
 
 ## Blocked
 

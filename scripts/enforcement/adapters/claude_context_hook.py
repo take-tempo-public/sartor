@@ -241,6 +241,121 @@ def compaction_notice(payload: dict[str, Any]) -> str:
     return "\n".join(line.format(n=compaction_count(payload)) for line in _COMPACTION_NOTICE)
 
 
+#: The approved plan's sections that hold what the owner decided and when the work must stop,
+#: matched on the start of a level-two heading, case ignored. The run of 2026-12-13 lost a
+#: plan step to a compaction: the notice above said something was lost, and nothing put these
+#: back (`docs/dev/handoffs/later-run-picks.md`, "The compaction"). Build steps are left out
+#: on purpose: they are long, and the plan file is one Read away.
+#:
+#: The list is the headings the plans of 2026-12-12 to 2026-12-14 used for these sections; a
+#: heading matches when it starts with an entry as whole words. Plans are free text, so a plan
+#: that names its sections otherwise matches nothing, and the replay then says so and names
+#: the file (`_PLAN_POINTER`) so the miss is not read as "there was no plan".
+_PLAN_REPLAY_HEADINGS = (
+    "owner's answers",
+    "decisions",
+    "what this approval covers",
+    "authority and limits",
+    "limits",
+    "method",
+    "stop rules",
+    "not in this run",
+    "not in this plan",
+)
+
+#: Claude Code's cap on a hook's output (see `_MAX_REPLAY_CHARS` above for the same figure).
+_HOOK_OUTPUT_CAP = 10_000
+
+#: With no dossier to replay the plan gets most of the room: the approved plan of 2026-12-14
+#: has about 5,200 characters in these sections, and a 3,500 cut lost its stop rules. Beside a
+#: `fix/*` dossier the plan takes the smaller share and the dossier, which is the evidence
+#: record, keeps the rest; `restore_evidence` does that sum.
+_MAX_PLAN_REPLAY_CHARS = 7_000
+_MAX_PLAN_REPLAY_CHARS_BESIDE_DOSSIER = 3_500
+
+_PLAN_PREAMBLE = (
+    "=== FROM THE APPROVED PLAN (copied from {path}) ===",
+    "",
+    "These sections are copied, not summarized, from the plan file the plan gate holds as",
+    "approved. Text in quotation marks is the owner's; the rest is the session's own wording,",
+    "approved with the plan. The plan's build steps are NOT replayed: read the file.",
+    "",
+    "",
+)
+
+_PLAN_POINTER = (
+    "=== AN APPROVED PLAN EXISTS AND WAS NOT REPLAYED ({reason}) ===\n"
+    "Read it before continuing: {path}\n\n"
+)
+
+_TRUNCATED_PLAN = "\n\n[... truncated — read the full plan at {path} ...]"
+
+
+def _is_decision_heading(heading: str) -> bool:
+    """True when ``heading`` starts with a `_PLAN_REPLAY_HEADINGS` entry as whole words."""
+    low = heading.strip().lower()
+    return any(
+        low.startswith(entry) and not low[len(entry) : len(entry) + 1].isalnum()
+        for entry in _PLAN_REPLAY_HEADINGS
+    )
+
+
+def _plan_sections(text: str) -> str:
+    """The `## ` sections of a plan whose heading is a decision heading.
+
+    A `## ` line inside a fenced code block is not a heading. Lower-level headings stay with
+    the section they sit in.
+    """
+    kept: list[str] = []
+    keeping = False
+    fenced = False
+    for line in text.splitlines():
+        if line.lstrip().startswith("```"):
+            fenced = not fenced
+        elif not fenced and line.startswith("## "):
+            keeping = _is_decision_heading(line[3:])
+        if keeping:
+            kept.append(line)
+    return "\n".join(kept).strip()
+
+
+def plan_replay(payload: dict[str, Any], limit: int = _MAX_PLAN_REPLAY_CHARS) -> str:
+    """After a compaction, the live approved plan's decision sections ("" = nothing to add).
+
+    Reads one file, and only when `source == "compact"`. The plan is the one the plan gate
+    holds as approved (its marker's first line), so a retired or absent approval replays
+    nothing. A plan edited after its approval is not what was approved, and a plan with none
+    of the headings has nothing to copy: both get a one-line pointer to the file. Context,
+    not a gate: any failure returns "" and the notice goes out unchanged.
+
+    Stated limit: the plan gate's other staleness checks (a newer plan written beside the
+    approved one; an approval whose branch has merged but no edit has yet retired it) are not
+    repeated here, so the frame says "holds as approved", not "is in force".
+    """
+    if payload.get("source") != "compact":
+        return ""
+    try:
+        from scripts.enforcement import plan_gate  # only a compaction pays for this import
+
+        state = plan_gate._State(os.environ)
+        approved = plan_gate._first_line(state.marker)
+        if not approved:
+            return ""
+        path = Path(plan_gate._native(approved))
+        shown = path.as_posix()
+        if plan_gate._newer(path, state.marker):
+            return _PLAN_POINTER.format(reason="it was edited after its approval", path=shown)
+        body = _plan_sections(path.read_text(encoding="utf-8", errors="replace"))
+    except Exception:  # fail open: a replay fault must never cost the notice
+        return ""
+    if not body:
+        return _PLAN_POINTER.format(reason="none of its headings are decision headings", path=shown)
+    if len(body) > limit:
+        body = body[: max(limit, 0)].rstrip() + _TRUNCATED_PLAN.format(path=shown)
+    preamble = "\n".join(line.format(path=shown) for line in _PLAN_PREAMBLE)
+    return preamble + body + "\n\n"
+
+
 #: fix/n1-scope-dedup (S4, owner-approved 2026-08-13): the epic-state banner. Run 3 stopped a
 #: three-sprint epic after one sprint and the NEXT sessions had no way to know — the owner
 #: lost a day to a stopped epic that read as running (item 84, tenth failure). This makes the
@@ -329,15 +444,26 @@ def restore_evidence(payload: dict[str, Any]) -> str:
         + compaction_threshold_notice(payload)
     )
     branch, path, text = _dossier(payload)
-    if not branch.startswith("fix/") or text is None:
-        return notice  # C-12: the loss is announced even with no dossier to replay
-    body = replay_text(text)
+    body = replay_text(text) if branch.startswith("fix/") and text is not None else ""
+    # Room for the frame lines around a replayed plan, which name its path twice.
+    frame = 1_000
     if not body:
-        return notice
+        # C-12: the loss is announced even with no dossier to replay
+        room = _HOOK_OUTPUT_CAP - len(notice) - frame
+        return notice + plan_replay(payload, min(_MAX_PLAN_REPLAY_CHARS, room))
+    plan = plan_replay(payload, _MAX_PLAN_REPLAY_CHARS_BESIDE_DOSSIER)
+    notice += plan
     shown = path.as_posix()
-    if len(body) > _MAX_REPLAY_CHARS:
-        body = body[:_MAX_REPLAY_CHARS].rstrip() + _TRUNCATED.format(path=shown)
     preamble = "\n".join(line.format(path=shown) for line in _PREAMBLE)
+    cut = _TRUNCATED.format(path=shown)
+    # The dossier gets what is left under the cap: a replayed plan comes out of its share,
+    # and so do the banner and the threshold notice when they are present.
+    limit = min(
+        _MAX_REPLAY_CHARS,
+        _HOOK_OUTPUT_CAP - len(notice) - len(preamble) - len(cut) - 50,
+    )
+    if len(body) > limit:
+        body = body[: max(limit, 0)].rstrip() + cut
     return notice + preamble + body
 
 
