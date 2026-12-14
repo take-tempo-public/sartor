@@ -140,3 +140,19 @@ Offered: replace the name only, remove the whole entry, or leave it. **The owner
 ### 2026-12-13 -- the seven fixture addresses moved to example.com (`chore/fixture-addresses-example-com`)
 
 Owner, decisions page, saved 2026-12-13 04:15 UTC: "Move them to example.com in a small branch"; in this session's scope by the owner's choice "Sweep of the work picks". The seven made-up addresses on short real domains are now on `example.com`: one docstring example in `generator.py` and fixtures in six test files. Their seven entries are gone from `ALLOWED_ADDRESSES` in `scripts/enforcement/personal_detail.py`, which now holds only the SSH remote form of a GitHub URL. With the entries gone, the tracked-file check passes: the seven edited test files and both personal-detail test files, `443 passed, 2 skipped in 103.68s`; the first-run browser test, `4 passed in 14.15s`. Had one address been missed, `tests/test_personal_detail_check.py::test_no_tracked_file_holds_personal_detail` would fail on it. Shown without touching the tree: `personal_detail.find` on a line holding one of the old addresses now returns one `email` finding, and on the same line with the `example.com` address returns none. Git history still holds the old addresses. The item stays closed.
+
+### 2026-12-14 -- the `robert` card, checked only (`chore/run-picks-2026-12-14`)
+
+Owner, question dialog, 2026-12-14: "Check only, report back". Read only; nothing was edited.
+
+- `docs/dev/perf/data/large-corpus-curve.json` (618 lines, a list of run objects): the name occurs 3 times, each as a
+  URL path segment (`:316`, `:330`, `:344`, e.g. `"/api/users/robert/experiences"`). No address, email or phone
+  field (a search for `@`, `email`, `phone` finds none). The second run object is labelled `"profile": "real"` and
+  seeded from "existing database", so its timings come from a real profile; no résumé text is in the file.
+- `configs/robert.config` is not tracked (`git ls-files configs/`: `example.config`, `testuser.config`).
+- 74 tracked files contain the word, case-insensitive. Most are handoffs and items repeating the `robert-bootstrap`
+  fixture sentence, or tests and comments naming the gitignored per-user directories.
+- **Worth the owner's look, not changed:** a full personal name (first and last) is in 3 tracked files:
+  `docs/dev/reviews/2026-06-product-excellence/00-interview/interview-record.md` (1),
+  `docs/dev/reviews/2026-06-product-excellence/00-interview/product-charter.md` (2, one a signature line), and
+  `tests/test_render_parity.py` (1, a résumé heading in a test fixture). The item 213 check does not look for names.

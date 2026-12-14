@@ -169,6 +169,78 @@ merge.
   also reading stripped text). All fixed, 54 tests, replay output unchanged. A grounding auditor
   checked the wiki sentence and found the one before it overbroad; qualified.
 
+- **Gate on `73120145`: PASSED on this tree.** Started 18:38:22Z, 2.93 GB free. Default tier
+  `5042 passed, 11 skipped`; UX `221 passed`; 0 ` RERUN` lines; `[ux] networkidle pre-drain: 2
+  stall(s) in 115 reach(es)`. `gate --result: PASSED on this tree`.
+- **Pushed** as PR #270, based on branch A. Not merged: merges come after all building.
+
+## Branch C — `chore/run-picks-2026-12-14`
+
+- Decisions page re-read before the handoff: 34 picks, none newer than 2026-12-13T11:30:27Z.
+- Items 34, 208 and 219 closed on the owner's picks, each with `verified_by` tests; item 219's
+  point 5 filed as item 223 (deferred).
+- Item 206: `docs/dev/record-errata.md`, with a pointer from `docs-ia-design.md` §3 rule 1 and
+  its wiki page. Unenforced; the check stays on the item.
+- Item 171, read only: #127 fails the format check alone ("10 files would be reformatted", run
+  `48645328372`); a `release.yml` dispatch with `target = none` builds only
+  (`release.yml:17-20`, `:138`). Options for the open questions written on the item.
+- Item 177: the pick's condition is not met; unchanged. Item 213: the `robert` card checked and
+  reported; nothing edited.
+- `docs/dev/unattended-runs.md` reworded as one method among several (owner, 2026-12-14).
+- Reads sent to two Haiku subagents (the `robert` grep, item 177's list); each claim used was
+  re-checked by the session. The `robert` reader missed that a full personal name is in 3
+  tracked files; found by the session's own check and reported on item 213.
+
+- **Gate on `4bd0560f`: stopped by the session harness for low memory.** Started 18:59:12Z;
+  the notice: "stopped because the system is running low on memory", "while the session was
+  idle". The log ends at 48% of the default tier with no failure. At 19:02:21Z: free memory
+  3.17 GB; the only `python.exe` was the isidium MCP server started at 07:23 (not this
+  session's); no browser process. By the owner's rule: a 10-minute wait, then one retry on the
+  commit that records this stop.
+
+- **Gate retry on `fa483dbe` (19:12:46Z, 3.15 GB free; after the 10-minute wait, the only
+  `python.exe` the isidium MCP server): FAILED on one test.** `1 failed, 5041 passed`, 0
+  ` RERUN` lines: `test_every_top_level_entry_is_classified`, "Unclassified ...
+  ['docs/dev/record-errata.md']". **The same defect as branch A's**, and the session's own:
+  both times the test was run before the commit and passed, because it lists `HEAD`'s tree,
+  where a new file is not yet present.
+- **C-11, a recurrence, so a mechanism on this branch:** the test now also lists files that
+  are staged, or untracked and not ignored, so running it before a commit sees a new file.
+  Shown: a throwaway untracked `docs/dev/zz-untracked-probe.md` turned it red, and was
+  deleted. The new doc is classified (`scripts/wiki_relevance.py`), after this branch's
+  consumer dossier `docs/dev/blast-radius/run-picks-2026-12-14.md`.
+- **A compaction row at 19:20:10Z** (`trigger: auto`), 21 s after that gate ended
+  (`GATE_END 2026-12-14T19:19:49Z` in its log). **It rebuilt this session's context from a
+  summary**, which ends with the gate's failure being read. Corrected in place on
+  2026-12-14 near 19:40Z, before this branch merged: the entry first said the context held no
+  summary later than 17:31Z and that the compaction was during the gate. Both were false, and
+  the first is the same wrong claim this log corrected at 17:32 (a rebuilt context does not
+  look rebuilt from inside). Found by matching the summary's last event to the row's time.
+  The fix, classification and test change after it were made from files, not from memory.
+- A third gate on the fix. The memory-stop retry is spent, so a memory stop now parks the
+  branch NOT GATED.
+- **Third gate on `bb0828dd` (19:22:51Z, 3.56 GB free): passed.** `5043 passed, 11 skipped`;
+  UX `221 passed`; 0 ` RERUN` lines; `gate --result: PASSED on this tree`. Then the handoff
+  (`6699dd89`, docs only), push, **PR #271** (base `fix/handle-strip`).
+
+### Landing
+
+- **#269:** `ci_wait 269` exit 0 (GREEN; no absorbed reruns; pre-drain 2 deliberate stalls,
+  0 unintended). Merged `2ffcf13b`. GitHub moved #270's base to `main` at 19:42:15Z.
+- **#270: `ci_wait 270` exit 2 (ERROR). The run stopped here, as the plan says.** The six
+  required checks were `not registered yet`; `gh pr checks` said `no required checks reported
+  on the 'fix/handle-strip' branch`. Cause, read and not guessed: `.github/workflows/ci.yml:6-7`
+  runs only for pull requests to `main`. #270 was opened on branch A, so only `verify` ran on
+  it, and the base move starts no run. **The run method itself caused it**: its build order
+  opens each pull request on the branch before. Filed as item 224, with options. Not seen in
+  any earlier record. #270 and #271 were left open; nothing pushed or merged.
+- **The owner, in chat (exact time not recorded; the reopen followed it):** "yes, close and reopen #270 then #271. and track what happened that
+  broke this session". `gh pr close 270`, `gh pr reopen 270` (21:09:33Z, 21:09:35Z); the six
+  checks listed `pending` 20 s later. About 1 h 27 min stopped, base move to answer.
+- **Tracked on this branch, before #271 merges:** item 224; one sentence in
+  `docs/dev/unattended-runs.md` build order step 4 (and the line after it qualified); the
+  wiki log's no-edit check repeated; this entry; the handoff.
+
 **Corrections to the approved plan's text**, found while re-deriving figures:
 
 - The plan says a gate "passed" at 2.21 GB on 2026-12-09. The record says it "ran to

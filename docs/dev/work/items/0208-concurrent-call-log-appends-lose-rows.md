@@ -3,9 +3,15 @@ schema = 1
 id = 208
 kind = "item"
 title = "Separate processes appending to the call log lose and tear rows"
-status = "open"
+status = "closed"
+resolution = "analyzer._emit_call_log takes a lock on the log file for each append (fix/call-log-append-lock). Gated locally on Windows with the later-run picks and merged as PR #268 (bd68f3c4). Closed on the owner's pick 2026-12-14. Not decided by this close: whether eval runs may now go wider than one worker (a paid run)."
+verified_by = [
+  "tests/test_call_log_concurrent_append.py::test_three_processes_appending_at_once_keep_every_row",
+  "tests/test_call_log_concurrent_append.py::test_threads_in_one_process_appending_at_once_keep_every_row",
+  "tests/test_call_log_concurrent_append.py::test_a_stuck_lock_holder_delays_one_row_and_loses_none",
+]
 decision_owner = "user"
-branches = ["chore/board-picks-2026-12", "fix/call-log-append-lock"]
+branches = ["chore/board-picks-2026-12", "fix/call-log-append-lock", "chore/run-picks-2026-12-14"]
 refs = [
   "analyzer.py:_emit_call_log",
   "docs/dev/handoffs/call-log-rejection-reason.md",
@@ -75,3 +81,10 @@ Owner, question dialog, 2026-12-13, on the overnight run's scope: "Item 208 call
 - **Not gated, not pushed.** The local gate was stopped by the session harness for low memory and was not started
   again with the owner away. The fifteen test files that use the writer passed in one process (`368 passed`). The
   branch is committed locally only. It needs a full `python -m scripts.gate` before it is pushed.
+
+### 2026-12-14 -- closed on the owner's pick (`chore/run-picks-2026-12-14`)
+
+Owner, question dialog, 2026-12-14: "Close item 208 when the lock merges". It merged as PR #268 (`bd68f3c4`): the local gate on the stack's tip
+passed (`gate --result` PASSED; 4,954 passed, 11 skipped, UX 221 passed, no retries) and `ci_wait` exited 0. The
+record is `docs/dev/diagnosis/unattended-run-2026-12-14.md`. Stated limit, unchanged: CI is Linux only, and there the
+reproduction passes with or without the lock, so the Windows local gate is the evidence for the fix.

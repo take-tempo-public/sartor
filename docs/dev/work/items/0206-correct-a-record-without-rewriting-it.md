@@ -86,3 +86,20 @@ and CI passed on the scrubbed tree.
 ### 2026-12-13 -- the owner's pick on the decisions page (`chore/board-picks-sweep`)
 
 Owner, decisions page, saved 2026-12-13 11:16 UTC: "An errata file beside the records". Owner, question dialog, 2026-12-13, on the picks saved after the session began: "Record all, do status changes (Recommended)". Recorded only. The errata file is not designed or built in this session.
+
+### 2026-12-14 -- the errata file, built (`chore/run-picks-2026-12-14`)
+
+The owner's pick of 2026-12-13 ("An errata file beside the records"), option A above, carried into this run's plan.
+
+- **The file:** `docs/dev/record-errata.md`. One row per correction: the record's path and line with a few quoted
+  words, what is wrong, the correction with a cited source, and who found it. The record stays byte-identical.
+- **The rule's home:** `docs/dev/docs-ia-design.md` §3 rule 1 now says a record found to be wrong is corrected there.
+- **First entries:** the two rewrites made before the file existed (`b0ad4384`, item 129; `f1fdfa42`, the eight
+  records above), listed so they are found from one place. No erratum row yet: no record is known to be wrong today.
+- **A record still being written** on an unmerged branch is corrected in place and says so; the run log of
+  2026-12-14 is the case that prompted the line.
+
+**Left open on this item:** the file is **unenforced** (charter C-11). Two checks would make it bind, neither built:
+a guard that refuses an edit to a record path (the record classes already exist as data,
+`scripts/doc_registry.py:is_record`; it needs an exemption for a record still being written on its own branch), and a check that each errata row's quoted words still occur at the named record.
+Status stays `open`, `decision_owner` stays `user`: which check, if any, is the owner's call.

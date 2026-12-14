@@ -47,7 +47,42 @@ def _git_tree_entries(rel_dir: str) -> list[str]:
         check=True,
     )
     prefix = f"{rel_dir}/" if rel_dir else ""
-    return [f"{prefix}{name}" for name in result.stdout.splitlines() if name.strip()]
+    committed = {f"{prefix}{name}" for name in result.stdout.splitlines() if name.strip()}
+    return sorted(committed | _immediate_children(rel_dir, _pending_paths()))
+
+
+def _pending_paths() -> list[str]:
+    """Paths that are staged, or untracked and not ignored: what the next commit can add.
+
+    Without these the test reads only `HEAD`, so a new file passes it until the commit that adds
+    it, and fails at the gate instead. That happened twice on 2026-12-14
+    (`docs/dev/blast-radius/run-picks-2026-12-14.md`). Ignored files stay outside the domain.
+    """
+    result = subprocess.run(
+        ["git", "ls-files", "--cached", "--others", "--exclude-standard"],
+        cwd=str(REPO_ROOT),
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        check=True,
+    )
+    return [line for line in result.stdout.splitlines() if line.strip()]
+
+
+def _immediate_children(rel_dir: str, paths: list[str]) -> set[str]:
+    """The entries directly under `rel_dir` ("" for the root) that `paths` passes through."""
+    prefix = f"{rel_dir}/" if rel_dir else ""
+    return {
+        prefix + path[len(prefix) :].split("/", 1)[0] for path in paths if path.startswith(prefix)
+    }
+
+
+def test_a_new_file_counts_before_it_is_committed() -> None:
+    """The listing sees a path that only `git ls-files --others` reports (the C-11 mechanism)."""
+    paths = ["docs/dev/new-doc.md", "docs/dev/handoffs/x.md", "docs/other.md", "app.py"]
+    assert _immediate_children("docs/dev", paths) == {"docs/dev/new-doc.md", "docs/dev/handoffs"}
+    assert _immediate_children("", paths) == {"docs", "app.py"}
 
 
 _ALL_KNOWN_DIR_PREFIXES = wiki_relevance.IRRELEVANT_PREFIXES | wiki_relevance.MIXED_PREFIXES

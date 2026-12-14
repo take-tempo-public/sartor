@@ -3,9 +3,15 @@ schema = 1
 id = 219
 kind = "item"
 title = "A test can reach the checkout's own database: no default redirect, and the path is outside Config"
-status = "open"
+status = "closed"
+resolution = "Points 1 to 3 built and merged as PR #267 (a6dc8bc9): every test runs on a temp database, and a connect to the checkout's real file is refused and fails the test. Point 5, the database path in Config, is not built; filed as item 223 on the owner's pick 2026-12-14. The limits in the 2026-12-13 update stand."
+verified_by = [
+  "tests/test_db_isolation.py::test_default_path_is_a_temp_file_and_not_the_real_one",
+  "tests/test_db_isolation.py::test_a_connect_to_the_real_path_is_refused_before_the_file_is_opened",
+  "tests/test_db_isolation.py::test_a_swallowed_refusal_still_fails_the_test_at_teardown",
+]
 decision_owner = "user"
-branches = ["chore/file-db-isolation-item", "test/db-isolation"]
+branches = ["chore/file-db-isolation-item", "test/db-isolation", "chore/run-picks-2026-12-14"]
 refs = [
   "tests/conftest.py:273-306",
   "tests/conftest.py:309-323",
@@ -177,3 +183,8 @@ before the first `get_engine` the copy is skipped ("no such table", not a real-f
 is one per process, so a refused connect from an app worker thread that outlives its test is blamed on the next test.
 A `file:///` URI, a junction or a short 8.3 name for the real path is not matched. Point 5 (the path into
 `Config`) is not built and is still the stronger fix.
+
+### 2026-12-14 -- closed on the owner's pick; point 5 filed as item 223 (`chore/run-picks-2026-12-14`)
+
+Owner, question dialog, 2026-12-14: "Close 219, file point 5 on its own". Point 4 was answered on 2026-12-13 ("Lazy template copy
+(Recommended)") and built with points 1 to 3.

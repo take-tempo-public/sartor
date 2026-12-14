@@ -195,3 +195,33 @@ Owner, decisions page, saved 2026-12-13 07:15 UTC: "Draft policy options for me 
 - **Q4, merge queue:** "Yes, add a merge queue". It is a branch-protection change the owner makes by hand. Not looked at: how `scripts/ci_wait.py` and the close-out steps behave with a queue.
 
 **Nothing was built and no Dependabot PR was merged or closed.** The owner's instruction of 2026-12-08 (no Dependabot merges) stands until the workflow exists. Still owed before a build: the two "not yet observed" points above (why #127 fails; whether `release.yml` publishes on dispatch), the docs-site question under Q2, and the queue's effect on `ci_wait`. Status unchanged.
+
+### 2026-12-14 -- the two unobserved points, read; options for what is still open (`chore/run-picks-2026-12-14`)
+
+The pick "Draft policy options for me next session", carried into this run's plan. Read only: no Dependabot PR was
+merged, closed, updated or commented on. `gh pr list --state open --author app/dependabot`: 19 open.
+
+**Observed, so no longer hypotheses:**
+
+- **Why #127 fails** (ruff 0.15.22 to 0.17.6, run `48645328372`, job `149505735633`, 2026-12-10): the format check
+  only. The failed log ends "10 files would be reformatted, 1379 files already formatted" and
+  "Process completed with exit code 1"; the reformatting splits long call and dict lines. No lint finding appears in
+  the failed log. The hypothesis above (the formatter changed) holds.
+- **Whether `release.yml` publishes on dispatch:** no, since 2026-12-08. A dispatch with `target = none` builds only;
+  `target = testpypi` publishes to TestPyPI; the PyPI job runs only on a `v*` tag push (`release.yml:17-20`, `:119`,
+  `:138`, pinned by `tests/test_release_workflows.py` per its own comment). So a dispatch dry build is a safe way to
+  run a bumped `upload-artifact` / `download-artifact` pin before the tag.
+
+**Options for what the four answers left open.** Each with the gain, the risk and a recommendation.
+
+| Question | Options | Recommendation |
+| --- | --- | --- |
+| docs-site npm minor and patch (Q2 withdrew the carve-out) | **A.** Auto, like pip: `docs-deploy.yml` builds on every PR, so a broken build fails the PR. **B.** Manual. | **A**, with 0.x minors treated as majors (katex 0.16 to 0.18 stays manual). Risk: a build that passes but renders differently reaches the published site on merge; the site can be rebuilt from the previous commit. |
+| docs-site framework bumps (`next`, `mermaid`) | **A.** Manual always. **B.** Auto for patch only. | **A**. The build has broken on a framework change before (`docs/dev/diagnosis/docs-site-typescript-detection.md`). |
+| ruff (#106, #127) | **A.** A deliberate branch: pin 0.17.6, `ruff format .` (10 files), one commit, close #106 and #127 with a pointer. **B.** Stay on 0.15.22 with a written reason. | **A**, as a small agent branch in a later run: free, deterministic, and the failure is fully observed. It touches 10 files' formatting only. |
+| The release-path majors (#10, #109 together; #51; #54), Q3 | Bump on a branch and verify by a `target = none` dispatch run; or pin with a reason. | Bump #10 and #109 together and dispatch a dry build; read #54 (QEMU) against `docker.yml`, which has no dispatch-safe run recorded here (not read today). |
+| Security alerts | First in the manual queue, never auto. | As the table above says; unchanged. |
+| Merge queue (Q4, owner adds it by hand) | Add before or after the auto-merge workflow. | **After**, and only once `scripts/ci_wait.py`'s handling of a queued PR is read: not looked at, and the close-out step 4 waits on it. |
+
+**Still not observed:** whether Dependabot rebases a `BEHIND` PR on its own; `docker.yml`'s dispatch behaviour; the
+contents of the open alerts. Status unchanged; the build waits on the owner's answers to the table above.

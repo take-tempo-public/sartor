@@ -142,3 +142,10 @@ Owner, decisions page, saved 2026-12-13 11:27 UTC: "List what is left, close if 
 - Points 1 to 7 are recorded as corrected in the entries above.
 
 **More than the owner's file remains (points 8, 9, 10, 12 and 13), so the item is not closed.** Status unchanged.
+
+### 2026-12-14 -- the pick re-read: still not closed (`chore/run-picks-2026-12-14`)
+
+The pick "List what is left, close if only my file remains" was carried into this run's plan. The list of
+2026-12-13 above stands; re-checked against the tree for point 10 only: `static/app.js:2788` still says "tab-level
+help is a later branch". Points 8, 9, 10, 12 and 13 remain beside the owner's file, so the condition is not met and
+the status is unchanged.
