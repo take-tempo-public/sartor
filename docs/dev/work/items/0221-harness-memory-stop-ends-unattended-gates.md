@@ -1,0 +1,77 @@
+```toml
+schema = 1
+id = 221
+kind = "item"
+title = "The session harness stops a background gate for low memory: three unattended runs, no mechanism"
+status = "open"
+decision_owner = "user"
+branches = ["feat/unattended-run-method"]
+refs = [
+  "docs/dev/unattended-runs.md",
+  "docs/dev/diagnosis/overnight-run-2026-12-08.md",
+  "docs/dev/diagnosis/unattended-run-2026-12-09.md",
+  "docs/dev/handoffs/later-run-picks.md",
+  "docs/dev/work/items/0108-gate-preflight-resource-check.md",
+  "docs/dev/work/items/0052-gate-window-final-tree.md",
+  "scripts/gate.py",
+]
+summary = "The harness stopped a gate for low memory in the runs of 12-08, 12-09 and 12-13. A retry rule is agreed; no guard."
+```
+
+Filed on 2026-12-14 from the review of the unattended-run method. It is a recurrence (charter C-11): the same stop is
+in three run records, and the response each time was a note.
+
+## Seen (each cited from its record; none reproduced today)
+
+- **2026-12-08:** package 3's gate was in `pytest -m "not ux" -n auto` when the harness stopped it: "stopped because
+  the system is running low on memory". Free memory read 1.70 GB afterwards. Branch 3 was committed locally and not
+  pushed (`docs/dev/diagnosis/overnight-run-2026-12-08.md:58-62`).
+- **2026-12-09:** a gate started with 2.82 GB free by its own preflight and was stopped about a minute later. The
+  wrapper shell died; the gate process and its pytest workers kept running and finished red, with failures that did
+  not reproduce in a normal shell (`docs/dev/diagnosis/unattended-run-2026-12-09.md:88-102`). A later gate started at
+  2.21 GB and was not stopped (`:326-327`).
+- **2026-12-13:** the second of three stacked branches. Branches 2 and 3 were committed with no gate and not pushed
+  (`docs/dev/handoffs/later-run-picks.md:9`).
+- **2026-12-14:** a gate started with 4.69 GB free and passed (the run log of that date).
+
+## What is not known
+
+- What figure the harness acts on. Two readings (stopped at 2.82 GB, not stopped at 2.21 GB) show the free memory at
+  a gate's start did not predict the stop in those two cases. Two readings are a small sample. Nobody has read the
+  harness's own rule.
+- Whether work running beside a gate brings the stop on. On 2026-12-13 the default tier took 379 s alone and 408 to
+  428 s with subagents working (the handoff, line 148). Whether anything ran beside the gate that was stopped is not
+  recorded.
+
+## What is agreed, and it is prose
+
+The owner's answer of 2026-12-14 (question dialog): "Gate's own check, nothing beside it (Recommended)". Wait 10
+minutes, confirm no process the session started is running, retry once, let the gate's preflight decide, record free
+memory at both starts. A second stop parks the branch NOT GATED and unpushed. The rule and the build order that goes
+with it are in `docs/dev/unattended-runs.md`. **Unenforced:** it is a rule a session follows. No guard checks it.
+
+## Mechanisms proposed, neither built
+
+- **A push guard keyed on `python -m scripts.gate --result`.** It would make "an ungated tree is never pushed" a gate.
+  The handoff commit always lands after the gate, so it needs a designed exemption first (item 52).
+- **A check that an unattended plan carries the sitting's answers,** this one included. It would live in the plan
+  gate, so it is designed and built with the owner present.
+
+## Ruled out by the owner
+
+A mechanism in the repo for this machine's memory. The record is `docs/dev/handoffs/chore-agent-doc-drift.md:25` and
+`:190`: "No mechanism, by owner decision (2026-10-04)", the cause being the shared laptop. I read that as covering any
+change to the gate made to get round the stop; that reading is mine. Leaving the browser tier to CI has no hatch in
+the maintainer lane.
+
+## Why it stays open
+
+C-11 asks for a mechanism that fails closed or a plain statement that none is possible. Neither proposed mechanism
+stops the kill; each limits what a kill can leave behind. Whether to build either is the owner's call.
+
+## Updates
+
+### 2026-12-14 -- filed on `feat/unattended-run-method`
+
+Filed with the method reference. The compaction replay built on the same branch is a separate mechanism for a
+separate loss and does not close this item.

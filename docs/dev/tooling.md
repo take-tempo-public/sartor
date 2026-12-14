@@ -49,7 +49,7 @@ fails on any other shape). The hook's name is the last word of its command.
 | `mark-plan-approved` | PostToolUse (`ExitPlanMode`) | lifecycle | Writes the per-project approval marker for the plan just approved | — |
 | `wiki-freshness-reminder` | PostToolUse (`Bash`) | witness | After a commit, says when `docs/wiki/` may be stale. Always exits 0 | — |
 | `interrogative-prompt-witness` | UserPromptSubmit | witness | Reminds that a question's deliverable is the answer. Always exits 0 | — |
-| `restore-evidence` | SessionStart (`startup\|resume\|compact`) | context | Replays a `fix/*` branch's `## Observed` + `## Falsified` into the new context (charter C-8) | — |
+| `restore-evidence` | SessionStart (`startup\|resume\|compact`) | context | Replays a `fix/*` branch's `## Observed` + `## Falsified` into the new context (charter C-8). After a compaction it also copies back the approved plan's decision sections, found by heading; a plan with other headings gets a pointer to its file | — |
 | `shell-probe` | SessionStart (`startup\|resume`) | context | Says which of this machine's shells cannot find `python3`, `sleep` or `grep` (item 152). Silent when all can. Always exits 0 | — |
 | `capture-before-compact` | PreCompact (`auto\|manual`) | witness (to the user) | Warns before compaction when a `fix/*` branch has no captured evidence | — |
 

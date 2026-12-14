@@ -58,6 +58,7 @@ request.
 - [bundled templates](bundled-templates.md): changing or adding a bundled résumé template
 - [engineering recipes](engineering-recipes.md): adding a route, and keeping the typing and docstring floors green
 - [maintainer lane](maintainer-lane.md): starting and closing a branch in the owner's lane
+- [unattended runs](unattended-runs.md): a multi-hour session while the owner is away
 
 **Plans and designs** (the plan of record, plus designs that are still live specs):
 - [RELEASE_ARC](RELEASE_ARC.md): the branch sequence and acceptance criteria

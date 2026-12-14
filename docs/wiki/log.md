@@ -3985,3 +3985,11 @@ unfixed certification-requirement defect (item 194).
 **Verified no-edit:** no behaviour changed, so no page can have become false through this change. Whether any page repeats the old, Sonnet-only wording of the cache rule was not searched for; that would be a page defect that predates this branch. No scribe or auditor ran. The other changed paths (work items, the board, a ledger file) are not wiki-relevant by `is_wiki_relevant`.
 
 **Checkpoint:** not advanced (scoped pass).
+
+## 2026-12-14 — scoped close-out pass, `feat/unattended-run-method` (item 221; verified no-edit)
+
+**Wiki-relevant paths touched:** `docs/dev/unattended-runs.md` (new), `scripts/doc_registry.py` (one `PUBLISHED` entry for it), `docs/dev/tooling.md` (one sentence on the `restore-evidence` row), `docs/dev/README.md` (one runbook line), and two new files under `docs/dev/diagnosis/`.
+
+**Verified no-edit:** three pages name these files (`pages/code-module-map.md`, `pages/docs-information-architecture.md`, `pages/governance-extraction.md`). Each describes the registry as the one list of published docs and the maintainer lane's place; none gives a count of published docs or lists the runbooks, so one added entry makes no sentence false. No page names `restore-evidence`, `restore_evidence` or `claude_context_hook`. No page describes unattended runs; a page for them was not written. No scribe or auditor ran. `scripts/enforcement/adapters/claude_context_hook.py` is not wiki-relevant by `is_wiki_relevant`.
+
+**Checkpoint:** not advanced (scoped pass).

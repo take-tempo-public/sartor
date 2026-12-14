@@ -2,7 +2,7 @@
 
 Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-edited. Regenerate with `python -m scripts.work_items board --write`.
 
-**Open 24 / 10 ceiling -- OVER** | Blocked 5 | Deferred 10 | Watching 45 | Epics 7 | Closed 122
+**Open 25 / 10 ceiling -- OVER** | Blocked 5 | Deferred 10 | Watching 45 | Epics 7 | Closed 122
 
 ## Open
 
@@ -25,6 +25,7 @@ Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-e
 - **217** -- CodeQL findings never block a merge, and the open alerts are untracked (`user`) -- The required CodeQL checks pass when the scan completes; 276 open alerts on 2026-12-08, 46 high, none reviewed.
 - **218** -- The Docker base image digest is never updated: dependabot.yml has no docker entry (`user`) -- Dockerfile says Dependabot bumps the base digest; dependabot.yml has no docker ecosystem, so nothing does.
 - **219** -- A test can reach the checkout's own database: no default redirect, and the path is outside Config (`user`) -- No autouse fixture keeps tests off db/resume.sqlite; it failed a gate on 2026-12-13. Build the redirect?
+- **221** -- The session harness stops a background gate for low memory: three unattended runs, no mechanism (`user`) -- The harness stopped a gate for low memory in the runs of 12-08, 12-09 and 12-13. A retry rule is agreed; no guard.
 
 ## Blocked
 
@@ -107,6 +108,7 @@ Epic for the UX-suite flake candidates - not one mechanism. Reopened 2026-08-05;
 - **30** -- Keyboard-reorder test: one Playwright 30s timeout, uncontended, no diagnosis (`agent`) -- test_keyboard_reorder_persists_and_reset_reverts: one Playwright 30s timeout; single sample.
 - **31** -- Surgical-refinement network-retry test: assertion flake, one isolated-clean rerun so far (`agent`) -- test_surgical_refinement_network_failure_surfaces_error_with_retry: assertion flake, twice serial (corrected).
 - **57** -- UX flake: /draft-summary 400 'Context file unreadable' — a reader-side signature the settle-hole diagnosis explicitly excluded (`agent`) -- 400 on a context file that exists: JSONDecodeError/OSError on read. Settle-hole dossier's O-3 had zero non-2xx.
+- **222** -- UX flake: test_regenerate_survives_reload found the page at 'Select a user', not Compose, once in a full gate (`agent`) -- Failed once in a full local gate (no gap-fill row in 5 s; page at Select a user); then passed 5 of 5 alone.
 
 ### 36 -- Final March epic A - main-app function + UX (open)
 
