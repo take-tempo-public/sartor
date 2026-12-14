@@ -207,3 +207,36 @@ smooth scroll holds or does not hold depending on where in the frame it is made.
   read as "an explicit scroll during the wizard's smooth scroll is final", which the probe
   shows is false from an ordinary task. What the test should assert is put to the owner.
 - Scratch only (session scratchpad): the probes, the mutation script, the loop logs.
+
+### 2026-12-13 - the owner picks a strict test and a product fix; the test is committed red; which fix holds (`chore/scroll-creep-xfail-counts`)
+
+Owner, chat, 2026-12-13, on "assert the ordinary-task case, strictly, and fix the product to
+make it pass": "1". **No product code is changed in this commit.**
+
+- **The test as committed:** `test_explicit_scroll_during_wizard_smooth_scroll_is_final`, two
+  arms. `[frame-callback]` passed in 3 of 3 runs. `[ordinary-task]` failed in 3 of 3:
+  `an explicit scrollTo(0, 300) made while the wizard's smooth scroll was in flight (at y=34)
+  did not hold: the page rested at 496` (also 492, 496). Its setup now waits for the select
+  tail to come to rest before it touches the page, which removes the race the entry above
+  describes; that has not yet been looped in whole-file runs.
+- **Which way of making the explicit scroll holds from an ordinary task** (a scratch probe,
+  one page, 10 cycles each for targets 0 and 300):
+
+  | How the explicit scroll is made | Held |
+  |---|---|
+  | `window.scrollTo(0, target)` alone | 0 of 20 |
+  | raw `scrollTo(scrollX, scrollY)` first, then the scroll (what `switchTopTab` does) | 0 of 20 |
+  | `scrollTo({top, behavior: 'instant'})` | 0 of 20 |
+  | `documentElement.scrollTop = target` | 0 of 20 |
+  | toggle `overflow: hidden` on the root, then the scroll | 0 of 20 |
+  | a smooth scroll to the current position first, then the scroll | 0 of 20 |
+  | the scroll, then the same position applied again in the next animation frame | 20 of 20 |
+
+- **Design this points to, not built:** in the wrapped `window.scrollTo` / `scroll` /
+  `scrollBy` (`static/app.js`, beside `_scrollInterruptGen`), when a smooth scroll launched
+  through the product's own wrappers may still be moving, apply the resulting position once
+  more in the next animation frame through the raw call, and skip that if another explicit
+  scroll has happened since (the generation counter already there).
+- **Read from this, not tested:** `switchTopTab`'s raw cancel does not stop a smooth scroll
+  that is already moving when it is called from this position in the frame; the wrapped
+  `window.scrollTo(0, 0)` that follows it would get the same guard.
