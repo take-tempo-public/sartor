@@ -120,6 +120,18 @@ merge.
   `scripts/wiki_relevance.py:KNOWN_RELEVANT_TOP_LEVEL`. The four test files that touch the
   module or the replay: `68 passed`.
 
+- **Gate, third, on `3576852d`: FAILED in the UX tier on one test this branch does not touch.**
+  Started 17:10:15Z, 3.68 GB free. Default tier passed. UX: `1 failed, 220 passed`, 0 ` RERUN`
+  lines; `test_regenerate_survives_reload` found the page at "Select a user", not Compose.
+  The file alone, five times: `2 passed` each (one run 40.56 s against about 11 s). Filed as
+  item 222 (`watching`, epic 19).
+- The owner, asked (question dialog): "File the flake, gate again (Recommended)". A fourth full
+  gate runs on the commit that files item 222.
+- The owner, chat, same time: "we are not using fable for orchestration and planning on this
+  run because fable usage expired due to my not being able to track it. we will return to fable
+  for some larger planning and orchestrating tasks, but opus mayb become the default depending
+  on performnce over the next 2 days."
+
 **Corrections to the approved plan's text**, found while re-deriving figures:
 
 - The plan says a gate "passed" at 2.21 GB on 2026-12-09. The record says it "ran to

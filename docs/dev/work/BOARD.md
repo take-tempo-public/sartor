@@ -108,6 +108,7 @@ Epic for the UX-suite flake candidates - not one mechanism. Reopened 2026-08-05;
 - **30** -- Keyboard-reorder test: one Playwright 30s timeout, uncontended, no diagnosis (`agent`) -- test_keyboard_reorder_persists_and_reset_reverts: one Playwright 30s timeout; single sample.
 - **31** -- Surgical-refinement network-retry test: assertion flake, one isolated-clean rerun so far (`agent`) -- test_surgical_refinement_network_failure_surfaces_error_with_retry: assertion flake, twice serial (corrected).
 - **57** -- UX flake: /draft-summary 400 'Context file unreadable' — a reader-side signature the settle-hole diagnosis explicitly excluded (`agent`) -- 400 on a context file that exists: JSONDecodeError/OSError on read. Settle-hole dossier's O-3 had zero non-2xx.
+- **222** -- UX flake: test_regenerate_survives_reload found the page at 'Select a user', not Compose, once in a full gate (`agent`) -- Failed once in a full local gate (no gap-fill row in 5 s; page at Select a user); then passed 5 of 5 alone.
 
 ### 36 -- Final March epic A - main-app function + UX (open)
 
