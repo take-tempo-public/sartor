@@ -130,14 +130,18 @@ log has the detail.
    machine.
 4. **Stack, merge at the end.** Each branch is cut from the one before. Merges happen in order
    after all building, each only on `ci_wait` exit 0. Any other exit stops that pull request
-   and every one behind it.
+   and every one behind it. **A pull request based on another branch gets no CI**
+   (`.github/workflows/ci.yml` runs for pull requests to `main` only), and GitHub's move of its
+   base to `main` after the merge below it starts no run either, so `ci_wait` exits 2. Close
+   and reopen it to start CI (the owner's answer of 2026-12-14; item 224 holds the other options).
 5. **Per code branch:** the evidence or reproduction first, the consumer list where a guard
    asks for one, one read-only reviewer told to refute, and a mutation check on each new
    assertion.
 6. **One handoff, last,** on the last branch, after the results are known.
 
 Steps 2 to 4 are prose. Unenforced: no guard refuses a push of an ungated tree or a build on
-one. The pull request's required checks are the only mechanism behind them.
+one. The pull request's required checks are the only mechanism behind them, and they run only
+once the pull request targets `main` (above).
 
 ## Stop rules
 

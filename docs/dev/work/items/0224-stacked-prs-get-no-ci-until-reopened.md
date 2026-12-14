@@ -1,0 +1,65 @@
+```toml
+schema = 1
+id = 224
+kind = "item"
+title = "A PR stacked on another branch gets no required checks, and its automatic move to main starts none; ci_wait then errors (exit 2)"
+status = "open"
+decision_owner = "user"
+branches = ["chore/run-picks-2026-12-14"]
+refs = [
+  ".github/workflows/ci.yml",
+  "scripts/ci_wait.py",
+  "docs/dev/unattended-runs.md",
+]
+summary = "PR on another branch gets no CI; its move to main starts none, so ci_wait exits 2. Close and reopen starts it."
+```
+
+Filed on 2026-12-14 during the unattended run of that date (`docs/dev/diagnosis/unattended-run-2026-12-14.md`), on the
+owner's words "track what happened that broke this session".
+
+## Seen
+
+- **The stop.** After `gh pr merge 269 --merge` (merge commit `2ffcf13b`), `python -m scripts.ci_wait 270` printed
+  `6 required context(s) from branch protection on PR #270`, each `<- not registered yet`, then
+  `no required checks reported on the 'fix/handle-strip' branch`, `RuntimeError: ... produced no JSON (exit 1)` and
+  `ci-wait: ERROR (exit 2)`. The plan's rule for exit 2 stopped #270 and #271, which were left open.
+- **Why no checks existed.** `.github/workflows/ci.yml:3-7` runs on `push` to `main` and on `pull_request` with
+  `branches: [main]`. #270 was opened with base `feat/unattended-run-method`, so only the `verify` check ran on it.
+  `gh run list --branch fix/handle-strip` showed one run, `chain-verify pull_request ... success`.
+- **The base move starts nothing.** #270's issue events: `automatic_base_change_succeeded 2026-12-14T19:42:15Z`, and
+  no CI run after it. A base change is not among the `pull_request` events the workflow's default types fire on.
+- **The way through, on the owner's answer** ("yes, close and reopen #270 then #271"): `gh pr close 270`, then
+  `gh pr reopen 270` (events `closed 21:09:33Z`, `reopened 21:09:35Z`). Twenty seconds later `gh pr checks 270`
+  listed all six required checks as `pending`.
+- **Cost:** about 1 h 27 min with the run stopped, from the base move to the owner's answer.
+- **Not seen before in the records:** `git grep` over `docs` and `scripts` for close-and-reopen, retarget and
+  base-change wording found no earlier case. Phase 1 of the same run used one PR to `main` and did not meet it.
+
+## What it means
+
+- The run method (`docs/dev/unattended-runs.md`, "The build order", steps 2 and 4) stacks each branch on the one
+  before and opens each PR before building the next. Its line "The pull request's required checks are the only
+  mechanism behind them" is not true for any PR after the first until that PR is moved to `main` and a new event
+  fires. Branches B and C had their local gates and no CI until then.
+- A stacked PR whose base is not `main` is under no branch protection, so it could have been merged into its base
+  branch with no checks at all. That did not happen here.
+
+## Options (for the owner)
+
+1. **Open stacked PRs against `main`** from the start. CI runs at once on each; the diff shown includes the branches
+   below it until they merge. Free.
+2. **Keep stacked bases; close and reopen each PR after its base moves** (what was done). Free; one more step each.
+3. **Let CI also run for PRs to any branch** (`ci.yml` `pull_request` without the `branches` filter, or with
+   `types` including `edited`). Costs CI minutes on every stacked PR; a workflow change.
+4. **A mechanism in `ci_wait`:** when a PR has no required checks registered, read its base and its runs and say
+   "no CI run since the base moved: close and reopen" in place of a bare exit 2. Fails closed already (exit 2);
+   this only makes the cause readable.
+
+Recommendation: 1 for unattended runs, with 4 as the backstop. Not built: out of this run's scope.
+
+## Updates
+
+### 2026-12-14 -- filed on `chore/run-picks-2026-12-14`
+
+Filed `open`, decision owner `user`. The reference's build order gained one sentence naming the step that was
+missing (close and reopen after the base moves).

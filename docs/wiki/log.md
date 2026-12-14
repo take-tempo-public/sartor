@@ -4010,6 +4010,6 @@ unfixed certification-requirement defect (item 194).
 
 **Edited:** `pages/docs-information-architecture.md`, the link-policy rule 1 line: a record found to be wrong is corrected in `docs/dev/record-errata.md`, not in the record. Written by the orchestrator (one sentence); not audited by a subagent. `scripts/wiki_cites.py`: 0 violations.
 
-**Verified no-edit:** no page names `docs/dev/unattended-runs.md` (grep of `docs/wiki/pages/` for `unattended-runs`: none).
+**Verified no-edit:** no page names `docs/dev/unattended-runs.md` (grep of `docs/wiki/pages/` for `unattended-runs`: none). Re-checked after a second edit to it on this branch (build order step 4: stacked pull requests get no CI until closed and reopened, item 224): still none.
 
 **Checkpoint:** not advanced (scoped pass).

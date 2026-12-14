@@ -219,6 +219,27 @@ merge.
   The fix, classification and test change after it were made from files, not from memory.
 - A third gate on the fix. The memory-stop retry is spent, so a memory stop now parks the
   branch NOT GATED.
+- **Third gate on `bb0828dd` (19:22:51Z, 3.56 GB free): passed.** `5043 passed, 11 skipped`;
+  UX `221 passed`; 0 ` RERUN` lines; `gate --result: PASSED on this tree`. Then the handoff
+  (`6699dd89`, docs only), push, **PR #271** (base `fix/handle-strip`).
+
+### Landing
+
+- **#269:** `ci_wait 269` exit 0 (GREEN; no absorbed reruns; pre-drain 2 deliberate stalls,
+  0 unintended). Merged `2ffcf13b`. GitHub moved #270's base to `main` at 19:42:15Z.
+- **#270: `ci_wait 270` exit 2 (ERROR). The run stopped here, as the plan says.** The six
+  required checks were `not registered yet`; `gh pr checks` said `no required checks reported
+  on the 'fix/handle-strip' branch`. Cause, read and not guessed: `.github/workflows/ci.yml:6-7`
+  runs only for pull requests to `main`. #270 was opened on branch A, so only `verify` ran on
+  it, and the base move starts no run. **The run method itself caused it**: its build order
+  opens each pull request on the branch before. Filed as item 224, with options. Not seen in
+  any earlier record. #270 and #271 were left open; nothing pushed or merged.
+- **The owner, in chat (exact time not recorded; the reopen followed it):** "yes, close and reopen #270 then #271. and track what happened that
+  broke this session". `gh pr close 270`, `gh pr reopen 270` (21:09:33Z, 21:09:35Z); the six
+  checks listed `pending` 20 s later. About 1 h 27 min stopped, base move to answer.
+- **Tracked on this branch, before #271 merges:** item 224; one sentence in
+  `docs/dev/unattended-runs.md` build order step 4 (and the line after it qualified); the
+  wiki log's no-edit check repeated; this entry; the handoff.
 
 **Corrections to the approved plan's text**, found while re-deriving figures:
 

@@ -2,7 +2,7 @@
 
 Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-edited. Regenerate with `python -m scripts.work_items board --write`.
 
-**Open 23 / 10 ceiling -- OVER** | Blocked 5 | Deferred 11 | Watching 45 | Epics 7 | Closed 125
+**Open 24 / 10 ceiling -- OVER** | Blocked 5 | Deferred 11 | Watching 45 | Epics 7 | Closed 125
 
 ## Open
 
@@ -24,6 +24,7 @@ Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-e
 - **217** -- CodeQL findings never block a merge, and the open alerts are untracked (`user`) -- The required CodeQL checks pass when the scan completes; 276 open alerts on 2026-12-08, 46 high, none reviewed.
 - **218** -- The Docker base image digest is never updated: dependabot.yml has no docker entry (`user`) -- Dockerfile says Dependabot bumps the base digest; dependabot.yml has no docker ecosystem, so nothing does.
 - **221** -- The session harness stops a background gate for low memory: three unattended runs, no mechanism (`user`) -- The harness stopped a gate for low memory in the runs of 12-08, 12-09 and 12-13. A retry rule is agreed; no guard.
+- **224** -- A PR stacked on another branch gets no required checks, and its automatic move to main starts none; ci_wait then errors (exit 2) (`user`) -- PR on another branch gets no CI; its move to main starts none, so ci_wait exits 2. Close and reopen starts it.
 
 ## Blocked
 
