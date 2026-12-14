@@ -132,3 +132,78 @@ markers true. The second test's silence (0 of 40) is the one thing here that may
 look of its own before anyone moves or deletes it: either the page changed so that a late
 render no longer moves the baseline, or the instrument no longer forces what it claims to.
 Raw per-run logs and the two scratch scripts are in the session scratchpad, not in the repo.
+
+### 2026-12-13 - the close review: what the two instruments measure today, and a browser behaviour found while building their replacement (`chore/scroll-creep-xfail-counts`)
+
+Owner, chat, 2026-12-13: "tests that we simply ignore should either be fixed so they serve
+the prupose intended or removed"; then, on the proposal to delete the second instrument and
+replace the first with one strict test: "build as proposed". **The build is not finished: see
+the last block. Status stays `watching`.**
+
+**Corrections to the entry above.**
+
+- "CI: XFAIL in 10 of 10" for the first test was a short window. The committed flake-rate
+  records (`docs/dev/flake-rates/runs/*.jsonl`, counted by a scratch script over
+  `xpassed_nodeids`) hold 353 CI UX sessions that ran the pair: the second test XPASSed in
+  353, the first in 65.
+- The reviewer (a subagent told to refute; its checks are its own except where I say I
+  re-ran them) found 56 of those sessions on commits that do not contain `3cfb98da`, so the
+  second test was already passing on CI before the applications panel left the Tailor page. I
+  re-ran the 353 and 65 counts; I did not re-run the 56.
+
+**What the two instruments measure today (local, 18 runs with `SCROLL_SPY_ALWAYS=1`, 8 mine
+and 10 the reviewer's).**
+
+- The settled page is 1094px tall in a 900px viewport, so its scroll limit is 194.
+  `window.scrollTo(0, 300)` lands at 194 in every run. The baseline of 300 both tests assume
+  is not reachable.
+- Second test: baseline 194, after 194, in 18 of 18. Its baseline is the limit, so the late
+  render cannot move it.
+- First test: in both XFAIL runs that have values, the baseline was read while the page was
+  still shrinking (`before=197` at `h=1097`; `before=213` at `h=1133`) and the page then
+  pulled it to 194 at `h=1094`. No scroll call sits between the two reads.
+- The element that shrinks is `#panelUser` (one scratch run recording every id'd element's
+  height per frame: `panelUser` 169 -> 115 -> 96 while the document went 1113 -> 1094).
+- Not shown: why CI fails. No CI value has been captured since July, and one July value in
+  the dossier's O-15 (`308 -> 294`) does not fit a shrink alone.
+
+**Found while building the replacement test: an explicit scroll made during the wizard's
+smooth scroll holds or does not hold depending on where in the frame it is made.**
+
+- A scratch probe (one page, a 3000px spacer so nothing is clamped; `_wizardRender()`, wait
+  frame by frame until the viewport has moved, then `window.scrollTo(0, target)`; 12 cycles
+  for each of 16 conditions): made **inside the animation-frame callback**, the explicit
+  scroll held in 96 of 96. Made **from a `setTimeout(0)` scheduled in that callback**, it held
+  in 0 of 96.
+- In the failing cycles `window.scrollY` read the target immediately after the call and the
+  page then came to rest elsewhere, for example target 0 from y=34 rested at 129, 196, 196;
+  target 300 from y=230 rested at 397, 375, 397. Changing the page height in the same task
+  made no difference, nor did how far the animation had got.
+- The same thing seen without the probe: the replacement test's own setup called
+  `scrollTo(0, 0)` from a Playwright evaluate while the select tail's smooth scroll was at
+  y=103, and the page rested at 91 (spy dump read). The new test failed in 3 of 8 whole-file
+  runs and in 0 of 30 runs alone. Two of the three failures were read and both are this
+  setup (rested at 149 and at 91); the first failure's output was not kept.
+- This qualifies the dossier's O-1 ("the explicit `window.scrollTo(0, 300)` ... cleanly
+  CANCELLED the in-flight animation"): true in the runs taken then, not true in general.
+- Not examined: a headed browser, another browser, a person's own wheel or touch scroll, and
+  which product callers make an explicit scroll outside an animation-frame callback while a
+  smooth scroll may be running. `switchTopTab` (`static/app.js`, the raw
+  `scrollTo(window.scrollX, window.scrollY)` cancel and the `window.scrollTo(0, 0)` after it)
+  runs in a click handler; its test (`test_tab_switch_cancels_inflight_smooth_scroll`) starts
+  the smooth scroll and the switch in the same task, before the animation has begun.
+
+**State of the build, uncommitted in the working tree.**
+
+- Both instruments are removed from
+  `tests/ux/regression/test_20260708_busy_states_and_chip.py` and
+  `test_explicit_scroll_during_wizard_smooth_scroll_is_final` is added in their place.
+- Its main arm makes the explicit scroll inside the frame callback, the one position where
+  the probe shows it holds. It passed 30 of 30 alone, and two mutations failed as intended
+  (no explicit scroll: rested at 400, not 300; `scrollIntoView` a no-op: control arm rested
+  at 300, not 400).
+- **It is not fit to land as it stands**, for two reasons: its setup has the race described
+  above, and a test that passes only in the frame position where the browser behaves would
+  read as "an explicit scroll during the wizard's smooth scroll is final", which the probe
+  shows is false from an ordinary task. What the test should assert is put to the owner.
+- Scratch only (session scratchpad): the probes, the mutation script, the loop logs.
