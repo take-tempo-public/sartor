@@ -132,6 +132,19 @@ merge.
   for some larger planning and orchestrating tasks, but opus mayb become the default depending
   on performnce over the next 2 days."
 
+- **Gate, fourth, on `c312426b`: PASSED, then read STALE.** Started 17:31:43Z, 3.31 GB free.
+  `gate: all steps passed.`, `GATE_EXIT=0`, 0 ` RERUN` lines, `[ux] networkidle pre-drain: 2
+  stall(s) in 115 reach(es)`; `test_regenerate_survives_reload` passed. `gate --result` read
+  STALE: at 17:32:01Z the PreCompact hook appended a `compacted` row (`trigger: auto`) to this
+  session's ledger file, 18 s into the run, and that line is the only change from the gated
+  commit. The four test files that read ledgers pass with it: `121 passed`.
+- **The compaction (C-12):** the row is the only sign of it. This session's context still held
+  the whole conversation afterwards, so what was compacted is not known. Nothing after it rests
+  on anything outside git, this log or the plan file.
+- The owner, asked (question dialog): "Commit the row, push on this gate (Recommended)". A
+  one-time exception for this branch: the pull request says the local gate ran on the commit
+  before, and CI runs the full suite on the final tree.
+
 **Corrections to the approved plan's text**, found while re-deriving figures:
 
 - The plan says a gate "passed" at 2.21 GB on 2026-12-09. The record says it "ran to
