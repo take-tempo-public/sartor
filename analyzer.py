@@ -40,9 +40,12 @@ from hardening import (
     HandleSet,
     assemble_source_union,
     corpus_handles,
+    find_leaked_handles,
     find_leaked_handles_in,
     handles_from_markup,
+    merge_handles,
     source_handle_tokens,
+    strip_prose_handles,
 )
 from recall.models import Context, Unit
 
@@ -590,6 +593,53 @@ def _block_guard(
     return _handle_guard(
         handles_from_markup(markup), context_set=ctx, markup=markup, hard_fields=hard_fields
     )
+
+
+def _strip_shown_handles(
+    text: object,
+    context_set: Mapping[str, Any],
+    guard: dict[str, Any] | None,
+    question_ids: list[str] | tuple[str, ...] = (),
+) -> object:
+    """``text`` with the handles it leaked removed, for prose the page shows (item 205).
+
+    The handles are the ones the call's guard shipped plus the reply's own question ids, which the
+    guard does not count (the model writes them). Source tokens come from the guard when there is
+    one; without one (no corpus) they are computed only when a handle is actually present, so the
+    common clean reply costs one regex pass. Non-strings are returned as they are.
+    """
+    if not isinstance(text, str) or not text:
+        return text
+    hg = (guard or {}).get("handle_guard")
+    handles: HandleSet = hg["handles"] if hg else {"prefixed": frozenset(), "bare": frozenset()}
+    if question_ids:
+        handles = merge_handles(handles, {"prefixed": frozenset(question_ids), "bare": frozenset()})
+    if not find_leaked_handles(text, handles):
+        return text
+    tokens = (
+        hg["source_tokens"]
+        if hg
+        else source_handle_tokens(
+            [
+                *assemble_source_union(cast("ContextSet", context_set)),
+                str(context_set.get("job_description") or ""),
+            ]
+        )
+    )
+    return strip_prose_handles(text, handles, tokens, question_ids=question_ids)
+
+
+def _strip_clarify_reasoning(
+    result: dict[str, Any], context_set: Mapping[str, Any], guard: dict[str, Any] | None
+) -> dict[str, Any]:
+    """Strip leaked handles from a clarify reply's ``reasoning``; question ids become ordinals (item 205)."""
+    q_ids = [
+        str(q.get("id"))
+        for q in result.get("questions") or []
+        if isinstance(q, dict) and q.get("id")
+    ]
+    result["reasoning"] = _strip_shown_handles(result.get("reasoning"), context_set, guard, q_ids)
+    return result
 
 
 class HiddenQualityItem(BaseModel):
@@ -3197,7 +3247,8 @@ Respond with valid JSON only. No markdown fences. Use this exact structure:
     # No cached_user_prefix: this call uses a dedicated small system prompt
     # and a compact per-call user message. Cache miss is cheap (~1K tokens
     # of input) and keeps the call focused.
-    return _parse_or_retry(
+    guard = _corpus_guard(context_set)
+    result = _parse_or_retry(
         client,
         prompt,
         cached_user_prefix="",
@@ -3213,9 +3264,10 @@ Respond with valid JSON only. No markdown fences. Use this exact structure:
         # item 140: the guard rides beside the composition key; ClarifyResponse keys on the latter.
         validation_context={
             "hidden_qualities_non_empty": bool(hidden_qualities),
-            **(_corpus_guard(context_set) or {}),
+            **(guard or {}),
         },
     )
+    return _strip_clarify_reasoning(result, context_set, guard)  # item 205: the page shows it
 
 
 def clarify_iteration(
@@ -3341,7 +3393,8 @@ Respond with valid JSON only. No markdown fences. Use this exact structure:
     # Same caching rationale as clarify(): dedicated short system prompt,
     # compact per-call user message — no cached prefix benefit. The current
     # draft varies per iteration anyway, so a cached prefix wouldn't hit.
-    return _parse_or_retry(
+    guard = _corpus_guard(context_set)
+    result = _parse_or_retry(
         client,
         prompt,
         cached_user_prefix="",
@@ -3350,8 +3403,9 @@ Respond with valid JSON only. No markdown fences. Use this exact structure:
         username=username,
         run_id=run_id,
         system_prompt=_resolve_system_prompt("CLARIFY_ITERATION_SYSTEM_PROMPT"),
-        validation_context=_corpus_guard(context_set),  # item 140
+        validation_context=guard,  # item 140
     )
+    return _strip_clarify_reasoning(result, context_set, guard)  # item 205: the page shows it
 
 
 def _current_cover_letter_draft(context_set: ContextSet) -> tuple[str, str]:
@@ -4344,6 +4398,7 @@ Preferred skills: {preferred or "(none)"}
 Industry keywords: {keywords or "(none)"}
 </analysis>"""
 
+    guard = _block_guard(corpus_block, context_set)
     result = _parse_or_retry(
         client,
         user_prompt,
@@ -4354,8 +4409,13 @@ Industry keywords: {keywords or "(none)"}
         run_id=run_id,
         system_prompt=_resolve_system_prompt("RECOMMEND_SYSTEM_PROMPT"),
         model=HAIKU_MODEL,
-        validation_context=_block_guard(corpus_block, context_set),  # item 140
+        validation_context=guard,  # item 140
     )
+    # Item 205: a rationale the retry still leaked into is accepted as a soft leak (item 140), and
+    # the Compose card shows it, so its parenthesized handles go here.
+    for rec in result.get("recommendations") or []:
+        if isinstance(rec, dict):
+            rec["rationale"] = _strip_shown_handles(rec.get("rationale"), context_set, guard)
     # Workstream B1.2 safety pass: even with the explicit prompt rule, the
     # LLM occasionally returns two near-restatements of the same achievement
     # in one experience's bullet_ids. Drop them deterministically (Jaccard

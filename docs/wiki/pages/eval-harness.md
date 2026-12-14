@@ -202,6 +202,10 @@ capture context for each finding `[synthesis]`. The value holds `handles_shipped
 whose text also holds a handle found in the letter), `letter_date` and `letter_head`. The clarify
 questions' own `q` ids are in the handle set, so a clarify response that numbers its own questions in
 `reasoning` is counted too; that is the response referring to itself, not an input handle leaking
+`[synthesis]`. Since item 205, `clarify()` returns `reasoning` already passed through
+[`hardening.py:strip_prose_handles`](../../../hardening.py) (via
+[`analyzer.py:_strip_clarify_reasoning`](../../../analyzer.py)), so the report measures the cleaned
+text the page shows, and its `clarify.reasoning` count no longer measures what the model wrote
 `[synthesis]`. The metric does NOT flag bare numeric ids unless
 they appear in an explicit "id N" phrase — a bare "44" or "44% growth" is deliberately
 undetected `[synthesis]`, and numeric date forms like `03/2025` are not recognized by

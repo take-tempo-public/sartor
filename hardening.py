@@ -2132,6 +2132,105 @@ def find_leaked_handles_in(
     ]
 
 
+_ORDINAL_WORDS = (
+    "first",
+    "second",
+    "third",
+    "fourth",
+    "fifth",
+    "sixth",
+    "seventh",
+    "eighth",
+    "ninth",
+    "tenth",
+)
+_PAREN_RE = re.compile(r"[ \t]*\(([^()\n]*)\)")
+# What may sit between handles in a parenthesis with nothing else in it: "(q4, q5)", "(q1–q4)", "(q1 and q2)".
+# A hyphen or slash inside a word ("experience-probe") is part of the word, not a separator.
+_HANDLE_SEPARATORS_RE = re.compile(r"(?:[\s,;&–—]|(?<!\w)[-/]|[-/](?!\w)|\band\b|\bto\b)+")
+_SENTENCE_START_RE = re.compile(r"(?:^|[.!?][\"')\]]?\s+)$")
+
+
+def _ordinal_phrase(positions: list[int]) -> str:
+    """'the fourth question', 'the fourth and fifth questions', 'the first, second and fourth questions'."""
+    words = [_ORDINAL_WORDS[p] for p in positions]
+    if len(words) == 1:
+        return f"the {words[0]} question"
+    return f"the {', '.join(words[:-1])} and {words[-1]} questions"
+
+
+def strip_prose_handles(
+    text: str,
+    handles: HandleSet,
+    source_tokens: frozenset[str] = frozenset(),
+    *,
+    question_ids: list[str] | tuple[str, ...] = (),
+) -> str:
+    """Remove the id handles a reply leaked into prose that is shown to the user (item 205).
+
+    Deterministic, applied after the reply is parsed; the leak guard's own rule decides what is a
+    handle (`find_leaked_handles`), so a token that occurs in real source text is kept. Three moves,
+    from the classes measured in `docs/dev/diagnosis/handle-strip.md`:
+
+    1. A parenthesis holding only handles and separators goes, with the space before it:
+       "probes (q4, q5) clarify" -> "probes clarify".
+    2. A parenthesis holding handles and one other word keeps the word:
+       "(q1 experience_probe)" -> "(experience_probe)".
+    3. A run of question ids that is part of the sentence becomes its position in words, which is
+       the order the page lists the questions: "q4 and q5 probe" -> "the fourth and fifth
+       questions probe", capitalized at a sentence start. An id with no position in
+       `question_ids` (or past the tenth) and any other bare handle are left as they are: removing
+       them would break the sentence (owner's choice, 2026-12-14).
+
+    Text with no leaked handle is returned as is. One pass per move over text already in hand.
+    """
+    leaked = {
+        h for h in find_leaked_handles(text, handles, source_tokens) if not h.startswith("id ")
+    }
+    if not leaked:
+        return text
+
+    def _is_leak(match: re.Match[str]) -> bool:
+        return match.group(1) in leaked
+
+    def _paren(m: re.Match[str]) -> str:
+        inner = m.group(1)
+        hits = [h for h in _HANDLE_TOKEN_RE.finditer(inner) if _is_leak(h)]
+        if not hits:
+            return m.group(0)
+        rest = _HANDLE_TOKEN_RE.sub(lambda h: "" if _is_leak(h) else h.group(0), inner)
+        words = _HANDLE_SEPARATORS_RE.sub(" ", rest).split()
+        if not words:
+            return ""
+        if len(words) == 1:
+            lead = m.group(0)[: m.group(0).index("(")]
+            return f"{lead}({words[0]})"
+        return m.group(0)  # handles inside a clause: move 3 handles question ids
+
+    text = _PAREN_RE.sub(_paren, text)
+
+    positions = {
+        qid: i for i, qid in enumerate(question_ids) if qid in leaked and i < len(_ORDINAL_WORDS)
+    }
+    if not positions:
+        return text
+    one = "|".join(re.escape(q) for q in sorted(positions, key=len, reverse=True))
+    one = rf"(?<![\w./-])(?:{one})(?!\w|[./-]\w)"
+    run_re = re.compile(
+        rf"(?:\b[Qq]uestions?[ \t]+)?({one}(?:(?:[ \t]*,[ \t]*(?:and[ \t]+)?|[ \t]+and[ \t]+|[ \t]*&[ \t]*){one})*)"
+    )
+    id_re = re.compile(one)
+
+    def _run(m: re.Match[str]) -> str:
+        ids = sorted({positions[i.group(0)] for i in id_re.finditer(m.group(1))})
+        phrase = _ordinal_phrase(ids)
+        if _SENTENCE_START_RE.search(m.string[: m.start()]):
+            phrase = phrase[0].upper() + phrase[1:]
+        return phrase
+
+    return run_re.sub(_run, text)
+
+
 def handle_snippet(text: str, handle: str, width: int = 50) -> str:
     """`width` characters either side of the first place `handle` appears in `text`, for audit."""
     needle = handle.removeprefix("id ")

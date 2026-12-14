@@ -13,6 +13,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed: the question summary and the bullet reasons no longer show internal ids like `q4` or `b301` (`fix/handle-strip`, item 205)
+
+- **What was wrong.** The short summary above the interview questions sometimes named questions by internal id ("Two scope probes (q4, q5) clarify…", "q4 and q5 directly probe…"). The questions are not numbered on screen, so a reader could not tell which ones were meant. The reason shown on a Compose experience card could name bullet ids the same way. In the test run of 2026-12-10 the summary did this in 40 of 132 runs.
+- **What changed.** Sartor now removes ids from both before they are shown. An id in brackets is dropped with its brackets: "Two scope probes clarify…". An id that is part of the sentence becomes the question's place in the list: "The fourth and fifth questions directly probe…". A word in the same brackets is kept: "(experience_probe)". The removal follows fixed rules, makes no AI call and changes no prompt. An id-like token that also appears in your résumé or the job description is left alone.
+- **Measured:** run over the 188 leaked passages kept from the 2026-12-10 test run, it left no id in any of them, and every passage was read by hand afterwards.
+- **For eval readers:** the leak report in eval records counts ids in the summary text the interview step returns. From this change, that is the cleaned text, so its count for `clarify.reasoning` falls because of this fix, not because the model leaks less.
+- **Not covered:** an id that is part of a sentence and is not a question id (none was seen) is left as it is, because removing it would break the sentence. The model still writes the ids; changing that needs a prompt change and a paid test.
+
 ### Fixed: the call log keeps every row when several writers append at once (`fix/call-log-append-lock`, item 208)
 
 - **What was wrong.** Sartor records each AI call as one line in `logs/llm_calls.jsonl`, and spend is read from that file. When more than one writer appended at the same moment, rows were lost. Measured on Windows: 3 processes writing 400 rows each kept 1,076 to 1,098 of 1,200, and 8 threads in one process kept 1,153 to 1,164 of 1,200.
