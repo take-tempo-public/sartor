@@ -198,6 +198,23 @@ merge.
   session's); no browser process. By the owner's rule: a 10-minute wait, then one retry on the
   commit that records this stop.
 
+- **Gate retry on `fa483dbe` (19:12:46Z, 3.15 GB free; after the 10-minute wait, the only
+  `python.exe` the isidium MCP server): FAILED on one test.** `1 failed, 5041 passed`, 0
+  ` RERUN` lines: `test_every_top_level_entry_is_classified`, "Unclassified ...
+  ['docs/dev/record-errata.md']". **The same defect as branch A's**, and the session's own:
+  both times the test was run before the commit and passed, because it lists `HEAD`'s tree,
+  where a new file is not yet present.
+- **C-11, a recurrence, so a mechanism on this branch:** the test now also lists files that
+  are staged, or untracked and not ignored, so running it before a commit sees a new file.
+  Shown: a throwaway untracked `docs/dev/zz-untracked-probe.md` turned it red, and was
+  deleted. The new doc is classified (`scripts/wiki_relevance.py`), after this branch's
+  consumer dossier `docs/dev/blast-radius/run-picks-2026-12-14.md`.
+- **A compaction row at 19:20:10Z** (`trigger: auto`), during that gate. This session's
+  context holds no summary later than the one ending near 17:31Z, so no rebuild is visible;
+  whether anything was dropped cannot be told from inside. Nothing after it rests on memory.
+- A third gate on the fix. The memory-stop retry is spent, so a memory stop now parks the
+  branch NOT GATED.
+
 **Corrections to the approved plan's text**, found while re-deriving figures:
 
 - The plan says a gate "passed" at 2.21 GB on 2026-12-09. The record says it "ran to

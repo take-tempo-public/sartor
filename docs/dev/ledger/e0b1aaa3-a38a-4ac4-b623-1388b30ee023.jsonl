@@ -1,2 +1,3 @@
 {"event": "consumed", "doc": "docs/dev/handoffs/later-run-picks.md", "session": "e0b1aaa3-a38a-4ac4-b623-1388b30ee023", "branch": "chore/later-run-picks", "commit": "6b830b23", "actor": "amodal1", "agent": "anthropic/claude-fable-5-2", "ts": "2026-12-14T16:01:04Z", "fingerprint": "d5061e9796bd"}
 {"event": "compacted", "session": "e0b1aaa3-a38a-4ac4-b623-1388b30ee023", "branch": "feat/unattended-run-method", "trigger": "auto", "ts": "2026-12-14T17:32:01Z"}
+{"event": "compacted", "session": "e0b1aaa3-a38a-4ac4-b623-1388b30ee023", "branch": "chore/run-picks-2026-12-14", "trigger": "auto", "ts": "2026-12-14T19:20:10Z"}
