@@ -2,7 +2,7 @@
 
 `analyzer._emit_call_log` is the log's only writer. Spend is read from this file, so a lost row
 is spend that looks unbilled and a torn row is one no reader can parse. Before the lock, three
-processes appending as fast as they could lost about a fifth of their rows on Windows
+processes appending as fast as they could lost about a tenth of their rows on Windows
 (`docs/dev/diagnosis/call-log-append-lock.md`).
 
 The children write to a log under `tmp_path` and run with `SARTOR_HOME` there too, so nothing
@@ -109,6 +109,7 @@ def test_three_processes_appending_at_once_keep_every_row(tmp_path: Path) -> Non
         for c in children:
             if c.poll() is None:
                 c.kill()
+                c.wait(timeout=30)
     assert codes == [0, 0, 0]
     _assert_complete(log, writers, count)
 
@@ -151,6 +152,173 @@ def test_a_row_is_one_line_ending_in_the_platform_newline(
         "\n", os.linesep
     )
     assert log.read_bytes() == expected.encode("utf-8")
+
+
+def _hold_the_lock(log: Path) -> int:
+    """Open the log on a second handle and take the append lock on it; returns the handle."""
+    log.parent.mkdir(parents=True, exist_ok=True)
+    fd = os.open(log, os.O_WRONLY | os.O_APPEND | os.O_CREAT | getattr(os, "O_BINARY", 0))
+    assert analyzer._lock_call_log(fd)
+    return fd
+
+
+def test_a_reader_is_not_blocked_while_a_writer_holds_the_lock(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The dashboard and the spend readers open this file while the app writes it."""
+    log = tmp_path / "logs" / "llm_calls.jsonl"
+    monkeypatch.setattr(analyzer, "LOG_DIR", log.parent)
+    monkeypatch.setattr(analyzer, "LOG_PATH", log)
+    analyzer._emit_call_log({"k": "v"})
+    before = log.read_bytes()
+    fd = _hold_the_lock(log)
+    try:
+        assert log.read_bytes() == before
+        assert log.read_text(encoding="utf-8").splitlines() == ['{"k": "v"}']
+    finally:
+        analyzer._unlock_call_log(fd)
+        os.close(fd)
+
+
+@pytest.fixture
+def lock_log(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """A temp log, and the lock's skip-until state put back to zero after the test.
+
+    The skip is process-wide by design. A test that trips it must not leave it tripped for the
+    next test in the same worker, which would then run its appends unlocked.
+    """
+    log = tmp_path / "logs" / "llm_calls.jsonl"
+    monkeypatch.setattr(analyzer, "LOG_DIR", log.parent)
+    monkeypatch.setattr(analyzer, "LOG_PATH", log)
+    monkeypatch.setattr(analyzer, "_log_lock_skip_until", 0.0)
+    return log
+
+
+def _count_sleeps(monkeypatch: pytest.MonkeyPatch) -> list[float]:
+    """Record every backoff sleep the lock makes, and still sleep."""
+    slept: list[float] = []
+    real_sleep = time.sleep
+
+    def sleep(seconds: float) -> None:
+        slept.append(seconds)
+        real_sleep(seconds)
+
+    monkeypatch.setattr(time, "sleep", sleep)
+    return slept
+
+
+def test_a_stuck_lock_holder_delays_one_row_and_loses_none(
+    lock_log: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(analyzer, "_LOG_LOCK_WAIT_S", 0.2)
+    slept = _count_sleeps(monkeypatch)
+    fd = _hold_the_lock(lock_log)
+    try:
+        started = time.monotonic()
+        analyzer._emit_call_log({"k": "first"})
+        assert time.monotonic() - started >= 0.2, "the first row did not wait for the holder"
+        waits = len(slept)
+        assert waits > 0
+        # The holder is still stuck. The rows after the first do not wait again.
+        analyzer._emit_call_log({"k": "second"})
+        analyzer._emit_call_log({"k": "third"})
+        assert len(slept) == waits
+    finally:
+        analyzer._unlock_call_log(fd)
+        os.close(fd)
+    assert lock_log.read_text(encoding="utf-8").splitlines() == [
+        '{"k": "first"}',
+        '{"k": "second"}',
+        '{"k": "third"}',
+    ]
+
+
+def test_the_lock_is_tried_again_once_the_skip_has_run_out(
+    lock_log: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(analyzer, "_LOG_LOCK_WAIT_S", 0.05)
+    fd = _hold_the_lock(lock_log)
+    try:
+        analyzer._emit_call_log({"k": "first"})
+        assert analyzer._log_lock_skip_until > time.monotonic()
+    finally:
+        analyzer._unlock_call_log(fd)
+        os.close(fd)
+    monkeypatch.setattr(analyzer, "_log_lock_skip_until", time.monotonic() - 1)
+    taken: list[bool] = []
+    real_lock = analyzer._lock_call_log
+
+    def lock(handle: int) -> bool:
+        taken.append(real_lock(handle))
+        return taken[-1]
+
+    monkeypatch.setattr(analyzer, "_lock_call_log", lock)
+    analyzer._emit_call_log({"k": "second"})
+    assert taken == [True]
+
+
+def test_a_lock_that_cannot_work_costs_no_wait_and_no_row(
+    lock_log: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A filesystem that cannot lock at all must not add the full wait to every LLM call."""
+    import errno
+
+    slept = _count_sleeps(monkeypatch)
+
+    def broken(*_args: object) -> None:
+        raise OSError(errno.EINVAL, "locking is not supported here")
+
+    if sys.platform == "win32":
+        import msvcrt
+
+        monkeypatch.setattr(msvcrt, "locking", broken)
+    else:
+        import fcntl
+
+        monkeypatch.setattr(fcntl, "flock", broken)
+    analyzer._emit_call_log({"k": "first"})
+    analyzer._emit_call_log({"k": "second"})
+    assert slept == []
+    assert lock_log.read_text(encoding="utf-8").splitlines() == [
+        '{"k": "first"}',
+        '{"k": "second"}',
+    ]
+
+
+def test_a_short_write_is_finished_and_not_left_as_a_cut_row(
+    lock_log: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    real_write = os.write
+    calls: list[int] = []
+
+    def short_write(fd: int, data: bytes) -> int:
+        calls.append(len(data))
+        return real_write(fd, bytes(data[:7]))
+
+    monkeypatch.setattr(os, "write", short_write)
+    analyzer._emit_call_log({"k": "a row longer than seven bytes"})
+    monkeypatch.setattr(os, "write", real_write)
+    assert len(calls) > 1
+    assert lock_log.read_text(encoding="utf-8").splitlines() == [
+        '{"k": "a row longer than seven bytes"}'
+    ]
+
+
+def test_an_append_that_cannot_open_the_log_never_raises(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The log path is a folder: the open itself fails, after the folder check passes."""
+    folder = tmp_path / "logs" / "llm_calls.jsonl"
+    folder.mkdir(parents=True)
+    monkeypatch.setattr(analyzer, "LOG_DIR", folder.parent)
+    monkeypatch.setattr(analyzer, "LOG_PATH", folder)
+    analyzer._emit_call_log({"k": "v"})
+    assert list(folder.iterdir()) == []
+
+
+def test_a_record_that_cannot_be_encoded_makes_no_file(lock_log: Path) -> None:
+    analyzer._emit_call_log({"k": object()})
+    assert not lock_log.exists()
 
 
 def test_an_append_that_cannot_write_never_raises(

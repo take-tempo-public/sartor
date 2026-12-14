@@ -13,6 +13,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed: the call log keeps every row when several writers append at once (`fix/call-log-append-lock`, item 208)
+
+- **What was wrong.** Sartor records each AI call as one line in `logs/llm_calls.jsonl`, and spend is read from that file. When more than one writer appended at the same moment, rows were lost. Measured on Windows: 3 processes writing 400 rows each kept 1,076 to 1,098 of 1,200, and 8 threads in one process kept 1,153 to 1,164 of 1,200.
+- **What changed.** Each append now takes a lock on the log file for the one write. The same test keeps 1,200 of 1,200 in every run. No extra file is created, and reading the log is not blocked while a row is written.
+- **Cost:** none that two measurements could show. With one writer a row took 0.60 ms against 0.50 ms in the first sample and 0.57 ms against 0.61 ms in the second (Windows).
+- **If the lock cannot be taken** (another program holds it for 10 seconds, or the disk does not support locking), the row is still written, and Sartor stops trying the lock for a minute so that calls are not slowed.
+- **Not covered:** two computers writing one log over a network share were not tested. Rows lost before this change are not recovered.
+
 ### Fixed: a scroll made while the page is still gliding to a step now ends where it was sent (`chore/scroll-creep-xfail-counts`, item 62)
 
 - **What was wrong.** Moving to a wizard step glides the page to that step's panel. If Sartor itself repositioned the page while that glide was still moving, the browser could carry the glide on from the new position and leave the page somewhere else. Measured in the test browser: from an ordinary click or timer the new position held in 0 of 96 tries.
