@@ -5,7 +5,7 @@ kind = "item"
 title = "A test can reach the checkout's own database: no default redirect, and the path is outside Config"
 status = "open"
 decision_owner = "user"
-branches = ["chore/file-db-isolation-item"]
+branches = ["chore/file-db-isolation-item", "test/db-isolation"]
 refs = [
   "tests/conftest.py:273-306",
   "tests/conftest.py:309-323",
@@ -92,3 +92,88 @@ against `ux_app` before it is trusted there.
 ### 2026-12-13 -- filed on `chore/file-db-isolation-item`
 
 Filed. Nothing built. The board was already over its ceiling (25 open against 10); this makes 26.
+
+### 2026-12-13 -- the measurement (point 1), on `test/db-isolation`
+
+Owner, question dialog, 2026-12-13, on the overnight run's scope: "Item 219 test isolation"; on what an unprepared
+test gets: "Lazy template copy (Recommended)". Points 1 to 3 are approved. Point 5 (the path into `Config`) is not.
+
+**Instrument** (a scratch pytest plugin, not committed): it wraps `sqlite3.dbapi2.connect`, `db.session.init_db` and
+`db.session.make_engine`, and writes one row per event whose path is the checkout's `db/resume.sqlite`, with the test
+id. One run of each tier on `83a880ab`, local Windows:
+
+```
+pytest -p dbprobe -m "not ux" -n auto   ->  4934 passed, 11 skipped in 381.43s
+pytest -p dbprobe -m ux                 ->  221 passed, 4945 deselected in 526.60s
+```
+
+- **Two tests reached the real file, one in each tier.** Each made one `init_db()` call that missed the memo (so the
+  migration check ran against the real file) and one connect:
+  - `tests/test_app_security.py::TestConfigRouteContainment::test_reaching_value_writes_inside_configs_dir` (in the
+    test body). This is the test the 2026-12-13 gate failure named.
+  - `tests/ux/regression/test_20260708_review_surface_and_flows.py::test_diagnostic_p2_settled_tail_before_refinement_control`
+    (during setup).
+- **The file did not change:** size 2134016 and the same modification time at the start and end of both runs; no
+  `-wal` or `-shm` file beside it at either point.
+- **Not measured:** how many tests run on an engine an earlier test left behind. The instrument records the real path
+  only. A test that opens a session with no database of its own, and no real-path event, was served by a leftover
+  engine; the redirect's exit clear is what will show those, as failures or as lazy copies.
+- One run of each tier, one order. Whether another order reaches the file from other tests was not tested.
+
+### 2026-12-13 -- the redirect and the guard (points 2 and 3), on `test/db-isolation`
+
+Built in `tests/conftest.py`, tests in `tests/test_db_isolation.py`. No product file changed.
+
+- **The redirect, `_default_db_path` (autouse):** points `db.session.DEFAULT_DB_PATH` at `<tmp_path>/default.sqlite`,
+  clears the engine on entry, and disposes and clears it on exit. The path is pre-registered as migrated, so a bare
+  `init_db()` is a memo hit and makes no file. The first `get_engine()` on that path copies the session's migrated
+  template there (the owner's pick). `get_engine` is the hook because `init_db` is imported by name at about a
+  hundred sites, where a patch of the module attribute would be bypassed; `get_session` reaches `get_engine` through
+  the module at call time. A fixture that sets its own path (`_fresh_migrated_db`, `ux_app`) runs later and wins.
+- **The guard, `_refuse_real_db` (session autouse):** a connect to the real path through the `sqlite3` module raises
+  `RealDatabaseOpenedError` before the file is opened, and the test also fails at teardown in case the code under test
+  swallowed the exception. This replaces the proposed `pytest_sessionfinish` check: it names the test, and it works
+  per worker under `pytest-xdist`.
+- **The template** is now one memo for the process (`_template_db`), shared by the `_migrated_template_db` fixture
+  and the redirect, because the redirect can be reached from a request thread.
+
+**Seen with both in place** (same instrument, same commands, the working tree on top of `83a880ab`):
+
+```
+pytest -p dbprobe -m "not ux" -n auto   ->  4943 passed, 11 skipped in 427.75s
+pytest -p dbprobe -m ux                 ->  221 passed, 4954 deselected in 501.77s
+```
+
+- **No test reached the real path in either tier:** zero `init_db`, `make_engine` and connect rows, and no guard
+  failure. The real file's size and modification time are unchanged.
+- **Lazy copies made in the default tier: 5** (`default.sqlite` files under that run's temp root), four of them this
+  branch's own tests. So almost no test was relying on a database it had not prepared.
+- **Mutation check, seven mutants of the fixture, each killed by a test in `tests/test_db_isolation.py`:** the guard
+  never matching; no engine clear on exit; no dispose on exit; a raising dispose hiding a refused open; no redirect;
+  no lazy copy; the teardown not failing. The guard's tests use a decoy file in place of the real path, so the real
+  file is not opened with the guard removed either. (An eighth mutant I wrote was a syntax error and is not counted.)
+- **Review:** one read-only Sonnet subagent, told to refute, ran nothing. It reported no in-process way to the real
+  file. Four of its findings were fixed and are among the mutants above or the tests: the dispose was not asserted;
+  a two-part row test depended on file order within one worker (now one test that drives the fixture twice); a
+  raising dispose skipped the teardown failure; `copy2` where `copyfile` does. Its other findings are under "Known
+  limits". Its "found sound" list was not re-checked by me.
+- **First full gate, before the review fixes** (the tree as staged then, on `83a880ab`): `4943 passed, 11 skipped in
+  407.76s`; `221 passed, 4954 deselected in 502.50s`; `2 stall(s) in 115 reach(es), 33.3 s waiting`; no ` RERUN`
+  line; `gate --result: PASSED on this tree`. The gate after the fixes is cited in the commit message.
+- **Cost of the redirect per test:** about 0.67 ms (5,000 iterations of the fixture's own steps in a loop took
+  3.35 s), so about 3.3 s of CPU across the default tier. The template is 303,104 bytes a copy.
+- **Not explained:** the default tier took 427.75 s against 381.43 s before. Two reader subagents were downloading CI
+  logs and searching the tree during the second run and not during the first. The fixture's measured cost does not
+  account for 46 s. The first gate's default tier took 407.76 s, with the reviewer subagent reading the tree during
+  part of it. The handoff's gate on `115b9b7c`, before this branch, read 389.64 s. Three samples, each with
+  different company on the machine: a slowdown of some seconds is neither shown nor ruled out.
+- **Not staged:** the 2026-12-13 failure itself (a checkout database ahead of the tree). The test it named no longer
+  makes any call on the real file, which is what the instrument shows; the failure was not reproduced first.
+
+**Known limits:** the guard sees connects made through the `sqlite3` module in the test process only (not a child
+process; not a path spelled so that `abspath` and `normcase` do not match). A test that reads `DEFAULT_DB_PATH` and
+opens the file by some means other than `get_engine` gets an empty file, not a migrated copy, and if it does that
+before the first `get_engine` the copy is skipped ("no such table", not a real-file hit). The list of refused opens
+is one per process, so a refused connect from an app worker thread that outlives its test is blamed on the next test.
+A `file:///` URI, a junction or a short 8.3 name for the real path is not matched. Point 5 (the path into
+`Config`) is not built and is still the stronger fix.
