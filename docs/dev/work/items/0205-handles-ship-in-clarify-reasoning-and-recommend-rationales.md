@@ -5,7 +5,7 @@ kind = "item"
 title = "Internal handles still ship in clarify reasoning and recommend rationales"
 status = "open"
 decision_owner = "agent"
-branches = ["chore/board-picks-2026-12"]
+branches = ["chore/board-picks-2026-12", "fix/handle-strip"]
 refs = [
   "docs/dev/diagnosis/eval-calibration-run.md",
   "docs/dev/work/items/0140-llm-output-leaks-bullet-ids-and-invents-letter-date.md",
@@ -43,3 +43,21 @@ before-and-after probe (the item 140 probe cost $0.87). The spend is the owner's
 ### 2026-12-13 -- the owner's pick on the decisions page (`chore/board-picks-sweep`)
 
 Owner, decisions page, saved 2026-12-13 11:29 UTC: "Build a strip in the next run after this". Owner, question dialog, 2026-12-13, on the picks saved after the session began: "Record all, do status changes (Recommended)". Recorded only. Not built in this session.
+
+### 2026-12-14 -- the strip, built on `fix/handle-strip` (unattended run)
+
+Measured first, for free, from the leak reports the 2026-12-10 records keep
+(`docs/dev/diagnosis/handle-strip.md`): the page shows `clarify.reasoning` (`static/app.js:1585-1590`,
+`:3514-3519`) and the recommend rationale (`static/app.js:9588-9591`), so the "Not known" line above is answered.
+Of 189 leaked handles, 181 sat in parentheses; 8, in 4 sentences, were part of the sentence. Owner, question dialog,
+2026-12-14: "Ordinals for bare question ids (Recommended)".
+
+Built: a deterministic strip after the reply is parsed (`hardening.strip_prose_handles`), for `clarify`,
+`clarify_iteration` and `recommend_bullets`. No prompt change and no `PROMPT_VERSION` bump. Replayed over the 188
+kept snippets: no handle left in any, and every output read by hand. A read-only reviewer found eight more shapes by reading the code; each was run, confirmed and fixed
+(`docs/dev/diagnosis/handle-strip.md`, "The review").
+
+Left open: the model still writes the handles, so `recommend` still pays a retry when a rationale leaks, and the
+eval leak report now counts the cleaned `clarify.reasoning` and recommend rationales (the call log still records
+each rationale the guard rejected). Changing the model's behaviour needs a prompt change
+and a paid probe, which is the owner's call.

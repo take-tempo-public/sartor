@@ -3993,3 +3993,13 @@ unfixed certification-requirement defect (item 194).
 **Verified no-edit:** three pages name these files (`pages/code-module-map.md`, `pages/docs-information-architecture.md`, `pages/governance-extraction.md`). Each describes the registry as the one list of published docs and the maintainer lane's place; none gives a count of published docs or lists the runbooks, so one added entry makes no sentence false. No page names `restore-evidence`, `restore_evidence` or `claude_context_hook`. No page describes unattended runs; a page for them was not written. No scribe or auditor ran. `scripts/enforcement/adapters/claude_context_hook.py` is not wiki-relevant by `is_wiki_relevant`.
 
 **Checkpoint:** not advanced (scoped pass).
+
+## 2026-12-14 — scoped close-out pass, `fix/handle-strip` (item 205; one page edited)
+
+**Wiki-relevant paths touched:** `analyzer.py` (`_strip_shown_handles`, `_strip_clarify_reasoning`, and their calls in `clarify`, `clarify_iteration`, `recommend_bullets`), `hardening.py` (`strip_prose_handles` and its helpers).
+
+**Edited:** `pages/eval-harness.md`, the "Leaked-handles detection" paragraph: the leak report now reads the cleaned `clarify.reasoning` and recommend rationales, and a clarify reply that names its own questions is counted only where the strip leaves the id. Written by the orchestrator, not the scribe (three sentences). Audited by one `wiki-grounding-auditor`: the added sentence SUPPORTED; it found the sentence before it overbroad, which was then qualified. The recommend-rationale sentence was added after that audit, from the code reviewer's finding (`evals/runner.py:1754`), and was not audited separately. `scripts/wiki_cites.py`: 0 violations.
+
+**Verified no-edit:** `pages/deterministic-llm-boundary.md` describes the handle guard's rejection and retry, which this change does not touch.
+
+**Checkpoint:** not advanced (scoped pass).

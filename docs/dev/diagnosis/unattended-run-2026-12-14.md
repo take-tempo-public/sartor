@@ -138,12 +138,36 @@ merge.
   STALE: at 17:32:01Z the PreCompact hook appended a `compacted` row (`trigger: auto`) to this
   session's ledger file, 18 s into the run, and that line is the only change from the gated
   commit. The four test files that read ledgers pass with it: `121 passed`.
-- **The compaction (C-12):** the row is the only sign of it. This session's context still held
-  the whole conversation afterwards, so what was compacted is not known. Nothing after it rests
-  on anything outside git, this log or the plan file.
+- **The compaction (C-12):** a real one. This session's context was rebuilt from a summary that
+  ends at the start of the fourth gate. **Correction:** this entry first said the context "still
+  held the whole conversation afterwards". That was false, written from inside the rebuilt
+  context without noticing it was one; corrected on branch B once the summary's end point was
+  compared with the row's time. Everything after 17:32Z rests on tool output, git, this log or
+  the plan file. Anything from before rests on the summary unless it was re-read; the work
+  after it did not depend on any such fact.
 - The owner, asked (question dialog): "Commit the row, push on this gate (Recommended)". A
   one-time exception for this branch: the pull request says the local gate ran on the commit
   before, and CI runs the full suite on the final tree.
+
+- **Pushed** (`4b0d12fe`) as PR #269. Not merged: merges come after all building.
+
+## Branch B — `fix/handle-strip` (item 205)
+
+- **Measured first, for free** (`docs/dev/diagnosis/handle-strip.md`): the page shows both
+  fields; of 189 leaked handles in the 2026-12-10 records, 181 sat in parentheses and 8, in 4
+  sentences in 4 of 40 cells, were part of the sentence. A strip that only deleted them would
+  break those 4: the plan's stop rule for this branch.
+- The owner, asked (question dialog): "Ordinals for bare question ids (Recommended)".
+- Built: `hardening.strip_prose_handles`, applied in `clarify`, `clarify_iteration` and
+  `recommend_bullets` after the reply is parsed. No prompt change. Commits `70d5c818` (measurement
+  and red tests) and `96f357e1` (the fix, CHANGELOG, item 205, one wiki sentence).
+- Checks: 27 new tests; replay over the 188 kept snippets, `changed: 188`, no handle left in any,
+  every output read by hand; `455 passed` across the related test files.
+- Reviewer (Sonnet, read-only, told to refute): nine findings, reasoned without a shell. All
+  inputs then run; all held (a doubled "the the", "(see q4)" left as "(see)", "word(q1)word"
+  glued, ASCII ranges "(q1-q4)" missed, a capital after "e.g.", and the eval's recommend capture
+  also reading stripped text). All fixed, 54 tests, replay output unchanged. A grounding auditor
+  checked the wiki sentence and found the one before it overbroad; qualified.
 
 **Corrections to the approved plan's text**, found while re-deriving figures:
 
