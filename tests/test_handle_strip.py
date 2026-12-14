@@ -141,24 +141,118 @@ class TestBareQuestionIds:
 class TestWhatIsLeftAlone:
     def test_text_with_no_handle_is_returned_unchanged(self) -> None:
         text = "Five probes (experience, context) cover the gaps; Q1 2024 revenue is named."
-        assert _strip(text) is text or _strip(text) == text
+        assert _strip(text) is text
 
     def test_a_handle_that_occurs_in_real_text_is_kept(self) -> None:
-        """'t3 instances' in a bullet is not a leak (the guard's own rule)."""
-        handles: HandleSet = {"prefixed": frozenset({"t3"}), "bare": frozenset()}
+        """'t3 instances' in a bullet is not a leak (the guard's own rule), even beside a real leak."""
+        handles: HandleSet = {"prefixed": frozenset({"t3", "b301"}), "bare": frozenset()}
         assert (
             strip_prose_handles(
-                "Ran t3 instances (t3) for staging.", handles, source_tokens=frozenset({"t3"})
+                "Ran t3 instances (t3) for staging (b301).",
+                handles,
+                source_tokens=frozenset({"t3"}),
             )
             == "Ran t3 instances (t3) for staging."
         )
 
-    @pytest.mark.parametrize("text", ["", "Q1 2024 grew 40%.", "S3 and EC2 (b2b) work."])
+    @pytest.mark.parametrize(
+        "text",
+        ["Q1 2024 grew 40%", "S3 and EC2 (b2b) work", "t2.micro (q1-2024) runs", "(q1.5) and faq1"],
+    )
     def test_lookalikes_are_not_handles(self, text: str) -> None:
-        assert _strip(text) == text
+        """Each sits beside a real leak, so the strip runs and must still leave the lookalike."""
+        assert _strip(f"{text}; probes (q4) apply.") == f"{text}; probes apply."
+
+    def test_empty_text(self) -> None:
+        assert _strip("") == ""
 
     def test_handles_not_shipped_are_kept(self) -> None:
-        assert _strip("Probes (q8) cover it.") == "Probes (q8) cover it."
+        assert _strip("Probes (q8) cover (q4) it.") == "Probes (q8) cover it."
+
+
+class TestShapesFoundInReview:
+    """Shapes the 2026-12-14 review found by reading the code; none was among the measured snippets."""
+
+    @pytest.mark.parametrize(
+        ("before", "after"),
+        [
+            ("The q1 probe covers tools.", "The first question probe covers tools."),
+            (
+                "Then the question q4 asks about scope.",
+                "Then the fourth question asks about scope.",
+            ),
+            (
+                "And our questions q4 and q5 probe it.",
+                "And the fourth and fifth questions probe it.",
+            ),
+            ("Both q4 and q5 probe it.", "The fourth and fifth questions probe it."),
+            ("It adds a q2 probe.", "It adds the second question probe."),
+        ],
+    )
+    def test_a_word_before_the_ids_is_not_doubled(self, before: str, after: str) -> None:
+        assert _strip(before) == after
+
+    @pytest.mark.parametrize(
+        ("before", "after"),
+        [
+            ("Four of five questions (q1-q4) are probes.", "Four of five questions are probes."),
+            ("Two probes (q1/q2) cover it.", "Two probes cover it."),
+            ("Probes (q1, q2-q3) cover it.", "Probes cover it."),
+        ],
+    )
+    def test_ascii_ranges_in_a_parenthesis(self, before: str, after: str) -> None:
+        assert _strip(before) == after
+
+    @pytest.mark.parametrize(
+        ("before", "after"),
+        [
+            ("Scope gaps (see q4) remain.", "Scope gaps remain."),
+            ("Scope gaps (e.g., q4) remain.", "Scope gaps remain."),
+            ("Probes (q1 and q2 probe) cover it.", "Probes cover it."),
+            ("Probes (q1 context probe) cover it.", "Probes (context probe) cover it."),
+            ("Probes (CONTEXT_PROBE, q2) cover it.", "Probes (CONTEXT_PROBE) cover it."),
+        ],
+    )
+    def test_a_parenthesis_keeps_only_a_kind_label(self, before: str, after: str) -> None:
+        assert _strip(before) == after
+
+    @pytest.mark.parametrize(
+        ("before", "after"),
+        [
+            ("(q4, q5) probe scope.", "The fourth and fifth questions probe scope."),
+            ("Done. (q4, q5) are probes.", "Done. The fourth and fifth questions are probes."),
+            ("Line one\n(q1) asks it.", "Line one\nThe first question asks it."),
+            ("word(q1)word", "word word"),
+            ("A probe(q1), then more.", "A probe, then more."),
+        ],
+    )
+    def test_spacing_and_subjects_around_a_parenthesis(self, before: str, after: str) -> None:
+        assert _strip(before) == after
+
+    def test_a_bullet_parenthesis_on_its_own_line(self) -> None:
+        bullets: HandleSet = {"prefixed": frozenset({"b301"}), "bare": frozenset()}
+        assert strip_prose_handles("Line one\n(b301) text", bullets) == "Line one\ntext"
+
+    @pytest.mark.parametrize(
+        ("before", "after"),
+        [
+            ("Scope, e.g. q4 probes it.", "Scope, e.g. the fourth question probes it."),
+            ("Tools vs. q2 here.", "Tools vs. the second question here."),
+            (
+                'He wrote: "q1 asks it."',
+                'He wrote: "q1 asks it."'.replace("q1", "the first question"),
+            ),
+            ('Done. "q1 asks it."', 'Done. "The first question asks it."'),
+        ],
+    )
+    def test_capitals_only_at_a_real_sentence_start(self, before: str, after: str) -> None:
+        assert _strip(before) == after
+
+    def test_a_question_with_no_id_keeps_its_place(self) -> None:
+        assert _strip("q3 asks it.", order=["q1", "", "q3"]) == "The third question asks it."
+
+    def test_a_duplicated_id_takes_its_first_place(self) -> None:
+        assert _strip("q2 asks it.", order=["q1", "q2", "q2"]) == "The second question asks it."
 
 
 class _Client:

@@ -98,16 +98,22 @@ Searched: `grep -rn -E "\bclarify\(|clarify_iteration\(|recommend_bullets\("` an
   `clarify()` returns, so from this change it measures the cleaned text, which is what ships. Its
   counts for `clarify.reasoning` will drop for that reason, not because the model leaks less. To
   be said in the CHANGELOG and on item 205.
-- `evals/runner.py:1552-1565` (`clarify_iteration`), `:1733` (`recommend_bullets`),
-  `evals/bootstrap.py:437-439`: get the cleaned text. No change.
+- `evals/runner.py:1733` and `:1754` (`recommend_bullets`): the result goes into
+  `capture["bullets"]`, which the same leak report reads. **Missed in the first version of this
+  list and found by the reviewer:** its counts for the recommend rationales drop for the same
+  reason. Said in the CHANGELOG, on item 205 and on the wiki page. The guard's rejection before
+  the retry is still in the call log, so the model's own leak rate for rationales stays readable
+  there.
+- `evals/runner.py:1552-1565` (`clarify_iteration`), `evals/bootstrap.py:437-439`: get the
+  cleaned text. No change.
 - `demo_fixtures.py:158-208, 363`: the demo replies return before the model is called and hold no
   handles. Not stripped; no change.
 
 ## What was built and how it was checked
 
-- `hardening.strip_prose_handles` (`hardening.py:2162`); `analyzer._strip_shown_handles` and
-  `_strip_clarify_reasoning` (`analyzer.py:598`, `:632`), called at `analyzer.py:3270`
-  (`clarify`), `:3408` (`clarify_iteration`) and `:4418` (`recommend_bullets`).
+- `hardening.strip_prose_handles` (`hardening.py:2207`); `analyzer._strip_shown_handles` and
+  `_strip_clarify_reasoning` (`analyzer.py:597`, `:634`), called at `analyzer.py:3273`
+  (`clarify`), `:3411` (`clarify_iteration`) and `:4421` (`recommend_bullets`).
 - `tests/test_handle_strip.py`: 27 tests, one or more per measured class, plus the three analyzer
   calls with `_parse_or_retry` patched. Written before the code; red by import error until
   `strip_prose_handles` existed (not run red separately). One test was wrong on first run (it left
@@ -122,6 +128,33 @@ Searched: `grep -rn -E "\bclarify\(|clarify_iteration\(|recommend_bullets\("` an
   `455 passed in 19.24s`.
 - Limit: the snippets are 100 characters, not whole fields, so a sentence shape that never fell
   inside a snippet was not replayed.
+
+### The review, and what it changed
+
+One read-only Sonnet reviewer, told to refute, reasoned (it had no shell) nine findings. Each
+input was then run (scratchpad `b/probe.py`); all held:
+
+| Input | Before the fix | After |
+| --- | --- | --- |
+| `The q1 probe covers tools.` | `The the first question probe…` | `The first question probe…` |
+| `our questions q4 and q5 probe` | `our the fourth and fifth questions probe` | `The fourth and fifth questions probe` |
+| `Four of five questions (q1-q4) are…` | unchanged: the guard's tokenizer sees no handle in an ASCII range | `Four of five questions are…` |
+| `gaps (see q4)` / `(e.g., q4)` | `gaps (see)` / `(e.g.)` | `gaps` / removed |
+| `(q1 context probe)` | `(the first question context probe)` | `(context probe)` |
+| `(q4, q5) probe scope.` | ` probe scope.` | `The fourth and fifth questions probe scope.` |
+| `word(q1)word` | `wordword` | `word word` |
+| `e.g. q4 probes scope` | `e.g. The fourth question…` | `e.g. the fourth question…` |
+
+Also fixed: a question with no id now keeps its place in the count, and a duplicated id takes
+its first place (`analyzer._strip_clarify_reasoning`). Found while fixing: "(q1–q3, 80% mix)"
+became "(the first question–the third question, 80% mix)", and the first fix for "(see q4)"
+dropped "(60%)" from two measured passages ("probes (q1–q3, 60%)"). The parenthesis is now taken
+part by part: a comma-separated part that is only handles goes, and a lone pointer word ("see",
+"e.g.") goes with it. Finding 7 (the eval's recommend capture) is under Consumers above.
+
+After the fixes: `tests/test_handle_strip.py` has 54 tests, `54 passed`; the replay's 188 outputs
+are identical to the first replay's (`diff` of the two `OUT:` lists: no lines); the related test
+files: `482 passed in 18.37s`.
 
 ---
 

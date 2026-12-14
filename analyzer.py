@@ -40,7 +40,6 @@ from hardening import (
     HandleSet,
     assemble_source_union,
     corpus_handles,
-    find_leaked_handles,
     find_leaked_handles_in,
     handles_from_markup,
     merge_handles,
@@ -605,16 +604,19 @@ def _strip_shown_handles(
 
     The handles are the ones the call's guard shipped plus the reply's own question ids, which the
     guard does not count (the model writes them). Source tokens come from the guard when there is
-    one; without one (no corpus) they are computed only when a handle is actually present, so the
-    common clean reply costs one regex pass. Non-strings are returned as they are.
+    one; without one (no corpus) they are computed only when a first strip, made without them,
+    changes the text, so a clean reply costs one pass. Non-strings are returned as they are.
     """
     if not isinstance(text, str) or not text:
         return text
     hg = (guard or {}).get("handle_guard")
     handles: HandleSet = hg["handles"] if hg else {"prefixed": frozenset(), "bare": frozenset()}
     if question_ids:
-        handles = merge_handles(handles, {"prefixed": frozenset(question_ids), "bare": frozenset()})
-    if not find_leaked_handles(text, handles):
+        handles = merge_handles(
+            handles, {"prefixed": frozenset(q for q in question_ids if q), "bare": frozenset()}
+        )
+    # Without the source exclusion a strip can only remove more, so no change here means none below.
+    if strip_prose_handles(text, handles, question_ids=question_ids) == text:
         return text
     tokens = (
         hg["source_tokens"]
@@ -633,10 +635,11 @@ def _strip_clarify_reasoning(
     result: dict[str, Any], context_set: Mapping[str, Any], guard: dict[str, Any] | None
 ) -> dict[str, Any]:
     """Strip leaked handles from a clarify reply's ``reasoning``; question ids become ordinals (item 205)."""
+    questions = result.get("questions")
+    # "" holds the place of a question with no id, so each id's index is its place on the page.
     q_ids = [
-        str(q.get("id"))
-        for q in result.get("questions") or []
-        if isinstance(q, dict) and q.get("id")
+        str(q.get("id") or "") if isinstance(q, dict) else ""
+        for q in (questions if isinstance(questions, list) else [])
     ]
     result["reasoning"] = _strip_shown_handles(result.get("reasoning"), context_set, guard, q_ids)
     return result

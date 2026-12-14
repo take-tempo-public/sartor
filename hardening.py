@@ -2144,11 +2144,56 @@ _ORDINAL_WORDS = (
     "ninth",
     "tenth",
 )
-_PAREN_RE = re.compile(r"[ \t]*\(([^()\n]*)\)")
+_PAREN_RE = re.compile(r"(?P<pre>[ \t]*)\((?P<inner>[^()\n]*)\)(?P<post>[ \t]*)")
+# Inside a parenthesis an ASCII range "q1-q4" or "q1/q2" is two handles. The guard's tokenizer
+# (`_HANDLE_TOKEN_RE`) sees neither, on purpose: it must not split "t2.micro" or "q1-2024".
+_PAREN_HANDLE_RE = re.compile(r"(?<![\w.])([a-z]\d+)(?![\w.])")
+_RANGE_JOIN_RE = re.compile(r"(?<=\d)[-/](?=[a-z]\d)")
 # What may sit between handles in a parenthesis with nothing else in it: "(q4, q5)", "(q1–q4)", "(q1 and q2)".
 # A hyphen or slash inside a word ("experience-probe") is part of the word, not a separator.
 _HANDLE_SEPARATORS_RE = re.compile(r"(?:[\s,;&–—]|(?<!\w)[-/]|[-/](?!\w)|\band\b|\bto\b)+")
-_SENTENCE_START_RE = re.compile(r"(?:^|[.!?][\"')\]]?\s+)$")
+# The one kind of word a handle's parenthesis keeps: a question-kind label ("experience_probe",
+# "context probe"). Any other leftover ("see", "e.g.", "probe") goes with the parenthesis.
+_KIND_LABEL_RE = re.compile(r"^\w+[ _]probes?$", re.IGNORECASE)
+# A sentence starts at the text's or a line's start, or after . ! ? and a space, but not after
+# "e.g." and the like.
+_SENTENCE_START_RE = re.compile(
+    r"(?:^|\n[ \t]*|(?<!\be\.g)(?<!\bi\.e)(?<!\bvs)(?<!\betc)(?<!\bcf)[.!?][\"')\]]?\s+)[\"'“‘]?$",
+    re.IGNORECASE,
+)
+# A word that only points at the handles beside it; left alone in a parenthesis, it goes with it.
+_REFERENCE_WORDS = frozenset(
+    {
+        "see",
+        "e.g",
+        "eg",
+        "i.e",
+        "ie",
+        "cf",
+        "via",
+        "per",
+        "probe",
+        "probes",
+        "question",
+        "questions",
+    }
+)
+
+
+def _words_left(text: str, leaked: set[str]) -> list[str]:
+    """The words of `text` once the leaked handles and the separators between them are taken out."""
+    rest = _PAREN_HANDLE_RE.sub(lambda h: "" if h.group(1) in leaked else h.group(0), text)
+    return _HANDLE_SEPARATORS_RE.sub(" ", rest).split()
+
+
+def _is_content(words: list[str]) -> bool:
+    """False for no words or for one word that only points at a handle ("see", "e.g.")."""
+    return bool(words) and not (
+        len(words) == 1 and words[0].lower().rstrip(".:") in _REFERENCE_WORDS
+    )
+
+
+_RUN_DETERMINER = r"(?P<det>\b(?:[Tt]he|[Oo]ur|[Tt]hese|[Tt]hose|[Bb]oth|[Aa]n?)[ \t]+)?"
 
 
 def _ordinal_phrase(positions: list[int]) -> str:
@@ -2173,60 +2218,86 @@ def strip_prose_handles(
     from the classes measured in `docs/dev/diagnosis/handle-strip.md`:
 
     1. A parenthesis holding only handles and separators goes, with the space before it:
-       "probes (q4, q5) clarify" -> "probes clarify".
-    2. A parenthesis holding handles and one other word keeps the word:
-       "(q1 experience_probe)" -> "(experience_probe)".
+       "probes (q4, q5) clarify" -> "probes clarify". At a sentence start, where the
+       parenthesis is the subject, question ids become words instead (move 3).
+    2. A parenthesis holding handles and a question-kind label keeps the label:
+       "(q1 experience_probe)" -> "(experience_probe)". Handles beside any other single word
+       ("(see q4)") go with the whole parenthesis.
     3. A run of question ids that is part of the sentence becomes its position in words, which is
        the order the page lists the questions: "q4 and q5 probe" -> "the fourth and fifth
-       questions probe", capitalized at a sentence start. An id with no position in
-       `question_ids` (or past the tenth) and any other bare handle are left as they are: removing
-       them would break the sentence (owner's choice, 2026-12-14).
+       questions probe", taking the place of a "the"/"our"/"a" or "question(s)" before it, and
+       capitalized at a sentence start. A question id's position is its index in
+       `question_ids` (pass "" for a question with no id, so positions match the page). An id
+       with no position (or past the tenth) and any other bare handle are left as they are:
+       removing them would break the sentence (owner's choice, 2026-12-14).
 
     Text with no leaked handle is returned as is. One pass per move over text already in hand.
     """
+    detect = _RANGE_JOIN_RE.sub(" ", text)
     leaked = {
-        h for h in find_leaked_handles(text, handles, source_tokens) if not h.startswith("id ")
+        h for h in find_leaked_handles(detect, handles, source_tokens) if not h.startswith("id ")
     }
     if not leaked:
         return text
+    positions: dict[str, int] = {}
+    for i, qid in enumerate(question_ids[: len(_ORDINAL_WORDS)]):
+        if qid in leaked:
+            positions.setdefault(qid, i)
 
-    def _is_leak(match: re.Match[str]) -> bool:
-        return match.group(1) in leaked
+    def _capitalize_at_start(phrase: str, before: str) -> str:
+        return phrase[0].upper() + phrase[1:] if _SENTENCE_START_RE.search(before) else phrase
 
     def _paren(m: re.Match[str]) -> str:
-        inner = m.group(1)
-        hits = [h for h in _HANDLE_TOKEN_RE.finditer(inner) if _is_leak(h)]
+        inner, pre, post = m["inner"], m["pre"], m["post"]
+        hits = [h.group(1) for h in _PAREN_HANDLE_RE.finditer(inner) if h.group(1) in leaked]
         if not hits:
             return m.group(0)
-        rest = _HANDLE_TOKEN_RE.sub(lambda h: "" if _is_leak(h) else h.group(0), inner)
-        words = _HANDLE_SEPARATORS_RE.sub(" ", rest).split()
-        if not words:
-            return ""
-        if len(words) == 1:
-            lead = m.group(0)[: m.group(0).index("(")]
-            return f"{lead}({words[0]})"
-        return m.group(0)  # handles inside a clause: move 3 handles question ids
+        # "(q1–q3, 60%)" -> "(60%)": drop the comma-separated parts that are only handles, unless a
+        # kept part still holds one ("(q1, q2, q4 probe Terraform)" is a clause, for move 3).
+        parts = re.split(r"[ \t]*[,;][ \t]*", inner.strip())
+        kept = [p for p in parts if _is_content(_words_left(p, leaked))]
+        if 0 < len(kept) < len(parts) and not any(
+            h.group(1) in leaked for p in kept for h in _PAREN_HANDLE_RE.finditer(p)
+        ):
+            return f"{pre}({', '.join(kept)}){post}"
+        words = _words_left(inner, leaked)
+        label = " ".join(words)
+        if words and _KIND_LABEL_RE.match(label):
+            return f"{pre}({label}){post}"
+        if len(words) == 1 and _is_content(words):
+            return f"{pre}({words[0]}){post}"  # a content word such as "60%" stays
+        if len(words) > 1:
+            return m.group(0)  # handles inside a clause: move 3 turns question ids into words
+        text_before = m.string[: m.start()] + pre
+        if not words and all(h in positions for h in hits):
+            phrase = _ordinal_phrase(sorted({positions[h] for h in hits}))
+            if _SENTENCE_START_RE.search(text_before):
+                return f"{pre}{phrase[0].upper()}{phrase[1:]}{post}"
+        before = m.string[m.start() - 1] if m.start() else ""
+        after = m.string[m.end()] if m.end() < len(m.string) else ""
+        if before in ("", "\n"):
+            return ""  # nothing before it on the line: take the spaces on both sides
+        if pre:
+            return post
+        return post or (" " if before.isalnum() and after.isalnum() else "")
 
     text = _PAREN_RE.sub(_paren, text)
-
-    positions = {
-        qid: i for i, qid in enumerate(question_ids) if qid in leaked and i < len(_ORDINAL_WORDS)
-    }
     if not positions:
         return text
     one = "|".join(re.escape(q) for q in sorted(positions, key=len, reverse=True))
     one = rf"(?<![\w./-])(?:{one})(?!\w|[./-]\w)"
     run_re = re.compile(
-        rf"(?:\b[Qq]uestions?[ \t]+)?({one}(?:(?:[ \t]*,[ \t]*(?:and[ \t]+)?|[ \t]+and[ \t]+|[ \t]*&[ \t]*){one})*)"
+        rf"{_RUN_DETERMINER}(?:\b[Qq]uestions?[ \t]+)?"
+        rf"(?P<ids>{one}(?:(?:[ \t]*,[ \t]*(?:and[ \t]+)?|[ \t]+and[ \t]+|[ \t]*&[ \t]*){one})*)"
     )
     id_re = re.compile(one)
 
     def _run(m: re.Match[str]) -> str:
-        ids = sorted({positions[i.group(0)] for i in id_re.finditer(m.group(1))})
-        phrase = _ordinal_phrase(ids)
-        if _SENTENCE_START_RE.search(m.string[: m.start()]):
-            phrase = phrase[0].upper() + phrase[1:]
-        return phrase
+        phrase = _ordinal_phrase(sorted({positions[i.group(0)] for i in id_re.finditer(m["ids"])}))
+        det = m["det"] or ""
+        if det[:1].isupper():
+            return phrase[0].upper() + phrase[1:]
+        return _capitalize_at_start(phrase, m.string[: m.start()])
 
     return run_re.sub(_run, text)
 

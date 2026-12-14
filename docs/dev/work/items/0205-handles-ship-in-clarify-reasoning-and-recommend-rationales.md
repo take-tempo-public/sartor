@@ -54,8 +54,10 @@ Of 189 leaked handles, 181 sat in parentheses; 8, in 4 sentences, were part of t
 
 Built: a deterministic strip after the reply is parsed (`hardening.strip_prose_handles`), for `clarify`,
 `clarify_iteration` and `recommend_bullets`. No prompt change and no `PROMPT_VERSION` bump. Replayed over the 188
-kept snippets: no handle left in any, and every output read by hand.
+kept snippets: no handle left in any, and every output read by hand. A read-only reviewer found eight more shapes by reading the code; each was run, confirmed and fixed
+(`docs/dev/diagnosis/handle-strip.md`, "The review").
 
 Left open: the model still writes the handles, so `recommend` still pays a retry when a rationale leaks, and the
-eval leak report now counts the cleaned `clarify.reasoning`. Changing the model's behaviour needs a prompt change
+eval leak report now counts the cleaned `clarify.reasoning` and recommend rationales (the call log still records
+each rationale the guard rejected). Changing the model's behaviour needs a prompt change
 and a paid probe, which is the owner's call.
