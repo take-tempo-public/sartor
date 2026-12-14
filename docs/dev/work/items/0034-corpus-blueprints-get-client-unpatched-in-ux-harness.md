@@ -31,3 +31,9 @@ Sprint A3 (`feat/role-summary-drafting`) adds UX coverage in exactly the corpus
 area this gap makes dangerous, so the fix — extending the `install_llm_stubs`
 autouse `_get_client` patch to the corpus blueprints — is an explicit A3 step
 before any new UX test lands. Latent until then; status stays watching.
+
+### 2026-12-13 -- read against the tree: the fix is in (`chore/later-run-picks`)
+
+Read for item 36's report (the entry there has the citations). `tests/ux/stubs.py:45-54` now lists the corpus
+blueprints and `tests/test_ux_stub_coverage.py:90` fails on a blueprint missing from the list. Status left at
+`watching`: closing it was not asked for. Proposed to the owner: close, with that test as `verified_by`.

@@ -2146,7 +2146,10 @@ def _call_llm_streaming(
     preceding `user_prompt`. Anthropic's cache requires 1024+ tokens to
     engage on Sonnet — the system prompt alone is typically below that
     threshold, so the user-prefix block is what actually drives cache hits
-    across analyze→generate within a session.
+    across analyze→generate within a session. The minimum is per model: on
+    Haiku 4.5 it is 4,096 tokens, and a Haiku call shorter than that is not
+    cached at all, marker or no marker (item 212; the rule is stated in
+    `docs/dev/architecture.md`, "LLM routing + cost").
 
     The optional `system_prompt` argument lets narrowly-scoped calls (e.g.
     clarify()) use a smaller dedicated persona without overloading
@@ -2559,8 +2562,10 @@ def _parse_or_retry(
 
     The cached_user_prefix is byte-identical across attempts so the retry
     hits Anthropic's prompt cache (only the per-call base_prompt + retry
-    reason differs). Each attempt emits its own JSONL telemetry record;
-    retries use call_kind="<kind>_retry" so dashboard breakdowns can
+    reason differs), when the request is long enough for that model to cache
+    it. A Haiku 4.5 retry under 4,096 input tokens pays the full input price:
+    every extraction retry measured for item 212 did. Each attempt emits
+    its own JSONL telemetry record; retries use call_kind="<kind>_retry" so dashboard breakdowns can
     distinguish them from first-pass calls.
 
     Raises LLMResponseError after max_attempts failures so the caller never

@@ -3,9 +3,16 @@ schema = 1
 id = 138
 kind = "item"
 title = "The Settings drawer has no help bubble"
-status = "open"
+status = "closed"
 decision_owner = "user"
-branches = ["feat/docs-assets-enforcement", "feat/settings-help-bubble"]
+branches = ["feat/docs-assets-enforcement", "feat/settings-help-bubble", "chore/later-run-picks"]
+resolution = "The Settings drawer header carries a help control. Built on feat/settings-help-bubble; its commit reached main through PR #264. PR #263 was closed without a merge of its own."
+verified_by = [
+  "tests/ux/regression/test_20261213_settings_help_bubble.py::test_drawer_header_carries_the_help_control",
+  "tests/ux/regression/test_20261213_settings_help_bubble.py::test_help_opens_above_the_drawer_and_closes_by_mouse",
+  "tests/ux/regression/test_20261213_settings_help_bubble.py::test_escape_closes_the_help_and_keeps_the_drawer",
+  "tests/ux/regression/test_20261213_settings_help_bubble.py::test_help_control_is_in_the_drawer_tab_cycle",
+]
 refs = [
   "static/app.js:2383",
   "templates/index.html:1316",
@@ -39,3 +46,9 @@ Owner, question dialog, 2026-12-13, on this run's scope: "Item 138 Settings help
 - **Tests:** `tests/ux/regression/test_20261213_settings_help_bubble.py` (four, each red before the build; the fourth stayed red until the trap fix), and one more scan in `tests/ux/a11y/test_axe_smoke.py` with the help open over the drawer.
 - **Not done:** the edit drawer (`#editDrawer`) has the same shape and no help; nobody asked for it. What Tab did from the last visible control before the trap fix was not observed.
 - **Stays open:** its decision owner is the user, and the PR is theirs to read and merge.
+
+### 2026-12-13 -- closed on the owner's word (`chore/later-run-picks`)
+
+Owner, question dialog, 2026-12-13: "Close item 138". The four tests named in `verified_by` are in the tree on `main`
+(`tests/ux/regression/test_20261213_settings_help_bubble.py`). I read their names in the file and did not run them
+today; the UX tier that holds them passed in the gate of `test/db-isolation` earlier in this session (`221 passed`).
