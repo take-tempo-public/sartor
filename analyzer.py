@@ -8,11 +8,14 @@ Uses specialist hiring-manager persona with domain vocabulary (P6).
 Single agent + deterministic tools = Level 1 architecture (P9).
 """
 
+import errno
 import hashlib
 import json
 import logging
 import math
+import os
 import re
+import sys
 import time
 from collections.abc import Callable, Generator, Iterator, Mapping
 from contextlib import closing, contextmanager
@@ -1035,13 +1038,100 @@ LOG_DIR = sartor_home.data_path("logs")
 LOG_PATH = LOG_DIR / "llm_calls.jsonl"
 
 
+# --- Item 208: one writer at a time. Append mode alone does not serialize writers: on Windows
+# 3 processes lost about a tenth of 1,200 rows and 8 threads in one process lost rows too
+# (`docs/dev/diagnosis/call-log-append-lock.md`). The lock is taken on the log's own handle, so
+# there is no sidecar file. Every append opens its own handle, and both lock kinds are held per
+# handle, so threads in one process exclude each other as separate processes do.
+
+# Windows byte-range locks are mandatory, so the locked byte sits far past any real log's end,
+# where no reader ever reads.
+_LOG_LOCK_OFFSET = 1 << 40
+# A writer holds the lock for one `write`. Waiting this long means a holder is stuck; the row is
+# then written without the lock, because a row that may race is better than a row not written.
+_LOG_LOCK_WAIT_S = 10.0
+# After the lock fails (a stuck holder, or a filesystem that cannot lock at all), appends skip it
+# for this long. Without this every call would pay the full wait while the fault lasts: the
+# append runs inside each LLM call's `finally`.
+_LOG_LOCK_RETRY_AFTER_S = 60.0
+_log_lock_skip_until = 0.0
+# "Someone else holds it": `PermissionError` from a Windows range lock, `BlockingIOError` from
+# `flock`. Any other error means the lock cannot work here, and waiting would not help.
+_LOG_LOCK_BUSY_ERRNOS = frozenset({errno.EACCES, errno.EAGAIN, errno.EWOULDBLOCK})
+
+
+def _lock_call_log(fd: int) -> bool:
+    """Take the append lock on an open log handle. False if the caller should write without it."""
+    global _log_lock_skip_until
+    now = time.monotonic()
+    if now < _log_lock_skip_until:
+        return False
+    deadline = now + _LOG_LOCK_WAIT_S
+    delay = 0.0005
+    while True:
+        # Non-blocking with a short backoff on both platforms: Windows' blocking form retries
+        # only once a second, and a blocking `flock` would wait on a stuck holder for ever.
+        try:
+            if sys.platform == "win32":
+                import msvcrt
+
+                os.lseek(fd, _LOG_LOCK_OFFSET, os.SEEK_SET)
+                msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+
+                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError as exc:
+            busy = exc.errno in _LOG_LOCK_BUSY_ERRNOS
+            if busy and time.monotonic() < deadline:
+                time.sleep(delay)
+                delay = min(delay * 2, 0.02)
+                continue
+            _log_lock_skip_until = time.monotonic() + _LOG_LOCK_RETRY_AFTER_S
+            logger.warning(
+                "LLM telemetry lock %s; rows are written without it for %.0f s: %s",
+                "not got in time" if busy else "unavailable",
+                _LOG_LOCK_RETRY_AFTER_S,
+                exc,
+            )
+            return False
+        else:
+            return True
+
+
+def _unlock_call_log(fd: int) -> None:
+    if sys.platform == "win32":
+        import msvcrt
+
+        os.lseek(fd, _LOG_LOCK_OFFSET, os.SEEK_SET)
+        msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)
+    else:
+        import fcntl
+
+        fcntl.flock(fd, fcntl.LOCK_UN)
+
+
 def _emit_call_log(record: dict[str, Any]) -> None:
     """Append one JSON line to logs/llm_calls.jsonl. Best-effort — never raise."""
     try:
+        # The row is encoded before the file is opened, in the bytes text mode wrote before the
+        # lock (item 208): a record that cannot be encoded leaves no file behind.
+        data = memoryview((json.dumps(record) + os.linesep).encode("utf-8"))
         # `parents=True`: under `SARTOR_HOME` or a fresh platform dir the root may not exist yet.
         LOG_DIR.mkdir(parents=True, exist_ok=True)
-        with LOG_PATH.open("a", encoding="utf-8") as f:
-            f.write(json.dumps(record) + "\n")
+        fd = os.open(LOG_PATH, os.O_WRONLY | os.O_APPEND | os.O_CREAT | getattr(os, "O_BINARY", 0))
+        try:
+            locked = _lock_call_log(fd)
+            try:
+                # Append mode puts each write at the end wherever the lock left the position.
+                # One `write` call in the ordinary case; the loop is for a short write.
+                while data:
+                    data = data[os.write(fd, data) :]
+            finally:
+                if locked:
+                    _unlock_call_log(fd)
+        finally:
+            os.close(fd)
     except Exception as exc:
         logger.warning("LLM telemetry write failed: %s", exc)
 
@@ -1049,7 +1139,7 @@ def _emit_call_log(record: dict[str, Any]) -> None:
 # --- Item 175: call provenance. The row names the model REQUESTED in `model` (pricing and the
 # dashboard key on it); these fields say what actually answered and with what settings. Every
 # SDK-derived value is type-guarded: a test double's auto-attribute (a MagicMock) would otherwise
-# reach `json.dumps` inside `_emit_call_log` and leave an empty log file (the file is opened first).
+# reach `json.dumps` inside `_emit_call_log` and cost the call its row (the write is best-effort).
 _CONTENT_KWARGS = ("system", "messages")
 
 
@@ -2056,7 +2146,10 @@ def _call_llm_streaming(
     preceding `user_prompt`. Anthropic's cache requires 1024+ tokens to
     engage on Sonnet — the system prompt alone is typically below that
     threshold, so the user-prefix block is what actually drives cache hits
-    across analyze→generate within a session.
+    across analyze→generate within a session. The minimum is per model: on
+    Haiku 4.5 it is 4,096 tokens, and a Haiku call shorter than that is not
+    cached at all, marker or no marker (item 212; the rule is stated in
+    `docs/dev/architecture.md`, "LLM routing + cost").
 
     The optional `system_prompt` argument lets narrowly-scoped calls (e.g.
     clarify()) use a smaller dedicated persona without overloading
@@ -2469,8 +2562,10 @@ def _parse_or_retry(
 
     The cached_user_prefix is byte-identical across attempts so the retry
     hits Anthropic's prompt cache (only the per-call base_prompt + retry
-    reason differs). Each attempt emits its own JSONL telemetry record;
-    retries use call_kind="<kind>_retry" so dashboard breakdowns can
+    reason differs), when the request is long enough for that model to cache
+    it. A Haiku 4.5 retry under 4,096 input tokens pays the full input price:
+    every extraction retry measured for item 212 did. Each attempt emits
+    its own JSONL telemetry record; retries use call_kind="<kind>_retry" so dashboard breakdowns can
     distinguish them from first-pass calls.
 
     Raises LLMResponseError after max_attempts failures so the caller never

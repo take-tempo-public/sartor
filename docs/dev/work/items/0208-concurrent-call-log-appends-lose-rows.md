@@ -5,7 +5,7 @@ kind = "item"
 title = "Separate processes appending to the call log lose and tear rows"
 status = "open"
 decision_owner = "user"
-branches = ["chore/board-picks-2026-12"]
+branches = ["chore/board-picks-2026-12", "fix/call-log-append-lock"]
 refs = [
   "analyzer.py:_emit_call_log",
   "docs/dev/handoffs/call-log-rejection-reason.md",
@@ -51,3 +51,27 @@ consumer list comes first.
 ### 2026-12-13 -- the owner's pick on the decisions page (`chore/board-picks-sweep`)
 
 Owner, decisions page, saved 2026-12-13 11:20 UTC: "Fix with a file lock in a later run". Owner, question dialog, 2026-12-13, on the picks saved after the session began: "Record all, do status changes (Recommended)". Recorded only. Not built in this session; eval runs stay one worker wide until it is.
+
+### 2026-12-13 -- the lock is built (`fix/call-log-append-lock`)
+
+Owner, question dialog, 2026-12-13, on the overnight run's scope: "Item 208 call-log lock". Full record:
+`docs/dev/diagnosis/call-log-append-lock.md`.
+
+- **Reproduced first**, by a test now in the repo (`tests/test_call_log_concurrent_append.py`): 3 processes writing
+  400 rows each kept 1,076 to 1,098 of 1,200; 8 threads in one process kept 1,153 to 1,164 of 1,200. Three runs of
+  three red. The thread case answers this item's "not tested": threads lose rows too.
+- **Built:** `analyzer._emit_call_log` takes a lock on the log's own handle for its one write. Standard library only,
+  no sidecar file. With it the same tests keep 1,200 of 1,200, three runs of three. If the lock is not got in 10 s, or
+  cannot work at all, the row is written without it and the lock is skipped for 60 s.
+- **Cost:** not distinguishable from noise with one writer: 604 against 504 microseconds per append in one sample,
+  565 against 613 in the next.
+- **Review:** one Sonnet subagent, told to refute. Its main finding was real and is fixed: every lock error was
+  treated as "someone holds it", so a lock that cannot work would have added the full 10 s wait to every call.
+- **Not tested:** more writers than 3 processes or 8 threads; a network share; Linux and macOS locally; the loss rate
+  at real pace, before or after.
+- **What this does not decide:** whether eval runs may now go wider than one worker. The lock removes the loss this
+  item measured. Nobody has run a multi-worker eval with it, and that is a paid run.
+- **Status stays `open`.** The item is the owner's to close.
+- **Not gated, not pushed.** The local gate was stopped by the session harness for low memory and was not started
+  again with the owner away. The fifteen test files that use the writer passed in one process (`368 passed`). The
+  branch is committed locally only. It needs a full `python -m scripts.gate` before it is pushed.

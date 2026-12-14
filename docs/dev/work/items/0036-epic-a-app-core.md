@@ -24,3 +24,21 @@ harness patch), A4 prior applications → Pipeline. Children: items 20, 34.
 ### 2026-12-13 -- the owner's pick on the decisions page (`chore/board-picks-sweep`)
 
 Owner, decisions page, saved 2026-12-13 11:21 UTC: "Have the next run read the children and report". Owner, question dialog, 2026-12-13, on the picks saved after the session began: "Record all, do status changes (Recommended)". Recorded only. The children were not read in this session.
+
+### 2026-12-13 -- the children read against the tree (`chore/later-run-picks`)
+
+Owner, decisions page: "Have the next run read the children and report". Read by one Sonnet subagent, read-only; I
+checked the lines marked "checked" below against the tree myself. No test was run for this.
+
+- **Item 20** (legacy `generate()` reachable by the rail): already `closed` (2026-08-09). The rail gate is in the
+  tree: `static/app.js:7742`, `if (step === 5 && (!_compositionFrozen || _compositionStale)) return false;` (checked).
+  The server fallback it left is item 67, `watching`: a direct POST with no frozen composition still reaches
+  `generate()` (`blueprints/generation.py:1245`, checked).
+- **Item 34** (corpus blueprints' `_get_client` not stubbed in the UX harness): reads `watching`, and the tree has the
+  fix. `tests/ux/stubs.py:45-54` lists eight blueprint modules, the corpus ones among them, and `stubs.py:500-501`
+  patches each (checked). `tests/test_ux_stub_coverage.py:90`,
+  `test_every_blueprint_binding_get_client_is_stubbed_in_the_ux_harness`, fails if a blueprint that binds
+  `_get_client` is missing from the list (the name checked; the test's body is the reader's account). The reader dates
+  the fix to `7d3ff33e` (Epic A, sprint A3). Item 34's file was never updated to say so.
+- **For the owner:** item 34 can be closed with that test as its `verified_by`. Its status is not changed here: the
+  pick asked for a report. With that, both children of this epic are done or tracked elsewhere (item 67).

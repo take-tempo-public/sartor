@@ -550,3 +550,27 @@ Full record: `docs/dev/diagnosis/reorder-stall-request-times.md` (O-1 to O-7, I-
 - **Seen in the 60 clean runs:** in all 720 reaches a main-frame request finished after the last preview-frame navigation. The one stalled run on record (2026-12-12) showed the other order. That fits the hypothesis in `reorder-networkidle-empty-census.md` I-8 and does not show it: no stalled run has been read with the new instrument.
 - **A stall record now reaches the job log:** the UX tier prints `[ux] stall-record <n>/<N>: {json}` after its pre-drain report, for a test that carries the instrument (today the reorder test only). `flake_rates` and `ci_wait` read their lines the same with it as without; each has a test.
 - **Proposed to the owner, not built:** read the record of the next CI stall (`gh run view <run> --job <ux job> --log`), which settles whether the order repeats; choose between a test-side and a page-side fix only then; optionally give the two other tests the instrument first.
+
+### 2026-12-13 -- twelve CI runs read: no stall record to read yet (`chore/later-run-picks`)
+
+The next step the previous entry proposed, done as far as the runs allow. One Sonnet subagent downloaded the UX job
+log of every CI run created at or after 2026-12-13T19:09Z (twelve runs: the pull-request runs of #262, #263, #264,
+#265 and #266 and the pushes to `main` that merged #262, #264, #265 and #266) and searched each. I did not re-read
+the logs; the run ids are below so the lines can be checked.
+
+- **No `[ux] stall-record` line in any of the twelve,** and no ` RERUN` line.
+- **Every run reads `2 stall(s) in 115 reach(es)`** (waiting 36.0 to 42.0 s), and the two stalls are the two tests
+  that stall on purpose (`test_20260604_bullet_drag_reorder.py::test_diagnostic_p1_...` and
+  `test_20261015_compose_predrain_bounded.py::test_predrain_stall_is_bounded_and_swallowed`, 5.0 s each). So the
+  reorder test did not stall in these runs, and there is nothing for the instrument to have printed.
+- **Runs:** 49204833903, 49203886447, 49200445312, 49199564557, 49192709708, 49160997065, 49160995923, 49160769326,
+  49159946246, 49159586232, 49154420122, 49151387123.
+- **A correction to the brief I gave the reader:** PR #262 merged at 2026-12-13T20:37:25Z (`d7ed8b7f`), not 19:09Z;
+  19:09Z was the start of an earlier run of that PR. Four of the twelve runs predate the merge and so predate the
+  instrument on `main`.
+- **Also read in the same pass:** PR #265's run (49199564557) shows all 20 tests of
+  `tests/ux/regression/test_20260708_busy_states_and_chip.py` as `PASSED`, both cases of
+  `test_explicit_scroll_during_wizard_smooth_scroll_is_final` among them. That is the CI result of item 62's strict
+  test, which two handoffs listed as unread.
+- **Status stays `watching`. No fix.** The next step is unchanged: read the record of the next CI run in which the
+  reorder test stalls.

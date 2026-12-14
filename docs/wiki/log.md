@@ -3969,3 +3969,19 @@ unfixed certification-requirement defect (item 194).
 **Verified no-edit:** a search of `docs/wiki/` for `_scrollInterruptGen`, `_captureScrollY`, `scroll restore` and `scrollIntoView` returns no page, so no page states anything this change makes false. No scribe or auditor ran. The other changed paths (`CHANGELOG.md`, one test file, one work item, a dossier addendum) are not wiki-relevant by `is_wiki_relevant`.
 
 **Checkpoint:** not advanced (scoped pass).
+
+## 2026-12-13 — scoped close-out pass, `fix/call-log-append-lock` (item 208; verified no-edit)
+
+**Wiki-relevant path touched:** `analyzer.py` (`_emit_call_log` now takes a lock on the log file for its one write; new helpers `_lock_call_log` and `_unlock_call_log`).
+
+**Verified no-edit:** three pages name `_emit_call_log` (`pages/deterministic-llm-boundary.md`, `pages/llm-call-catalog.md`, `pages/prompt-version-discipline.md`). Each says that every call's record reaches the log through it and what the record holds. None says how the line is written to the file, so no page states anything this change makes false. A search of `docs/wiki/pages/` for "append" finds nothing about the log's write. No scribe or auditor ran. The other changed paths (`CHANGELOG.md`, one test file, one work item, a diagnosis file) are not wiki-relevant by `is_wiki_relevant`.
+
+**Checkpoint:** not advanced (scoped pass).
+
+## 2026-12-13 — scoped close-out pass, `chore/later-run-picks` (item 212; verified no-edit)
+
+**Wiki-relevant path touched:** `analyzer.py`, two docstring sentences only (`_call_llm_streaming`, `_parse_or_retry`): the cache minimum is per model, and a Haiku 4.5 request under 4,096 tokens is not cached.
+
+**Verified no-edit:** no behaviour changed, so no page can have become false through this change. Whether any page repeats the old, Sonnet-only wording of the cache rule was not searched for; that would be a page defect that predates this branch. No scribe or auditor ran. The other changed paths (work items, the board, a ledger file) are not wiki-relevant by `is_wiki_relevant`.
+
+**Checkpoint:** not advanced (scoped pass).

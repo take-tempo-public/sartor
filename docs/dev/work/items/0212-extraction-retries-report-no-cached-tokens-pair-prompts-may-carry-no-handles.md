@@ -3,9 +3,11 @@ schema = 1
 id = 212
 kind = "item"
 title = "Extraction retries report no cached tokens, and pair prompts may carry no handles for the leak guard"
-status = "open"
+status = "closed"
 decision_owner = "agent"
-branches = ["chore/session-wrap-2026-12-11", "chore/extraction-cache-and-pair-handles"]
+branches = ["chore/session-wrap-2026-12-11", "chore/extraction-cache-and-pair-handles", "chore/later-run-picks"]
+resolution = "Both observations were explained on 2026-12-12 and need no fix. The two analyzer.py comments now state the per-model cache minimum; the judge-caching idea is item 220."
+closure_exception = "Owner, decisions page, 2026-12-13: 'Fix comments, file the judge idea, close'. A comment fix has no test that would fail without it."
 refs = [
   "docs/dev/diagnosis/extraction-retry-rate.md",
   "docs/dev/work/items/0203-call-log-omits-why-a-reply-was-rejected.md",
@@ -56,3 +58,16 @@ Evidence, outputs and citations: `docs/dev/diagnosis/extraction-retry-rate.md`, 
 ### 2026-12-13 -- the owner's pick on the decisions page (`chore/board-picks-sweep`)
 
 Owner, decisions page, saved 2026-12-13 11:29 UTC: "Fix comments, file the judge idea, close". Owner, question dialog, 2026-12-13, on the picks saved after the session began: "Record all, do status changes (Recommended)". Recorded only. The two comment lines in `analyzer.py` are not edited, the judge idea is not filed and the item is not closed in this session: the owner's answer on scope left items 212 and 206 for a later run.
+
+### 2026-12-13 -- the pick carried out: comments fixed, the judge idea filed, closed (`chore/later-run-picks`)
+
+Owner, decisions page, saved 2026-12-13 11:29 UTC: "Fix comments, file the judge idea, close". Owner, question dialog,
+2026-12-13, on the overnight run's scope: "Small picks and free reads".
+
+- **The two comments** are docstring text in `analyzer.py`, in `_call_llm_streaming` (the cache-minimum sentence) and
+  `_parse_or_retry` (the retry sentence). Each now says the minimum is per model and that a Haiku 4.5 request under
+  4,096 tokens is not cached. No prompt text changed, so `PROMPT_VERSION` is unchanged; `ruff check` passes on the file.
+- **The judge idea** is item 220, filed `deferred`: it needs a calibration check and a paid run, both the owner's.
+- **Closed on the owner's pick,** with a `closure_exception` in place of `verified_by`: nothing here can be re-run to
+  show a comment is right.
+- **Not gated.** This branch's tree has not passed `python -m scripts.gate` (see the handoff written on this branch).
