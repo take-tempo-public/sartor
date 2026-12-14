@@ -91,6 +91,19 @@ merge.
   does; a linked worktree is not stamped by the plan gate (not said in the reference). Its
   "checked OK" list was not re-checked by me.
 
+- `b3b4a6d1`: the branch's work. `e7734d56`: `main` merged in after #268 (no content change
+  beyond `main`'s own).
+- **Gate, first attempt, on `e7734d56`: STOPPED BY THE HARNESS.** Started 16:40:27Z; the
+  gate's own preflight read 4.14 GB free. The harness's notice: "was stopped because the
+  system is running low on memory … while the session was idle". The log ends in the default
+  tier at 98%, with no failure line before it and no `GATE_EXIT` line. Read at 16:46:59Z:
+  4.05 GB free; no gate, pytest or test-browser process left (process table searched by
+  command line), so the wrapper's death took the gate with it this time. Nothing of this
+  session's was running beside the gate. So the stop came with about 4 GB free at both ends,
+  which is the highest reading on record for one.
+- The owner's rule for this (2026-12-14, "Gate's own check, nothing beside it") is being
+  followed: a 10-minute wait, then one retry.
+
 **Corrections to the approved plan's text**, found while re-deriving figures:
 
 - The plan says a gate "passed" at 2.21 GB on 2026-12-09. The record says it "ran to
