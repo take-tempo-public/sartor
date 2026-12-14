@@ -95,9 +95,12 @@ def export_seed(session: Session, *, candidate_username: str) -> dict[str, Any]:
         .order_by(Skill.name, Skill.id)
         .all()
     )
+    # Item 105: a row an import left for review is not corpus content yet, and the seed's
+    # education keys carry no review state (`evals.seed_import.EDUCATION_SEED_KEYS`), so
+    # it is left out. A rejected row exports as any retired row does.
     educations = (
         session.query(Education)
-        .filter_by(candidate_id=candidate.id)
+        .filter_by(candidate_id=candidate.id, is_pending_review=0)
         .order_by(Education.display_order, Education.id)
         .all()
     )

@@ -266,10 +266,8 @@ def _skill_to_dict(s: Skill, tags: list[Any] | None = None) -> dict[str, Any]:
 def _education_to_dict(ed: Education) -> dict[str, Any]:
     """Shared response shape for Education routes (F-04, UX-W1).
 
-    No `source` / `is_pending_review` / `created_at` / `updated_at` — the
-    `Education` model (db/models.py) carries neither the LLM-proposal
-    lifecycle nor timestamps that Skill/SummaryItem do; this mirrors the
-    model exactly rather than padding out fields that don't exist.
+    Carries the review state a résumé import sets (`is_pending_review`, `source`;
+    item 105). No `created_at` / `updated_at`: the model has no timestamps.
     """
     return {
         "id": ed.id,
@@ -282,6 +280,8 @@ def _education_to_dict(ed: Education) -> dict[str, Any]:
         "display_order": ed.display_order,
         "is_active": bool(ed.is_active),
         "notes": ed.notes,
+        "is_pending_review": bool(ed.is_pending_review),
+        "source": ed.source,
     }
 
 

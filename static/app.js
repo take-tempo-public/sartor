@@ -964,6 +964,12 @@ async function uploadFile(file) {
     const bullets = data.bullets_created || 0;
     const altTitles = data.alternate_titles_created || 0;
     const skillsFound = data.skills_created || 0;
+    // Item 105: education entries the import stored for review.
+    const educationFound = data.education_created || 0;
+    const educationNote = educationFound
+      ? ` ${educationFound} education entr${educationFound === 1 ? 'y' : 'ies'} to ` +
+        'review in the Education section.'
+      : '';
     // Dropped-role telemetry (fix/output-identity-and-dates): roles the
     // extractor found but couldn't place (missing company or start date) —
     // surfaced instead of silently vanishing from the corpus.
@@ -1002,9 +1008,13 @@ async function uploadFile(file) {
             ? errs.join('; ')
             : 'Make sure it’s a text résumé (not a scanned image) with ' +
               'month/year dates on each role.') +
+          educationNote +
           droppedNote;
       }
       _toast('No experiences found in résumé', true);
+      // Item 105: the upload can store education entries even when it finds no role.
+      // Show them now; the corpus refresh below is not reached from this branch.
+      if (educationFound) refreshEducationEditor();
       return;
     }
 
@@ -1014,6 +1024,7 @@ async function uploadFile(file) {
         `Added ${made} experience(s), ${merged} merged into existing roles, ` +
         `${altTitles} alternate title(s), ${bullets} bullet(s), ` +
         `${skillsFound} skill(s) — now pending review below.` +
+        educationNote +
         droppedNote +
         monthNote;
     }
@@ -2431,9 +2442,6 @@ function openSettingsDrawer() {
   const drawer = document.getElementById('settingsDrawer');
   if (!drawer) return;
   const trigger = document.getElementById('settingsPill');
-  const focusable = drawer.querySelectorAll(
-    'button, input, textarea, select, a[href]',
-  );
   const cleanup = () => {
     drawer.classList.add('hidden');
     drawer.removeEventListener('keydown', onKey);
@@ -2442,7 +2450,17 @@ function openSettingsDrawer() {
   };
   const onKey = (e) => {
     if (e.key === 'Escape') { e.preventDefault(); cleanup(); return; }
-    if (e.key !== 'Tab' || focusable.length === 0) return;
+    if (e.key !== 'Tab') return;
+    // Item 138: the controls that can take focus NOW, read at the keypress. The list
+    // used to be taken once at open and included hidden controls (the three "Go to
+    // Career corpus" buttons, and "Delete profile…" when no profile is selected). With
+    // a hidden control last, Shift+Tab from the first control went nowhere (observed
+    // with no profile selected: 19 controls, the last one hidden), and the last
+    // VISIBLE control was not the one the wrap was tied to.
+    const focusable = Array.from(
+      drawer.querySelectorAll('button, input, textarea, select, a[href]'),
+    ).filter(el => !el.disabled && el.getClientRects().length > 0);
+    if (focusable.length === 0) return;
     const first = focusable[0];
     const last = focusable[focusable.length - 1];
     if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
@@ -2687,6 +2705,21 @@ const _HELP_REGISTRY = {
     tip: 'Pipeline',
   },
 
+  // ---- Settings drawer (item 138) --------------------------------------
+  settingsDrawer: {
+    title: 'Settings',
+    learnMore: 'user-walkthrough#settings',
+    body: 'Your profile for the selected user: name, contact details, notes and '
+      + 'portfolio links. Sartor treats it as the facts about you when it '
+      + 'tailors a résumé, and Notes holds standing directions for the AI. '
+      + 'Skills, certifications and education are entered here only until '
+      + 'your Career corpus exists; after that you edit them on the Career '
+      + 'corpus tab. Save config keeps your changes. Settings is also where '
+      + 'you open the diagnostics dashboard, delete a profile and, when it is '
+      + 'offered, quit Sartor.',
+    tip: 'Settings',
+  },
+
   // ---- KW3 first-run tour stops with no panel of their own -------------
   // These fire once at a milestone in the first run; their topic is covered
   // by the nearest section’s (i) for later reference (see _maybeFireTourStop).
@@ -2748,16 +2781,21 @@ function openHelpModal(blockId, triggerEl) {
 }
 
 // Inject the (i)-circle (+ optional inline short-form) into each registered
-// .cb-panel block. Idempotent — re-running never double-injects. Non-panel
-// targets are skipped this branch (tab-level help is a later branch).
+// block. Idempotent — re-running never double-injects. Two kinds of block carry
+// help: a .cb-panel (icon appended to its .panel-header) and a .settings-drawer
+// (item 138: icon placed straight after the title in its .settings-drawer-header,
+// so it is the drawer's first control and stays left of Close). Anything else is
+// skipped (tab-level help is a later branch).
 function _initHelp() {
   Object.keys(_HELP_REGISTRY).forEach((blockId) => {
     const block = document.getElementById(blockId);
-    if (!block || !block.classList.contains('cb-panel')) return;
+    if (!block) return;
+    const isDrawer = block.classList.contains('settings-drawer');
+    if (!isDrawer && !block.classList.contains('cb-panel')) return;
     if (document.getElementById('help-icon-' + blockId)) return;  // already injected
     const entry = _HELP_REGISTRY[blockId];
 
-    const header = block.querySelector('.panel-header');
+    const header = block.querySelector(isDrawer ? '.settings-drawer-header' : '.panel-header');
     if (header) {
       // .has-help-icon keeps the title + icon grouped left and pins the
       // collapse chevron (::after) right; see static/style.css.
@@ -2776,7 +2814,9 @@ function _initHelp() {
       });
       // stopPropagation so opening help never toggles the panel's collapse.
       icon.onclick = (e) => { e.stopPropagation(); openHelpModal(blockId, icon); };
-      header.appendChild(icon);
+      const drawerTitle = isDrawer ? header.querySelector('.cb-modal-title') : null;
+      if (drawerTitle) drawerTitle.insertAdjacentElement('afterend', icon);
+      else header.appendChild(icon);
     }
 
     if (entry.short) {
@@ -4881,12 +4921,13 @@ async function _unlinkSkillTag(skillId, tagId) {
 // F-04 (UX-W1, 2026-07-07) — Education + Certifications editors (Career corpus)
 // ============================================================
 // Candidate-level Corpus Items, same row chrome as the Skills editor above
-// (.summary-variant-row / .corpus-action-btn), but with no pending-review
-// lifecycle — db/models.py's Education/Certification carry no `source` /
-// `is_pending_review`; nothing here is LLM-proposed, a human types these
-// directly. db/build_context.py already reads both tables (ordered by
-// display_order) into the synthesized corpus-mode résumé the analyze/
-// generate prompts see; this editor is the missing UI half of that.
+// (.summary-variant-row / .corpus-action-btn). A human types certifications
+// directly; they have no pending-review lifecycle. Education has one since
+// item 105: a résumé import stores the entries it finds as rows waiting for
+// review (`is_pending_review`, `source: 'imported'`), listed under the accepted
+// rows with Accept and Reject. db/build_context.py reads both tables (ordered
+// by display_order; for education, accepted rows only) into the synthesized
+// corpus-mode résumé the analyze/generate prompts see.
 //
 // Reorder: neither the Skills nor Summary-variant editors above have visible
 // reorder controls (their display_order is set once, at insertion), so there
@@ -4899,7 +4940,11 @@ async function _reorderCorpusRow(row, dir, putUrlFor) {
   const list = row.parentElement;
   if (!list) return;
   const sib = dir < 0 ? row.previousElementSibling : row.nextElementSibling;
-  if (!sib) return;  // already at an edge — nothing to do
+  // At an edge there is nothing to do. The neighbour must also be a reorderable row
+  // (one with data-order): since item 105 the education list ends with the "to review"
+  // label and the pending rows, and a button's disabled state is set at render, not
+  // after a swap, so the row that has just become last can still be clicked down.
+  if (!sib || sib.dataset.order === undefined) return;
   const rowId = Number(row.dataset.id);
   const sibId = Number(sib.dataset.id);
   const rowOrder = row.dataset.order;
@@ -4926,19 +4971,95 @@ async function refreshEducationEditor() {
   if (!section || !listEl) return;
   let res;
   try {
-    res = await fetch(`/api/users/${encodeURIComponent(currentUser)}/education`);
+    res = await fetch(
+      `/api/users/${encodeURIComponent(currentUser)}/education?include_pending=1`,
+    );
   } catch { section.style.display = 'none'; return; }
   if (!res.ok) { section.style.display = 'none'; return; }
   const body = await res.json();
-  const rows = body.education || [];
+  const all = body.education || [];
+  // Item 105: rows a résumé import left for review are listed after the accepted
+  // ones, under their own label, so the accepted rows stay each other's siblings
+  // for _reorderCorpusRow.
+  const rows = all.filter(e => !e.is_pending_review);
+  const pending = all.filter(e => e.is_pending_review);
   section.style.display = '';
   _clearChildren(listEl);
-  if (rows.length === 0) {
+  if (all.length === 0) {
     hint.textContent = 'No education yet. Click + Add education, or import a résumé.';
     return;
   }
-  hint.textContent = 'Schools and degrees the résumé can surface.';
+  hint.textContent = rows.length
+    ? 'Schools and degrees the résumé can surface.'
+    : 'Nothing accepted yet. Review the entries from your résumé below, or click + Add education.';
   rows.forEach((e, i) => listEl.appendChild(_renderEducationRow(e, i === 0, i === rows.length - 1)));
+  if (pending.length) {
+    listEl.appendChild(_el('div', {
+      className: 'edit-hint education-pending-label',
+      textContent: `${pending.length} from your résumé to review. `
+        + 'Sartor does not use an entry until you accept it.',
+      style: 'margin:10px 0 6px',
+    }));
+    pending.forEach(e => listEl.appendChild(_renderPendingEducationRow(e)));
+  }
+}
+
+// Item 105: one education entry a résumé import stored for review. Accept clears
+// the flag (PUT); Reject retires the row (DELETE), which also keeps a later import
+// from offering it again.
+function _renderPendingEducationRow(e) {
+  const row = _el('div', { className: 'summary-variant-row education-editor-row education-pending-row' });
+  row.dataset.id = String(e.id);
+
+  const head = _el('div', { className: 'skill-editor-head' });
+  const titleParts = [e.degree, e.institution].filter(Boolean);
+  const label = titleParts.join(', ') || e.institution;
+  head.appendChild(_el('span', { className: 'skill-name', textContent: label }));
+  const dateRange = [e.start_date, e.end_date].filter(Boolean).join(' – ');
+  if (dateRange) {
+    head.appendChild(_el('span', {
+      className: 'skill-category', textContent: ' · ' + dateRange,
+      style: 'color:var(--fg-2);font-size:0.85em;',
+    }));
+  }
+  row.appendChild(head);
+  if (e.field) {
+    row.appendChild(_el('div', { className: 'edit-hint', textContent: e.field, style: 'margin:2px 0' }));
+  }
+
+  const actions = _el('div', { className: 'summary-variant-actions' });
+  const accept = _el('button', { className: 'corpus-action-btn', textContent: 'Accept' });
+  accept.type = 'button';
+  accept.dataset.action = 'accept-education';
+  accept.setAttribute('aria-label', `Accept ${label}`);
+  accept.onclick = async () => {
+    try {
+      await _putJson(`/api/education/${e.id}`, { is_pending_review: false });
+      refreshEducationEditor();
+    } catch (err) {
+      _toast('Could not accept: ' + err.message, true);
+    }
+  };
+  actions.appendChild(accept);
+
+  const reject = _el('button', { className: 'corpus-action-btn delete', textContent: 'Reject' });
+  reject.type = 'button';
+  reject.dataset.action = 'reject-education';
+  reject.setAttribute('aria-label', `Reject ${label}`);
+  reject.onclick = async () => {
+    if (!confirm('Reject this education entry?\n\nSartor will not use it, and will not '
+                 + 'offer it again when you import a résumé. You can still add it by hand.')) return;
+    try {
+      await _deleteJson(`/api/education/${e.id}`);
+      refreshEducationEditor();
+    } catch (err) {
+      _toast('Could not reject: ' + err.message, true);
+    }
+  };
+  actions.appendChild(reject);
+
+  row.appendChild(actions);
+  return row;
 }
 
 function _renderEducationRow(e, isFirst, isLast) {

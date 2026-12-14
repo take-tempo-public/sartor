@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import sqlite3
 from pathlib import Path
+from typing import Any
 
 import pytest
 from alembic import command
@@ -701,3 +702,107 @@ class TestExperienceIsActive:
         ids = _seed_experience_tree(db_path)
         command.upgrade(cfg, "head")  # guard must short-circuit
         _assert_experience_tree_intact(db_path, ids)
+
+
+class TestEducationReviewState:
+    """Migration 0017: education.is_pending_review and education.source (item 105).
+
+    Revision 0001 builds the schema from the live models, so stopping the chain at 0016
+    already yields both columns and 0017's guard would skip (item 61). To make
+    `op.add_column` run, the upgrade test first drops the two columns, which leaves the
+    table as a database created before this revision has it.
+    """
+
+    @staticmethod
+    def _columns(conn: Any) -> set[str]:
+        return {row[1] for row in conn.execute(text("PRAGMA table_info(education)"))}
+
+    def _database_as_before_0017(self, tmp_path: Path, name: str) -> tuple[Path, Any]:
+        db_path = tmp_path / name
+        cfg = _alembic_config(db_path)
+        command.upgrade(cfg, "0016")
+        engine = make_engine(db_path)
+        try:
+            with engine.begin() as conn:
+                conn.execute(text("ALTER TABLE education DROP COLUMN is_pending_review"))
+                conn.execute(text("ALTER TABLE education DROP COLUMN source"))
+                assert not {"is_pending_review", "source"} & self._columns(conn)
+                now = "2026-12-13T00:00:00Z"
+                conn.execute(
+                    text(
+                        "INSERT INTO candidate (username, name, created_at, updated_at)"
+                        " VALUES ('ed0017', 'Ed', :now, :now)"
+                    ),
+                    {"now": now},
+                )
+                cid = conn.execute(text("SELECT id FROM candidate")).scalar()
+                conn.execute(
+                    text(
+                        "INSERT INTO education (candidate_id, institution, display_order,"
+                        " is_active, notes) VALUES"
+                        " (:c, 'Typed University', 0, 1, NULL),"
+                        " (:c, 'B.A., Summary College', 1, 1,"
+                        " 'Imported from legacy education_summary; split into structured"
+                        " rows when ready.'),"
+                        " (:c, 'Retired College', 2, 0, 'a note of my own')"
+                    ),
+                    {"c": cid},
+                )
+        finally:
+            engine.dispose()
+        return db_path, cfg
+
+    def test_upgrade_adds_both_columns_to_a_table_without_them(self, tmp_path: Path) -> None:
+        db_path, cfg = self._database_as_before_0017(tmp_path, "up0017.sqlite")
+
+        command.upgrade(cfg, "head")
+
+        engine = make_engine(db_path)
+        try:
+            with engine.connect() as conn:
+                assert {"is_pending_review", "source"} <= self._columns(conn)
+                rows = conn.execute(
+                    text(
+                        "SELECT institution, is_active, is_pending_review, source"
+                        " FROM education ORDER BY display_order"
+                    )
+                ).all()
+        finally:
+            engine.dispose()
+        # Every existing row is accepted; only the config import's own note marks a row imported.
+        assert [tuple(r) for r in rows] == [
+            ("Typed University", 1, 0, "manual"),
+            ("B.A., Summary College", 1, 0, "imported"),
+            ("Retired College", 0, 0, "manual"),
+        ]
+
+    def test_downgrade_drops_both_columns_and_keeps_the_rows(self, tmp_path: Path) -> None:
+        db_path, cfg = self._database_as_before_0017(tmp_path, "down0017.sqlite")
+        command.upgrade(cfg, "head")
+
+        command.downgrade(cfg, "0016")
+
+        engine = make_engine(db_path)
+        try:
+            with engine.connect() as conn:
+                assert not {"is_pending_review", "source"} & self._columns(conn)
+                assert conn.execute(text("SELECT COUNT(*) FROM education")).scalar() == 3
+            command.upgrade(cfg, "head")
+            with engine.connect() as conn:
+                assert {"is_pending_review", "source"} <= self._columns(conn)
+        finally:
+            engine.dispose()
+
+    def test_new_database_already_has_both_columns_and_the_guard_skips(
+        self, tmp_path: Path
+    ) -> None:
+        db_path = tmp_path / "fresh0017.sqlite"
+        cfg = _alembic_config(db_path)
+        command.upgrade(cfg, "head")
+        command.upgrade(cfg, "head")
+        engine = make_engine(db_path)
+        try:
+            with engine.connect() as conn:
+                assert {"is_pending_review", "source"} <= self._columns(conn)
+        finally:
+            engine.dispose()

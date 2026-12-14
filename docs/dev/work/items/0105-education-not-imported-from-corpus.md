@@ -5,13 +5,13 @@ kind = "item"
 title = "Corpus import produced bullets and skills but no education entries"
 status = "open"
 decision_owner = "agent"
-branches = ["docs/container-persistence-guidance", "fix/education-import"]
+branches = ["docs/container-persistence-guidance", "fix/education-import", "feat/education-import-review"]
 refs = [
   "corpus_to_json_resume.py:906",
   "blueprints/corpus/_shared.py:270",
   "onboarding/corpus_import.py",
 ]
-summary = "Traced: education is parsed, the extraction is told to ignore it, nothing stores it. Fix awaits the owner."
+summary = "Built: the import stores education for review. Open PR; a measured side effect on roles awaits the owner."
 ```
 
 **Observed by the owner during a live import** (2026-09-02, macOS native install). Bullets
@@ -68,3 +68,13 @@ model was called.
 ### 2026-12-13 -- the owner's pick on the decisions page (`chore/board-picks-sweep`)
 
 Owner, decisions page, saved 2026-12-13 11:25 UTC: "Build in this run". Owner, question dialog, 2026-12-13, on the picks saved after the session began: "Record all, do status changes (Recommended)". It matches the plan approved for this session: the build is the session's last branch, `feat/education-import-review`.
+
+### 2026-12-13 -- built, as an open PR for the owner to read (`feat/education-import-review`)
+
+Owner's picks (question dialog, 2026-12-12): "Extraction returns education (Recommended)", "Add a review state (Recommended)", "Approve up to $2", "Leave those two as open PRs (Recommended)".
+
+- **Built.** The extraction call returns education (`extract_resume`, `onboarding/extract_experiences.py`); the import stores each entry as a row waiting for review (`_insert_pending_education`, `onboarding/corpus_import.py`; migration `0017` adds `is_pending_review` and `source`); the Career corpus tab lists them with Accept and Reject. A pending or rejected row reaches no prompt, résumé or seed export. Consumer list, written before the first edit: `docs/dev/blast-radius/education-import-review.md`.
+- **A behaviour change beyond the item, declared.** The prompt builder (`db/build_context.py`) used to read every education row, retired ones included. A rejected import row is a retired row, so it now reads accepted, active rows only. A row retired by hand therefore also stops reaching the prompt; the rendered résumé already left it out.
+- **A side effect on roles, measured and not removed.** On the committed `pm-senior` résumé the call moved two roles' bulleted scope lines into the role intro in 1 of 8 calls with the old prompt, 8 of 8 with the first new arrangement and 5 of 12 with the committed one. Education was correct in all 34 calls of the new code. Table, method and spend (about $0.30 of the $2): `evals/TUNING_LOG.md`. **For the owner:** accept the shift, or take education out of this call (a second call, or a deterministic read of the parsed section).
+- **Not done.** No eval suite covers the call (its catalog entry waits on item 184). No `.docx` or `.pdf` résumé and no real résumé was run. Lines under an education entry (coursework) are not carried. Pending and retired skills still reach the prompt (`db/build_context.py`, the `Skill` query); not this item.
+- **Stays open:** the PR is the owner's to read and merge.

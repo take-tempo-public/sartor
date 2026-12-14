@@ -610,7 +610,15 @@ class SkillTag(Base):
 
 
 class Education(Base):
-    """One education entry — institution, degree, field, and dates."""
+    """One education entry — institution, degree, field, and dates.
+
+    Review state (item 105, migration 0017): a résumé import stores what it finds as
+    `is_pending_review=1, source='imported'`, and the row reaches no prompt, résumé or
+    export until the person accepts it. Rejecting retires the row (`is_active=0`) and
+    clears the flag; the row is kept so a later import does not offer it again. A row
+    typed in the editor is `source='manual'`, accepted from the start. `source` has no
+    database CHECK (unlike `Skill`): see docs/dev/blast-radius/education-import-review.md.
+    """
 
     __tablename__ = "education"
 
@@ -626,6 +634,10 @@ class Education(Base):
     display_order: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     is_active: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
     notes: Mapped[str | None] = mapped_column(Text)
+    is_pending_review: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    source: Mapped[str] = mapped_column(
+        String, nullable=False, default="manual"
+    )  # 'manual' | 'imported'
 
 
 class Certification(Base):

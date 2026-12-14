@@ -97,7 +97,10 @@ the full four-column lifecycle — those migrations added no `is_pending_review`
 `source` or `display_order` (`Experience` already had `display_order`, and
 `ExperienceTitle` carries its own `is_pending_review` and `source`). [`Education`](../../../db/models.py)
 and [`Certification`](../../../db/models.py) carry `is_active` and
-`display_order` too, as do `Project` and `Publication`. The three:
+`display_order` too, as do `Project` and `Publication`. `Education` also carries
+`is_pending_review` and `source` since migration `0017`: a résumé import stores the
+entries it finds as `is_pending_review=1`, `source='imported'`, and unlike `Skill` its
+`source` column has no CHECK constraint. The three:
 
 - [`Experience`](../../../db/models.py) — migration `0016` adds `is_active`
   "parity with `Bullet.is_active`": the corpus DELETE on a role used to be
@@ -161,8 +164,9 @@ application's iterations `[synthesis]`.
 `Certification` row into one line
 ([`_education_line`](../../../db/build_context.py),
 [`_certification_line`](../../../db/build_context.py)) for both the synthesized résumé
-text and the candidate's `education_lines` / `certification_lines`; it reads those two
-tables without an `is_active` filter `[synthesis]`. (The hardening / no-LLM boundary itself is
+text and the candidate's `education_lines` / `certification_lines`. It reads `Education`
+rows that are active and not pending review, and reads `Certification` without an
+`is_active` filter `[synthesis]`. (The hardening / no-LLM boundary itself is
 canonical in [`AGENTS.md`](../../../AGENTS.md) — cited, not restated, per
 [`SCHEMA.md`](../SCHEMA.md) D5.)
 

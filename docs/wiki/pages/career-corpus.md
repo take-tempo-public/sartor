@@ -76,9 +76,14 @@ sartor makes while composing a résumé for a particular posting (see [[tailorin
 
 ## Education & certifications
 Below your roles, dedicated **Education** and **Certifications** sections hold your
-degrees and credentials — add, edit, reorder, or remove entries directly; there's no
-review step for these since you're typing them yourself rather than sartor extracting
-them. Removing one retires it rather than deleting it outright, so nothing is ever
+degrees and credentials — add, edit, reorder, or remove entries directly. Entries you
+type need no review. Education entries that a résumé import found are listed under
+your accepted ones as "from your résumé to review", each with **Accept** and
+**Reject**; sartor does not use one until you accept it, and a rejected one is not
+offered again by a later import (the pending rows come from
+[`onboarding/corpus_import.py:_insert_pending_education`](../../../onboarding/corpus_import.py)
+and are drawn by [`app.js:_renderPendingEducationRow`](../../../static/app.js)).
+Certifications are not imported. Removing one retires it rather than deleting it outright, so nothing is ever
 lost by accident `[synthesis]` (grounded in
 [`blueprints/corpus/career_assets.py`](../../../blueprints/corpus/career_assets.py),
 which soft-retires both entities the same way as everything else in your corpus).

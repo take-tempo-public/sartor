@@ -911,10 +911,10 @@ def _collect_skills(
 def _collect_education(session: Session, candidate_id: int) -> list[dict[str, Any]]:
     """Return JSON Resume education[] for the candidate (F-04 preview-parity gap-close).
 
-    Mirrors `_collect_skills`'s shape: active rows only, in display_order.
-    `Education` (db/models.py) has no pending-review/curation lifecycle
-    (career_assets.py's F-04 docstring — no LLM-proposal path, no per-application
-    pin/exclude layer to apply), so every active row renders, unconditionally.
+    Mirrors `_collect_skills`'s shape: active, accepted rows only, in display_order.
+    A row a résumé import left for review (`is_pending_review=1`, item 105) does not
+    render until the person accepts it. There is no per-application pin/exclude layer
+    for education, so every active accepted row renders.
     Field mapping (`blueprints/corpus/_shared.py._education_to_dict`):
     institution -> institution, degree -> area, field -> studyType,
     start_date/end_date -> startDate/endDate (ISO; formatted at the presentation
@@ -935,7 +935,7 @@ def _collect_education(session: Session, candidate_id: int) -> list[dict[str, An
 
     rows = (
         session.query(Education)
-        .filter_by(candidate_id=candidate_id, is_active=1)
+        .filter_by(candidate_id=candidate_id, is_active=1, is_pending_review=0)
         .order_by(Education.display_order, Education.id)
         .all()
     )

@@ -478,7 +478,13 @@ title/body per block from [`app.js:_HELP_REGISTRY`](../../../static/app.js) (one
 On load [`app.js:_initHelp`](../../../static/app.js) injects a `.help-info` `(i)`-circle
 into each registered block's `.panel-header` (idempotent; adds `.has-help-icon` so the
 title + icon group left and the collapse chevron stays right — see
-[`static/style.css`](../../../static/style.css)) and, where a short-form exists, an inline
+[`static/style.css`](../../../static/style.css)). One registered block is not a
+`.cb-panel`: the Settings drawer (`settingsDrawer`, a `.settings-drawer`), where
+`_initHelp` places the icon straight after the title in the `.settings-drawer-header`.
+Because that drawer is itself a dialog, `#helpModal` shares the raised `z-index` rule of
+`#cbConfirmModal` and `#errorModal` in [`static/style.css`](../../../static/style.css), and
+[`app.js:openSettingsDrawer`](../../../static/app.js) reads the drawer's focusable controls
+at each Tab keypress, leaving out hidden ones. Where a short-form exists, `_initHelp` also injects an inline
 `.help-inline` line as the first `.panel-body` child wired into `aria-describedby`. The
 `panelUser` welcome block auto-opens once-ever via
 [`app.js:_maybeAutoOpenHelp`](../../../static/app.js), gated by the `cb_help_seen:`

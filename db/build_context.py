@@ -117,10 +117,17 @@ def build_context_set_from_db(
     # The context keeps its list-of-names shape; the rendering below reads the rows for the
     # issuer and date (item 196).
     certifications = [c.name for c in cert_rows]
+    # Item 105: accepted rows only. A row an import left for review, and a retired row
+    # (which is also what a rejected import row is), reach no prompt. Before this the
+    # query took every row, so a retired entry stayed in the prompt's résumé text.
     educations = list(
         session.execute(
             select(Education)
-            .where(Education.candidate_id == candidate.id)
+            .where(
+                Education.candidate_id == candidate.id,
+                Education.is_active == 1,
+                Education.is_pending_review == 0,
+            )
             .order_by(Education.display_order, Education.id)
         ).scalars()
     )

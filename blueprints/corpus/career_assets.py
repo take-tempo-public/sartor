@@ -1,10 +1,11 @@
 """Corpus seam — candidate-level Education + Certification CRUD (F-04, UX-W1).
 
 Education and Certification are candidate-level Corpus Items — no Experience
-hop, mirroring Skill's shape (active / display_order / candidate-scoped CRUD)
-but WITHOUT the pending-review/source lifecycle: `db/models.py` gives neither
-table an `is_pending_review` or `source` column (no LLM-proposal path for
-either — a human types these directly). Soft-retire only (`is_active=0`,
+hop, mirroring Skill's shape (active / display_order / candidate-scoped CRUD).
+Certification has no pending-review/source lifecycle: a human types those
+directly. Education has had one since item 105 (migration 0017): a résumé
+import stores the entries it finds as `is_pending_review=1, source='imported'`,
+and these routes list, accept and reject them. Soft-retire only (`is_active=0`,
 never hard-deleted) — both models already carry `is_active` for exactly this,
 matching the Skill/SummaryItem "nothing hard-deleted" promise. 8 routes (4 per
 entity). DB-only (no filesystem path -> route-security-lint FS guard does not
@@ -52,7 +53,9 @@ logger = logging.getLogger(__name__)
 def list_education(username: str) -> ResponseReturnValue:
     """List the candidate's education entries in display order.
 
-    Active by default; ?include_inactive=1 adds soft-retired ones.
+    Active and accepted by default. ?include_inactive=1 adds soft-retired ones;
+    ?include_pending=1 adds the ones a résumé import left for review (item 105),
+    which the Career corpus editor asks for.
     """
     from db.models import Candidate, Education
     from db.session import get_session, init_db
@@ -73,6 +76,8 @@ def list_education(username: str) -> ResponseReturnValue:
             q = session.query(Education).filter_by(candidate_id=candidate.id)
             if not include_inactive:
                 q = q.filter(Education.is_active == 1)
+            if request.args.get("include_pending") not in ("1", "true", "yes"):
+                q = q.filter(Education.is_pending_review == 0)
             rows = q.order_by(Education.display_order, Education.id).all()
             return jsonify({"education": [_education_to_dict(e) for e in rows]})
         finally:
@@ -127,6 +132,8 @@ def create_education(username: str) -> ResponseReturnValue:
             notes=(data.get("notes") or None),
             display_order=next_order,
             is_active=1,
+            is_pending_review=0,
+            source="manual",
         )
         session.add(ed)
         session.commit()
@@ -144,8 +151,9 @@ def update_education(education_id: int) -> ResponseReturnValue:
     """Update an Education entry.
 
     Body accepts: institution, degree, field, start_date, end_date, notes,
-    display_order, is_active. Ownership check via _safe_username on the
-    owning candidate.
+    display_order, is_active, is_pending_review (false accepts a row a résumé
+    import left for review). `source` is not accepted from a client. Ownership
+    check via _safe_username on the owning candidate.
     """
     from db.models import Candidate, Education
     from db.session import get_session, init_db
@@ -182,6 +190,8 @@ def update_education(education_id: int) -> ResponseReturnValue:
             ed.notes = data.get("notes") or None
         if "is_active" in data:
             ed.is_active = 1 if data["is_active"] else 0
+        if "is_pending_review" in data:
+            ed.is_pending_review = 1 if data["is_pending_review"] else 0
         if "display_order" in data:
             try:
                 ed.display_order = int(data["display_order"])
@@ -200,7 +210,12 @@ def update_education(education_id: int) -> ResponseReturnValue:
 
 @corpus_bp.route("/api/education/<int:education_id>", methods=["DELETE"])
 def delete_education(education_id: int) -> ResponseReturnValue:
-    """Soft-retire an Education entry (is_active=0). Never hard-deleted."""
+    """Soft-retire an Education entry (is_active=0). Never hard-deleted.
+
+    Also how a row a résumé import left for review is rejected: the review flag is
+    cleared and the row is kept, so a later import of the same résumé does not offer
+    it again (item 105; the same treatment `delete_skill` gives a denied suggestion).
+    """
     from db.models import Candidate, Education
     from db.session import get_session, init_db
 
@@ -218,6 +233,7 @@ def delete_education(education_id: int) -> ResponseReturnValue:
             return jsonify({"error": "Candidate validation failed"}), 403
 
         ed.is_active = 0
+        ed.is_pending_review = 0
         session.commit()
         return jsonify({"id": ed.id, "is_active": False})
     except Exception:

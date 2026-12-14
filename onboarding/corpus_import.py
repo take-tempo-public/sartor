@@ -53,6 +53,8 @@ from db.session import get_session, init_db
 if TYPE_CHECKING:
     from anthropic import Anthropic
 
+    from onboarding.extract_experiences import ExtractedEducation
+
 logger = logging.getLogger(__name__)
 
 # Data-root paths to the existing file-based PII (the repo root in a checkout, `SARTOR_HOME`
@@ -251,6 +253,10 @@ def import_candidate_from_config(
                         candidate_id=candidate.id,
                         institution=edu_summary,
                         notes="Imported from legacy education_summary; split into structured rows when ready.",
+                        # Item 105: the person typed this text in Settings, so it is
+                        # accepted from the start, unlike a résumé import's rows.
+                        is_pending_review=0,
+                        source="imported",
                     )
                 )
             report.education_created += 1
@@ -495,15 +501,15 @@ def ingest_one_resume(
     `/api/users/<u>/corpus/ingest-resume` route so the
     merge-as-alternate-title behavior never forks.
 
-    Skills (F-02) ride along on the same extraction call — see
-    `extract_experiences_and_skills` — and land as pending Skill rows via
-    `_insert_pending_skills`, deduped case-insensitively against every
-    existing Skill row for the candidate.
+    Skills (F-02) and education entries (item 105) ride along on the same
+    extraction call — see `extract_resume` — and land as pending rows via
+    `_insert_pending_skills` and `_insert_pending_education`, each deduped
+    case-insensitively against every existing row of its kind for the candidate.
 
     The caller owns session lifecycle + commit; this only flushes (when
     not dry_run) so it composes inside both call sites.
     """
-    from onboarding.extract_experiences import extract_experiences_and_skills
+    from onboarding.extract_experiences import extract_resume
     from parser import parse_resume
 
     report = report if report is not None else ImportReport()
@@ -520,7 +526,7 @@ def ingest_one_resume(
         return report
 
     try:
-        extracted, skill_names = extract_experiences_and_skills(
+        extracted, skill_names, education_entries = extract_resume(
             client, resume_text, username=username
         )
     except Exception as exc:
@@ -539,6 +545,13 @@ def ingest_one_resume(
         )
     _insert_pending_skills(
         skill_names,
+        candidate_id,
+        session=session,
+        dry_run=dry_run,
+        report=report,
+    )
+    _insert_pending_education(
+        education_entries,
         candidate_id,
         session=session,
         dry_run=dry_run,
@@ -848,6 +861,78 @@ def _merge_into_existing_experience(
         # extraction don't both insert.
         existing_bullet_keys.add(norm_btext)
         report.bullets_created += 1
+
+
+def _education_key(institution: str, degree: str | None, field: str | None) -> tuple[str, str, str]:
+    """What makes two education entries the same one: institution, degree and field, case ignored."""
+    return (
+        institution.strip().lower(),
+        (degree or "").strip().lower(),
+        (field or "").strip().lower(),
+    )
+
+
+def _insert_pending_education(
+    entries: list[ExtractedEducation],
+    candidate_id: int,
+    *,
+    session: Session,
+    dry_run: bool,
+    report: ImportReport,
+) -> None:
+    """Insert extracted education entries as rows waiting for review (item 105).
+
+    New rows land `is_pending_review=1, is_active=1, source="imported"`: they are
+    shown in the Career corpus tab's education editor with Accept and Reject, and
+    reach no prompt, résumé or export until accepted (every reader filters on the
+    flag; see docs/dev/blast-radius/education-import-review.md).
+
+    Dedup is against EVERY existing education row of the candidate, in any state
+    (accepted, pending, retired, rejected), on institution + degree + field with
+    case ignored, so a second import of the same résumé offers nothing twice and a
+    rejected entry is not offered again. One query for the existing rows, whatever
+    the number of entries. A dry run counts without the stored-row dedup, as the
+    skills dry run does.
+    """
+    if not entries:
+        return
+
+    seen: set[tuple[str, str, str]] = set()
+    next_order = 0
+    if not dry_run:
+        existing = session.query(Education.institution, Education.degree, Education.field).filter(
+            Education.candidate_id == candidate_id
+        )
+        for institution, degree, field in existing:
+            seen.add(_education_key(institution or "", degree, field))
+            next_order += 1
+
+    for entry in entries:
+        institution = (entry.get("institution") or "").strip()
+        if not institution:
+            continue
+        key = _education_key(institution, entry.get("degree"), entry.get("field"))
+        if key in seen:
+            report.education_skipped += 1
+            continue
+        seen.add(key)
+        if not dry_run:
+            session.add(
+                Education(
+                    candidate_id=candidate_id,
+                    institution=institution,
+                    degree=entry.get("degree") or None,
+                    field=entry.get("field") or None,
+                    start_date=entry.get("start_date") or None,
+                    end_date=entry.get("end_date") or None,
+                    display_order=next_order,
+                    is_active=1,
+                    is_pending_review=1,
+                    source="imported",
+                )
+            )
+            next_order += 1
+        report.education_created += 1
 
 
 def _insert_pending_skills(

@@ -8,11 +8,11 @@
 > `#corpusIngestFile`) and the profile-fetch fields in the Settings drawer
 > (`#btnFetchProfile`) driven by `static/app.js` (`uploadFile`, `fetchProfileContent`);
 > the ingest route `ingest_resume_to_corpus` in `blueprints/corpus/curation.py`
-> (parsing via `parser.py`, extraction via the Haiku
-> `onboarding.extract_experiences_and_skills`). Imported skills:
+> (parsing via `parser.py`, extraction via the Haiku call in
+> `onboarding/extract_experiences.py`'s `extract_resume`). Imported skills and education:
 > [`onboarding/extract_experiences.py`](../../../onboarding/extract_experiences.py)'s
-> `extract_experiences_and_skills` and `onboarding/corpus_import.py`'s
-> `_insert_pending_skills`, through the same
+> `extract_resume` and `onboarding/corpus_import.py`'s
+> `_insert_pending_skills` and `_insert_pending_education`, through the same
 > [`blueprints/corpus/curation.py`](../../../blueprints/corpus/curation.py) ingest route.
 > Year-only dates: `onboarding/extract_experiences.py:EXTRACT_EXPERIENCES_SYSTEM_PROMPT`
 > guides extraction, `onboarding/corpus_import.py:_insert_or_merge_experience` flags
@@ -35,7 +35,12 @@ blank page. A clean, **ATS-friendly** résumé — plain text, clear month/year 
 reads best. Everything it pulls out starts as *pending review*, for you to accept (see
 [[career-corpus]]) — including any skills it found in a dedicated Skills/Technologies
 section, which now land as pending Skill entries too, so a freshly-imported résumé no
-longer leaves your Skills section empty `[synthesis]`.
+longer leaves your Skills section empty `[synthesis]`. The schools and degrees in your
+résumé's education section are pulled out by the same call
+([`onboarding/extract_experiences.py:extract_resume`](../../../onboarding/extract_experiences.py))
+and stored as pending education entries
+([`onboarding/corpus_import.py:_insert_pending_education`](../../../onboarding/corpus_import.py));
+you accept or reject each one in the Education section of the Career corpus tab.
 
 If your résumé shows only a year (no month) for any role's start or end date, sartor will
 import it but flag it in the import summary: **the role will hard-block resume generation
