@@ -3,12 +3,20 @@ schema = 1
 id = 62
 kind = "item"
 title = "A scroll-creep xfail flips to xpass between runs — nondeterministic, currently invisible because the marker is non-strict"
-status = "watching"
+status = "closed"
+resolution = "The two non-strict xfail instruments are removed and one strict test replaces them (chore/scroll-creep-xfail-counts, 2026-12-13). The review found both read the page's scroll limit (194), not their baseline of 300, and found that an explicit scroll made from an ordinary task during the wizard's smooth scroll did not hold; static/app.js now applies such a scroll once more in the next animation frame. Not covered by this close: why the old first instrument failed on CI was never observed; only Chromium, and only one position in the frame, was measured; a person's own wheel or touch scroll was not examined."
+verified_by = [
+  "tests/ux/regression/test_20260708_busy_states_and_chip.py::test_explicit_scroll_during_wizard_smooth_scroll_is_final[ordinary-task]",
+  "tests/ux/regression/test_20260708_busy_states_and_chip.py::test_explicit_scroll_during_wizard_smooth_scroll_is_final[frame-callback]",
+]
 decision_owner = "agent"
+branches = ["chore/scroll-creep-xfail-counts"]
 refs = [
   "tests/ux/regression/test_20260708_busy_states_and_chip.py",
+  "static/app.js",
+  "docs/dev/diagnosis/ux-scroll-wizard-rail-flake.md",
 ]
-summary = "Two gate runs over the same code gave `1 xfailed, 1 xpassed` then `2 xfailed` — the xfail is nondeterministic."
+summary = "Two ignored xfail instruments replaced by one strict test; an explicit scroll during a smooth scroll now holds."
 ```
 
 **Observed during sprint A1b's close-out**, across the two full gate runs this
@@ -240,3 +248,30 @@ make it pass": "1". **No product code is changed in this commit.**
 - **Read from this, not tested:** `switchTopTab`'s raw cancel does not stop a smooth scroll
   that is already moving when it is called from this position in the frame; the wrapped
   `window.scrollTo(0, 0)` that follows it would get the same guard.
+
+### 2026-12-13 - the fix, and the close (`chore/scroll-creep-xfail-counts`)
+
+Owner, chat, 2026-12-13, asked "Shall I merge PR #264 into `main` ... and build the scroll fix
+in `static/app.js` as described?": "yes". The close follows the proposal the owner approved
+earlier the same day ("build as proposed"), which ended "close item 62 on the new test".
+
+- **The fix** (`static/app.js`, beside `_scrollInterruptGen`): a smooth scroll launched
+  through the wrapped `scrollIntoView` or `window.scrollTo` arms a flag. While it is armed,
+  an explicit `window.scrollTo` / `scroll` / `scrollBy` reads the position it produced and
+  applies it once more, through the raw call, in the next animation frame; that second
+  application is skipped if the scroll generation has changed since, and it disarms the flag.
+- **Red before, green after.** Without the fix the `[ordinary-task]` arm failed in 3 of 3
+  runs (commit before this one). With it, both arms passed in 30 of 30 runs of the test
+  alone, and the whole file read `20 passed` in 10 of 10 runs. The earlier version of the
+  test had failed 3 of 8 whole-file runs.
+- **The database failure that blocked this branch's gate** (a test reaching the checkout's
+  `db/resume.sqlite`, which was at migration `0017` while `main` stopped at `0016`) went
+  away when PR #264 merged and this branch was rebased:
+  `tests/test_app_security.py::TestConfigRouteContainment::test_reaching_value_writes_inside_configs_dir`
+  failed 5 of 5 before and passed after. The cause, a test that can reach the real database
+  at all, is not fixed and is not this item.
+- **Not seen when this was written:** any CI run of the new test or of the fix.
+- **Left open, not filed as items:** the CI behaviour of the removed first instrument was
+  never observed; `switchTopTab`'s raw cancel line is, by the probe, not what stops a moving
+  scroll, and was left as it is; none of the four smooth `scrollIntoView` sites honours
+  `prefers-reduced-motion` (the dossier's O-4 already says so).

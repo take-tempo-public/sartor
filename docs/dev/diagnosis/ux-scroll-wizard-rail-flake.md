@@ -1223,3 +1223,14 @@ checked the same way O-4 checked the last one, plus what O-5 added:
   shape, not just counted: a `y`-tracks-`h` `+N/+N` failure and a
   `300 -> 369` failure are different bugs (O-6 corruptions #2 and #1) and
   must not be pooled into one rate.
+
+---
+
+## Addendum, 2026-12-13 (item 62, `chore/scroll-creep-xfail-counts`)
+
+Added as a dated entry; nothing above is edited. The full record is on work item 62.
+
+- **The two wizard-render instruments are removed** (`test_wizard_render_smooth_scroll_creeps_explicit_baseline` and `test_wizard_render_firing_after_baseline_creeps_it`). The "Acceptance bar" line "Keep it as negative-space coverage" no longer describes the tree. By December both read a baseline of 194, the page's scroll limit, not 300.
+- **O-1 is qualified.** "The explicit `window.scrollTo(0, 300)` ... cleanly CANCELLED the in-flight animation" held in the runs taken then. Measured on 2026-12-13: an explicit scroll made inside an animation-frame callback held in 96 of 96; made from a task queued by that callback it held in 0 of 96.
+- **The product now guards that case** (`static/app.js`, beside `_scrollInterruptGen`), and `test_explicit_scroll_during_wizard_smooth_scroll_is_final` covers both positions, strict.
+- **Still not observed:** why the first instrument failed on CI. O-15's `308 -> 294` does not fit a page shrink alone.
