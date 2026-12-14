@@ -191,6 +191,13 @@ merge.
   re-checked by the session. The `robert` reader missed that a full personal name is in 3
   tracked files; found by the session's own check and reported on item 213.
 
+- **Gate on `4bd0560f`: stopped by the session harness for low memory.** Started 18:59:12Z;
+  the notice: "stopped because the system is running low on memory", "while the session was
+  idle". The log ends at 48% of the default tier with no failure. At 19:02:21Z: free memory
+  3.17 GB; the only `python.exe` was the isidium MCP server started at 07:23 (not this
+  session's); no browser process. By the owner's rule: a 10-minute wait, then one retry on the
+  commit that records this stop.
+
 **Corrections to the approved plan's text**, found while re-deriving figures:
 
 - The plan says a gate "passed" at 2.21 GB on 2026-12-09. The record says it "ran to
