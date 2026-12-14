@@ -1,9 +1,12 @@
 """Shared pytest fixtures."""
 
+import os
 import shutil
 import sys
+import threading
 from collections.abc import Iterator
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -212,9 +215,12 @@ def _drain_diagnostics_run_slot() -> Iterator[None]:
     slot.release()
 
 
-@pytest.fixture(scope="session")
-def _migrated_template_db(tmp_path_factory: pytest.TempPathFactory) -> Path:
+def _build_template_db(template: Path) -> Path:
     """A file-backed SQLite migrated to alembic head, built exactly ONCE per session.
+
+    Reached through `_template_db` below, which memoizes it for the process: the
+    `_migrated_template_db` fixture and the default-database redirect (item 219) share one
+    template.
 
     `test/fixture-scoping` (PX-44) pilot: ~46 non-UX test files each ran the full
     15-revision alembic chain via `db.session.init_db()` at FUNCTION scope — the
@@ -240,7 +246,6 @@ def _migrated_template_db(tmp_path_factory: pytest.TempPathFactory) -> Path:
     from db.models import PersonaTemplate
     from db.session import init_db, make_engine, make_session_factory
 
-    template = tmp_path_factory.mktemp("dbtemplate") / "template.sqlite"
     was_fresh = init_db(template)
     assert was_fresh, "template DB must be freshly migrated, not reused across sessions"
 
@@ -268,6 +273,172 @@ def _migrated_template_db(tmp_path_factory: pytest.TempPathFactory) -> Path:
         engine.dispose()
 
     return template
+
+
+_TEMPLATE_DB: dict[str, Path] = {}
+_TEMPLATE_DB_LOCK = threading.Lock()
+
+
+def _template_db(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """The process's one migrated template, built on first request (see `_build_template_db`).
+
+    A plain memo and not a fixture lookup, because the default-database redirect may ask for it
+    from a request thread, where `request.getfixturevalue` is not safe to call.
+    """
+    with _TEMPLATE_DB_LOCK:
+        if "path" not in _TEMPLATE_DB:
+            _TEMPLATE_DB["path"] = _build_template_db(
+                tmp_path_factory.mktemp("dbtemplate") / "template.sqlite"
+            )
+        return _TEMPLATE_DB["path"]
+
+
+@pytest.fixture(scope="session")
+def _migrated_template_db(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """The session's migrated template database. Copy it; never point a test at it."""
+    return _template_db(tmp_path_factory)
+
+
+# --- Item 219: no test reaches the checkout's own database -------------------------------
+#
+# `db.session.DEFAULT_DB_PATH` is a module global outside `Config`, so an app built as
+# `create_app(Config(base_dir=tmp_path))` has every folder under `tmp_path` and its database
+# still at the checkout's `db/resume.sqlite`, which holds the developer's real data. Two halves:
+# a redirect for every test, and a guard that refuses the real file whoever asks for it.
+
+# The real path, captured before any test patches `DEFAULT_DB_PATH`. A dict so the guard's own
+# test can point it at a decoy file and never involve the real one.
+_REAL_DB: dict[str, str] = {}
+# Opens of the real path refused since the current test began; read at that test's teardown.
+_REAL_DB_OPENS: list[str] = []
+
+
+class RealDatabaseOpenedError(RuntimeError):
+    """A test tried to open the checkout's own database."""
+
+
+def _norm_db_path(database: object) -> str | None:
+    """`database` as `sqlite3.connect` was given it, normalized for comparison; None if not a path."""
+    try:
+        raw = os.fspath(database)  # type: ignore[call-overload]
+    except TypeError:
+        return None
+    text = os.fsdecode(raw)
+    if text.startswith("file:"):
+        text = text[5:].split("?", 1)[0]
+    return os.path.normcase(os.path.abspath(text))
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _refuse_real_db() -> Iterator[None]:
+    """Refuse every sqlite connect to the checkout's own database, for the whole session.
+
+    The check that fails closed behind `_default_db_path`: the redirect covers the default
+    path, and this covers whatever reaches the real file another way. The connect raises
+    before the file is opened, and the test's teardown fails too, in case the code under test
+    swallowed the exception. Cost: one path normalization per sqlite connect.
+
+    Known limits (C-0): it sees connects made through the `sqlite3` module in this process
+    only -- not a child process, and not a path spelled so that `abspath` + `normcase` do not
+    match (a symlink, a `file:` URI with an authority part).
+    """
+    import sqlite3
+    import sqlite3.dbapi2 as dbapi2
+
+    import db.session as db_session_mod
+
+    real = _norm_db_path(db_session_mod.DEFAULT_DB_PATH)
+    assert real is not None
+    _REAL_DB["path"] = real
+    original = dbapi2.connect
+
+    def connect(database: Any, *args: Any, **kwargs: Any) -> Any:
+        if _norm_db_path(database) == _REAL_DB["path"]:
+            _REAL_DB_OPENS.append(str(database))
+            raise RealDatabaseOpenedError(
+                f"a test tried to open the checkout's own database ({database}). Tests run on a "
+                "temp database: see _default_db_path in tests/conftest.py (item 219)."
+            )
+        return original(database, *args, **kwargs)
+
+    # SQLAlchemy's pysqlite dialect looks `connect` up on the module at call time, so patching
+    # the two module attributes covers engines as well as direct callers.
+    dbapi2.connect = connect
+    sqlite3.connect = connect
+    try:
+        yield
+    finally:
+        dbapi2.connect = original
+        sqlite3.connect = original
+
+
+def _fail_if_real_db_opened(opens: list[str]) -> None:
+    """Fail the current test if it tried the real database; clears `opens` either way."""
+    if not opens:
+        return
+    tried = list(opens)
+    opens.clear()
+    pytest.fail(
+        f"this test tried to open the checkout's own database {len(tried)} time(s) "
+        f"({tried[0]}); the connect was refused (item 219)"
+    )
+
+
+@pytest.fixture(autouse=True)
+def _default_db_path(
+    tmp_path: Path,
+    tmp_path_factory: pytest.TempPathFactory,
+    monkeypatch: pytest.MonkeyPatch,
+    _refuse_real_db: None,
+) -> Iterator[None]:
+    """Point `db.session` at a per-test temp database, for every test (item 219).
+
+    Lazy on purpose: a test that never opens the database pays for three attribute patches
+    and a set entry, and no file is made. The path is pre-registered as migrated, so `init_db()`
+    is a memo hit; the first `get_engine()` on it copies the session's migrated template there
+    (the owner's pick, 2026-12-13: "Lazy template copy"). `get_engine` is the hook because
+    `get_session` reaches it through the module at call time, while `init_db` is imported by
+    name at about a hundred sites and a patch of it would be bypassed.
+
+    A fixture that sets its own `DEFAULT_DB_PATH` (`_fresh_migrated_db`, `ux_app`) runs after
+    this one and wins; the wrapper then passes straight through.
+
+    The engine is cleared on entry AND disposed on exit: before this, an engine one test made
+    stayed in the module and served the next test that had no database of its own.
+    """
+    import db.session as db_session_mod
+
+    lazy = (tmp_path / "default.sqlite").resolve()
+    monkeypatch.setattr(db_session_mod, "DEFAULT_DB_PATH", lazy)
+    db_session_mod._engine = None
+    db_session_mod._SessionLocal = None
+    db_session_mod._initialized_paths.add(lazy)
+
+    original_get_engine = db_session_mod.get_engine
+    copy_lock = threading.Lock()
+
+    def get_engine() -> object:
+        if db_session_mod._engine is None and lazy == db_session_mod.DEFAULT_DB_PATH:
+            with copy_lock:
+                if not lazy.exists():
+                    shutil.copyfile(_template_db(tmp_path_factory), lazy)
+        return original_get_engine()
+
+    monkeypatch.setattr(db_session_mod, "get_engine", get_engine)
+    try:
+        yield
+    finally:
+        engine = db_session_mod._engine
+        db_session_mod._engine = None
+        db_session_mod._SessionLocal = None
+        db_session_mod._initialized_paths.discard(lazy)
+        try:
+            if engine is not None:
+                engine.dispose()
+        finally:
+            # Last, and inside its own `finally`: a dispose that raises must not hide a refused
+            # open of the real database.
+            _fail_if_real_db_opened(_REAL_DB_OPENS)
 
 
 def _fresh_migrated_db(
