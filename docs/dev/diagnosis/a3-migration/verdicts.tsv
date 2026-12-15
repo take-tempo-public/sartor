@@ -1,0 +1,135 @@
+src_line	session	class	one_line_summary	evidence	refuter
+111	3283f461	RECORD	The owner's words this session	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+112	3283f461	RECORD	The plan files	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+113	3283f461	RECORD	The 04:54:33Z compaction rebuilt this context at 05:04:43Z	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+114	3283f461	ITEM 225	Reviewer finding not acted on: a git call on every session start.	Still true at 003aed45: run_replay (scripts/enforcement/adapters/claude_context_hook.py:445-460) calls run_queue.runs_root, which runs `git rev-parse --git-common-dir` (scripts/run_queue.py:104) on every session start, run or no run; the docstring (:450) says 'one small file read'. Item 225 does not record it.	UPHELD
+115	3283f461	DUPLICATE	Shell writes to tracked files, which no guard sees	Instance of the open owner question 'A shell write to a tracked file is seen by no guard' (docs/dev/handoffs/handoff-ledger-shrink.md:128, owner list line 37, from old line 539); the record itself needs no home.	NOTE: relabel RECORD->DUPLICATE of the owner line; re-checked :128
+116	3283f461	RECORD	The documents this template lists to read first	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+117	3283f461	RECORD	Wiki	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+118	3283f461	RECORD	Processes	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+136	e0b1aaa3	RECORD	The owner's words this session	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+137	e0b1aaa3	RECORD	The plan file	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+138	e0b1aaa3	RECORD	The 17:32:01Z compaction rebuilt this context from a summary	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+139	e0b1aaa3	RECORD	Subagents	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+140	e0b1aaa3	DUPLICATE	Shell writes to tracked files, which no guard sees	Instance of the open owner question 'A shell write to a tracked file is seen by no guard' (docs/dev/handoffs/handoff-ledger-shrink.md:128, owner list line 37, from old line 539); the record itself needs no home.	NOTE: relabel RECORD->DUPLICATE of the owner line; re-checked :128
+141	e0b1aaa3	RECORD	The documents this template lists to read first	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+142	e0b1aaa3	RECORD	Wiki	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+143	e0b1aaa3	RECORD	Memory, written before this handoff	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+144	e0b1aaa3	RECORD	Scratch only	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+145	e0b1aaa3	RECORD	Processes	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+161	513ad30c	RECORD	The owner's words this session	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+166	513ad30c	RECORD	The plan file	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+167	513ad30c	ANSWERED	Two NOT GATED commits on branches 2 and 3 of run 2026-12-14 (early), not pushed.	Both later gated and merged: gh pr list -> #267 test/db-isolation, #268 chore/later-run-picks MERGED; item 208 resolution 'Gated locally on Windows ... merged as PR #268 (bd68f3c4)'.	UPHELD
+168	513ad30c	RECORD	The compaction	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+169	513ad30c	RECORD	Subagents, all Sonnet, all read-only	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+170	513ad30c	RECORD	Things I got wrong and corrected before the commit	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+171	513ad30c	RECORD	The default tier's time with the new fixture	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+172	513ad30c	RECORD	Hook refusals, each followed and none bypassed	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+173	513ad30c	DUPLICATE	Shell writes to tracked files, which no guard sees	Instance of the open owner question 'A shell write to a tracked file is seen by no guard' (docs/dev/handoffs/handoff-ledger-shrink.md:128, owner list line 37, from old line 539); the record itself needs no home.	NOTE: relabel RECORD->DUPLICATE of the owner line; re-checked :128
+174	513ad30c	RECORD	Mutation scripts rewrote `tests/conftest.py` and `analyzer.py` in place and restored them;	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+175	513ad30c	RECORD	Checkout-database-ahead-of-tree case not staged.	Item 219 (closed) records it: 0219:176 '**Not staged:** the 2026-12-13 failure itself'.	UPHELD
+176	513ad30c	RECORD	The documents this template lists to read first were not read this session	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+177	513ad30c	RECORD	The decisions page was read once,	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+178	513ad30c	RECORD	Wiki	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+179	513ad30c	RECORD	Memory, written before this handoff	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+180	513ad30c	ITEM 52	Handoff commit lands after no gate (item 52's gap).	Instance of item 52 (status watching, 0052:3). Update appended.	UPHELD
+181	513ad30c	RECORD	Scratch only, not in the repo	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+182	513ad30c	RECORD	Processes	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+194	0a45778e	RECORD	The owner's words this session	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+198	0a45778e	RECORD	The plan file	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+199	0a45778e	RECORD	The question was answered in chat, not in a file	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+200	0a45778e	RECORD	Two citations in my first draft of item 219 were wrong, and both were corrected before the commit	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+201	0a45778e	RECORD	`feat/settings-help-bubble` was deleted with `git branch -D`	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+202	0a45778e	RECORD	The documents this template lists to read first were not read this session	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+203	0a45778e	RECORD	The decisions page was read once	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+204	0a45778e	RECORD	The witness pause	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+205	0a45778e	DUPLICATE	Shell writes to tracked files, which no guard sees	Instance of the open owner question 'A shell write to a tracked file is seen by no guard' (docs/dev/handoffs/handoff-ledger-shrink.md:128, owner list line 37, from old line 539); the record itself needs no home.	NOTE: relabel RECORD->DUPLICATE of the owner line; re-checked :128
+206	0a45778e	ITEM 52	Handoff commit lands after the local gate, covered by CI only (item 52's gap).	Instance of item 52 (status watching). Update appended.	UPHELD
+207	0a45778e	RECORD	Wiki	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+208	0a45778e	RECORD	Memory	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+209	0a45778e	RECORD	Scratch only, not in the repo	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+210	0a45778e	RECORD	Processes	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+223	cbd7348b	RECORD	The owner's words this session, in order	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+229	cbd7348b	RECORD	The plan file	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+230	cbd7348b	RECORD	The branch name says `chore` and the branch holds a fix	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+231	cbd7348b	RECORD	Three things I told the owner were wrong or too strong, each corrected to the owner before anything was built on it	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+232	cbd7348b	RECORD	One failure's output was not kept	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+233	cbd7348b	DUPLICATE	Compaction row in the tracked ledger made the running gate read STALE.	Of docs/dev/unattended-runs.md:209-210 'A compaction during a gate makes it stale' (and memory reference-hook-receipts-spool-on-trunk).	UPHELD
+234	cbd7348b	RECORD	A background task reported exit 0 for a failed gate (known trap).	The rule is homed: docs/dev/maintainer-lane.md close-out step 1 'Don't cite a background-task notification; those have reported exit 0 for a failed gate.'	UPHELD
+235	cbd7348b	RECORD	The reviewer	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+236	cbd7348b	DUPLICATE	Shell writes to tracked files, which no guard sees	Instance of the open owner question 'A shell write to a tracked file is seen by no guard' (docs/dev/handoffs/handoff-ledger-shrink.md:128, owner list line 37, from old line 539); the record itself needs no home.	NOTE: relabel RECORD->DUPLICATE of the owner line; re-checked :128
+237	cbd7348b	RECORD	Untracked scratch files were created under `tests/ux/regression/` and removed	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+238	cbd7348b	RECORD	The witness pause	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+239	cbd7348b	ITEM 52	Handoff commit lands after the local gate, covered by CI only (item 52's gap).	Instance of item 52 (status watching). Update appended.	UPHELD
+240	cbd7348b	RECORD	Wiki	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+241	cbd7348b	RECORD	Memory	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+242	cbd7348b	RECORD	Not read	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+243	cbd7348b	RECORD	Scratch only, not in the repo	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+244	cbd7348b	RECORD	Processes	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+258	cf8dcd44	RECORD	The owner's decisions are in the plan file	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+259	cf8dcd44	RECORD	Quoted, question dialog, 2026-12-13	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+260	cf8dcd44	RECORD	Two compactions	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+261	cf8dcd44	RECORD	The lost call log	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+262	cf8dcd44	RECORD	`PROMPT_VERSION` `2026-12-13.1` was never committed	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+263	cf8dcd44	RECORD	The trial rows in `logs/llm_calls.jsonl`	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+264	cf8dcd44	DUPLICATE	Shell writes to tracked files, which no guard sees	Instance of the open owner question 'A shell write to a tracked file is seen by no guard' (docs/dev/handoffs/handoff-ledger-shrink.md:128, owner list line 37, from old line 539); the record itself needs no home.	NOTE: relabel RECORD->DUPLICATE of the owner line; re-checked :128
+265	cf8dcd44	RECORD	Hook refusals, each followed and none bypassed	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+266	cf8dcd44	RECORD	Subagents	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+267	cf8dcd44	ANSWERED	UX tier '2 xpassed'; pre-drain waiting totals clustered (detail lost).	The xpass was the scroll-creep xfail instrument: item 62 closed, PR #265 'one strict test replaces two ignored xfail instruments' MERGED. The cluster's detail was lost to compaction by the line's own words; stall records now reach the run summary (PR #262, item 30).	UPHELD
+268	cf8dcd44	RECORD	Branch 3's browser tests were written after the code	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+269	cf8dcd44	ITEM 52	Handoff commit lands after branch 1's local gate, covered by CI only (item 52's gap).	Instance of item 52 (status watching). Update appended.	UPHELD
+270	cf8dcd44	RECORD	Memory, written before this handoff	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+271	cf8dcd44	RECORD	Scratch only, not in the repo	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+272	cf8dcd44	RECORD	Processes	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+291	780263a8	RECORD	The owner's decisions are in the plan file	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+292	780263a8	RECORD	The plan was approved twice	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+293	780263a8	RECORD	Two things I told the owner were false, and I corrected both before anything was built on them	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+294	780263a8	DUPLICATE	Item 137's blocked_on list is the session's reading of the pick.	Of docs/dev/work/items/0137-review-models-and-settings-for-performance-and-cost.md:306 'blocked_on names items 194, 184, 185 and 186, which is this session's reading of it'.	UPHELD
+295	780263a8	ITEM 133 (correction)	Item 133's resolution cites PRs #244 to #255, not re-derived from git log.	Re-derived (gh pr view): the profile-delete PRs are #241 feat/profile-delete, #250, #251, #255; #244, #245, #252-#254 are other items. 0133:7 and :15 corrected; a dated correction appended. Not an open concern, so the closed item is the right place for the fix.	OVERTURN (proposed NEW); re-checked, confirmed wrong range; fixed on item 133 instead
+296	780263a8	RECORD	Item 177's remaining points were read from the item's own entries	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+297	780263a8	RECORD	Item 201's measurement read the checkout's own database	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+298	780263a8	RECORD	Item 128 was closed without knowing what ended the 13 stray processes	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+299	780263a8	RECORD	Memory, written before this handoff	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+300	780263a8	DUPLICATE	Shell writes to tracked files, which no guard sees	Instance of the open owner question 'A shell write to a tracked file is seen by no guard' (docs/dev/handoffs/handoff-ledger-shrink.md:128, owner list line 37, from old line 539); the record itself needs no home.	NOTE: relabel RECORD->DUPLICATE of the owner line; re-checked :128
+301	780263a8	RECORD	The witness pause fired at least three times	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+302	780263a8	ANSWERED	UX tier read 1 xfailed/1 xpassed vs 2 xpassed on the scroll-creep baseline test.	Item 62 closed; PR #265 (chore/scroll-creep-xfail-counts) replaced both xfail instruments with one strict test, MERGED.	UPHELD
+303	780263a8	RECORD	Branch 4's test compares commands only, one way	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+304	780263a8	RECORD	Wiki	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+305	780263a8	RECORD	Scratch only, not in the repo	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+306	780263a8	RECORD	Processes	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+323	e14eb9d9	RECORD	The owner's two decisions for this run	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+324	e14eb9d9	RECORD	The decisions page was read four times	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+325	e14eb9d9	DUPLICATE	Shell writes to tracked files, which no guard sees	Instance of the open owner question 'A shell write to a tracked file is seen by no guard' (docs/dev/handoffs/handoff-ledger-shrink.md:128, owner list line 37, from old line 539); the record itself needs no home.	NOTE: relabel RECORD->DUPLICATE of the owner line; re-checked :128
+326	e14eb9d9	NEW 226, 227	Branch 1 seen, not acted on: ruff-changed's narrow commit pattern; dispatcher has no per-guard isolation; staged_files ACM drops a renamed+edited file.	All three true at 003aed45: ruff_changed.py:21 `\bgit\s+commit\b` (block_personal_detail.py:62 is wider); bash_dispatcher.py:71 runs every guard in one list comprehension with no try; gitutil.py:75 `--diff-filter=ACM` without --no-renames: a throwaway repo with `git mv a.py b.py` plus an edit printed `R063 a.py b.py` and an empty ACM list. No open item holds them (guard-related non-closed items listed; none fits).	UPHELD
+327	e14eb9d9	RECORD	Branch 1, a correction of my own design	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+328	e14eb9d9	RECORD	Branch 2	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+329	e14eb9d9	RECORD	A request in flight during a profile switch can still write onto the page.	Recorded on item 133 at its owner-decided close: 0133:209 'A request in flight during a profile switch can still write its answer onto the page. Not examined.' (limit accepted at close).	UPHELD
+330	e14eb9d9	RECORD	The busy-database test costs about six seconds (SQLite lock wait).	Recorded on item 133 (closed by the owner): 0133:183 and :208 'six seconds. No data is lost'.	UPHELD
+331	e14eb9d9	DUPLICATE	Tests that pin the item 105 and item 107 gaps.	Of 0105-education-not-imported-from-corpus.md:50 (tests/test_education_import_trace.py) and 0107-no-account-naming-step-on-first-run.md:52 (test_20261213_first_run_account_name.py); both items open.	UPHELD
+332	e14eb9d9	RECORD	Line references in my drafts were wrong twice	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+333	e14eb9d9	ANSWERED	UX '2 xpassed' again; tooling.md wiki-relevance contradicts an earlier log entry.	xpass: item 62 closed, PR #265 MERGED. tooling.md: `is_wiki_relevant('docs/dev/tooling.md')` returns True at 003aed45, so the docs/wiki/log.md:3893 entry ('not classified wiki-relevant') is the wrong one.	UPHELD
+334	e14eb9d9	RECORD	Wiki	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+335	e14eb9d9	RECORD	Memory, written before this handoff	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+336	e14eb9d9	RECORD	Scratch only, not in the repo	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+337	e14eb9d9	RECORD	Processes	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+356	105db186	RECORD	The owner's decisions for the next run are under "What this branch should build"	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+357	105db186	RECORD	The decisions page is outside the repo	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+358	105db186	RECORD	What was checked on the page, and what was not	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+359	105db186	RECORD	The page's recommendations rest on each item's header and its last dated entry	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+360	105db186	RECORD	A note on a decisions-page card arrives through a tool; quote it back before acting.	Working rule homed in memory reference-board-decisions-page; the page is outside the repo.	UPHELD
+361	105db186	DUPLICATE	The scrub edited eight records, not two as first told.	Of 0206-correct-a-record-without-rewriting-it.md:49-69 (the eight files listed; owner 'Keep, record on item 206').	UPHELD
+362	105db186	DUPLICATE	Not verified: a check comparing the eight rewritten records; whether PR #31 rewrote history.	Of 0206:83 'Not verified: whether any of the eight files is read by a check...' and item 213's resolution 'git history is unchanged' (0213:7).	UPHELD
+363	105db186	RECORD	Memory	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+364	105db186	RECORD	Wiki	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+365	105db186	RECORD	Scratch only, not in the repo	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+379	105db186	RECORD	The owner's approval for this branch	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+380	105db186	RECORD	Two commits on this branch were made with a check failing	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+381	105db186	RECORD	The personal-detail check's anchor gaps.	Stated limits in the module: scripts/enforcement/personal_detail.py:20-25.	UPHELD
+382	105db186	RECORD	The scrub was done by a scratch script	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+383	105db186	ANSWERED	'Do not edit another record' may have been crossed by the scrub; owner should know.	The owner was told and decided: 0206:64-69 'The owner's decision (question dialog, 2026-12-12): "Keep, record on item 206 (Recommended)"'.	UPHELD
+384	105db186	RECORD	Wiki	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+385	105db186	DUPLICATE	Shell writes to tracked files, declared	Instance of the open owner question 'A shell write to a tracked file is seen by no guard' (docs/dev/handoffs/handoff-ledger-shrink.md:128, owner list line 37, from old line 539); the record itself needs no home.	NOTE: relabel RECORD->DUPLICATE of the owner line; re-checked :128
+386	105db186	RECORD	A second plan file exists	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+387	105db186	RECORD	Memory	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+388	105db186	RECORD	Not verified: the check on Linux/macOS beyond CI; its cost on a larger tree.	CI runs the gate on Linux; the missing macOS/Windows jobs are item 216 (open).	UPHELD
+389	105db186	RECORD	Scratch only, not in the repo	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
