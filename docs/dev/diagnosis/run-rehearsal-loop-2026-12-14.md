@@ -124,3 +124,30 @@ gate: all steps passed.
 
 Not seen: no stop, no hook refusal. The gate's full log was in the session's scratch directory
 and is not kept; its elapsed time was not measured beyond the two wait calls.
+
+### Attempt 2 against the plan's criteria (orchestrating session `3283f461`)
+
+Read after the loop ended, from the owner's terminal output, `run_queue.py show --run
+rehearsal-loop-2026-12-14`, the two stream logs `logs/runs/rehearsal-loop-2026-12-14/u{1,2}.jsonl`
+(parsed by a scratch script: init record, `permission_denied` and `compact_boundary` records,
+per-turn `usage`, the result record), and git. The u1 and u2 commits were cherry-picked from
+`probe/loop-2` onto `feat/run-queue-loop` (`ca0d31a3`, `b1b86a1b`, `a86e5e6e`; `git diff --stat
+probe/loop-2 feat/run-queue-loop` empty).
+
+Loop output: `05:44:41Z unit u1 (probe/loop-1): launched` / `05:45:20Z unit u1: exit 0, status
+done, 0.7 min` / `05:45:20Z unit u2 (probe/loop-2): launched` / `06:01:31Z unit u2: exit 0, status
+gated, 16.2 min` / `stop: no pending unit: the run is finished`.
+
+| Criterion | Seen |
+|---|---|
+| (a) hooks | Both units: `SessionStart:startup` fired and its block began `=== ACTIVE RUN`. u2: the witness paused the first Edit, the re-run went through. Init `permissionMode: "auto"` in both; `permission_denied` records: 0 and 0. |
+| (b) plan approval | u2 edited on `probe/loop-2` (a new branch, a fresh session) and the plan gate refused nothing. u1 used a heredoc, so its own edit did not test it. |
+| (c) gate | u2 ran `python -u -m scripts.gate` in the background and waited in the foreground with `wait-gate` inside `-p`; `gate: all steps passed.` on `68d88add`; `mark u2 gated` accepted it. |
+| (d) stop | Attempt 1: the loop stopped on an unchanged status (u1 left `active`) and marked it `stopped`, exit 5. Attempt 2: stopped on "the run is finished" and cleared the active pointer (`run_queue.py show` with no `--run`: "no active run"). A unit that marks itself `parked` or `stopped` was not exercised live (unit tests only). |
+| (e) reap, memory | No reap. Free memory: 2.82 GB (u1 start), 2.81 GB (u2 start), 2.89 GB at the gate's start. |
+| (f) context, time | Peak context per unit: u1 73,460 tokens, u2 76,584 (input + cache read + cache creation of one turn). Start-up load, cache creation: u1 56,075, u2 57,160. Compactions: 0 and 0. Wall time: 0.7 and 16.2 min. Cost (result record): u1 $0.59 (8 turns), u2 $0.74 (15 turns); attempt 1 $0.52. The loop driver holds no context. |
+
+What follows: the headless shape passes (a) to (c). A fresh unit starts at about 56,000 tokens
+before its work, the start-up load the plan named; a unit that does a branch's real work begins
+from that, not from a carried session. Not shown, as the plan says: whether a long run of real
+units stays clear of compaction.
