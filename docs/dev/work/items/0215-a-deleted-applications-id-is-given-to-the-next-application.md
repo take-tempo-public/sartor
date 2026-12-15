@@ -50,3 +50,9 @@ designed.
 
 Filed when item 133 was closed. Not started. Which tables besides `application` are id-keyed in routes was not
 enumerated.
+
+### 2026-12-15 -- from the frozen declared-not-filed lines (run `loop-2026-12-15`, unit a3-2, `chore/a3-frozen-lines-migration`)
+
+`docs/dev/handoffs/run-queue-loop.md@0b449e16`:443 (session `9aa81270`): "Whether a stale handle could have reached another profile's application was not examined (item
+133 raised it; the dossier's I-2)." Item 133's resolution moved application id reuse here. Still not examined.
+Status unchanged.

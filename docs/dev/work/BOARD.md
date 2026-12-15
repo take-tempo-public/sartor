@@ -2,7 +2,7 @@
 
 Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-edited. Regenerate with `python -m scripts.work_items board --write`.
 
-**Open 25 / 10 ceiling -- OVER** | Blocked 5 | Deferred 11 | Watching 47 | Epics 7 | Closed 125
+**Open 25 / 10 ceiling -- OVER** | Blocked 5 | Deferred 11 | Watching 49 | Epics 7 | Closed 125
 
 ## Open
 
@@ -98,6 +98,8 @@ Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-e
 - **178** -- The wiki cite check passes a line cite whose content moved: it checks only that the line exists (`agent`) -- wiki_cites passed 4 line cites that no longer pointed at their claim; 17 bare line cites remain allowed.
 - **226** -- Commit-time guards miss a renamed-and-edited file, and ruff-changed misses `git -C <dir> commit` (`agent`) -- staged_files drops a renamed+edited file (R status); ruff-changed's commit regex is narrower than the newer guard's.
 - **227** -- The Bash dispatcher does not isolate one guard's exception: a raise in any guard skips every Bash guard (`agent`) -- bash_dispatcher runs all guards in one list comprehension with no try; one exception ends the hook (exit 1).
+- **228** -- Profile and run-state on the page: a handle a new run leaves set, and three gaps in the profile browser tests (`agent`) -- A new run keeps _composeApplicationId; the profile browser tests have three declared gaps.
+- **229** -- Merge guard: other ways to split a command across heredoc lines were left unprobed when item 211 closed (`agent`) -- Item 211 closed with three heredoc split forms unprobed and the `git -C $DIR` row untraced; carried here.
 
 ## Epics
 

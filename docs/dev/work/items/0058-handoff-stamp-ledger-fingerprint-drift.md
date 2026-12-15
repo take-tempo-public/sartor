@@ -61,3 +61,14 @@ fails closed, not another item update. That is the clock this entry starts.
 ## Updates
 
 ### 2026-08-08 — filed on `feat/corpus-polish` (found consuming the incoming handoff)
+
+### 2026-12-15 -- from the frozen declared-not-filed lines (run `loop-2026-12-15`, unit a3-2, `chore/a3-frozen-lines-migration`)
+
+Two more declared gaps in the same area, carried here. Status unchanged.
+
+- `docs/dev/handoffs/run-queue-loop.md@0b449e16`:597 (session `ab3743fb`): "Stamps carry 8 characters. An ambiguous one blocks (git refuses it), which is the safe side, and the fix
+  then is to lengthen the stamp by hand, which changes the fingerprint. Not handled."
+- `docs/dev/handoffs/run-queue-loop.md@0b449e16`:600 (session `ab3743fb`): `scripts/enforcement/blast_radius.py:119-121` still says editing a verbatim section "can block a handoff
+  already in flight". Since item 135's option C (consume checks the template at the handoff's own commit) that is true
+  only for a handoff whose stamped commit already holds the edit. Re-checked at `627be01f`: the text is unchanged.
+  The registry is a gated surface; correcting it needs its own blast-radius entry.

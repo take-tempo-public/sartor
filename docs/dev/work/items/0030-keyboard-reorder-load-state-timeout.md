@@ -574,3 +574,9 @@ the logs; the run ids are below so the lines can be checked.
   test, which two handoffs listed as unread.
 - **Status stays `watching`. No fix.** The next step is unchanged: read the record of the next CI run in which the
   reorder test stalls.
+
+### 2026-12-15 -- from the frozen declared-not-filed lines (run `loop-2026-12-15`, unit a3-2, `chore/a3-frozen-lines-migration`)
+
+`docs/dev/handoffs/run-queue-loop.md@0b449e16`:563 (session `e265219a`): "Each batch re-listed the unfetchable runs, so their `run` rows repeat across shards; whether
+`report` counts a repeated un-ingested run once was not checked." Still unchecked; no later entry here answers it.
+Status unchanged.
