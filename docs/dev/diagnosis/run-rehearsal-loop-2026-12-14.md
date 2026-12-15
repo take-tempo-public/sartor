@@ -50,3 +50,31 @@ In this order:
 Leave a card. End.
 
 ## Entries
+
+### Attempt 1, 2026-12-15 05:37Z: stopped at u1, every shell command held for approval
+
+Written by the orchestrating session (`3283f461`), from what it read after the owner's terminal
+showed the stop.
+
+- **Loop** (`logs/runs/rehearsal-loop-2026-12-14/loop.log`, owner's terminal):
+  `05:37:48Z unit u1 (probe/loop-1): launched` / `05:38:11Z unit u1: exit 0, status active, 0.4 min` /
+  `stop: unit u1: the session ended without marking the unit`. The loop then marked u1 `stopped`
+  (`run_queue.py show`: `u1 stopped probe/loop-1 @6fe7bf18 ... run_loop: the session ended without
+  marking the unit`; `Next: none`). The stop rule worked as designed (criterion d, "unchanged status").
+- **Hooks** (`u1.jsonl`): `SessionStart:startup` fired; its output began `=== ACTIVE RUN (from the run
+  queue; ...` with u1 `active` (criterion a, the run replay, seen).
+- **The cause:** the session's `init` record says `"permissionMode": "default"`, although
+  `.claude/settings.local.json` holds `"defaultMode": "bypassPermissions"`. Four tool calls came back
+  `permission_denied`, "This command requires approval": `python scripts/run_queue.py show` (Bash and
+  PowerShell), `git -C /c/Dev/sartor status --short --branch`, and a compound of the three. Only two
+  Reads succeeded. The unit then ended, said so, and did not mark itself (it could not run
+  `run_queue.py`). No repo hook refused anything.
+- **Beside it:** the orchestrating session's own transcript shows `"permissionMode":"auto"` (67
+  records) and `"plan"` (22), never `bypassPermissions`. So the setting in `settings.local.json` is not
+  what governs the owner's interactive sessions either; why `-p` ignored it is not known (not probed).
+- **Cost:** the result record's `total_cost_usd` is 0.5239 for 7 turns.
+- **Repo:** unchanged. Branch `feat/run-queue-loop`, tree clean, no `probe/loop-1`.
+
+What follows: a headless unit needs its permission mode passed explicitly; `run_loop.py`'s
+reliance on the clone's settings (stated limit 9 in `8c7a5034`) is not a limit but a failure on
+this machine.
