@@ -149,3 +149,14 @@ The pick "List what is left, close if only my file remains" was carried into thi
 2026-12-13 above stands; re-checked against the tree for point 10 only: `static/app.js:2788` still says "tab-level
 help is a later branch". Points 8, 9, 10, 12 and 13 remain beside the owner's file, so the condition is not met and
 the status is unchanged.
+
+### 2026-12-15 -- from the frozen declared-not-filed lines (run `loop-2026-12-15`, unit a3-3, `chore/a3-frozen-lines-migration`)
+
+Two more repo defects found in the frozen lines, both still true on this branch. Status unchanged.
+
+- `evals/README.md:141` says "All four rubrics"; `evals/rubrics/` holds seven files.
+- `python -m scripts.check_doc_links` fails with `ModuleNotFoundError: No module named 'check_doc_frontmatter'`
+  (`scripts/check_doc_links.py:91`); `python scripts/check_doc_links.py` works.
+
+- `docs/dev/handoffs/run-queue-loop.md@0b449e16`:1158 (session `item181-session`): **`evals/README.md` still says four rubrics ship** (seven do) and gives contradictory cost figures; that is item 177 and was not touched.
+- `docs/dev/handoffs/run-queue-loop.md@0b449e16`:1145 (session `item182-session`): **`python -m scripts.check_doc_links` fails** with `ModuleNotFoundError: check_doc_frontmatter`; run it as `python scripts/check_doc_links.py`.
