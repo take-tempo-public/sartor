@@ -436,6 +436,28 @@ class TestRealChecks:
         assert checks.changed_since(base) == ["a.md"]
         assert checks.changed_since("0" * 40) is None
 
+    def test_changed_since_shows_both_sides_of_a_rename_and_spaces(self, repo: Path) -> None:
+        """Security review of 8c7a5034: with rename detection, renaming a source file onto the
+        run log's path listed only the run log, so `pushed` let an ungated change through."""
+        git = ["git", "-C", str(repo)]
+        body = "print('a source file long enough to be detected as a rename')" + chr(10)
+        (repo / "src.py").write_text(body * 5, encoding="utf-8")
+        subprocess.run([*git, "add", "src.py"], check=True)  # noqa: S603
+        subprocess.run([*git, "commit", "-q", "-m", "src"], check=True)  # noqa: S603
+        checks = rq.real_checks(repo)
+        base = checks.head()
+        assert base is not None
+        (repo / "docs" / "dev" / "diagnosis").mkdir(parents=True)
+        subprocess.run([*git, "mv", "src.py", "docs/dev/diagnosis/run-r1.md"], check=True)  # noqa: S603
+        (repo / "a b.md").write_text("x", encoding="utf-8")
+        subprocess.run([*git, "add", "a b.md"], check=True)  # noqa: S603
+        subprocess.run([*git, "commit", "-q", "-m", "mv"], check=True)  # noqa: S603
+        assert sorted(checks.changed_since(base) or []) == [
+            "a b.md",
+            "docs/dev/diagnosis/run-r1.md",
+            "src.py",
+        ]
+
     def test_remote_tip(self, repo: Path, tmp_path: Path) -> None:
         bare = tmp_path / "remote.git"
         subprocess.run(["git", "init", "-q", "--bare", str(bare)], check=True)  # noqa: S603

@@ -440,8 +440,12 @@ def real_checks(repo: Path) -> Checks:
     def changed_since(base: str) -> list[str] | None:
         if _git(repo, "merge-base", "--is-ancestor", base, "HEAD").returncode != 0:
             return None
-        out = _git(repo, "diff", "--name-only", base, "HEAD")
-        return out.stdout.split() if out.returncode == 0 else None
+        # NUL-separated and with renames off, so a path with a space stays whole and a file
+        # renamed onto the run log's path shows its old path too (security review of 8c7a5034).
+        out = _git(repo, "diff", "--name-only", "-z", "--no-renames", "--no-ext-diff", base, "HEAD")
+        if out.returncode != 0:
+            return None
+        return [p for p in out.stdout.split(chr(0)) if p]
 
     return Checks(current_branch, head, tree_clean, gate_passed, remote_tip, changed_since)
 
