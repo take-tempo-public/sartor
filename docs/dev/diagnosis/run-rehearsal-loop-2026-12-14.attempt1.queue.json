@@ -1,0 +1,42 @@
+{
+  "schema": 1,
+  "run": "rehearsal-loop-2026-12-14",
+  "plan": "docs/dev/diagnosis/run-rehearsal-loop-2026-12-14.md",
+  "created": "2026-12-15T05:34:47Z",
+  "units": [
+    {
+      "id": "u1",
+      "branch": "probe/loop-1",
+      "title": "record the four start points; commit; card; done (no gate)",
+      "independent": false,
+      "status": "stopped",
+      "head": "6fe7bf18b2a1cd0b47955f01de0cc86f80be490f",
+      "note": "run_loop: the session ended without marking the unit",
+      "events": [
+        {
+          "ts": "2026-12-15T05:37:48Z",
+          "status": "active",
+          "note": "started by run_loop",
+          "head": null
+        },
+        {
+          "ts": "2026-12-15T05:38:11Z",
+          "status": "stopped",
+          "note": "run_loop: the session ended without marking the unit",
+          "head": "6fe7bf18b2a1cd0b47955f01de0cc86f80be490f"
+        }
+      ]
+    },
+    {
+      "id": "u2",
+      "branch": "probe/loop-2",
+      "title": "record the start points and the card; one full gate; gated",
+      "independent": false,
+      "status": "pending",
+      "head": null,
+      "note": "",
+      "events": []
+    }
+  ],
+  "card": null
+}

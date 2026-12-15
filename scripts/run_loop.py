@@ -25,11 +25,13 @@ says nothing may start (a stop, a park with a dependent unit next), the run left
 next session sees it; 4 a unit's session failed (non-zero exit or timeout); 5 a unit ended
 without a status; 2 a usage or setup error.
 
-**Needs the clone's own permission settings.** The command passes no permission flags, so a
-unit can edit files only if the clone's settings allow it unprompted; on the owner's machine
-that is `.claude/settings.local.json`, which is gitignored. A fresh clone or worktree without it
-runs units that cannot Edit or Write (review of 66e8775a, finding 9; a stated limit, not
-checked here).
+**Permissions are passed, not inherited.** Each unit runs with ``--permission-mode auto`` and
+``--permission-prompts none`` (``build_argv``). Relying on the clone's settings failed in the
+first rehearsal: `.claude/settings.local.json` names bypassPermissions, yet the headless unit
+started in ``default`` and every shell command was denied (run log
+`docs/dev/diagnosis/run-rehearsal-loop-2026-12-14.md`, "Attempt 1"). Stated limit: under ``auto``
+a classifier decides each call, so a unit can still be denied a command it needs; it then stops
+or parks, and the queue shows it.
 
 Usage::
 
@@ -67,15 +69,26 @@ PROMPT = (
 Launcher = Callable[[list[str], Path, float], "int | None"]
 
 
+#: The owner's pick for unattended units (2026-12-15); see ``build_argv``.
+PERMISSION_MODE = "auto"
+
+
 def build_argv(claude: str, run: str, unit: str, model: str) -> list[str]:
-    """No ``--bare`` (it would skip the repo's hooks) and no permission flags: the session
-    takes the clone's own settings, as an interactive one does."""
+    """No ``--bare`` (it would skip the repo's hooks). The permission mode is passed, not left to
+    the clone's settings: with none, rehearsal attempt 1 (2026-12-15) started in ``default`` and
+    every shell command was denied. ``auto`` is the owner's pick (question dialog, 2026-12-15),
+    the mode their interactive sessions here run in; ``--permission-prompts none`` turns any
+    prompt into a denial, so a unit never waits on a human who is not there."""
     return [
         claude,
         "-p",
         PROMPT.format(run=run, unit=unit),
         "--model",
         model,
+        "--permission-mode",
+        PERMISSION_MODE,
+        "--permission-prompts",
+        "none",
         "--output-format",
         "stream-json",
         "--verbose",

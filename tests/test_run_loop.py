@@ -174,7 +174,11 @@ def test_the_command_keeps_hooks_and_names_the_unit() -> None:
     assert argv[:2] == ["claude", "-p"] and "--bare" not in argv
     assert "Run: r1. Unit: u2." in argv[2] and rl.ORIENT in argv[2]
     assert argv[argv.index("--model") + 1] == "opus"
-    assert not any(a.startswith("--permission") or a.startswith("--dangerously") for a in argv)
+    # Rehearsal attempt 1 (2026-12-15): with no flag the unit started in mode `default` and
+    # every shell command was denied. The owner picked `auto`; nothing may wait on a prompt.
+    assert argv[argv.index("--permission-mode") + 1] == "auto"
+    assert argv[argv.index("--permission-prompts") + 1] == "none"
+    assert not any(a.startswith("--dangerously") for a in argv)
 
 
 def test_the_real_launcher_times_out_and_returns_none(tmp_path: Path) -> None:
