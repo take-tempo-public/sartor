@@ -1,9 +1,12 @@
 # Proposal — a shorter carried ledger in the handoff (a draft change to charter W-1.4)
 
-> **Purpose:** a draft, for the owner, of a change to how a handoff carries open observations.
-> Nothing here is adopted. The charter, the handoff template and tonight's handoff are unchanged.
-> **Audience:** `dev` — the owner, who decides it, and the session that would build it.
-> **Authoritative for:** nothing. It is a proposal. Charter W-1.4 governs until it is amended.
+> **Purpose:** the draft, for the owner, of a change to how a handoff carries open observations.
+> **Adopted 2026-12-15** on `chore/handoff-ledger-shrink`. The owner's answers: "Rule + owner list
+> now (Recommended)" (the migration is split; see
+> [`handoff-ledger-shrink-migration.md`](handoff-ledger-shrink-migration.md)), and "Yes, 150 lines
+> (Recommended)" (the size check and its limit). The text below is the proposal as drafted.
+> **Audience:** `dev` — the owner, who decided it, and the sessions that build it.
+> **Authoritative for:** nothing. Charter W-1.4, as amended, governs.
 
 Drafted on 2026-12-14 on the owner's answer "Draft a ledger-shrink amendment".
 

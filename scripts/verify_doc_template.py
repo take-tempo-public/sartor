@@ -10,6 +10,12 @@ Checks that a doc instantiated from a template:
      non-blank line is the marker `<!-- verbatim -->`) byte-for-byte
      (trailing whitespace per line ignored) against the template's
      canonical text for that section.
+  3. keeps every section whose template body carries `<!-- max-lines: N -->`
+     (before any deeper heading) to at most N non-blank lines, deeper
+     headings included. The handoff template uses it on the carried ledger
+     (charter W-1.4). The limit is read from the same template text as the
+     other two checks, so a doc consumed against its stamp-commit template
+     meets the limit of its own day.
 
 With `--event generated|consumed`, also appends a JSON-lines event to this
 session's ledger shard (`docs/dev/ledger/<session>.jsonl`):
@@ -58,9 +64,10 @@ _REPO_ROOT = Path(__file__).resolve().parent.parent
 _VERBATIM_MARKER = "<!-- verbatim -->"
 _HEADING_RE = re.compile(r"^(#{1,6})\s+(.+?)\s*$")
 _PLACEHOLDER_RE = re.compile(r"<!--.*?-->")
-_FENCE_RE = re.compile(r"^```")
+_FENCE_RE = re.compile(r"^(```|~~~)")
 _STAMP_RE = re.compile(r"^<!--\s*provenance:\s(?P<fields>.*?)\s*-->$")
 _HEX_SHA_RE = re.compile(r"^[0-9a-fA-F]{7,40}$")
+_MAX_LINES_RE = re.compile(r"^<!--\s*max-lines:\s*(\d+)\s*-->$")
 
 
 @dataclass(frozen=True)
@@ -73,12 +80,16 @@ class Heading:
 def parse_headings(content: str) -> list[Heading]:
     """Extract ATX headings, skipping fenced code blocks."""
     headings: list[Heading] = []
-    in_fence = False
+    fence: str | None = None  # the open fence's marker, "```" or "~~~"
     for i, raw_line in enumerate(content.splitlines()):
-        if _FENCE_RE.match(raw_line.strip()):
-            in_fence = not in_fence
+        opener = _FENCE_RE.match(raw_line.strip())
+        if opener:
+            if fence is None:
+                fence = opener.group(1)
+            elif opener.group(1) == fence:
+                fence = None
             continue
-        if in_fence:
+        if fence is not None:
             continue
         match = _HEADING_RE.match(raw_line)
         if match:
@@ -218,13 +229,71 @@ def fingerprint(path: Path) -> str:
     return hashlib.sha256(path.read_text(encoding="utf-8").encode("utf-8")).hexdigest()[:12]
 
 
+def section_line_limits(content: str, headings: list[Heading]) -> dict[int, int]:
+    """Map template heading index -> line limit, for headings whose own body
+    (before any deeper heading) carries a `<!-- max-lines: N -->` marker."""
+    lines = content.splitlines()
+    limits: dict[int, int] = {}
+    for i in range(len(headings)):
+        start, end = _section_bounds(headings, i, len(lines))
+        for line in lines[start:end]:
+            if _HEADING_RE.match(line):
+                break  # a deeper heading: the marker belongs to the section itself
+            match = _MAX_LINES_RE.match(line.strip())
+            if match:
+                limits[i] = int(match.group(1))
+                break
+    return limits
+
+
+def check_line_limits(
+    doc_content: str,
+    template_content: str,
+    template_headings: list[Heading],
+    doc_headings: list[Heading],
+    matches: list[int | None],
+) -> list[str]:
+    """Refuse a doc section longer than its template's `max-lines` marker.
+
+    Counts the non-blank lines from the matched heading up to the doc heading
+    matched by the NEXT required template heading (or the end of the doc), so
+    any heading the doc puts inside the section, at whatever level, is counted
+    with it rather than closing it early. The limit comes from the template
+    text passed in, so on
+    `--event consumed` it is the limit in force at the doc's stamp commit
+    (charter W-1.4, the carried ledger, amended 2026-12-15). A check on size:
+    it cannot tell whether the right lines were kept.
+    """
+    errors: list[str] = []
+    limits = section_line_limits(template_content, template_headings)
+    doc_lines = doc_content.splitlines()
+    for i, limit in limits.items():
+        doc_index = matches[i]
+        if doc_index is None:
+            continue  # already reported as a structural error
+        start = doc_headings[doc_index].line + 1
+        later = [m for m in matches[i + 1 :] if m is not None]
+        end = doc_headings[later[0]].line if later else len(doc_lines)
+        count = sum(1 for line in doc_lines[start:end] if line.strip())
+        if count > limit:
+            heading = template_headings[i]
+            errors.append(
+                f"section too long: {'#' * heading.level} {heading.text} has {count} lines "
+                f"(non-blank), over the template's limit {limit}"
+            )
+    return errors
+
+
 def validate(doc_content: str, template_content: str) -> list[str]:
-    """Run the structural + verbatim checks; return all error strings."""
+    """Run the structural, verbatim and line-limit checks; return all error strings."""
     template_headings = required_headings(parse_headings(template_content))
     doc_headings = parse_headings(doc_content)
     matches, errors = match_headings(template_headings, doc_headings)
     errors.extend(
         check_verbatim(doc_content, template_content, template_headings, doc_headings, matches)
+    )
+    errors.extend(
+        check_line_limits(doc_content, template_content, template_headings, doc_headings, matches)
     )
     return errors
 

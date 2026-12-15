@@ -469,6 +469,107 @@ class TestRealTemplate:
         assert any("Recurrences observed this session" in e for e in errors), errors
 
 
+# --- a section's line limit (charter W-1.4 as amended 2026-12-15, the carried ledger) ---
+
+_LIMIT_TEMPLATE = (
+    "# Template\n\n## Rules\n<!-- verbatim -->\nRule one.\n\n"
+    "## Carried\n\n<!-- max-lines: 3 -->\n<!-- guidance the doc does not copy -->\n\n"
+    "## After\n\nfree\n"
+)
+
+
+def _limited_doc(carried_lines: list[str]) -> str:
+    body = "\n".join(carried_lines)
+    return f"# Doc\n\n## Rules\nRule one.\n\n## Carried\n\n{body}\n\n## After\n\nfree\n"
+
+
+class TestSectionLineLimit:
+    def test_a_section_over_its_limit_is_refused(self) -> None:
+        errors = validate(_limited_doc(["- a", "- b", "- c", "- d"]), _LIMIT_TEMPLATE)
+        assert len(errors) == 1, errors
+        assert "## Carried" in errors[0]
+        assert "4 lines" in errors[0]
+        assert "limit 3" in errors[0]
+
+    def test_a_section_at_its_limit_passes(self) -> None:
+        assert validate(_limited_doc(["- a", "- b", "- c"]), _LIMIT_TEMPLATE) == []
+
+    def test_blank_lines_do_not_count(self) -> None:
+        assert validate(_limited_doc(["- a", "", "- b", "", "", "- c"]), _LIMIT_TEMPLATE) == []
+
+    def test_deeper_headings_inside_the_section_count(self) -> None:
+        """A `###` block inside the section is part of it: copying blocks under
+        sub-headings is exactly the growth the limit exists to stop."""
+        errors = validate(_limited_doc(["### Block", "- a", "- b", "- c"]), _LIMIT_TEMPLATE)
+        assert any("4 lines" in e for e in errors), errors
+
+    def test_a_marker_under_a_deeper_heading_bounds_only_that_heading(self) -> None:
+        """A marker belongs to the section whose own body holds it: one placed
+        under a `###` must not bound the `##` above it as well."""
+        template = "# T\n\n## Parent\n\n<!-- free -->\n\n### Child\n\n<!-- max-lines: 1 -->\n"
+        doc = "# D\n\n## Parent\n\n- a\n- b\n- c\n\n### Child\n\n- one\n"
+        assert validate(doc, template) == []
+        over = doc + "- two\n"
+        errors = validate(over, template)
+        assert len(errors) == 1 and "### Child" in errors[0], errors
+
+    # The review of 2026-12-15 padded the section past its limit behind each of
+    # these and saw it pass: the count ran only to the next same-level heading.
+    @pytest.mark.parametrize(
+        "closer",
+        ["## padding", "# padding", "## Carried", "~~~\n## inside a tilde fence\n~~~"],
+        ids=["same-level heading", "higher-level heading", "decoy copy", "tilde fence"],
+    )
+    def test_a_heading_inside_the_section_does_not_end_the_count(self, closer: str) -> None:
+        lines = ["- a", *closer.split("\n"), *[f"- pad {i}" for i in range(10)]]
+        errors = validate(_limited_doc(lines), _LIMIT_TEMPLATE)
+        assert any("section too long" in e for e in errors), errors
+
+    @pytest.mark.parametrize("fence", ["```", "~~~"])
+    def test_the_next_sections_heading_inside_a_fence_does_not_end_the_count(
+        self, fence: str
+    ) -> None:
+        """The count runs to the heading matched for the NEXT section, so a copy
+        of that heading inside a fence must not be the one matched."""
+        lines = ["- a", fence, "## After", fence, *[f"- pad {i}" for i in range(10)]]
+        errors = validate(_limited_doc(lines), _LIMIT_TEMPLATE)
+        assert any("section too long" in e for e in errors), errors
+
+    def test_a_template_with_no_marker_puts_no_bound(self) -> None:
+        template = _LIMIT_TEMPLATE.replace("<!-- max-lines: 3 -->\n", "")
+        doc = _limited_doc([f"- line {i}" for i in range(1000)])
+        assert validate(doc, template) == []
+
+    def test_a_missing_section_is_reported_once_not_also_as_over_the_limit(self) -> None:
+        doc = "# Doc\n\n## Rules\nRule one.\n\n## After\n\nfree\n"
+        errors = validate(doc, _LIMIT_TEMPLATE)
+        assert len(errors) == 1, errors
+        assert "required heading not found" in errors[0]
+
+    def test_the_real_template_bounds_the_carried_section_at_150(self) -> None:
+        """The owner's figure (question dialog, 2026-12-15: "Yes, 150 lines
+        (Recommended)"). A doc that copies the template and pads that section to
+        151 lines is refused; at 150 it is not."""
+        template_path = _REPO_ROOT / "docs" / "dev" / "AGENT_HANDOFF_TEMPLATE.md"
+        template = template_path.read_text(encoding="utf-8")
+        headings = parse_headings(template)
+        carried = [h for h in headings if h.text.startswith("Carried-forward observations")]
+        assert len(carried) == 1, [h.text for h in headings]
+        heading_line = f"## {carried[0].text}\n"
+
+        def padded(n: int) -> str:
+            filler = "".join(f"- carried line {i}\n" for i in range(n))
+            # Replace the section's own body (marker and guidance) with n lines.
+            lines = template.splitlines(keepends=True)
+            start = lines.index(heading_line) + 1
+            end = next(i for i in range(start, len(lines)) if lines[i].startswith("## "))
+            return "".join(lines[:start]) + "\n" + filler + "\n" + "".join(lines[end:])
+
+        assert validate(padded(150), template) == []
+        errors = validate(padded(151), template)
+        assert any("151 lines" in e and "limit 150" in e for e in errors), errors
+
+
 # --- consume checks the template at the handoff's own commit (items 135, 177 point 11) ---
 
 _T_REL = "docs/dev/TEMPLATE_UNDER_TEST.md"
@@ -724,3 +825,44 @@ class TestOtherModesStillReadTheWorkingTreeTemplate:
         repo.write_doc(_handoff(None, rule=_REWORDED))
         assert repo.generate() == 0
         assert repo.last_event() == "generated"
+
+
+class TestTheLimitIsTheOneInForceWhenTheDocWasWritten:
+    """The limit is read from the template the doc is validated against. On
+    `consumed` that is the template at the doc's stamp commit, so a handoff
+    written before the limit existed (`run-queue-loop.md`, 1,091 carried lines)
+    still consumes; a doc being written now meets the working-tree limit."""
+
+    _LIMITED = _T_V1.replace("<!-- free -->", "<!-- max-lines: 3 -->")
+
+    def _long_handoff(self, commit: str | None) -> str:
+        notes = "".join(f"- carried line {i}\n" for i in range(1000))
+        return _handoff(commit).replace("free text\n", notes)
+
+    def test_a_handoff_stamped_before_the_marker_consumes_at_1000_lines(self, repo: _Repo) -> None:
+        repo.template.write_text(self._LIMITED, encoding="utf-8", newline="\n")
+        repo.write_doc(self._long_handoff(repo.with_template))
+        assert repo.consume() == 0
+        assert repo.last_event() == "consumed"
+
+    def test_a_handoff_written_now_is_held_to_the_marker(
+        self, repo: _Repo, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        repo.template.write_text(self._LIMITED, encoding="utf-8", newline="\n")
+        repo.write_doc(self._long_handoff(None))
+        assert repo.generate() == 1
+        assert repo.last_event() == "failed"
+        assert "limit 3" in capsys.readouterr().err
+
+    def test_a_handoff_over_the_limit_of_its_own_template_blocks_on_consume(
+        self, repo: _Repo, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        """The consumed path applies the limit too, when the stamp commit's
+        template carries it."""
+        repo.template.write_text(self._LIMITED, encoding="utf-8", newline="\n")
+        _git(["commit", "-q", "-am", "template with a limit"], cwd=repo.root)
+        limited_commit = _git(["rev-parse", "--short", "HEAD"], cwd=repo.root)
+        repo.write_doc(self._long_handoff(limited_commit))
+        assert repo.consume() == 1
+        assert repo.last_event() == "blocked"
+        assert "limit 3" in capsys.readouterr().err
