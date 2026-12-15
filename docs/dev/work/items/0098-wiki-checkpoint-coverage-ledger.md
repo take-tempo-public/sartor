@@ -92,3 +92,15 @@ test card alongside other open ledger items, ahead of Epics C/D/E.
 ### 2026-12-13 -- the owner's pick on the decisions page (`chore/board-picks-sweep`)
 
 Owner, decisions page, saved 2026-12-13 11:23 UTC: "Build in a later run". Owner, question dialog, 2026-12-13, on the picks saved after the session began: "Record all, do status changes (Recommended)". Recorded only. Not built in this session.
+
+### 2026-12-15 -- option 1 built (`feat/wiki-coverage-ledger`, run `loop-2026-12-15`, unit b1)
+
+Built option 1. Consumers were enumerated first in `docs/dev/blast-radius/wiki-coverage-ledger.md`.
+- **The ledger.** `docs/wiki/coverage.jsonl` (schema `LEDGER_SCHEMA = 1` in `scripts/wiki_freshness.py`) is appended by `python scripts/wiki_freshness.py record`, which reads each path's blob at the inspected commit.
+- **Coverage rule.** A relevant path counts as covered while its blob at HEAD matches a record. The CLI prints `N relevant / M covered / K un-inspected`, and `check()`/`drift_count()` return K.
+- **Bad lines.** A ledger line that does not parse covers nothing and makes the CLI exit 1.
+- **Docs.** `docs/wiki/SCHEMA.md` and `commands/wiki-self-update.md` step 8 describe the scoped pass's record.
+- **Figure unchanged.** The ledger starts empty. On `003aed45` the figure was 48 before and is 48 / 0 / 48 after, with the same path set (compared path for path).
+- **Tests.** The new tests in `tests/test_wiki_freshness_gate.py` were red first (16 failed). 13 code mutations each turned a test red.
+
+Not done here, and still owed: option 2 (unit b2: `--json`, the generated handoff drift line, the `verify_doc_template.py` refusal); the merge guard's and the reminder's wording; `maintainer-lane.md` step 0 naming the `record` subcommand. No record has been written yet: the first comes from the next scoped pass. Status stays `open`.

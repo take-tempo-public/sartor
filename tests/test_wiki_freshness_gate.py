@@ -13,6 +13,8 @@ then (b) re-runs the real gate as a subprocess against this repo's actual HEAD, 
 
 from __future__ import annotations
 
+import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -179,6 +181,274 @@ class TestWikiFreshnessMain:
         )
         assert result.returncode == 1
         assert "STALE" in result.stdout
+
+
+def _commit_files(repo: Path, files: dict[str, str | None], message: str) -> str:
+    """Write (or, for a None body, delete) each file, commit, return the new HEAD sha."""
+    for rel, body in files.items():
+        target = repo / rel
+        if body is None:
+            target.unlink()
+        else:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(body, encoding="utf-8")
+    _git(["add", "-A"], cwd=repo)
+    _git(["commit", "-q", "-m", message], cwd=repo)
+    return _git(["rev-parse", "HEAD"], cwd=repo).stdout.strip()
+
+
+class TestCoverageLedger:
+    """Item 98 option 1: drift = relevant paths since the checkpoint minus the paths a
+    coverage-ledger record inspected at their current content."""
+
+    def test_no_ledger_means_nothing_covered(self, tmp_path: Path) -> None:
+        repo, _sha = _make_repo_with_wiki(tmp_path, drift_file_count=3)
+        cov = _wiki_freshness.coverage(repo)
+        assert (cov.relevant, cov.covered, cov.uninspected) == (3, 0, 3)
+        assert _wiki_freshness.drift_count(repo) == 3
+
+    def test_recorded_path_is_covered(self, tmp_path: Path) -> None:
+        repo, sha = _make_repo_with_wiki(tmp_path, drift_file_count=3)
+        tip = _git(["rev-parse", "HEAD"], cwd=repo).stdout.strip()
+        _wiki_freshness.append_record(
+            repo,
+            base=sha,
+            tip=tip,
+            branch="feat/x",
+            verdicts={"drift_0.md": "edited", "drift_1.md": "verified-no-edit"},
+            pages=["pages/some-page.md"],
+        )
+        cov = _wiki_freshness.coverage(repo)
+        assert (cov.relevant, cov.covered, cov.uninspected) == (3, 2, 1)
+        assert _wiki_freshness.check(repo) == (True, 1)
+
+    def test_ledger_commit_itself_is_not_drift(self, tmp_path: Path) -> None:
+        repo, sha = _make_repo_with_wiki(tmp_path, drift_file_count=1)
+        tip = _git(["rev-parse", "HEAD"], cwd=repo).stdout.strip()
+        _wiki_freshness.append_record(
+            repo, base=sha, tip=tip, branch="b", verdicts={"drift_0.md": "edited"}, pages=[]
+        )
+        _git(["add", "-A"], cwd=repo)
+        _git(["commit", "-q", "-m", "ledger"], cwd=repo)
+        cov = _wiki_freshness.coverage(repo)
+        assert (cov.relevant, cov.covered, cov.uninspected) == (1, 1, 0)
+
+    def test_edit_after_record_uncovers_path(self, tmp_path: Path) -> None:
+        repo, sha = _make_repo_with_wiki(tmp_path, drift_file_count=2)
+        tip = _git(["rev-parse", "HEAD"], cwd=repo).stdout.strip()
+        _wiki_freshness.append_record(
+            repo,
+            base=sha,
+            tip=tip,
+            branch="b",
+            verdicts={"drift_0.md": "edited", "drift_1.md": "edited"},
+            pages=[],
+        )
+        _commit_files(repo, {"drift_1.md": "changed after the inspection\n"}, "later edit")
+        cov = _wiki_freshness.coverage(repo)
+        assert (cov.relevant, cov.covered, cov.uninspected) == (2, 1, 1)
+
+    def test_deletion_record_covers_absent_path(self, tmp_path: Path) -> None:
+        repo, _sha = _make_repo_with_wiki(tmp_path, drift_file_count=0)
+        _commit_files(repo, {"gone.md": "here for now\n"}, "add before checkpoint")
+        base = _git(["rev-parse", "HEAD"], cwd=repo).stdout.strip()
+        (repo / "docs" / "wiki" / ".last_ingest_sha").write_text(base + "\n", encoding="utf-8")
+        tip = _commit_files(repo, {"gone.md": None}, "delete it")
+        _wiki_freshness.append_record(
+            repo, base=base, tip=tip, branch="b", verdicts={"gone.md": "edited"}, pages=[]
+        )
+        cov = _wiki_freshness.coverage(repo)
+        assert (cov.relevant, cov.covered, cov.uninspected) == (1, 1, 0)
+        line = (repo / "docs" / "wiki" / "coverage.jsonl").read_text(encoding="utf-8")
+        assert json.loads(line)["paths"] == [{"path": "gone.md", "verdict": "edited", "blob": None}]
+
+    def test_record_shape(self, tmp_path: Path) -> None:
+        repo, sha = _make_repo_with_wiki(tmp_path, drift_file_count=1)
+        tip = _git(["rev-parse", "HEAD"], cwd=repo).stdout.strip()
+        blob = _git(["rev-parse", "HEAD:drift_0.md"], cwd=repo).stdout.strip()
+        _wiki_freshness.append_record(
+            repo,
+            base=sha,
+            tip=tip,
+            branch="feat/x",
+            verdicts={"drift_0.md": "verified-no-edit"},
+            pages=["pages/a.md"],
+        )
+        lines = (repo / "docs" / "wiki" / "coverage.jsonl").read_text(encoding="utf-8")
+        assert lines.endswith("\n") and lines.count("\n") == 1
+        record = json.loads(lines)
+        assert record["schema"] == _wiki_freshness.LEDGER_SCHEMA == 1
+        assert (record["branch"], record["base"], record["tip"]) == ("feat/x", sha, tip)
+        assert record["paths"] == [
+            {"path": "drift_0.md", "verdict": "verified-no-edit", "blob": blob}
+        ]
+        assert record["pages"] == ["pages/a.md"]
+        assert re.fullmatch(r"\d{4}-\d{2}-\d{2}", record["date"])
+
+    def test_record_refuses_non_relevant_path(self, tmp_path: Path) -> None:
+        repo, sha = _make_repo_with_wiki(tmp_path, drift_file_count=1)
+        tip = _git(["rev-parse", "HEAD"], cwd=repo).stdout.strip()
+        with pytest.raises(ValueError, match="not wiki-relevant"):
+            _wiki_freshness.append_record(
+                repo, base=sha, tip=tip, branch="b", verdicts={"tests/t.py": "edited"}, pages=[]
+            )
+        assert not (repo / "docs" / "wiki" / "coverage.jsonl").exists()
+
+    def test_record_refuses_unknown_verdict(self, tmp_path: Path) -> None:
+        repo, sha = _make_repo_with_wiki(tmp_path, drift_file_count=1)
+        tip = _git(["rev-parse", "HEAD"], cwd=repo).stdout.strip()
+        with pytest.raises(ValueError, match="verdict"):
+            _wiki_freshness.append_record(
+                repo, base=sha, tip=tip, branch="b", verdicts={"drift_0.md": "looked"}, pages=[]
+            )
+
+    def test_record_refuses_unresolvable_tip(self, tmp_path: Path) -> None:
+        repo, sha = _make_repo_with_wiki(tmp_path, drift_file_count=1)
+        with pytest.raises(ValueError, match="tip"):
+            _wiki_freshness.append_record(
+                repo,
+                base=sha,
+                tip="f" * 40,
+                branch="b",
+                verdicts={"drift_0.md": "edited"},
+                pages=[],
+            )
+
+    @staticmethod
+    def _defect(record: dict, defect: str) -> str:
+        """A copy of a valid record with exactly one defect, as a ledger line."""
+        rec = json.loads(json.dumps(record))
+        if defect == "not-json":
+            return "not json\n"
+        if defect == "schema":
+            rec["schema"] = 2
+        elif defect == "missing-blob":
+            del rec["paths"][0]["blob"]
+        elif defect == "verdict":
+            rec["paths"][0]["verdict"] = "looked"
+        elif defect == "blob-value":
+            rec["paths"][0]["blob"] = "xyz"
+        elif defect == "missing-branch":
+            del rec["branch"]
+        elif defect == "empty-paths":
+            rec["paths"] = []
+        return json.dumps(rec) + "\n"
+
+    @pytest.mark.parametrize(
+        ("defect", "named"),
+        [
+            ("not-json", "not JSON"),
+            ("schema", "schema 2"),
+            ("missing-blob", "exactly path, verdict, blob"),
+            ("verdict", "bad path or verdict"),
+            ("blob-value", "blob must be"),
+            ("missing-branch", "missing key(s) branch"),
+            ("empty-paths", "non-empty list"),
+        ],
+    )
+    def test_malformed_ledger_covers_nothing_and_fails_cli(
+        self, tmp_path: Path, defect: str, named: str
+    ) -> None:
+        repo, sha = _make_repo_with_wiki(tmp_path, drift_file_count=1)
+        tip = _git(["rev-parse", "HEAD"], cwd=repo).stdout.strip()
+        record = _wiki_freshness.append_record(
+            repo, base=sha, tip=tip, branch="b", verdicts={"drift_0.md": "edited"}, pages=[]
+        )
+        with (repo / "docs" / "wiki" / "coverage.jsonl").open("a", encoding="utf-8") as fh:
+            fh.write(self._defect(record, defect))
+        cov = _wiki_freshness.coverage(repo)
+        # A broken ledger can never make the gate more permissive: nothing counts as covered.
+        assert (cov.relevant, cov.covered, cov.uninspected) == (1, 0, 1)
+        assert cov.ledger_error and "coverage.jsonl:2" in cov.ledger_error
+        assert named in cov.ledger_error
+        result = subprocess.run(  # noqa: S603 - static, trusted argv
+            [sys.executable, str(CHECKER)],
+            cwd=str(repo),
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert result.returncode == 1
+        assert "coverage.jsonl:2" in result.stdout
+
+    def test_main_prints_three_figures(self, tmp_path: Path) -> None:
+        repo, sha = _make_repo_with_wiki(tmp_path, drift_file_count=3)
+        tip = _git(["rev-parse", "HEAD"], cwd=repo).stdout.strip()
+        _wiki_freshness.append_record(
+            repo, base=sha, tip=tip, branch="b", verdicts={"drift_2.md": "edited"}, pages=[]
+        )
+        result = subprocess.run(  # noqa: S603 - static, trusted argv
+            [sys.executable, str(CHECKER)],
+            cwd=str(repo),
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert result.returncode == 0
+        assert "3 relevant / 1 covered / 2 un-inspected" in result.stdout
+
+    def test_record_subcommand_appends(self, tmp_path: Path) -> None:
+        repo, sha = _make_repo_with_wiki(tmp_path, drift_file_count=2)
+        tip = _git(["rev-parse", "HEAD"], cwd=repo).stdout.strip()
+        result = subprocess.run(  # noqa: S603 - static, trusted argv
+            [
+                sys.executable,
+                str(CHECKER),
+                "record",
+                "--base",
+                sha,
+                "--tip",
+                tip,
+                "--branch",
+                "feat/y",
+                "--edited",
+                "drift_0.md",
+                "--verified-no-edit",
+                "drift_1.md",
+                "--page",
+                "pages/p.md",
+            ],
+            cwd=str(repo),
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert result.returncode == 0, result.stdout + result.stderr
+        cov = _wiki_freshness.coverage(repo)
+        assert (cov.relevant, cov.covered, cov.uninspected) == (2, 2, 0)
+        record = json.loads((repo / "docs" / "wiki" / "coverage.jsonl").read_text("utf-8"))
+        assert [p["verdict"] for p in record["paths"]] == ["edited", "verified-no-edit"]
+
+    def test_record_subcommand_refusal_exits_nonzero(self, tmp_path: Path) -> None:
+        repo, sha = _make_repo_with_wiki(tmp_path, drift_file_count=1)
+        result = subprocess.run(  # noqa: S603 - static, trusted argv
+            [
+                sys.executable,
+                str(CHECKER),
+                "record",
+                "--base",
+                sha,
+                "--tip",
+                "HEAD",
+                "--branch",
+                "b",
+                "--edited",
+                "tests/t.py",
+            ],
+            cwd=str(repo),
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert result.returncode == 2
+        assert "not wiki-relevant" in result.stdout + result.stderr
+        assert not (repo / "docs" / "wiki" / "coverage.jsonl").exists()
+
+
+def test_this_repos_ledger_is_well_formed() -> None:
+    """The committed ledger parses (a broken one would silently cover nothing)."""
+    cov = _wiki_freshness.coverage(REPO_ROOT)
+    assert cov is None or cov.ledger_error is None, cov.ledger_error
 
 
 def test_checker_script_exists() -> None:

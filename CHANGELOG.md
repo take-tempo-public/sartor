@@ -13,6 +13,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed: the wiki freshness figure counts un-inspected files, through a coverage ledger (`feat/wiki-coverage-ledger`, item 98)
+
+- **Why.** Only a full wiki pass moves `docs/wiki/.last_ingest_sha`. The scoped pass each branch runs at close-out inspects its own slice and records that in `docs/wiki/log.md` prose, which no gate reads, so the freshness figure only grew between full passes. On `main` at `003aed45` it read 48 files, and the number could not say how many of them a scoped pass had already inspected.
+- **What changed (developer tooling, no product change).** A scoped pass now appends a record to `docs/wiki/coverage.jsonl` with `python scripts/wiki_freshness.py record`: the paths it inspected, each verdict (`edited` / `verified-no-edit`) and each path's blob at the inspected commit, read by the tool. `scripts/wiki_freshness.py` prints `N relevant / M covered / K un-inspected`, and the merge gate and the commit reminder use K. A path stays covered while its content matches a record, so a later edit makes it count again. A ledger line that does not parse covers nothing and fails the check. `.last_ingest_sha` stays the full-pass anchor.
+- **Not changed yet.** The ledger starts empty, so the figure is 48 / 0 / 48 today, the same 48 as before. The merge guard's and the reminder's wording still say "changed since the last ingest". The handoff's generated drift line is the next unit's work.
+
 ### Changed: a handoff carries the owner's open decisions in full and points at the board for the rest, within 150 lines (`chore/handoff-ledger-shrink`)
 
 - **Why.** Charter W-1.4 asked every handoff to render the whole still-open ledger, so each session copied the earlier blocks forward. The 2026-12-14 handoff carried 901 non-blank lines in 78 blocks, and sessions read only the first few hundred lines of it (`docs/dev/diagnosis/handoff-ledger-shrink-proposal.md`).

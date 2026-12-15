@@ -56,6 +56,7 @@ wiki is the thing that is wrong (file it back via a `/wiki-*` op once those land
 | [`overview.md`](overview.md) | The wiki's front door — a one-page orientation, seeded from and deferring to [`../system-model.md`](../dev/system-model.md). |
 | [`log.md`](log.md) | Append-only record of every ingest / lint run. |
 | `.last_ingest_sha` | The codebase-variant diff checkpoint (see "Source model"). |
+| `coverage.jsonl` | The coverage ledger: one record per scoped close-out pass (see "Source model"). |
 | `pages/` | Flat, slug-named synthesized pages. Populated by ingest — the excellence-walk content pass (WS-4a step 4) + the code cold-ingest (WS-4b). |
 
 ## Page conventions
@@ -134,6 +135,13 @@ files, the affected pages + backlinks are updated, and the checkpoint is advance
 - An **empty or sentinel** `.last_ingest_sha` (no 40-char SHA present) means **no
   ingest has run yet** → the next ingest is a **full cold pass** over the repo. That is
   the seeded state of this skeleton.
+- `.last_ingest_sha` moves only on a **full** pass. A **scoped** close-out pass (one
+  branch's own diff) leaves it alone and appends a record to `coverage.jsonl` instead:
+  the paths it inspected, each with its verdict (`edited` / `verified-no-edit`) and its
+  blob at the inspected commit, written by `python scripts/wiki_freshness.py record`. The
+  record schema lives in that script (`LEDGER_SCHEMA`). The freshness gate counts a
+  relevant path as covered while its content still matches a record, and reports
+  `N relevant / M covered / K un-inspected`; K is the figure it blocks on.
 - Cold first ingest = one whole-repo pass (chunked per module). Steady state = tiny
   per-branch diffs → cheap. Queries read the small curated wiki, not the repo.
 

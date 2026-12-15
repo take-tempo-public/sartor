@@ -129,6 +129,15 @@ the rulebook is [`docs/wiki/SCHEMA.md`](../docs/wiki/SCHEMA.md).
    apart: the **cite check's** (E1-E4), the **auditor's** (DRIFTED + UNSUPPORTED caught /
    pages audited) and **your review's** (step 6). `log.md` is the wiki's
    changelog — do **not** touch the root [`CHANGELOG.md`](../CHANGELOG.md).
+   - **Scoped pass** (a branch close-out over the branch's own diff, not the
+     `.last_ingest_sha→HEAD` window): do **not** advance `.last_ingest_sha`; it is the
+     full-pass anchor. Record what the pass inspected in the coverage ledger instead, with
+     the tool, never by hand: `python scripts/wiki_freshness.py record --base <branch base>
+     --tip <inspected commit> --branch <branch> --edited <path> … --verified-no-edit <path> …
+     --page <page> …`. It reads each path's blob at the tip and refuses a path the gate does
+     not count. Commit `docs/wiki/coverage.jsonl` with the `log.md` entry. The gate then
+     counts those paths as covered until they change again
+     ([`docs/wiki/SCHEMA.md`](../docs/wiki/SCHEMA.md) "Source model").
 
 9. **Present the diff for human review — do NOT commit.** Show `git status` + a summary of
    the page diffs and the checkpoint advance. The loop's output is a **reviewable diff,
