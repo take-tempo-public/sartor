@@ -82,3 +82,21 @@ longer lets a subagent's edit move the approval's branch stamp.
   `docs/dev/handoffs/run-queue-loop.md` (range and hash in the migration record), each to be filed on an item,
   added to one, or closed with a reason, with the counts reconciled.
 - Not addressed by this item: the harness memory stop (item 221) and stacked PRs without CI (item 224).
+
+## Updates
+
+### 2026-12-15 -- the run's compaction record (run loop-2026-12-15, unit h)
+
+**Zero compactions in seven units.** `compacted` rows per unit session, counted in `docs/dev/ledger/<session>.jsonl`
+on `main`, `chore/a3-frozen-lines-migration`, `chore/dependabot-docker-entry` and `feat/wiki-coverage-ledger`, and in
+the spool `.claude/state/ledger/`: a3-1 `93af7e33` 0; a3-2 `406f34bb` 0; a3-3 `9905d86e` 0; c-218 `18ff1a39` 0; b1
+`518f58b8` 0; b2 `6a09b20d` 0; h `b610bbc0` 0 when counted. No unit session has a shard. The stream logs
+`logs/runs/loop-2026-12-15/<unit>.jsonl` (local, gitignored) agree: no `compact_boundary` system event in any. Unit
+lengths from `loop.log`: 10.9, 12.7, 28.6, 22.4, 22.4 and 53.8 minutes; the longest is under an hour.
+
+- **Seen live for the first time** (the "Open" list above had it as unit-tested only): b2 marked itself `parked`
+  and the loop launched the next unit, h (`loop.log`, 23:18:16Z).
+- **Not seen:** whether the PreCompact hook fires in a headless `claude -p` session; no unit compacted, so nothing
+  exercised it. The zero rests on the stream logs as much as on the ledger.
+- Outcomes: a3-3 and c-218 `pushed` (PRs #275, #276), b2 `parked` (its gate fails one classification test; the
+  owner's call), h's own end is in the run log. Status unchanged; the owner closes this item.
