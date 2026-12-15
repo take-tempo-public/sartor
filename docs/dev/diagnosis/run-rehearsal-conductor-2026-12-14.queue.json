@@ -1,0 +1,59 @@
+{
+  "schema": 1,
+  "run": "rehearsal-conductor-2026-12-14",
+  "plan": "docs/dev/diagnosis/run-rehearsal-conductor-2026-12-14.md",
+  "created": "2026-12-15T06:20:06Z",
+  "units": [
+    {
+      "id": "u1",
+      "branch": "probe/conductor-1",
+      "title": "record four points with Edit; commit; card; done (no gate)",
+      "independent": false,
+      "status": "done",
+      "head": "c371c00c04403da94b2c1f5cc6a52e831c3520e1",
+      "note": "",
+      "events": [
+        {
+          "ts": "2026-12-15T06:20:07Z",
+          "status": "active",
+          "note": "started by the conductor",
+          "head": null
+        },
+        {
+          "ts": "2026-12-15T06:20:38Z",
+          "status": "done",
+          "note": "",
+          "head": "c371c00c04403da94b2c1f5cc6a52e831c3520e1"
+        }
+      ]
+    },
+    {
+      "id": "u2",
+      "branch": "probe/conductor-2",
+      "title": "record points and card with Edit; commit; conductor gates",
+      "independent": false,
+      "status": "gated",
+      "head": "af6550e85f81259a4d88404cc8d2abc39be08755",
+      "note": "",
+      "events": [
+        {
+          "ts": "2026-12-15T06:20:48Z",
+          "status": "active",
+          "note": "started by the conductor",
+          "head": null
+        },
+        {
+          "ts": "2026-12-15T06:39:24Z",
+          "status": "gated",
+          "note": "",
+          "head": "af6550e85f81259a4d88404cc8d2abc39be08755"
+        }
+      ]
+    }
+  ],
+  "card": {
+    "text": "u2 entry committed on probe/conductor-2 (af6550e8), run log only. u2 left unmarked for the conductor to gate. No refusals or pauses seen. Free memory 2.62 GB at start.",
+    "by": "u2",
+    "ts": "2026-12-15T06:21:18Z"
+  }
+}

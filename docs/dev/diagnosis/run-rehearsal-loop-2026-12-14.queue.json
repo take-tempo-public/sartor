@@ -1,0 +1,59 @@
+{
+  "schema": 1,
+  "run": "rehearsal-loop-2026-12-14",
+  "plan": "docs/dev/diagnosis/run-rehearsal-loop-2026-12-14.md",
+  "created": "2026-12-15T05:43:31Z",
+  "units": [
+    {
+      "id": "u1",
+      "branch": "probe/loop-1",
+      "title": "record the four start points; commit; card; done (no gate)",
+      "independent": false,
+      "status": "done",
+      "head": "c14fdfb456370c4de044501d5ef74b0d4238f635",
+      "note": "",
+      "events": [
+        {
+          "ts": "2026-12-15T05:44:41Z",
+          "status": "active",
+          "note": "started by run_loop",
+          "head": null
+        },
+        {
+          "ts": "2026-12-15T05:45:13Z",
+          "status": "done",
+          "note": "",
+          "head": "c14fdfb456370c4de044501d5ef74b0d4238f635"
+        }
+      ]
+    },
+    {
+      "id": "u2",
+      "branch": "probe/loop-2",
+      "title": "record the start points and the card; one full gate; gated",
+      "independent": false,
+      "status": "gated",
+      "head": "68d88addbe245b70c96436b00c06cd2013d9af56",
+      "note": "",
+      "events": [
+        {
+          "ts": "2026-12-15T05:45:20Z",
+          "status": "active",
+          "note": "started by run_loop",
+          "head": null
+        },
+        {
+          "ts": "2026-12-15T06:01:12Z",
+          "status": "gated",
+          "note": "",
+          "head": "68d88addbe245b70c96436b00c06cd2013d9af56"
+        }
+      ]
+    }
+  ],
+  "card": {
+    "text": "u2 gated at 68d88add on probe/loop-2 (gate passed, free mem 2.89 GB at start); run log entry committed after at the next commit. Witness paused the first Edit once, re-run passed; plan gate refused nothing. No push (plan forbids).",
+    "by": "u2",
+    "ts": "2026-12-15T06:01:23Z"
+  }
+}

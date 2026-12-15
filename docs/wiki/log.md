@@ -4013,3 +4013,11 @@ unfixed certification-requirement defect (item 194).
 **Verified no-edit:** no page names `docs/dev/unattended-runs.md` (grep of `docs/wiki/pages/` for `unattended-runs`: none). Re-checked after a second edit to it on this branch (build order step 4: stacked pull requests get no CI until closed and reopened, item 224): still none.
 
 **Checkpoint:** not advanced (scoped pass).
+
+## 2026-12-15 — scoped close-out pass, `feat/run-queue-loop` (no page edited)
+
+**Wiki-relevant paths touched:** `docs/dev/run-unit-orientation.md` (new), `docs/dev/tooling.md` (the restore-evidence row: `clear` in its matcher, the run-queue view), `docs/dev/unattended-runs.md` (a second method, one fresh session per unit; the plan gate's stamp and subagents).
+
+**Verified no-edit:** a grep of `docs/wiki/pages/` for `unattended-runs`, `run-unit-orientation`, `restore-evidence`, `plan_replay`, `SessionStart`, `plan_gate` and `plan gate` finds none; the one hit for `docs/dev/tooling.md`, `pages/docs-information-architecture.md:63`, states the roster rule (a doc that enumerates must match the code), which this branch follows and does not change.
+
+**Checkpoint:** not advanced (scoped pass).

@@ -70,6 +70,10 @@ longer lets a subagent's edit move the approval's branch stamp.
 
 - The first real run on the loop: whether a night of real units stays clear of compaction is not shown by toy units.
   The item closes on that run's record.
+- Not probed: why a `claude -p` unit ignored `.claude/settings.local.json`'s `defaultMode: bypassPermissions`
+  (rehearsal attempt 1, init `permissionMode: "default"`). The loop no longer depends on it; the answer matters only if
+  a run ever needs a mode the flag does not give.
+- Not shown live: a unit marking itself `parked` or `stopped`, and the loop's behaviour after it (unit tests only).
 - The handoff shrink (charter W-1.4 draft, template change, size check, migration of the carried blocks): in the
   design, the owner's yes recorded, built in a later session.
 - Not addressed by this item: the harness memory stop (item 221) and stacked PRs without CI (item 224).
