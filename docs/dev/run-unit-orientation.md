@@ -61,8 +61,9 @@ tool's foreground limit, so:
 1. Append an entry to the run log `docs/dev/diagnosis/run-<run>.md`: what was done, commits,
    the gate's result lines, free memory at the gate's start, every stop and refusal, and what
    was **not** seen. Commit it on your branch.
-2. Push and open a pull request only if the plan's approval covers it; then
-   `mark <unit> pushed` (it checks the remote tip).
+2. Push and open a pull request only if the plan's approval covers it, and only for a `gated`
+   unit; then `mark <unit> pushed`. It checks the remote tip, a clean tree, and that nothing
+   but this run log was committed after the gated commit (anything else needs a new gate).
 3. `python scripts/run_queue.py card "<text>" --by <unit>`: what the next unit must know (what
    is half-done, what to read first, what you ruled out). Short; it is printed into the next
    context.
@@ -80,3 +81,7 @@ Mark your unit, exactly once, and end the session with a summary of at most ten 
 A status you cannot reach is itself the finding: `run_queue.py` refuses a status its evidence
 does not back. Do not work around a refusal; park or stop with its message as the note. If you
 end without marking, the loop marks you `stopped` and the run ends.
+
+Never run `close` or `export`: the loop closes a run whose units all finished, and the owner
+closes a stopped or parked one after reading it, with `run_queue.py export` first to keep the
+queue as a record beside the run log.

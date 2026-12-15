@@ -23,6 +23,7 @@ _OK = rq.Checks(
     tree_clean=lambda: True,
     gate_passed=lambda: (True, "PASSED"),
     remote_tip=lambda _b: "a" * 40,
+    changed_since=lambda _b: [],
 )
 
 
@@ -64,6 +65,7 @@ def _session(root: Path, actions: dict[str, tuple[str, int | None]]) -> Callable
                 tree_clean=_OK.tree_clean,
                 gate_passed=_OK.gate_passed,
                 remote_tip=_OK.remote_tip,
+                changed_since=_OK.changed_since,
             )
             rq.mark(queue, uid, status, checks, "why" if status in ("parked", "stopped") else "")
             rq.save(root, queue)
@@ -208,3 +210,57 @@ def test_main_dry_run_launches_nothing(
         json.loads((rq.runs_root(repo) / "r1" / "queue.json").read_text())["units"][0]["status"]
         == "pending"
     )
+
+
+def test_a_stop_on_the_last_capped_unit_is_still_a_stop(repo: Path) -> None:
+    """Review of 66e8775a, finding 6: the cap fell through to exit 0 after a stop."""
+    root = _init(repo, _THREE)
+    launcher = _session(root, {"u1": ("stopped", 0)})
+    assert _run(repo, launcher, max_units=1) == 3
+
+
+def test_a_park_on_the_last_capped_unit_with_a_dependent_next_is_a_stop(repo: Path) -> None:
+    root = _init(repo, _THREE)
+    launcher = _session(root, {"u1": ("parked", 0)})
+    assert _run(repo, launcher, max_units=1) == 3
+
+
+def test_a_finished_run_is_closed(repo: Path) -> None:
+    """Finding 5: the hook printed a finished run on every start until someone closed it."""
+    root = _init(repo, _THREE[:1])
+    (root / "ACTIVE").write_text("r1\n", encoding="utf-8")
+    assert _run(repo, _session(root, {"u1": ("done", 0)})) == 0
+    assert rq.active_run(root) is None
+
+
+def test_a_stopped_run_stays_active_for_the_next_session(repo: Path) -> None:
+    root = _init(repo, _THREE)
+    (root / "ACTIVE").write_text("r1\n", encoding="utf-8")
+    assert _run(repo, _session(root, {"u1": ("stopped", 0)})) == 3
+    assert rq.active_run(root) == "r1"
+
+
+def test_the_session_gets_no_stdin(tmp_path: Path) -> None:
+    """Finding 8: a headless child must not wait on, or read, the driver's own stdin.
+
+    The driver runs here in a child whose stdin holds data; the session it launches must
+    still read nothing. (With an empty inherited stdin the two cases look alike.)"""
+    import sys
+
+    log = tmp_path / "x.log"
+    driver = (
+        "import sys; from pathlib import Path; from scripts import run_loop as rl; "
+        "argv = [sys.executable, '-c', 'import sys; print(repr(sys.stdin.read()))']; "
+        f"sys.exit(rl.launch(argv, Path({str(log)!r}), 30))"
+    )
+    result = subprocess.run(  # noqa: S603 - fixed argv
+        [sys.executable, "-c", driver],
+        input="DRIVER-STDIN",
+        text=True,
+        capture_output=True,
+        cwd=Path(__file__).resolve().parents[1],
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
+    text = log.read_text(encoding="utf-8")
+    assert "''" in text and "DRIVER-STDIN" not in text

@@ -8,6 +8,7 @@ refusals (charter C-11: the status is a mechanism, not a promise).
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 from pathlib import Path
 
@@ -31,6 +32,7 @@ def _checks(
     clean: bool = True,
     gate: tuple[bool, str] = (True, "PASSED"),
     remote: str | None = "a" * 40,
+    changed: list[str] | None = None,
 ) -> rq.Checks:
     return rq.Checks(
         current_branch=lambda: branch,
@@ -38,6 +40,7 @@ def _checks(
         tree_clean=lambda: clean,
         gate_passed=lambda: gate,
         remote_tip=lambda _b: remote,
+        changed_since=lambda _b: [] if changed is None else changed,
     )
 
 
@@ -310,3 +313,156 @@ class TestCli:
     def test_bad_run_ids_are_refused(self, repo: Path, bad: str) -> None:
         with pytest.raises(rq.QueueError):
             rq._queue_path(rq.runs_root(repo), bad)
+
+
+class TestReviewFindings:
+    """Review of 66e8775a: each finding that was fixed has a test that fails without the fix."""
+
+    @pytest.mark.parametrize("status", ["gated"])
+    def test_gated_needs_a_clean_tree_too(self, queue: dict, status: str) -> None:
+        rq.start(queue, "u1")
+        with pytest.raises(rq.QueueError, match="uncommitted"):
+            rq.mark(queue, "u1", status, _checks(clean=False))
+
+    def test_pushed_needs_a_clean_tree_too(self, queue: dict) -> None:
+        rq.start(queue, "u1")
+        rq.mark(queue, "u1", "gated", _checks())
+        with pytest.raises(rq.QueueError, match="uncommitted"):
+            rq.mark(queue, "u1", "pushed", _checks(clean=False))
+
+    def test_a_push_after_only_the_run_log_changed_is_allowed(self, queue: dict) -> None:
+        rq.start(queue, "u1")
+        rq.mark(queue, "u1", "gated", _checks(head="a" * 40))
+        row = rq.mark(
+            queue,
+            "u1",
+            "pushed",
+            _checks(head="b" * 40, remote="b" * 40, changed=["docs/dev/diagnosis/run-r1.md"]),
+        )
+        assert row["status"] == "pushed" and row["head"] == "b" * 40
+
+    def test_a_push_after_other_files_changed_needs_a_new_gate(self, queue: dict) -> None:
+        rq.start(queue, "u1")
+        rq.mark(queue, "u1", "gated", _checks(head="a" * 40))
+        changed = ["docs/dev/diagnosis/run-r1.md", "scripts/x.py"]
+        with pytest.raises(rq.QueueError, match=r"scripts/x\.py; gate again"):
+            rq.mark(queue, "u1", "pushed", _checks(head="b" * 40, remote="b" * 40, changed=changed))
+
+    def test_a_push_whose_gated_commit_is_not_an_ancestor_is_refused(self) -> None:
+        q = rq.new_queue("r1", "p", [{"id": "u1", "branch": "feat/a"}])
+        rq.start(q, "u1")
+        rq.mark(q, "u1", "gated", _checks(head="a" * 40))
+        checks = rq.Checks(
+            current_branch=lambda: "feat/a",
+            head=lambda: "b" * 40,
+            tree_clean=lambda: True,
+            gate_passed=lambda: (True, ""),
+            remote_tip=lambda _b: "b" * 40,
+            changed_since=lambda _b: None,
+        )
+        with pytest.raises(rq.QueueError, match="not an ancestor"):
+            rq.mark(q, "u1", "pushed", checks)
+
+    @pytest.mark.parametrize(
+        "bad", ["D:foo", "a:b", "ACTIVE", "con", "nul.txt", "com1", "x ", "a&b", "a\nb", "-x", "x."]
+    )
+    def test_run_ids_are_allow_listed(self, bad: str) -> None:
+        with pytest.raises(rq.QueueError, match="bad run id"):
+            rq.new_queue(bad, "p", [{"id": "u1", "branch": "feat/a"}])
+
+    @pytest.mark.parametrize("bad", ["u&1", "U1", "u 1", "u|1", "u^1", "u%1"])
+    def test_unit_ids_cannot_carry_shell_characters(self, bad: str) -> None:
+        with pytest.raises(rq.QueueError, match="bad unit id"):
+            rq.new_queue("r1", "p", [{"id": bad, "branch": "feat/a"}])
+
+    @pytest.mark.parametrize("bad", ["feat a", "feat/a&b", "../x", "-x", "a..b"])
+    def test_branch_names_are_checked(self, bad: str) -> None:
+        with pytest.raises(rq.QueueError, match="bad branch"):
+            rq.new_queue("r1", "p", [{"id": "u1", "branch": bad}])
+
+    def test_a_held_queue_file_is_retried_then_refused(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        calls = []
+
+        def held(_src: object, _dst: object) -> None:
+            calls.append(1)
+            raise PermissionError("held")
+
+        monkeypatch.setattr("scripts.run_queue.os.replace", held)
+        monkeypatch.setattr("scripts.run_queue.time.sleep", lambda _s: None)
+        with pytest.raises(rq.QueueError, match="another process holds it"):
+            rq.save(tmp_path, rq.new_queue("r1", "p", [{"id": "u1", "branch": "feat/a"}]))
+        assert len(calls) == 40
+        assert not list((tmp_path / "r1").glob("*.tmp*"))
+
+    def test_a_held_queue_file_that_frees_up_is_written(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        real = os.replace
+        calls = []
+
+        def flaky(src: str, dst: str) -> None:
+            calls.append(1)
+            if len(calls) < 3:
+                raise PermissionError("held")
+            real(src, dst)
+
+        monkeypatch.setattr("scripts.run_queue.os.replace", flaky)
+        monkeypatch.setattr("scripts.run_queue.time.sleep", lambda _s: None)
+        rq.save(tmp_path, rq.new_queue("r1", "p", [{"id": "u1", "branch": "feat/a"}]))
+        assert rq.load(tmp_path, "r1")["run"] == "r1"
+
+
+class TestRealChecks:
+    """`real_checks` read the real repo; the `mark` tests above inject lambdas (finding 11)."""
+
+    def test_branch_head_and_clean_tree(self, repo: Path) -> None:
+        checks = rq.real_checks(repo)
+        assert checks.current_branch() == "feat/a"
+        head = checks.head()
+        assert head is not None and len(head) == 40
+        assert checks.tree_clean()
+        (repo / "new.txt").write_text("x", encoding="utf-8")
+        assert not checks.tree_clean()
+
+    def test_changed_since(self, repo: Path) -> None:
+        checks = rq.real_checks(repo)
+        base = checks.head()
+        assert base is not None
+        (repo / "a.md").write_text("x", encoding="utf-8")
+        subprocess.run(["git", "-C", str(repo), "add", "a.md"], check=True)  # noqa: S603
+        subprocess.run(["git", "-C", str(repo), "commit", "-q", "-m", "c1"], check=True)  # noqa: S603
+        assert checks.changed_since(base) == ["a.md"]
+        assert checks.changed_since("0" * 40) is None
+
+    def test_remote_tip(self, repo: Path, tmp_path: Path) -> None:
+        bare = tmp_path / "remote.git"
+        subprocess.run(["git", "init", "-q", "--bare", str(bare)], check=True)  # noqa: S603
+        subprocess.run(["git", "-C", str(repo), "remote", "add", "origin", str(bare)], check=True)  # noqa: S603
+        checks = rq.real_checks(repo)
+        assert checks.remote_tip("feat/a") is None
+        subprocess.run(["git", "-C", str(repo), "push", "-q", "origin", "feat/a"], check=True)  # noqa: S603
+        assert checks.remote_tip("feat/a") == checks.head()
+
+    def test_gate_passed_reads_this_repos_result(
+        self, repo: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        from scripts import gate
+
+        monkeypatch.chdir(repo)
+        head, digest = gate._tree_fingerprint()
+        (repo / ".git" / gate._RESULT_NAME).write_text(
+            json.dumps({"exit": 0, "failed_step": None, "head": head, "tree_digest": digest}),
+            encoding="utf-8",
+        )
+        ok, text = rq.real_checks(repo).gate_passed()
+        assert ok, text
+        (repo / "dirty.txt").write_text("x", encoding="utf-8")
+        ok, text = rq.real_checks(repo).gate_passed()
+        assert not ok and "STALE" in text
+
+    def test_the_cli_works_from_a_subdirectory(self, repo: Path, tmp_path: Path) -> None:
+        sub = repo / "deep" / "er"
+        sub.mkdir(parents=True)
+        assert rq.toplevel(sub).resolve() == repo.resolve()

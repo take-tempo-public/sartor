@@ -1,0 +1,52 @@
+# Run log — rehearsal of the headless loop shape, 2026-12-14
+
+> **Purpose:** the brief and the log of a two-unit rehearsal of `scripts/run_loop.py`: one fresh
+> headless session per unit, on throwaway branches. It tests the mechanics, not the scale.
+> **Audience:** `dev` — the units that run it, the owner, and the session that compares the two
+> loop shapes.
+> **Authoritative for:** nothing. The approved plan is
+> `~/.claude/plans/handoff-docs-dev-handoffs-run-mighty-wren-of-3283f461-5357-4e53-89e9-b398f4330dde.md`
+> ("Method and stop rules"); item 225 holds the work.
+
+Run id `rehearsal-loop-2026-12-14`. Started by the owner from their own terminal (owner, question
+dialog, 2026-12-14: "I'll run it in my terminal").
+
+## Limits for every unit of this run
+
+- **No push, no pull request, no merge, no paid call.** The branches are deleted after the run.
+- **Change no file but this log.** The work of each unit is its log entry.
+- Every repo rule applies. A hook refusal is named in the entry, and the unit is marked `stopped`.
+
+## Units
+
+### u1, branch `probe/loop-1` (create it from `feat/run-queue-loop`)
+
+Append an entry under "## Entries" below, headed `### u1`, that records, from what you saw:
+
+1. The first line of the `=== ACTIVE RUN` block the session-start hook printed, copied exactly,
+   or "not seen".
+2. Whether the plan-gate refused any Edit or Write, and whether the witness paused one (name it).
+3. Free memory now (`python -c "from scripts.gate import _available_memory_gb as f; print(f())"`).
+4. The session id, if you can read it (`CLAUDE_CODE_SESSION_ID`), or "not available".
+
+Commit the entry on `probe/loop-1`. Leave a card for u2. Mark u1 `done`. No gate.
+
+### u2, branch `probe/loop-2` (create it from u1's head)
+
+In this order:
+
+1. Append `### u2` with the same four points, plus the card you were given, copied exactly.
+   Commit it on `probe/loop-2`.
+2. Run one full gate on that commit, as `docs/dev/run-unit-orientation.md` section 4 says:
+   started in the background, waited on in the foreground with
+   `python scripts/run_queue.py wait-gate <log>`. Change nothing while it runs.
+3. On a pass, `python scripts/run_queue.py mark u2 gated` at once, before any other change (a
+   change after the gate makes `gate --result` STALE, and `mark` would refuse).
+4. Then append to `### u2`: the gate's start time, free memory at its start, its last 5 lines,
+   and what `mark u2 gated` printed. Commit. The queue keeps the gated commit as u2's head.
+5. If the gate fails or the harness stops it: record that in `### u2`, commit, and mark u2
+   `parked` with the reason. Do not retry: one gate in this rehearsal.
+
+Leave a card. End.
+
+## Entries

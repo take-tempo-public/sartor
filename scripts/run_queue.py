@@ -12,8 +12,11 @@ long-running agents": declaring victory early). So a status that claims evidence
 refuses otherwise: ``gated`` needs ``python -m scripts.gate --result`` to pass on HEAD;
 ``pushed`` needs the remote branch tip to equal HEAD; ``done`` needs HEAD on the unit's branch
 and a clean tree; ``parked`` and ``stopped`` need a note saying why. That is the fail-closed
-part (charter C-11). Stated limit (C-0): it checks that the evidence exists now, not that the
-unit's work is what the plan asked for.
+part (charter C-11). Between a gate and a push only the run's own log may be committed;
+anything else needs a new gate. Stated limits (C-0): it checks that the evidence exists now,
+not that the unit's work is what the plan asked for; and the queue file under the git
+directory can be edited by hand, which nothing here detects (``next_unit`` and the loop trust
+the status strings they read).
 
 **Why the queue lives under the git directory, not in the tree.** ``gate --result`` reads STALE
 on any change to the working tree (``scripts/gate.py``, ``_tree_fingerprint``), so a tracked
@@ -44,6 +47,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -103,10 +107,44 @@ def runs_root(repo: Path) -> Path:
     return Path(out.stdout.strip()) / "sartor-runs"
 
 
+#: Run and unit ids: lowercase letters, digits, `.`, `_`, `-`, starting with a letter or digit.
+#: A run id becomes a directory name (on Windows `D:foo` or `con` would escape or misbehave, and
+#: `ACTIVE` would collide with the pointer file) and both ids go into the prompt the loop passes
+#: to `claude`, which on this machine is a `.cmd` run through cmd.exe. So both are allow-listed,
+#: not deny-listed (review of 66e8775a, findings 3 and 8).
+_ID_RE = re.compile(r"[a-z0-9][a-z0-9._-]{0,63}")
+#: Branch names are passed to git as argv elements, never through a shell; this only keeps out
+#: spaces, control characters and shell metacharacters that no branch of this repo uses.
+_BRANCH_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._/-]{0,119}")
+
+
+#: Windows device names: a directory named `con` (or `con.x`) cannot be made or opened normally.
+_RESERVED = frozenset(
+    {"con", "prn", "aux", "nul"}
+    | {f"com{i}" for i in range(1, 10)}
+    | {f"lpt{i}" for i in range(1, 10)}
+)
+
+
+def _check_id(kind: str, value: str) -> str:
+    if not _ID_RE.fullmatch(value) or value.endswith("."):
+        raise QueueError(f"bad {kind} id {value!r}: use lowercase letters, digits, '.', '_', '-'")
+    if value.split(".")[0] in _RESERVED:
+        raise QueueError(f"bad {kind} id {value!r}: a reserved device name on Windows")
+    return value
+
+
 def _queue_path(root: Path, run: str) -> Path:
-    if not run or "/" in run or "\\" in run or run.startswith("."):
-        raise QueueError(f"bad run id {run!r}")
-    return root / run / "queue.json"
+    return root / _check_id("run", run) / "queue.json"
+
+
+def close_run(root: Path, run: str) -> None:
+    """Clear the active pointer if it names ``run``. The session-start hook prints the active
+    run on every start, in every worktree, so a finished run must not stay active (review of
+    66e8775a, finding 5). The loop calls this when every unit finished; a stopped or parked run
+    stays active on purpose, so the next session sees it, and the owner closes it."""
+    if active_run(root) == run:
+        (root / "ACTIVE").unlink(missing_ok=True)
 
 
 def active_run(root: Path) -> str | None:
@@ -137,7 +175,18 @@ def save(root: Path, queue: dict[str, Any]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(f".tmp{os.getpid()}")
     tmp.write_bytes((json.dumps(queue, indent=2) + "\n").encode("utf-8"))
-    os.replace(tmp, path)
+    # On Windows the replace fails while another process has the file open, and the
+    # session-start hook reads it on every start (review of 66e8775a, finding 7, observed
+    # `PermissionError [WinError 5]`). A short bounded retry; then a refusal, not a traceback.
+    for attempt in range(40):
+        try:
+            os.replace(tmp, path)
+            return
+        except PermissionError:
+            if attempt == 39:
+                tmp.unlink(missing_ok=True)
+                raise QueueError(f"could not replace {path}: another process holds it") from None
+            time.sleep(0.05)
 
 
 def _now() -> str:
@@ -150,6 +199,7 @@ def _now() -> str:
 def new_queue(run: str, plan: str, units: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
     """A fresh queue. Each unit needs ``id`` and ``branch``; ``title`` and ``independent`` are
     optional. ``independent`` means the unit may start even after an earlier unit parked."""
+    _check_id("run", run)
     if not units:
         raise QueueError("a run needs at least one unit")
     seen: set[str] = set()
@@ -158,6 +208,9 @@ def new_queue(run: str, plan: str, units: Sequence[Mapping[str, Any]]) -> dict[s
         uid, branch = str(raw.get("id", "")).strip(), str(raw.get("branch", "")).strip()
         if not uid or not branch:
             raise QueueError(f"a unit needs an id and a branch: {raw!r}")
+        _check_id("unit", uid)
+        if not _BRANCH_RE.fullmatch(branch) or ".." in branch:
+            raise QueueError(f"bad branch name {branch!r}")
         if uid in seen:
             raise QueueError(f"duplicate unit id {uid!r}")
         seen.add(uid)
@@ -238,6 +291,15 @@ class Checks:
     tree_clean: Callable[[], bool]
     gate_passed: Callable[[], tuple[bool, str]]
     remote_tip: Callable[[str], str | None]
+    #: Paths changed between a commit and HEAD, or None if that commit is not an ancestor.
+    changed_since: Callable[[str], list[str] | None]
+
+
+def run_log_paths(run: str) -> frozenset[str]:
+    """The only files a unit may commit between its gate and its push: the run's own record."""
+    return frozenset(
+        {f"docs/dev/diagnosis/run-{run}.md", f"docs/dev/diagnosis/run-{run}.queue.json"}
+    )
 
 
 def mark(
@@ -266,13 +328,29 @@ def mark(
         head = checks.head()
         if not head:
             raise QueueError("cannot read HEAD")
-        if status == "done" and not checks.tree_clean():
+        # Every finished status needs the work committed: `gate --result` passes on a dirty
+        # tree when the gate ran on that dirty tree (review of 66e8775a, finding 1, observed).
+        if not checks.tree_clean():
             raise QueueError("the working tree has uncommitted changes; commit them first")
         if status == "gated":
             ok, why = checks.gate_passed()
             if not ok:
                 raise QueueError(f"the gate has not passed on this tree: {why}")
         if status == "pushed":  # TRANSITIONS already admits it from `gated` only
+            gated_head = row["head"]
+            if head != gated_head:
+                # The run log is written after the gate, as the orientation says; anything
+                # else committed since would be pushed ungated (finding 2, observed).
+                changed = checks.changed_since(gated_head)
+                if changed is None:
+                    raise QueueError(f"the gated commit {gated_head} is not an ancestor of HEAD")
+                ungated = sorted(set(changed) - run_log_paths(queue["run"]))
+                if ungated:
+                    raise QueueError(
+                        "committed since the gate, and not the run log: "
+                        + ", ".join(ungated)
+                        + "; gate again"
+                    )
             tip = checks.remote_tip(row["branch"])
             if tip != head:
                 raise QueueError(
@@ -359,7 +437,22 @@ def real_checks(repo: Path) -> Checks:
             return None
         return out.stdout.split()[0]
 
-    return Checks(current_branch, head, tree_clean, gate_passed, remote_tip)
+    def changed_since(base: str) -> list[str] | None:
+        if _git(repo, "merge-base", "--is-ancestor", base, "HEAD").returncode != 0:
+            return None
+        out = _git(repo, "diff", "--name-only", base, "HEAD")
+        return out.stdout.split() if out.returncode == 0 else None
+
+    return Checks(current_branch, head, tree_clean, gate_passed, remote_tip, changed_since)
+
+
+def toplevel(start: Path) -> Path:
+    """The checkout's top directory, so a command run from a subdirectory writes where the
+    rest of the run does (review of 66e8775a, finding 8)."""
+    out = _git(start, "rev-parse", "--show-toplevel", timeout=5)
+    if out.returncode != 0 or not out.stdout.strip():
+        raise QueueError(f"not a git checkout: {start}")
+    return Path(out.stdout.strip())
 
 
 def wait_for_gate(log: Path, timeout_seconds: float, poll_seconds: float = 5.0) -> int:
@@ -426,12 +519,12 @@ def main(argv: Sequence[str] | None = None, repo: Path | None = None) -> int:
     p.add_argument("--timeout-seconds", type=float, default=540)
     args = parser.parse_args(argv)
 
-    repo = repo or Path.cwd()
     try:
         if args.cmd == "wait-gate":
             code = wait_for_gate(Path(args.log), args.timeout_seconds)
             print(("gate passed", "gate FAILED", "gate still running")[code])
             return code
+        repo = repo or toplevel(Path.cwd())
         root = runs_root(repo)
         if args.cmd == "init":
             units = json.loads(Path(args.units_file).read_text(encoding="utf-8"))
@@ -471,8 +564,7 @@ def main(argv: Sequence[str] | None = None, repo: Path | None = None) -> int:
             print(f"exported to {dest.relative_to(repo).as_posix()}")
             return 0
         else:  # close
-            if active_run(root) == run:
-                (root / "ACTIVE").unlink()
+            close_run(root, run)
             print(f"run {run} is no longer active")
             return 0
         save(root, queue)
@@ -480,6 +572,9 @@ def main(argv: Sequence[str] | None = None, repo: Path | None = None) -> int:
         return 0
     except QueueError as exc:
         print(f"run_queue: REFUSED -- {exc}", file=sys.stderr)
+        return 1
+    except (OSError, ValueError, subprocess.TimeoutExpired) as exc:
+        print(f"run_queue: ERROR -- {type(exc).__name__}: {exc}", file=sys.stderr)
         return 1
 
 

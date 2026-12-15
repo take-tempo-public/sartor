@@ -19,9 +19,17 @@ After each unit, by the unit's status in the queue:
 - still ``active`` (the session ended without marking it), a non-zero exit, or a timeout:
   mark it ``stopped`` with the reason, and stop.
 
-Exit codes: 0 the run finished or the unit cap was reached; 3 the queue says nothing may start
-(a stop, a park with a dependent unit next); 4 a unit's session failed (non-zero exit or
-timeout); 5 a unit ended without a status; 2 a usage or setup error.
+Exit codes: 0 every unit finished its work (the run is then closed, so the session-start hook
+stops printing it), or the unit cap was reached with a unit still able to start; 3 the queue
+says nothing may start (a stop, a park with a dependent unit next), the run left active so the
+next session sees it; 4 a unit's session failed (non-zero exit or timeout); 5 a unit ended
+without a status; 2 a usage or setup error.
+
+**Needs the clone's own permission settings.** The command passes no permission flags, so a
+unit can edit files only if the clone's settings allow it unprompted; on the owner's machine
+that is `.claude/settings.local.json`, which is gitignored. A fresh clone or worktree without it
+runs units that cannot Edit or Write (review of 66e8775a, finding 9; a stated limit, not
+checked here).
 
 Usage::
 
@@ -32,12 +40,14 @@ Usage::
 from __future__ import annotations
 
 import argparse
+import contextlib
 import shutil
 import subprocess
 import sys
 import time
 from collections.abc import Callable, Sequence
 from pathlib import Path
+from typing import Any
 
 if __package__ in (None, ""):  # run as a script: make `scripts.*` importable
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -81,14 +91,18 @@ def _kill_tree(proc: subprocess.Popen[bytes]) -> None:
         )
     else:
         proc.kill()
-    proc.wait(timeout=30)
+    with contextlib.suppress(subprocess.TimeoutExpired):  # the caller reports a timeout anyway
+        proc.wait(timeout=30)
 
 
 def launch(argv: list[str], log_path: Path, timeout_seconds: float) -> int | None:
     """Run one session, its output to ``log_path``; None if it outran the timeout."""
     log_path.parent.mkdir(parents=True, exist_ok=True)
     with log_path.open("wb") as log:
-        proc = subprocess.Popen(argv, stdout=log, stderr=subprocess.STDOUT)  # noqa: S603
+        # stdin closed: a headless session must never wait on the driver's terminal.
+        proc = subprocess.Popen(  # noqa: S603
+            argv, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT
+        )
         try:
             return proc.wait(timeout=timeout_seconds)
         except subprocess.TimeoutExpired:
@@ -121,9 +135,7 @@ def run_loop(
         queue = rq.load(root, run)
         picked, reason = rq.next_unit(queue)
         if picked is None:
-            finished = all(u["status"] in rq.FINISHED for u in queue["units"])
-            _say(loop_log, f"stop: {reason}")
-            return 0 if finished else 3
+            return _end(root, run, queue, reason, loop_log)
         uid = picked["id"]
         rq.start(queue, uid, note="started by run_loop")
         rq.save(root, queue)
@@ -150,8 +162,22 @@ def run_loop(
                 rq.save(root, queue)
             _say(loop_log, f"stop: unit {uid}: {why}")
             return 4 if failed else 5
-    _say(loop_log, f"stop: the cap of {max_units} unit(s) was reached")
+    queue = rq.load(root, run)
+    picked, reason = rq.next_unit(queue)
+    if picked is None:  # the last unit the cap allowed also ended the run
+        return _end(root, run, queue, reason, loop_log)
+    _say(loop_log, f"stop: the cap of {max_units} unit(s) was reached; {picked['id']} is next")
     return 0
+
+
+def _end(root: Path, run: str, queue: dict[str, Any], reason: str, loop_log: Path) -> int:
+    """Nothing may start: 0 and close the run if every unit finished its work, else 3 (a stop,
+    or a park with a dependent unit next), leaving the run active for the next session."""
+    _say(loop_log, f"stop: {reason}")
+    if all(u["status"] in rq.FINISHED for u in queue["units"]):
+        rq.close_run(root, run)
+        return 0
+    return 3
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -167,8 +193,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
 
-    repo = Path.cwd()
     try:
+        repo = rq.toplevel(Path.cwd())
         root = rq.runs_root(repo)
         run = args.run or rq.active_run(root)
         if not run:

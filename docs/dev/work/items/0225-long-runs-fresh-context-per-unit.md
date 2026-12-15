@@ -39,6 +39,14 @@ reclaim space". The owner then: "only interested in unattended sessions for this
   sequential — no multi-agent conductor". Builder subagents writing code would need it amended; a script that starts
   one session per unit fits it as written.
 
+- **A `compacted` row is a PreCompact firing, not a proven rebuild** (seen 2026-12-15 in this session). The row
+  `"trigger": "auto", "ts": "2026-12-15T04:54:33Z"` was written to `docs/dev/ledger/3283f461-....jsonl`, and the
+  session's `precompact.json` (under `~/.claude/projects/C--Dev-sartor/3283f461-.../`) holds a summary prepared in the
+  background (`createdAt 2026-12-15T04:55:44Z`, `preCompactTokens 326029`, `agentKey main`), but the session
+  transcript has no `compact_boundary` record (a `grep -c` returned 0) and the session went on with its whole
+  context. So the per-run counts above are an upper bound on rebuilds; the 2026-12-14 run log matched its two rows to
+  real summaries, the others were not checked that way.
+
 ## Built on `feat/run-queue-loop`
 
 The queue (`scripts/run_queue.py`, statuses checked against their evidence), the loop driver (`scripts/run_loop.py`),
