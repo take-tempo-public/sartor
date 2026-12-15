@@ -5,7 +5,7 @@ kind = "item"
 title = "Long unattended runs compact about once an hour; give each unit a fresh context that reads its state from a checked queue"
 status = "open"
 decision_owner = "user"
-branches = ["feat/run-queue-loop"]
+branches = ["feat/run-queue-loop", "chore/handoff-ledger-shrink"]
 refs = [
   "scripts/run_queue.py",
   "scripts/run_loop.py",
@@ -74,6 +74,11 @@ longer lets a subagent's edit move the approval's branch stamp.
   (rehearsal attempt 1, init `permissionMode: "default"`). The loop no longer depends on it; the answer matters only if
   a run ever needs a mode the flag does not give.
 - Not shown live: a unit marking itself `parked` or `stopped`, and the loop's behaviour after it (unit tests only).
-- The handoff shrink (charter W-1.4 draft, template change, size check, migration of the carried blocks): in the
-  design, the owner's yes recorded, built in a later session.
+- The handoff shrink: **built in part on `chore/handoff-ledger-shrink` (2026-12-15, session `8c2927c4`).** Charter
+  W-1.4 amended, the template's carried section reshaped, and `scripts/verify_doc_template.py` bounds it at 150
+  non-blank lines. The owner list is consolidated in
+  `docs/dev/diagnosis/handoff-ledger-shrink-migration.md`. Owner's words: "Rule + owner list now (Recommended)";
+  "Yes, 150 lines (Recommended)". **Still owed, unit A3:** the 398 "declared, not filed" bullets frozen in
+  `docs/dev/handoffs/run-queue-loop.md` (range and hash in the migration record), each to be filed on an item,
+  added to one, or closed with a reason, with the counts reconciled.
 - Not addressed by this item: the harness memory stop (item 221) and stacked PRs without CI (item 224).

@@ -274,6 +274,8 @@ come from the reviewer at all.
   exemption first. See item 52.
 - **A check that an unattended plan carries the sitting's answers.** It would live in the plan
   gate, so it is designed and built at a sitting.
-- **A shorter carried ledger in the handoff.** A draft change to charter W-1.4 is in
-  [`diagnosis/handoff-ledger-shrink-proposal.md`](diagnosis/handoff-ledger-shrink-proposal.md),
-  for the owner.
+- **A shorter carried ledger in the handoff.** Adopted on 2026-12-15: charter W-1.4 now asks
+  for the owner's open decisions in full, a pointer to the board and this session's own
+  block, within 150 lines (checked by `scripts/verify_doc_template.py`). What remains is
+  migrating the earlier "declared, not filed" lines to items, a candidate unit for a run
+  ([`diagnosis/handoff-ledger-shrink-migration.md`](diagnosis/handoff-ledger-shrink-migration.md)).

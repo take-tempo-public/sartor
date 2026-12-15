@@ -122,23 +122,36 @@ output.
 
 ---
 
-## Carried-forward observations (cumulative open ledger — render the full still-open subset)
+## Carried-forward observations (owner decisions in full; everything else on the board)
 
-<!-- REQUIRED — do not delete. Reproduce the FULL still-open subset of the one
-     Carry-forward ledger in `RELEASE_CHECKLIST.md` — every open item, not just the ones
-     this closing session surfaced — so nothing falls out of attention across handoffs
-     (charter W-1 "carry-forward discipline"). For each: one line + its ledger home.
-     Add any NEW "track this" item this session (flaky test, drift, process friction,
-     follow-on flag, deferred sub-decision) to that ledger FIRST (the single authoritative
-     home — not a memory/PX pointer in place of it), then it shows up here.
-       - filed → `RELEASE_CHECKLIST.md` "Carry-forward ledger" › Open (a memory slug / PX-id
-         may ALSO hold detail); OR
-       - unfiled → "capture in your branch" — the next agent folds it into their pre-close
-         sweep, NEVER a standalone post-merge branch.
-     At ~8–10 open items, flag a reduction sprint. Empty is impossible while the ledger has
-     open items; if the ledger's Open subset is genuinely empty, write "None — ledger Open
-     is empty." This section mirrors the ledger; the close-out sweep (AGENTS.md step 0)
-     requires it. -->
+<!-- max-lines: 150 -->
+<!-- REQUIRED — do not delete. Charter W-1.4 "carry-forward discipline", as amended
+     2026-12-15. Three parts, in this order:
+
+     1. **Awaiting the owner's decision** — EVERY open question or action only the owner
+        can give, in full, ONE list, newest first, one line each, each naming the session
+        that raised it (8-char id) and its item number where it has one. Carry the
+        previous handoff's list forward: drop a line only when it is answered or done, and
+        name it with its evidence (item status, commit, PR state, the owner's words) in
+        part 3.
+     2. **The board** — one pointer: `docs/dev/work/BOARD.md` is the home of every other
+        open observation. Give its header counts (Open / ceiling, Blocked, Deferred,
+        Watching). At ~8–10 open items, flag a reduction sprint. **The previous
+        handoff's part 3 is THIS session's to settle:** each of its lines that is still
+        open goes onto an item (a new one, or an entry on an existing one) or, if it asks
+        the owner something, into part 1; a line that is settled is closed with its
+        evidence. It is never copied forward as it stands.
+     3. **This session's own block** — what this session saw and did not file (shell
+        writes to tracked files, subagents, compactions, scratch, processes), how it
+        settled the previous handoff's part 3, and each part 1 line it dropped, with the
+        evidence.
+
+     A line a session did not re-verify is carried as it stood, with its source session
+     named, not rewritten from memory. The section is limited to 150 non-blank lines,
+     counted to the next section's heading (`scripts/verify_doc_template.py` refuses a
+     longer one). When part 1 alone grows long, put the full text of an item's owner
+     questions on that item and keep one part 1 line per item that names them all; no
+     owner decision leaves part 1. -->
 
 ---
 

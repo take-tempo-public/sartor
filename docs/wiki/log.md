@@ -4021,3 +4021,11 @@ unfixed certification-requirement defect (item 194).
 **Verified no-edit:** a grep of `docs/wiki/pages/` for `unattended-runs`, `run-unit-orientation`, `restore-evidence`, `plan_replay`, `SessionStart`, `plan_gate` and `plan gate` finds none; the one hit for `docs/dev/tooling.md`, `pages/docs-information-architecture.md:63`, states the roster rule (a doc that enumerates must match the code), which this branch follows and does not change.
 
 **Checkpoint:** not advanced (scoped pass).
+
+## 2026-12-15 — scoped close-out pass, `chore/handoff-ledger-shrink` (no page edited)
+
+**Wiki-relevant paths touched:** `docs/governance/charter.md` (W-1.4 amended: the carried section's three parts and its 150-line bound), `docs/governance/enforcement.md` (the carry-forward row names the size check), `docs/dev/AGENT_HANDOFF_TEMPLATE.md` (the carried heading and guidance, the `max-lines` marker), `docs/dev/maintainer-lane.md` (step 0's two lines), `docs/dev/unattended-runs.md` (the shrink is adopted), `scripts/verify_doc_template.py` (`check_line_limits`, `section_line_limits`; `parse_headings` also skips `~~~` fences).
+
+**Verified no-edit:** a grep of `docs/wiki/pages/` for `verify_doc_template`, `AGENT_HANDOFF_TEMPLATE`, `W-1.4`, `carry-forward`, `still-open`, `max-lines` and `Carried-forward` finds two pages that bear on this. `pages/consistency-tracks-enforcement.md:111-119` says every template heading at `##` or deeper is required, in order; that is unchanged (`required_headings`, `match_headings`). `pages/governance-extraction.md:118` names W-1's cumulative carry-forward ledger; W-1.4's first sentence, one cumulative open backlog, is unchanged. The other hits use the words in unrelated senses.
+
+**Checkpoint:** not advanced (scoped pass).

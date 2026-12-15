@@ -13,6 +13,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed: a handoff carries the owner's open decisions in full and points at the board for the rest, within 150 lines (`chore/handoff-ledger-shrink`)
+
+- **Why.** Charter W-1.4 asked every handoff to render the whole still-open ledger, so each session copied the earlier blocks forward. The 2026-12-14 handoff carried 901 non-blank lines in 78 blocks, and sessions read only the first few hundred lines of it (`docs/dev/diagnosis/handoff-ledger-shrink-proposal.md`).
+- **What changed (process, no product change).** W-1.4 now asks for three parts: everything awaiting the owner's decision, in full, newest first; a pointer to the board for every other open observation; and the session's own block. The next session settles the previous handoff's own block onto items, so nothing is copied forward as it stands. The handoff template's carried section follows it and carries a `<!-- max-lines: 150 -->` marker. `scripts/verify_doc_template.py` refuses a section longer than its template's marker, counted up to the next section's heading, and now also skips `~~~` fences when it reads headings. A handoff is checked against the template at its own commit, so handoffs written before this change still consume. Over the 198 stamped handoffs, the old and new checker fail the same 6, with the same errors.
+- **The first migration.** The 341 owner-facing lines of the 2026-12-14 handoff were classified and checked by two adversarial refuters, who moved 27 verdicts. The result is a 61-line owner list in `docs/dev/diagnosis/handoff-ledger-shrink-migration.md`, with every line's verdict in the folder beside it. Its 398 "declared, not filed" lines are frozen by commit, range and hash, and are left to a later unit.
+- **Not covered:** the check measures size only. It cannot tell whether the right lines were kept, and one very long line counts as one.
+
 ### Added: a run queue and a loop driver for long unattended runs, still being trialled (`feat/run-queue-loop`)
 
 - **Why.** Long runs lose their context to compaction about once an hour, and in three runs from 2026-12-11 to 2026-12-13 within 16 to 21 minutes of the start (the provenance ledgers' `compacted` rows). A session rebuilt from a summary then reports its context as whole. The established answer elsewhere is to give each unit of work a fresh context that reads its state from files.

@@ -440,9 +440,24 @@ paragraph.
    so branch ownership is gate-backed, not vigilance-backed.
 4. **W-1.4 — Carry-forward discipline.** Tracked-deferred observations (flaky tests,
    drift spotted, process friction, deferred sub-decisions) live in **one** cumulative
-   open backlog, not scattered per-branch notes; every handoff renders the full
-   still-open subset, not just the authoring session's own additions; at **~8–10 open
-   items**, a reduction sprint is flagged rather than left to grow unbounded. **Live**
+   open backlog, not scattered per-branch notes. Every handoff's carried section has three
+   parts: **(a)** everything awaiting the owner's decision, **in full**, as one list,
+   newest first, each line naming the session that raised it; no owner decision leaves
+   this list until it is answered or done; **(b)** a pointer to the board, which is the
+   home of every other open observation; **(c)** the authoring session's own block: what
+   it saw and did not file, and the evidence for each line it dropped from (a). **The
+   next session settles the previous handoff's (c):** each still-open line goes onto an
+   item or, if it asks the owner something, into (a); nothing is copied forward as it
+   stands. The section is bounded at **150 non-blank lines**, enforced by
+   `scripts/verify_doc_template.py` from a marker in the handoff template; the bound
+   checks size, not whether the right lines were kept or settled. At **~8–10 open
+   items**, a reduction sprint is flagged rather than left to grow unbounded. *[src:
+   amended 2026-12-15, owner-directed, `chore/handoff-ledger-shrink`: the 2026-12-14
+   handoff carried 901 non-blank lines in 78 blocks, relabelled and copied forward block
+   by block, which sessions did not read
+   (`../dev/diagnosis/handoff-ledger-shrink-proposal.md`). Owner's words: "Yes, in
+   this design (Recommended)"; "Rule + owner list now (Recommended)"; "Yes, 150 lines
+   (Recommended)".]* **Live**
    items are tracked as structured files under `../dev/work/items/` (schema:
    `../dev/work/SCHEMA.md`), rendered as `../dev/work/BOARD.md`; `../dev/RELEASE_CHECKLIST.md`'s
    Carry-forward section retains its Resolved/historical archive and now points at the
