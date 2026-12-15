@@ -39,13 +39,19 @@ reclaim space". The owner then: "only interested in unattended sessions for this
   sequential — no multi-agent conductor". Builder subagents writing code would need it amended; a script that starts
   one session per unit fits it as written.
 
-- **A `compacted` row is a PreCompact firing, not a proven rebuild** (seen 2026-12-15 in this session). The row
-  `"trigger": "auto", "ts": "2026-12-15T04:54:33Z"` was written to `docs/dev/ledger/3283f461-....jsonl`, and the
-  session's `precompact.json` (under `~/.claude/projects/C--Dev-sartor/3283f461-.../`) holds a summary prepared in the
-  background (`createdAt 2026-12-15T04:55:44Z`, `preCompactTokens 326029`, `agentKey main`), but the session
-  transcript has no `compact_boundary` record (a `grep -c` returned 0) and the session went on with its whole
-  context. So the per-run counts above are an upper bound on rebuilds; the 2026-12-14 run log matched its two rows to
-  real summaries, the others were not checked that way.
+- **A `compacted` row is stamped when PreCompact fires, and the rebuild can land minutes later from a summary
+  that is already stale** (seen 2026-12-15 in this session). The row `"trigger": "auto", "ts":
+  "2026-12-15T04:54:33Z"` was written to `docs/dev/ledger/3283f461-....jsonl`; the session's `precompact.json`
+  (under `~/.claude/projects/C--Dev-sartor/3283f461-.../`) holds the summary, `createdAt 2026-12-15T04:55:44Z`,
+  `preCompactTokens 326029`; the session kept working on its whole context, and the transcript's
+  `compact_boundary` record is at `2026-12-15T05:04:43Z` with `"precomputed": true, "preTokens": 367487,
+  "postTokens": 46153`. So the rebuilt context began from a summary about 9 minutes older than the moment it
+  was applied: it called the reviewer's findings "NOT yet acted on" when they had been fixed and committed
+  (`8c7a5034`) in between; only the few verbatim messages kept after it showed that. (An earlier version of
+  this note, in `8c7a5034`, said no rebuild happened: it was written in those 9 minutes, from a `grep -c` that
+  found no boundary yet.) What follows: the ledger row's time is not the rebuild's time, and work done
+  between the two is exactly the work the summary misses; a unit should record its state through
+  `run_queue.py` and commits, never trust a summary's "pending" list.
 
 ## Built on `feat/run-queue-loop`
 
