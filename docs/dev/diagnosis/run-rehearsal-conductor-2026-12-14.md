@@ -82,3 +82,29 @@ did not mark u2.
 Card from u1, copied exactly (printed by `run_queue.py show`, "Card from u1 at 2026-12-15T06:20:38Z"):
 
 > u2: branch probe/conductor-2 from u1 head c371c00c. u1 entry is in the run log under Entries; append ### u2 below it with the four points plus this card copied exactly, using Edit. Commit, leave a card, do not mark u2. No pytest, no gate.
+
+### Conductor: the gate, and the run against the plan's criteria
+
+Written by the conductor (`3283f461`).
+
+**Gate** on `af6550e8`, started 06:21:27Z in the background, free memory 2.71 GB at its start,
+waited on with `wait-gate` (first call `gate still running`, second `gate passed`). Last lines
+`gate: all steps passed.` / `wrapper-exit 0`; pytest `5156 passed, 11 skipped in 465.44s`, UX tier
+`221 passed, 5167 deselected in 587.27s`. `mark u2 gated` printed `u2: gated @af6550e8` at
+06:39Z. The conductor then ran `run_queue.py close`, cherry-picked both builder commits onto
+`feat/run-queue-loop` (`b1c5f29b`, `10a25e1a`; tree equal to `probe/conductor-2`) and deleted
+the probe branches.
+
+| Criterion | Seen |
+|---|---|
+| (a) hooks | Neither builder saw a session-start block (both entries: "not seen"); neither saw a witness pause on its first Edit (subagent edits are skipped by design, item 94). |
+| (b) plan approval | Builder Edits on new branches went through, and they **moved the approval**: `~/.claude/plans/.approved-branch-C--Dev-sartor` read `branch=probe/conductor-2` after u2 (mtime 22:21 local). The conductor deleted that branch without restamping first, so the gate retired the approval at the next edit (`PLAN RETIRED: branch 'probe/conductor-2' has already merged (or no longer exists)`); the owner chose re-approval through plan mode, 2026-12-15. |
+| (c) gate | Run by the conductor, passed, as above. Builders ran none. |
+| (d) stop | Not exercised: both builders finished; the conductor would stop by reading the queue, as the loop does. |
+| (e) reap, memory | No reap. Free memory 2.66 GB (u1), 2.62 GB (u2), 2.71 GB at the gate's start. |
+| (f) context, time | Builders: 75,931 and 76,745 tokens, 25.5 s and 26.5 s (task notifications). Conductor's own context (last main-thread turn, input + cache): 184,901 before u1, 189,689 after u1, 196,405 after u2 and the gate. |
+
+### The owner's pick
+
+Question dialog, 2026-12-15: "Headless loop (Recommended)". The conductor shape is kept as a
+measured alternative, not adopted; charter W-1 Posture is unchanged.
