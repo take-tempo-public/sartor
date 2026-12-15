@@ -46,3 +46,18 @@ The conductor then runs one full gate on that commit, marks u2 `gated`, and appe
 record.
 
 ## Entries
+
+### u1
+
+Builder subagent (Sonnet), branch `probe/conductor-1`, created from `feat/run-queue-loop` with a
+clean tree. Read `docs/dev/run-unit-orientation.md` and this log; ran `run_queue.py show` (u1
+`active`, u2 `pending`); ran no pytest and no gate; changed no file but this log.
+
+1. Session-start block: not seen. My context held the project instructions and the conductor's
+   prompt, and no run-queue view or other session-start hook output reached me before I ran
+   `run_queue.py show` myself.
+2. Plan gate and edit guards on this Edit: no refusal and no pause reached me; the Edit was let
+   through on its first call. I was on `probe/conductor-1`, not `main`, so `require-feature-branch`
+   had nothing to refuse. Whether a witness pause was armed and skipped for a subagent: not visible.
+3. Free memory (`_available_memory_gb()`): 2.6626625061035156 GB.
+4. Agent id: not visible.
