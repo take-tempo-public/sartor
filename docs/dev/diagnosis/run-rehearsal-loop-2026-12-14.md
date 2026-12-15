@@ -78,3 +78,17 @@ showed the stop.
 What follows: a headless unit needs its permission mode passed explicitly; `run_loop.py`'s
 reliance on the clone's settings (stated limit 9 in `8c7a5034`) is not a limit but a failure on
 this machine.
+
+### u1, attempt 2, 2026-12-15 05:44Z
+
+Written by the u1 session, from what it saw. Branch `probe/loop-1`, created from
+`feat/run-queue-loop` at `8193811a`.
+
+1. **Session-start block, first line:** `=== ACTIVE RUN (from the run queue; status changes only through scripts/run_queue.py) ===`
+2. **Plan gate / witness:** this entry was appended with a Bash heredoc, so no Edit or Write
+   was issued; the plan gate and the witness were not exercised (not seen, either way). Every
+   shell command ran without an approval hold (`run_queue.py show`, `git status`, `git checkout -b`).
+3. **Free memory:** `2.8184280395507812` GB (`_available_memory_gb`, 05:44Z).
+4. **Session id:** `7886f0b7-c284-4ed9-ac69-7f30796d5284` (`CLAUDE_CODE_SESSION_ID`).
+
+Not seen: the session's permission mode as recorded in its transcript (not read).
