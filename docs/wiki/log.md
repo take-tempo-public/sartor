@@ -4029,3 +4029,13 @@ unfixed certification-requirement defect (item 194).
 **Verified no-edit:** a grep of `docs/wiki/pages/` for `verify_doc_template`, `AGENT_HANDOFF_TEMPLATE`, `W-1.4`, `carry-forward`, `still-open`, `max-lines` and `Carried-forward` finds two pages that bear on this. `pages/consistency-tracks-enforcement.md:111-119` says every template heading at `##` or deeper is required, in order; that is unchanged (`required_headings`, `match_headings`). `pages/governance-extraction.md:118` names W-1's cumulative carry-forward ledger; W-1.4's first sentence, one cumulative open backlog, is unchanged. The other hits use the words in unrelated senses.
 
 **Checkpoint:** not advanced (scoped pass).
+
+## 2026-12-15 — scoped close-out pass, `feat/wiki-coverage-ledger` (no page edited)
+
+**Wiki-relevant paths touched** (`is_wiki_relevant()` over `git diff --name-only 003aed45..HEAD`): `.gitattributes` (`coverage.jsonl text eol=lf`), `docs/dev/AGENT_HANDOFF_TEMPLATE.md` (the `<!-- generated-line: wiki-freshness -->` marker and its guidance in "What just landed"; no verbatim section changed), `scripts/verify_doc_template.py` (`generated_line_kinds`, `check_generated_lines`, `GENERATED_LINE_CHECKERS`, called from `main()`). `scripts/wiki_freshness.py`, `docs/wiki/SCHEMA.md` and `commands/wiki-self-update.md` are on the diff but not wiki-relevant.
+
+**Verified no-edit:** a grep of `docs/wiki/pages/` and `overview.md` for `verify_doc_template`, `AGENT_HANDOFF_TEMPLATE`, `gitattributes`, `generated-line`, `coverage.jsonl`, `last_ingest_sha`, `wiki_freshness` and `freshness` finds three passages that bear on this. `pages/consistency-tracks-enforcement.md:111-119` (every template heading at `##` or deeper is required, in order, through `required_headings` and `match_headings`) is unchanged: `validate()` is untouched and the new check runs beside it. `pages/eval-harness.md:350` (the fingerprint convention) is unchanged. `pages/llm-wiki-design.md:80-85` (manual ops plus a commit-time reminder, no auto-ingest) still holds.
+
+**Coverage ledger:** no record appended. This pass is the branch that builds the ledger, inside run `loop-2026-12-15`, whose stop rule forbids lowering the figure the merge guard reads during the run (`docs/dev/blast-radius/wiki-coverage-ledger.md`, "Deferred"). The first record comes from the next scoped pass after merge.
+
+**Checkpoint:** not advanced (scoped pass).

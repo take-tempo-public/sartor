@@ -353,7 +353,8 @@ def as_json(m: Measurement) -> dict[str, Any]:
         "covered": None if c is None else c.covered,
         "uninspected": None if c is None else c.uninspected,
         "block_threshold": BLOCK_THRESHOLD,
-        "ok": c is None or c.uninspected < BLOCK_THRESHOLD,
+        # As the plain CLI's exit code: a ledger error is not ok, whatever the count.
+        "ok": c is None or (c.uninspected < BLOCK_THRESHOLD and c.ledger_error is None),
         "ledger_error": None if c is None else c.ledger_error,
     }
 
@@ -384,7 +385,7 @@ def check_doc_line(doc: str, stamp_commit: str | None, repo_root: Path) -> list[
     """Errors for a doc whose template asks for the generated wiki-freshness line.
 
     The doc must hold exactly one line starting `**Wiki freshness**` (a leading `- ` is
-    allowed), measured at the commit its stamp names (when it has one), equal to what
+    allowed), measured at the commit its stamp names (a doc with no stamp is refused), equal to what
     `format_line(measure_at(<that commit>))` prints. Any other line stating a drift figure
     in a known shape is refused. Called by `scripts/verify_doc_template.py`."""
     errors: list[str] = []
@@ -414,17 +415,24 @@ def check_doc_line(doc: str, stamp_commit: str | None, repo_root: Path) -> list[
         m = measure_at(repo_root, at_match.group(1))
     except ValueError as exc:
         return [f"line {n}: cannot recompute at {at_match.group(1)}: {exc}", *errors]
-    if stamp_commit is not None:
-        try:
-            stamped = _resolve_commit(repo_root, stamp_commit, "stamp commit")
-        except ValueError as exc:
-            return [f"line {n}: {exc}", *errors]
-        if stamped != m.at:
-            return [
-                f"line {n}: measured at {m.at[:12]}, but the doc's stamp names "
-                f"{stamped[:12]}; regenerate with `--at {stamp_commit}`",
-                *errors,
-            ]
+    if stamp_commit is None:
+        # Without a stamp the line's commit could be any old one; the template stamps
+        # every handoff, so a missing stamp is refused, not waved through.
+        return [
+            f"line {n}: the doc has no provenance stamp with a commit, so the line's "
+            "commit cannot be checked against it",
+            *errors,
+        ]
+    try:
+        stamped = _resolve_commit(repo_root, stamp_commit, "stamp commit")
+    except ValueError as exc:
+        return [f"line {n}: {exc}", *errors]
+    if stamped != m.at:
+        return [
+            f"line {n}: measured at {m.at[:12]}, but the doc's stamp names "
+            f"{stamped[:12]}; regenerate with `--at {stamp_commit}`",
+            *errors,
+        ]
     expected = format_line(m)
     if text != expected:
         errors.insert(
@@ -433,6 +441,23 @@ def check_doc_line(doc: str, stamp_commit: str | None, repo_root: Path) -> list[
             f"edited); the tool prints: {expected}",
         )
     return errors
+
+
+def _blobs_at(repo_root: Path, commit: str, paths: list[str]) -> dict[str, str]:
+    """`{path: blob id}` at `commit` for those of `paths` that are files there; one
+    `git ls-tree --full-tree`, so the paths are repo-root-relative whatever the cwd."""
+    listing = _run_git(["ls-tree", "--full-tree", "-z", commit, "--", *paths], cwd=repo_root)
+    if listing.returncode != 0:
+        raise ValueError(f"git ls-tree failed at {commit}: {listing.stderr.strip()}")
+    blobs: dict[str, str] = {}
+    for item in listing.stdout.split("\0"):
+        if "\t" not in item:
+            continue
+        meta, path = item.split("\t", 1)
+        kind, obj = meta.split()[1:3]
+        if kind == "blob":
+            blobs[path] = obj
+    return blobs
 
 
 def _resolve_commit(repo_root: Path, rev: str, label: str) -> str:
@@ -469,17 +494,17 @@ def append_record(
             )
     base_sha = _resolve_commit(repo_root, base, "base")
     tip_sha = _resolve_commit(repo_root, tip, "tip")
-    listing = _run_git(["ls-tree", "-z", tip_sha, "--", *verdicts], cwd=repo_root)
-    if listing.returncode != 0:
-        raise ValueError(f"git ls-tree failed at {tip_sha}: {listing.stderr.strip()}")
-    blobs: dict[str, str] = {}
-    for item in listing.stdout.split("\0"):
-        if "\t" not in item:
-            continue
-        meta, path = item.split("\t", 1)
-        kind, obj = meta.split()[1:3]
-        if kind == "blob":
-            blobs[path] = obj
+    blobs = _blobs_at(repo_root, tip_sha, list(verdicts))
+    absent_at_tip = [p for p in verdicts if p not in blobs]
+    if absent_at_tip:
+        # A null blob records an inspected deletion, so the path must have existed at the
+        # base; a path at neither end is a typo or a wrong range, not an inspection.
+        at_base = _blobs_at(repo_root, base_sha, absent_at_tip)
+        nowhere = [p for p in absent_at_tip if p not in at_base]
+        if nowhere:
+            raise ValueError(
+                f"{', '.join(nowhere)} exist(s) at neither base nor tip; nothing to record"
+            )
     record = {
         "schema": LEDGER_SCHEMA,
         "branch": branch,
@@ -561,7 +586,9 @@ def main(argv: list[str] | None = None) -> int:
     args = sys.argv[1:] if argv is None else argv
     root = Path.cwd()
     if args[:1] == ["record"]:
-        return _record_main(args[1:], root)
+        # The ledger lives at the repo top, wherever `record` is run from.
+        top = _run_git(["rev-parse", "--show-toplevel"], cwd=root).stdout.strip()
+        return _record_main(args[1:], Path(top) if top else root)
     if args:
         return _measure_main(args, root)
     cov = coverage(root)

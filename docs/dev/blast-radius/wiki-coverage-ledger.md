@@ -182,6 +182,30 @@ prose: handoffs, ledger shards, dossiers, work items, CHANGELOG.
 | 30 | `CHANGELOG.md` [Unreleased] | update | a new refusal in the handoff validator. |
 | 31 | every committed handoff | no change | stamped before the marker, so checked against a template without it (item 135's rule). |
 
+### The branch refuter (b2, one read-only Sonnet reviewer over `003aed45..36bbd714`)
+
+Five findings, all low; the reviewer had no shell, so each was re-checked here before acting.
+- **Quoted paths (b1's parser).** The old `git diff --name-only` (no `-z`) quoted a path with
+  non-ASCII characters or quotes, and the quoted string matched no irrelevant prefix, so it
+  counted as relevant. The `-z` parse sees the real path. With an empty ledger the figure can
+  therefore only drop, and only for such paths. Checked: no tracked path in this repo has
+  one (`git ls-files` filtered for non-ASCII or `"`: none). The 48 = 48 path-for-path
+  comparison stands. Not changed: the new count is the correct one.
+- **No rename test.** Added `test_a_renamed_path_counts_under_its_new_name`. It kills
+  `step = 1`.
+- **`record` from a subdirectory, and a path absent at both ends.** Run from a subdirectory,
+  `record` wrote a stray ledger under it with null blobs. A typo path was recorded as an
+  inspected deletion. Fixed: `record` resolves the repo top, `ls-tree` runs `--full-tree`,
+  and a path at neither base nor tip is refused.
+- **`--json` `ok` ignored a ledger error, and the CHANGELOG said a bad line "fails the
+  check".** Fixed: `ok` is false on a ledger error, matching the CLI's exit code. The
+  CHANGELOG now says the merge gate counts every path and the CLI exits 1. `check()`
+  (guard-facing) is unchanged.
+- **A stampless doc skipped the stamp comparison.** Fixed: `check_doc_line` refuses a doc
+  with no stamp commit.
+
+The four fixes' tests fail against `36bbd714`'s `wiki_freshness.py` and pass after.
+
 ### Deferred (b2)
 
 - **Merge guard and reminder wording (sites 6, 7)** stay deferred: the run's plan forbids

@@ -575,6 +575,53 @@ class TestJsonAndLineCli:
         assert "does not resolve" in result.stdout + result.stderr
 
 
+class TestRefuterFindings:
+    """The branch refuter's findings (unit b2), each pinned."""
+
+    def test_json_is_not_ok_with_a_ledger_error(self, tmp_path: Path) -> None:
+        repo, _sha = _make_repo_with_wiki(tmp_path, drift_file_count=1)
+        _commit_files(repo, {"docs/wiki/coverage.jsonl": "not json\n"}, "bad ledger")
+        out = json.loads(_run_cli(repo, "--json").stdout)
+        assert out["ledger_error"] is not None
+        assert out["ok"] is False
+
+    def test_record_from_a_subdirectory_writes_the_repo_ledger(self, tmp_path: Path) -> None:
+        repo, sha = _make_repo_with_wiki(tmp_path, drift_file_count=1)
+        sub = repo / "docs"
+        result = _run_cli(
+            sub, "record", "--base", sha, "--tip", "HEAD", "--branch", "b", "--edited",
+            "drift_0.md",
+        )  # fmt: skip
+        assert result.returncode == 0, result.stdout + result.stderr
+        assert not (sub / "docs" / "wiki" / "coverage.jsonl").exists()
+        assert _wiki_freshness.coverage(repo).covered == 1
+
+    def test_a_path_at_neither_base_nor_tip_is_refused(self, tmp_path: Path) -> None:
+        repo, sha = _make_repo_with_wiki(tmp_path, drift_file_count=1)
+        with pytest.raises(ValueError, match="neither base nor tip"):
+            _wiki_freshness.append_record(
+                repo, base=sha, tip="HEAD", branch="b", verdicts={"typo.md": "edited"}, pages=[]
+            )
+        assert not (repo / "docs" / "wiki" / "coverage.jsonl").exists()
+
+    def test_a_renamed_path_counts_under_its_new_name(self, tmp_path: Path) -> None:
+        repo, sha = _make_repo_with_wiki(tmp_path, drift_file_count=0)
+        _commit_files(repo, {"old_name.md": "body that stays the same\n" * 5}, "add")
+        _git(["mv", "old_name.md", "new_name.md"], cwd=repo)
+        _git(["commit", "-q", "-m", "rename"], cwd=repo)
+        # Re-anchor between add and rename, so the diff holds an R entry.
+        anchor = _git(["rev-parse", "HEAD~1"], cwd=repo).stdout.strip()
+        changed = _wiki_freshness._changed_relevant(repo, anchor)
+        assert list(changed) == ["new_name.md"]
+        _wiki_freshness.append_record(
+            repo, base=sha, tip="HEAD", branch="b", verdicts={"new_name.md": "edited"}, pages=[]
+        )
+        _git(["add", "-A"], cwd=repo)
+        _git(["commit", "-q", "-m", "ledger"], cwd=repo)
+        cov = _wiki_freshness.coverage(repo, anchor)
+        assert (cov.relevant, cov.covered) == (1, 1)
+
+
 class TestCheckDocLine:
     """The refusal `verify_doc_template.py` runs for a template carrying
     `<!-- generated-line: wiki-freshness -->`."""
@@ -633,11 +680,14 @@ class TestCheckDocLine:
         assert len(errors) == 1
         assert "the doc's stamp names" in errors[0]
 
-    def test_no_stamp_skips_only_the_stamp_comparison(self, tmp_path: Path) -> None:
+    def test_a_doc_with_no_stamp_is_refused(self, tmp_path: Path) -> None:
+        """Refuter finding (b2): without a stamp, a true line from any old commit passed."""
         repo, _sha = _make_repo_with_wiki(tmp_path, drift_file_count=1)
         old_line = self._line(repo)
         _commit_files(repo, {"later.md": "x\n"}, "later")
-        assert _wiki_freshness.check_doc_line("# Doc\n\n" + old_line + "\n", None, repo) == []
+        errors = _wiki_freshness.check_doc_line("# Doc\n\n" + old_line + "\n", None, repo)
+        assert len(errors) == 1
+        assert "no provenance stamp" in errors[0]
 
     def test_an_unknown_measured_commit_is_refused(self, tmp_path: Path) -> None:
         repo, _sha = _make_repo_with_wiki(tmp_path, drift_file_count=1)
