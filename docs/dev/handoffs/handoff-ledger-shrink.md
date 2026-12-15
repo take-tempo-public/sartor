@@ -178,7 +178,7 @@ The source lines in [brackets] are in `docs/dev/handoffs/run-queue-loop.md` at `
   - `feedback-cumulative-open-ledger` was rewritten for the amended rule, with its index line.
   - `MEMORY.md` is at 20.2 KB; the hook asked again for it to go below 17.1 KB (line 2). Not done.
 - **Wiki:** a verified no-edit pass was logged in `docs/wiki/log.md`. The checkpoint was not advanced.
-- **Compaction:** the ledger file holds a `compacted` row (trigger `auto`, 2026-12-15T08:00:01Z), written while the gate ran. The transcript held no `compact_boundary` when checked at 00:17 local (`grep -c` gave 0), so no rebuild was seen. If one lands later, the facts in this file come from git, the migration record and the gate log, not from memory.
+- **Compaction:** two `compacted` rows (trigger `auto`): 2026-12-15T08:00:01Z, while the gate ran, and 09:13:23Z, after this handoff's first commit (`26a7153a`). The session-start hook reported each rebuild from a summary. After the second, the push, merge and pointer were done from git and the tools' own output; this file's facts come from git, the migration record and the gate log, not from memory.
 - **This handoff's commit lands after the local gate** (on `aaf741cb`) and is covered by CI, not by a second local gate (item 52's gap).
 - **Scratch only** (session scratchpad): the readers', refuters' and fidelity tables, `inventory.py`, `mutate.py`, `all_handoffs.py`, the gate log and `handoff/`.
 - **Processes:** the gate is the only long process I started, and it has exited. `tasklist` shows one `python.exe` (PID 32472, about 10 MB), not this session's and not touched. No dev server was started.
