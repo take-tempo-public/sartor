@@ -4029,3 +4029,11 @@ unfixed certification-requirement defect (item 194).
 **Verified no-edit:** a grep of `docs/wiki/pages/` for `verify_doc_template`, `AGENT_HANDOFF_TEMPLATE`, `W-1.4`, `carry-forward`, `still-open`, `max-lines` and `Carried-forward` finds two pages that bear on this. `pages/consistency-tracks-enforcement.md:111-119` says every template heading at `##` or deeper is required, in order; that is unchanged (`required_headings`, `match_headings`). `pages/governance-extraction.md:118` names W-1's cumulative carry-forward ledger; W-1.4's first sentence, one cumulative open backlog, is unchanged. The other hits use the words in unrelated senses.
 
 **Checkpoint:** not advanced (scoped pass).
+
+## 2026-12-15 — scoped close-out pass, `chore/dependabot-docker-entry` (item 218; verified no-edit)
+
+**Wiki-relevant paths touched:** `Dockerfile` (the comment above `FROM`, reworded within the same lines, so no later line moves), `docs/governance/enforcement.md` (the E-2 row names `docker` among Dependabot's ecosystems).
+
+**Verified no-edit:** no page names `Dockerfile`, `dependabot` or `Dependabot`, (`grep` over `docs/wiki/`, log excluded). The pages that cite `enforcement.md` (`pages/consistency-tracks-enforcement.md`, `pages/docs-information-architecture.md`, `pages/governance-extraction.md`) cite other sections and name no E-2 badge or ecosystem. `scripts/wiki_cites.py`: 0 violations. No scribe or auditor ran.
+
+**Checkpoint:** not advanced (scoped pass).

@@ -13,6 +13,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added: Dependabot watches the Docker base image (`chore/dependabot-docker-entry`, item 218)
+
+- **Why.** The `Dockerfile` pins `python:3.13-slim` by digest, and its comment said Dependabot bumps that digest. `.github/dependabot.yml` had no `docker` entry, so nothing did, and the digest stayed where it was set.
+- **What changed (CI config, no product change).** A weekly `docker` entry for `/`, with the same PR limit and minor/patch grouping as the other three ecosystems. The Dockerfile comment now names that entry. `tests/test_dependabot_config.py` fails if a tracked `Dockerfile`'s directory has no weekly `docker` entry, or if a `FROM` line drops the tag beside its digest.
+- **Not covered:** no PR check builds the image (`docker.yml` runs on tags and by hand), so a base image bump is untested until a release. Whether such PRs may merge is item 171's policy question, the owner's.
+
 ### Changed: a handoff carries the owner's open decisions in full and points at the board for the rest, within 150 lines (`chore/handoff-ledger-shrink`)
 
 - **Why.** Charter W-1.4 asked every handoff to render the whole still-open ledger, so each session copied the earlier blocks forward. The 2026-12-14 handoff carried 901 non-blank lines in 78 blocks, and sessions read only the first few hundred lines of it (`docs/dev/diagnosis/handoff-ledger-shrink-proposal.md`).

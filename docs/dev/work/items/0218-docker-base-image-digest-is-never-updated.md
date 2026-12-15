@@ -30,3 +30,20 @@ before each release.
 ### 2026-12-13 -- filed on `chore/board-picks-sweep`
 
 Filed from item 200's point 3. Nothing built.
+
+### 2026-12-15 -- built on `chore/dependabot-docker-entry` (run loop-2026-12-15, unit c-218)
+
+Owner's pick (2026-12-15): "docker entry, weekly (Recommended)".
+
+- **Re-observed on `main` at `003aed45`:** `Dockerfile:27-29` still said the tag "lets Dependabot bump the digest", and
+  `.github/dependabot.yml` still had only `pip`, `github-actions` and `npm`. Item 200's 2026-12-08 observation held.
+- **Built:** a weekly `docker` entry for `/` in `dependabot.yml`, with the other entries' PR limit (5) and
+  minor/patch group. The Dockerfile comment now names that entry; it also said "trailing tag comment", but the tag is
+  part of the image reference, not a comment, so that wording was corrected too, within the same three lines so no `Dockerfile:N` cite elsewhere moves.
+  The `dependabot.yml` comment says how Dependabot groups a digest refresh or a tag bump was not verified. `docs/governance/enforcement.md`'s
+  E-2 row lists `docker` among the ecosystems.
+- **Held by:** `tests/test_dependabot_config.py`, which had no predecessor (no test or check read `dependabot.yml`).
+  It was red before the entry; four mutations (interval, directory, a bare digest, an empty file list) each failed it.
+- **Not seen:** Dependabot's own parse of the new entry and its first docker PR happen only on GitHub after merge.
+  No PR check builds the image, so a base image bump stays untested until `docker.yml` runs (item 171).
+- **Status:** left `open` for the owner (`decision_owner = "user"`). The PR number is in the run log entry for c-218.
