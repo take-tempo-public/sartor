@@ -5,7 +5,7 @@ C-8 ("durable before deep") says the context window is not a durable store. Thes
 make that structurally true rather than merely aspirational: the branch's diagnosis dossier
 becomes the source of truth, and it is replayed into every fresh context automatically.
 
-    restore-evidence      SessionStart (startup|resume|compact)
+    restore-evidence      SessionStart (startup|resume|compact|clear)
     capture-before-compact  PreCompact (auto|manual)
 
 **What each one can actually do** — verified against the hooks reference, not assumed, because
@@ -319,10 +319,17 @@ def _plan_sections(text: str) -> str:
     return "\n".join(kept).strip()
 
 
-def plan_replay(payload: dict[str, Any], limit: int = _MAX_PLAN_REPLAY_CHARS) -> str:
-    """After a compaction, the live approved plan's decision sections ("" = nothing to add).
+#: The starts after which the context no longer holds the plan: a compaction (rebuilt from a
+#: summary) and a `/clear` (emptied on purpose, to reclaim room between units of a long run;
+#: plan of 2026-12-14). A plain `startup` or `resume` is not replayed: a new session reads its
+#: own plan, and a resumed one still holds it.
+_REBUILT_SOURCES = frozenset({"compact", "clear"})
 
-    Reads one file, and only when `source == "compact"`. The plan is the one the plan gate
+
+def plan_replay(payload: dict[str, Any], limit: int = _MAX_PLAN_REPLAY_CHARS) -> str:
+    """After a compaction or a `/clear`, the approved plan's decision sections ("" = none).
+
+    Reads one file, and only when `source` is `compact` or `clear`. The plan is the one the plan gate
     holds as approved (its marker's first line), so a retired or absent approval replays
     nothing. A plan edited after its approval is not what was approved, and a plan with none
     of the headings has nothing to copy: both get a one-line pointer to the file. Context,
@@ -332,10 +339,10 @@ def plan_replay(payload: dict[str, Any], limit: int = _MAX_PLAN_REPLAY_CHARS) ->
     approved one; an approval whose branch has merged but no edit has yet retired it) are not
     repeated here, so the frame says "holds as approved", not "is in force".
     """
-    if payload.get("source") != "compact":
+    if payload.get("source") not in _REBUILT_SOURCES:
         return ""
     try:
-        from scripts.enforcement import plan_gate  # only a compaction pays for this import
+        from scripts.enforcement import plan_gate  # only a rebuilt context pays for this import
 
         state = plan_gate._State(os.environ)
         approved = plan_gate._first_line(state.marker)
@@ -430,6 +437,42 @@ def epic_state_banner(payload: dict[str, Any]) -> str:
         return ""
 
 
+#: Room for the active-run replay; small, because the queue view is one line per unit plus a
+#: card that `run_queue.MAX_CARD_CHARS` already bounds.
+_MAX_RUN_REPLAY_CHARS = 2_500
+
+
+def run_replay(payload: dict[str, Any]) -> str:
+    """While a long run is active, its queue view on every session start ("" = no run).
+
+    A unit of a long run starts in a fresh context (a headless session, a `/clear`, or after a
+    compaction); this puts the run's state in front of it before it reads anything else. The
+    queue lives under the git directory (`scripts/run_queue.py`), so this is one small file
+    read. Context, not a gate: any fault returns "".
+    """
+    try:
+        from scripts import run_queue  # only a repo with the queue module pays for this
+
+        root = run_queue.runs_root(_project_dir(payload))
+        run = run_queue.active_run(root)
+        if not run:
+            return ""
+        view = run_queue.render(run_queue.load(root, run))
+    except Exception:  # context injection must never wedge a session start
+        return ""
+    if len(view) > _MAX_RUN_REPLAY_CHARS:
+        view = (
+            view[:_MAX_RUN_REPLAY_CHARS].rstrip()
+            + "\n[... cut: run `python scripts/run_queue.py show` ...]"
+        )
+    return (
+        "=== ACTIVE RUN (from the run queue; status changes only through "
+        "scripts/run_queue.py) ===\n"
+        f"{view}\n"
+        "A unit of this run follows docs/dev/run-unit-orientation.md. Context, not a work order.\n\n"
+    )
+
+
 def restore_evidence(payload: dict[str, Any]) -> str:
     """SessionStart: the text to replay into the fresh context ("" = stay silent).
 
@@ -440,6 +483,7 @@ def restore_evidence(payload: dict[str, Any]) -> str:
     """
     notice = (
         epic_state_banner(payload)
+        + run_replay(payload)
         + compaction_notice(payload)
         + compaction_threshold_notice(payload)
     )

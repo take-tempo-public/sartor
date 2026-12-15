@@ -12,7 +12,8 @@ Three entry points, all reached through ``scripts/enforcement/adapters/hook.py``
   ``~/.claude/plans/`` are always allowed, and each one is recorded. Any other edit needs a
   live approval whose plan has not changed since, and that no newer unapproved plan has
   superseded. The approval is retired (archived, never deleted) once its branch has merged or
-  is gone.
+  is gone. The stamp naming that branch follows the main session's edits: a subagent's edit
+  (its payload carries ``agent_id``) binds a stamp only when none exists, and never moves one.
 * ``main(["", "mark-plan-approved"])``: PostToolUse ExitPlanMode. Records the approval.
 * ``main(["", "plan-write-landed"])``: PreToolUse ExitPlanMode (item 143). Refuses approval
   when the last Write/Edit of the plan file never reached it, so the dialog would show the
@@ -410,6 +411,15 @@ def _reconcile(state: _State, payload: Mapping[str, Any], env: Mapping[str, str]
             with contextlib.suppress(OSError):
                 os.utime(state.stamp, None)
 
+    # Only the main session moves the stamp. A subagent's payload carries `agent_id` (the same
+    # discriminator as guards/interrogative_witness.py and guards/block_subagent_git_stash.py);
+    # in the conductor rehearsal of 2026-12-15 a builder's Edit on its own probe branch moved
+    # the stamp there, the branch was deleted, and the approval retired under the main session
+    # (docs/dev/diagnosis/run-rehearsal-conductor-2026-12-14.md, criterion b). With no stamp
+    # yet, a subagent's edit still binds one, or an approval only subagents edited under would
+    # never be bound and never retire (security review of 4fc85b0c).
+    if payload.get("agent_id") and stamped_branch:
+        return GuardResult.allow()
     if cur_branch and cur_branch not in ("main", "master") and stamped_branch != cur_branch:
         base = _ref_sha(gitdir, main_ref)
         if base:

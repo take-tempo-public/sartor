@@ -5,8 +5,9 @@
 > work is built in, what stops a branch, and what the owner finds in the morning. Written after
 > the runs of 2026-12-08, 2026-12-09, 2026-12-13 and 2026-12-14. It is **a** method, not **the**
 > method: other approaches are expected for other kinds of work and other machines, and the
-> section "Other ways to run" names the ones already seen. Each rule that nothing enforces is
-> marked unenforced.
+> section "Other ways to run" names the ones already seen. A second method, one fresh session
+> per unit for runs longer than one context, has its own section. Each rule that nothing
+> enforces is marked unenforced.
 > **Audience:** `dev` — the owner and any agent session planning or running an unattended
 > session in this repo. An outside contributor never needs it.
 > **Authoritative for:** the sitting's required questions, the build order, the memory-kill
@@ -59,6 +60,50 @@ Seen or discussed so far, none adopted as a default:
   the lane as written, with no advance answers needed.
 - **Larger planning or orchestration on a stronger model** and the build on Opus, or Opus for
   both. The owner's note of 2026-12-14 is under "Model use".
+- **One fresh session per unit, started by a script.** Adopted on 2026-12-15 as a second method;
+  the next section.
+- **A conductor session that dispatches a builder subagent per unit.** Rehearsed on 2026-12-15
+  and not adopted (the owner's pick: "Headless loop (Recommended)"). It worked, but the
+  conductor's own context grew 5,000 to 7,000 tokens a unit, the builders got no session-start
+  block and no witness pause, a builder's edit moved the plan approval (fixed since in the plan
+  gate), and charter W-1 Posture says "no multi-agent conductor". The record:
+  [`diagnosis/run-rehearsal-conductor-2026-12-14.md`](diagnosis/run-rehearsal-conductor-2026-12-14.md).
+
+## A second method: one fresh session per unit
+
+For a run longer than one context window. A run on the method above compacts about once an
+hour, and three runs did so 16 to 21 minutes in (the ledger rows are counted in item 225,
+[`work/items/0225-long-runs-fresh-context-per-unit.md`](work/items/0225-long-runs-fresh-context-per-unit.md)).
+Here no session carries the run: a script starts one fresh headless Claude Code session per
+unit, and each one reads the run's state from files, does one unit, records it, and ends.
+
+- **The queue.** `scripts/run_queue.py` holds each unit's status under the git directory (so a
+  status change never makes `gate --result` stale) and changes it only on evidence: `gated` needs
+  a passing `gate --result` on a clean tree, `pushed` needs the remote tip and nothing but the
+  run log committed since the gate. Its module docstring is the reference.
+- **The loop.** The owner starts `python scripts/run_loop.py --run <run>` from their own
+  terminal, not from a Claude session, whose idle background shells the harness can stop. It
+  launches `claude -p` per unit with `--permission-mode auto --permission-prompts none`, logs to
+  `logs/runs/<run>/`, and stops when the queue says nothing may start, when a session fails or
+  times out, or when a unit ends without a status. Its exit codes are in its docstring.
+- **What a unit does** is [`run-unit-orientation.md`](run-unit-orientation.md), the same for
+  every unit. Each unit starts with the queue's view in its session-start block.
+- **The sitting is the same,** plus the unit list: one unit per branch, or per phase of a branch
+  that will not fit one context (a branch of 2026-12-10 compacted four times).
+- **The run log** is `docs/dev/diagnosis/run-<run>.md`: the brief at the top, each unit's
+  entry below it.
+
+What the rehearsal showed (two toy units,
+[`diagnosis/run-rehearsal-loop-2026-12-14.md`](diagnosis/run-rehearsal-loop-2026-12-14.md)):
+every hook fired in each unit, a full gate ran and was waited on inside the headless session, and
+each unit started at about 56,000 tokens and peaked near 75,000. The first attempt failed: with
+no permission flag the unit started in mode `default` and every shell command was denied, which
+is why the loop now passes the mode.
+
+Stated limits (C-0): under `auto` a classifier decides each call, so a unit can be denied a
+command it needs; it then stops or parks, and the queue shows it. A hand edit of the queue file
+is not detected. Toy units show the mechanics, not the scale: whether a night of real units stays
+clear of compaction is measured by the first real run. The memory stop above applies unchanged.
 
 ## What the records show
 
@@ -111,7 +156,8 @@ question 5 although two earlier runs had hit the stop.
 **One approval covers one line of branches.** The plan gate stamps the approval to the branch
 being edited and retires it when that branch merges
 ([`scripts/enforcement/plan_gate.py`](../../scripts/enforcement/plan_gate.py)). Any edit or
-write on a branch stamps it, including a file outside the repo. So make the first edit on the
+write by the main session on a branch stamps it, including a file outside the repo; a
+subagent's edit stamps it only when no stamp exists, and never moves one (since 2026-12-15). So make the first edit on the
 next branch before merging the one before it, or the merge retires the approval with nobody
 there to give another. The run of 2026-12-14 caught this one step short of the merge; its
 log has the detail.

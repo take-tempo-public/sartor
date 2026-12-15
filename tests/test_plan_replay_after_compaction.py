@@ -90,6 +90,10 @@ class TestReplay:
             assert kept in text
         assert "One gate at the tip, one PR" in text
 
+    def test_a_clear_gets_the_same_replay_as_a_compaction(self) -> None:
+        """`/clear` empties the context on purpose between units of a long run (feat/run-queue-loop)."""
+        assert ctx.plan_replay({"source": "clear"}) == ctx.plan_replay(_COMPACT) != ""
+
     def test_the_other_sections_stay_out(self) -> None:
         text = ctx.plan_replay(_COMPACT)
         for dropped in ("CONTEXT-BODY", "BRANCH-BODY", "VERIFY-BODY"):

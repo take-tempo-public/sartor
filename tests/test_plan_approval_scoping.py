@@ -372,6 +372,50 @@ class TestBranchMergeReconciliation:
         key = _project_key(str(repo))
         assert not (home / ".claude" / "plans" / f".approved-branch-{key}").exists()
 
+    def test_a_subagent_edit_on_another_branch_does_not_move_the_stamp(
+        self, tmp_path: Path
+    ) -> None:
+        """Conductor rehearsal, 2026-12-15: a builder subagent's Edit on its probe branch moved
+        the stamp there; the branch was then deleted and the approval retired under the main
+        session. A subagent's payload carries `agent_id`; only the main session moves the stamp.
+        (docs/dev/diagnosis/run-rehearsal-conductor-2026-12-14.md, criterion b.)"""
+        home = tmp_path / "home"
+        (home / ".claude" / "plans").mkdir(parents=True)
+        repo = _make_repo(tmp_path, "repo")
+        _approve_plan(home, str(repo), home / ".claude" / "plans" / "plan.md")
+        stamp = home / ".claude" / "plans" / f".approved-branch-{_project_key(str(repo))}"
+
+        _git(["checkout", "-q", "-b", "feat/work"], cwd=repo)
+        r = _run(
+            CHECK, home=home, project_dir=str(repo), stdin_text=_payload_edit(_edit_file(repo))
+        )
+        assert r.returncode == 0
+        assert stamp.read_text(encoding="utf-8").splitlines()[0] == "branch=feat/work"
+
+        _git(["checkout", "-q", "-b", "probe/builder"], cwd=repo)
+        sub = json.dumps({"tool_input": {"file_path": _edit_file(repo)}, "agent_id": "a1"})
+        r = _run(CHECK, home=home, project_dir=str(repo), stdin_text=sub)
+        assert r.returncode == 0, r.stderr
+        assert stamp.read_text(encoding="utf-8").splitlines()[0] == "branch=feat/work"
+
+        # A subagent's edit with NO stamp yet still binds one, so the approval can retire when
+        # that branch merges or goes (security review of 4fc85b0c: an approval only subagents
+        # ever edited under would otherwise never be bound, and never retire).
+        stamp.unlink()
+        r = _run(CHECK, home=home, project_dir=str(repo), stdin_text=sub)
+        assert r.returncode == 0, r.stderr
+        assert stamp.read_text(encoding="utf-8").splitlines()[0] == "branch=probe/builder"
+        _git(["checkout", "-q", "feat/work"], cwd=repo)
+        stamp.write_text(stamp.read_text(encoding="utf-8").replace("probe/builder", "feat/work"))
+
+        # The main session's own edit still moves it, as before.
+        _git(["checkout", "-q", "probe/builder"], cwd=repo)
+        r = _run(
+            CHECK, home=home, project_dir=str(repo), stdin_text=_payload_edit(_edit_file(repo))
+        )
+        assert r.returncode == 0
+        assert stamp.read_text(encoding="utf-8").splitlines()[0] == "branch=probe/builder"
+
     def test_pr_channel_merge_blocks_the_next_edit(self, tmp_path: Path) -> None:
         """THE acceptance bar. No `gh`/`git merge` TEXT is ever fed to any
         hook here -- the merge happens as a real git operation between two
