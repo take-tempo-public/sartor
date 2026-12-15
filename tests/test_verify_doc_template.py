@@ -891,7 +891,12 @@ class TestGeneratedLineMarker:
 
     def test_no_marker_runs_no_checker(self, monkeypatch: pytest.MonkeyPatch) -> None:
         calls: list[str] = []
-        monkeypatch.setitem(GENERATED_LINE_CHECKERS, "fake", lambda *a: calls.append("x") or [])
+
+        def fake(*_args: object) -> list[str]:
+            calls.append("x")
+            return []
+
+        monkeypatch.setitem(GENERATED_LINE_CHECKERS, "fake", fake)
         assert check_generated_lines("# D\n", _T_V1, _REPO_ROOT) == []
         assert calls == []
 
