@@ -8,7 +8,10 @@ an edit to the original (append-only history).
 - **Content:** built from `docs/dev/AGENT_HANDOFF_TEMPLATE.md`, stamped
   per `docs/dev/prov/SPEC.md` §1, validated with
   `python scripts/verify_doc_template.py <file> docs/dev/AGENT_HANDOFF_TEMPLATE.md --event generated ...`
-  before commit.
+  before commit. The wiki's drift is stated only in the line
+  `python scripts/wiki_freshness.py --line --at <the stamp's commit>` prints; the
+  validator recomputes it and refuses a missing or edited line and a figure typed
+  elsewhere (item 98).
 - **The pointer.** The closing agent generates the one line with
   `python scripts/print_handoff_pointer.py docs/dev/handoffs/<branch-slug>.md`
   — never hand-typed — then immediately re-verifies that exact output with

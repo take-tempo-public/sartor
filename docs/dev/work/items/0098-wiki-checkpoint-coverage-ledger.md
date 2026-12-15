@@ -104,3 +104,12 @@ Built option 1. Consumers were enumerated first in `docs/dev/blast-radius/wiki-c
 - **Tests.** The new tests in `tests/test_wiki_freshness_gate.py` were red first (16 failed). 13 code mutations each turned a test red.
 
 Not done here, and still owed: option 2 (unit b2: `--json`, the generated handoff drift line, the `verify_doc_template.py` refusal); the merge guard's and the reminder's wording; `maintainer-lane.md` step 0 naming the `record` subcommand. No record has been written yet: the first comes from the next scoped pass. Status stays `open`.
+
+### 2026-12-15 -- option 2 built (`feat/wiki-coverage-ledger`, run `loop-2026-12-15`, unit b2)
+
+Built option 2. The dossier `docs/dev/blast-radius/wiki-coverage-ledger.md` gained its b2 section (consumers 19-31) before the first edit to the template or the validator.
+- **The figure at a commit.** `measure_at()` reads the anchor and the ledger as committed at one commit, so the figure can be recomputed later. `python scripts/wiki_freshness.py --json` and `--line` print it (`--at`, default `HEAD`). The plain CLI, `check()` and `drift_count()` are untouched: on `6a1128a5` the guard figure is still 48 / 0 / 48.
+- **The refusal.** The handoff template carries `<!-- generated-line: wiki-freshness -->` in "What just landed" (no verbatim section touched). `scripts/verify_doc_template.py` then runs `check_doc_line()` on the handoff, on every event: exactly one `**Wiki freshness**` line, measured at the stamp's commit, equal to the tool's output there; and no drift figure typed elsewhere in the known shapes. Over the 214 committed handoffs those shapes hit 2 lines, both real typed figures.
+- **Tests.** The new tests were red first. A mutation check of the new code ran against them; the run log entry has the result.
+
+Still open: the merge guard's and the reminder's wording (a guard that governs the run, so not edited in it); a paraphrased figure passes; no ledger record has been written yet, so the coverage path has not run on a real scoped pass. Status stays `open`.

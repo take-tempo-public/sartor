@@ -108,6 +108,94 @@ with `.last_ingest_sha` = `63cad259` (223 commits behind `003aed45`).
 
 ---
 
+## Unit b2 (item 98 option 2): the generated drift line
+
+Written before the first edit to either gated file, 2026-12-15, at `6a1128a5`.
+
+### Surface
+
+- `scripts/wiki_freshness.py`. New, nothing existing changes: `measure_at(repo_root, rev)`
+  (the figure at one commit, read entirely from git objects: the anchor and the ledger as they
+  are at that commit, so anyone can recompute it later), `format_line()`, `--json` and
+  `--line` (both measure at `--at`, default `HEAD`), and `check_doc_line()`, the checker
+  `verify_doc_template.py` calls. The plain CLI, `coverage()`, `drift_count()` and `check()`
+  are untouched, so the merge guard and the reminder read exactly what they read after b1.
+- `scripts/verify_doc_template.py` (gated by the computed fan-in audit, consumers below). New
+  template marker `<!-- generated-line: <kind> -->`. A template carrying it makes `main()`
+  (both events and the no-event mode) run that kind's checker on the doc. `validate()` is
+  unchanged: it stays a pure function of two texts, which every existing test relies on. An
+  unknown kind is an error, never skipped. The one kind, `wiki-freshness`, is imported lazily
+  from `scripts/wiki_freshness.py`, so the validator stays usable on any template without it.
+- `docs/dev/AGENT_HANDOFF_TEMPLATE.md` (gated, contract). The marker and one guidance comment
+  go into "What just landed", a non-verbatim section. **No verbatim section changes**, so no
+  handoff in flight changes its verbatim check. A consumed handoff is checked against the
+  template at its stamp commit (item 135), so every handoff stamped before this commit is
+  never asked for the line.
+
+**The rule the checker enforces (`check_doc_line`):** the doc holds exactly one line starting
+`**Wiki freshness**`; it names the commit it was measured at, which must be the commit the
+doc's stamp names (when the doc has one); and it must equal, character for character, what
+`format_line(measure_at(that commit))` prints. Any other line stating a drift figure in the
+known shapes is refused. The shapes: `N relevant / M covered`, `N un-inspected`,
+`N file(s) changed since the last ingest` / `stale vs HEAD`, and `N commits behind` /
+`un-ingested` / `window` on a line that also says ingest, wiki or checkpoint.
+
+**Measured before building:** the shape detector run over all 214 committed handoffs
+(`docs/dev/handoffs/*.md`) hits 2 lines, both real hand-typed figures:
+`feat-ats-conformance-b2-landed.md:163` ("the wiki checkpoint is 64 commits behind") and
+`fix-plan-approval-marker-pr-merge.md:140` (a pasted "20 file(s) changed since the last
+ingest"). No false hit. Neither file is re-checked: both are stamped before the marker exists.
+
+**Cost:** `measure_at` makes 4 git calls (`rev-parse`, two `git show`, one `git diff`), once
+per validator run on a template carrying the marker; nothing on any other template.
+
+### Enumeration
+
+Run at `6a1128a5` with `git grep -l -F` (tracked files), then `git grep -n` on the code hits.
+
+| Name searched | Files | Code / config / tests |
+|---|---|---|
+| `verify_doc_template` | 278 | `scripts/verify_doc_template.py`, `tests/test_verify_doc_template.py` (the only importer: `git grep -n -E "from scripts.verify_doc_template\|import verify_doc_template"`), `.claude/workflows/n1-baseline.mjs:144,558` (runs it `--event generated`), `scripts/wiki_relevance.py:152` (classifies the file wiki-relevant); comments only in `evals/annotation.py:450`, `claude_context_hook.py:228`, `ledger_spool.py:25`, `plan_gate.py:280`, `work_items.py:28`, `tests/test_c12_disclosure_gate.py:209`, `tests/test_handoff_pointer.py:130`, `tests/test_close_out_copies_in_step.py:120-122` (a string fixture), `tests/test_tree_walk_gate.py:47` |
+| `AGENT_HANDOFF_TEMPLATE` | 277 | `tests/test_verify_doc_template.py` (`TestRealTemplate`, the 150-line test), `tests/test_close_out_copies_in_step.py:29` (reads the verbatim close-out block), `tests/test_n1_pipeline.py:706`, `.claude/workflows/n1-baseline.mjs:324,556`, `scripts/doc_lints.py:257` (a reviewed exception), `scripts/enforcement/blast_radius.py:117` (registry), `require_consumer_enumeration.py:23` (comment), `print_handoff_pointer.py:3` (docstring), `scripts/wiki_relevance.py:229` |
+| `generated-line` | 0 | none: the marker name is new |
+| `--json`, `--line` on `wiki_freshness` | 0 code | only item 98 and `epic-b-render-ats-close.md:168` (prose naming the plan) |
+
+Other templates the validator is run on: `docs/dev/handoffs/EPIC_SPRINT_BRIEF_TEMPLATE.md`
+(n1 pipeline). It carries no marker, so nothing changes for it. The rest of each count is
+prose: handoffs, ledger shards, dossiers, work items, CHANGELOG.
+
+### Consumers (b2)
+
+| # | Site (`path:line`) | Decision | Rationale |
+|---|---|---|---|
+| 19 | `scripts/wiki_freshness.py` | update | `measure_at`, `format_line`, `--json`, `--line`, `check_doc_line`; existing functions untouched. |
+| 20 | `scripts/verify_doc_template.py` | update | the marker and the checker dispatch in `main()`; `validate()` unchanged. |
+| 21 | `docs/dev/AGENT_HANDOFF_TEMPLATE.md` "What just landed" | update | the marker plus a guidance comment naming the command; no verbatim text touched. |
+| 22 | `tests/test_verify_doc_template.py` | update (tests only) | new marker tests, red first. `TestRealTemplate` and the 150-line test call `validate()`, which is unchanged, so they stay green. |
+| 23 | `tests/test_wiki_freshness_gate.py` | update (tests only) | `measure_at`, `--json`, `--line`, `check_doc_line`, red first. |
+| 24 | `tests/test_close_out_copies_in_step.py:29` | no change | reads the verbatim close-out block, which is not edited. |
+| 25 | `tests/test_n1_pipeline.py:706`, `.claude/workflows/n1-baseline.mjs` | no change | the pipeline validates sprint briefs against `EPIC_SPRINT_BRIEF_TEMPLATE.md`, which has no marker; its terminal handoff is the closing agent's, and that agent now owes the line like any other. |
+| 26 | `scripts/doc_lints.py:257` | no change | a reviewed exception keyed on "No LLM calls in", a verbatim line not edited. |
+| 27 | `scripts/enforcement/blast_radius.py:117` | no change | the registry entry's rationale still holds (no verbatim edit). |
+| 28 | `scripts/wiki_relevance.py:152,229` | no change | both files stay wiki-relevant; the wiki-relevance check before the push covers them. |
+| 29 | `docs/dev/handoffs/README.md:10` | update | the validator line gains one sentence on the generated wiki-freshness line. |
+| 30 | `CHANGELOG.md` [Unreleased] | update | a new refusal in the handoff validator. |
+| 31 | every committed handoff | no change | stamped before the marker, so checked against a template without it (item 135's rule). |
+
+### Deferred (b2)
+
+- **Merge guard and reminder wording (sites 6, 7)** stay deferred: the run's plan forbids
+  editing a guard that governs the run. The generated line uses the tool's own words, so the
+  handoff no longer depends on the guard's wording.
+- **`maintainer-lane.md` step 0 naming the `record` subcommand (site 16):** not edited. Step 0
+  tells the closer to run a scoped `/wiki-self-update`, and that command's step 8 (b1) says to
+  append the record. Restating it in step 0 would be a second home for the same instruction.
+- **Paraphrased figures.** The detector catches the known shapes only; "the wiki is about
+  fifty files out of date" passes. Stated, not papered over (C-0): the gate is on the line's
+  presence and truth, and on the shapes seen so far.
+
+---
+
 ## Verification
 
 - The existing freshness, merge-guard and reminder tests run with no ledger file, so they pin

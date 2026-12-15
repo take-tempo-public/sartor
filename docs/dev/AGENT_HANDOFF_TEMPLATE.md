@@ -120,6 +120,15 @@ output.
        auto-stamps timestamps. Outcome buttons on submitted cards.
        ruff ✓  mypy ✓  pytest 22/22 ✓ -->
 
+<!-- generated-line: wiki-freshness -->
+<!-- The wiki's drift is stated in this one line and nowhere else in the handoff.
+     Paste, unedited, the output of
+       python scripts/wiki_freshness.py --line --at <the stamp's commit>
+     It starts `**Wiki freshness**`. scripts/verify_doc_template.py recomputes it
+     at that commit and refuses a missing, edited or second line, and a drift
+     figure typed anywhere else ("N commits behind", "N un-inspected", ...).
+     Item 98 option 2. -->
+
 ---
 
 ## Carried-forward observations (owner decisions in full; everything else on the board)

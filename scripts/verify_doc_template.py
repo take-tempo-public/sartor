@@ -16,6 +16,14 @@ Checks that a doc instantiated from a template:
      (charter W-1.4). The limit is read from the same template text as the
      other two checks, so a doc consumed against its stamp-commit template
      meets the limit of its own day.
+  4. carries each line a template asks to be generated, through a
+     `<!-- generated-line: <kind> -->` line: `main()` (every mode, never
+     `validate()`) runs that kind's checker from `GENERATED_LINE_CHECKERS`; an
+     unknown kind is an error. The one kind, `wiki-freshness` (item 98), makes
+     the doc state wiki drift only through the line
+     `scripts/wiki_freshness.py --line` prints, recomputed at the commit it names.
+     Read from the same template text as checks 1-3, so a doc consumed against a
+     template older than its marker is not asked for the line.
 
 With `--event generated|consumed`, also appends a JSON-lines event to this
 session's ledger shard (`docs/dev/ledger/<session>.jsonl`):
@@ -55,7 +63,7 @@ import os
 import re
 import subprocess
 import sys
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -68,6 +76,7 @@ _FENCE_RE = re.compile(r"^(```|~~~)")
 _STAMP_RE = re.compile(r"^<!--\s*provenance:\s(?P<fields>.*?)\s*-->$")
 _HEX_SHA_RE = re.compile(r"^[0-9a-fA-F]{7,40}$")
 _MAX_LINES_RE = re.compile(r"^<!--\s*max-lines:\s*(\d+)\s*-->$")
+_GENERATED_LINE_RE = re.compile(r"^<!--\s*generated-line:\s*([a-z0-9-]+)\s*-->$")
 
 
 @dataclass(frozen=True)
@@ -298,6 +307,62 @@ def validate(doc_content: str, template_content: str) -> list[str]:
     return errors
 
 
+def generated_line_kinds(template_content: str) -> list[str]:
+    """The kinds named by `<!-- generated-line: <kind> -->` lines in the template, outside
+    fenced code, in order, each once."""
+    kinds: list[str] = []
+    fence: str | None = None
+    for raw_line in template_content.splitlines():
+        line = raw_line.strip()
+        opener = _FENCE_RE.match(line)
+        if opener:
+            if fence is None:
+                fence = opener.group(1)
+            elif opener.group(1) == fence:
+                fence = None
+            continue
+        match = _GENERATED_LINE_RE.match(line) if fence is None else None
+        if match and match.group(1) not in kinds:
+            kinds.append(match.group(1))
+    return kinds
+
+
+def _wiki_freshness_line(doc: str, stamp: str | None, repo_root: Path) -> list[str]:
+    # Imported here, not at the top: only a template carrying the marker needs it, so the
+    # validator stays usable on any other template without the wiki tooling (SPEC: "each
+    # part usable independently").
+    if str(_REPO_ROOT) not in sys.path:
+        sys.path.insert(0, str(_REPO_ROOT))
+    from scripts.wiki_freshness import check_doc_line
+
+    return check_doc_line(doc, stamp, repo_root)
+
+
+#: kind -> checker(doc text, the doc's stamp commit or None, repo root) -> errors.
+#: `wiki-freshness`: item 98 option 2, the drift figure only `wiki_freshness.py --line`
+#: may write (`scripts/wiki_freshness.py` `check_doc_line`).
+GENERATED_LINE_CHECKERS: dict[str, Callable[[str, str | None, Path], list[str]]] = {
+    "wiki-freshness": _wiki_freshness_line,
+}
+
+
+def check_generated_lines(doc_content: str, template_content: str, repo_root: Path) -> list[str]:
+    """Run each generated-line checker the template asks for. A kind this validator has no
+    checker for is an error, never skipped."""
+    errors: list[str] = []
+    stamp = stamp_commit(doc_content)
+    for kind in generated_line_kinds(template_content):
+        checker = GENERATED_LINE_CHECKERS.get(kind)
+        if checker is None:
+            errors.append(
+                f"the template asks for a generated line of unknown kind {kind!r}; "
+                "this validator cannot check it"
+            )
+            continue
+        errors.extend(checker(doc_content, stamp, repo_root))
+    return errors
+
+
 def stamp_commit(doc_content: str) -> str | None:
     """The `commit=` value of the doc's provenance stamp, or `None`.
 
@@ -472,8 +537,10 @@ def main(argv: Sequence[str] | None = None, *, repo_root: Path = _REPO_ROOT) -> 
                     file=sys.stderr,
                 )
             errors = validate(doc_content, own_template)
+            errors.extend(check_generated_lines(doc_content, own_template, repo_root))
     else:
         errors = validate(doc_content, template_content)
+        errors.extend(check_generated_lines(doc_content, template_content, repo_root))
     doc_fingerprint = fingerprint(doc_path)
     doc_rel_path = doc_path.relative_to(repo_root).as_posix()
 

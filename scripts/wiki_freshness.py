@@ -41,6 +41,11 @@ gate's figure is the **un-inspected** count: wiki-relevant paths changed since t
 minus those a record inspected at their current content. The CLI prints all three numbers,
 `N relevant / M covered / K un-inspected`; `check()` and `drift_count()` return K.
 
+**The generated figure (item 98 option 2).** `--json` and `--line` print the figure at one
+commit (`--at`, default `HEAD`), read from git objects alone (`measure_at`). A handoff states
+drift only through the `--line` output; `scripts/verify_doc_template.py` recomputes it with
+`check_doc_line` and refuses a missing, edited or hand-typed figure.
+
 **Silent-by-design cases** (shared with the `wiki-freshness-reminder` hook): no `.last_ingest_sha` file,
 or it holds the sentinel (no 40-char SHA) — "not yet ingested" is a known state, not staleness.
 """
@@ -53,6 +58,7 @@ import json
 import re
 import subprocess
 import sys
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -133,12 +139,14 @@ class Coverage:
     ledger_error: str | None = None
 
 
-def _changed_relevant(repo_root: Path, sha: str) -> dict[str, str | None] | None:
-    """`{path: blob at HEAD or None if deleted}` for every wiki-relevant path changed since
+def _changed_relevant(
+    repo_root: Path, sha: str, head: str = "HEAD"
+) -> dict[str, str | None] | None:
+    """`{path: blob at head or None if deleted}` for every wiki-relevant path changed since
     `sha`, from ONE `git diff --raw`, which carries both the path set `--name-only` gave
     (renames and copies report the new path, as before) and the post-image blob ids.
     None when the diff fails."""
-    result = _run_git(["diff", "--raw", "--no-abbrev", "-z", sha, "HEAD"], cwd=repo_root)
+    result = _run_git(["diff", "--raw", "--no-abbrev", "-z", sha, head], cwd=repo_root)
     if result.returncode != 0:
         return None
     tokens = result.stdout.split("\0")
@@ -191,8 +199,11 @@ def load_ledger(repo_root: Path = REPO_ROOT) -> list[dict[str, Any]]:
     path = repo_root / LEDGER_REL
     if not path.is_file():
         return []
+    return _parse_ledger(path.read_text(encoding="utf-8"))
+
+
+def _parse_ledger(text: str) -> list[dict[str, Any]]:
     records = []
-    text = path.read_text(encoding="utf-8")
     for lineno, line in enumerate(text.splitlines(), start=1):
         if not line.strip():
             continue
@@ -220,8 +231,13 @@ def coverage(repo_root: Path = REPO_ROOT, sha: str | None = None) -> Coverage | 
     changed = _changed_relevant(repo_root, resolved_sha)
     if changed is None:
         return None
+    return _cover(changed, lambda: load_ledger(repo_root))
+
+
+def _cover(changed: dict[str, str | None], load: Callable[[], list[dict[str, Any]]]) -> Coverage:
+    """Split `changed` by the records `load()` returns; a load that fails covers nothing."""
     try:
-        records = load_ledger(repo_root)
+        records = load()
     except (LedgerError, OSError, UnicodeDecodeError) as exc:
         n = len(changed)
         return Coverage(relevant=n, covered=0, uninspected=n, ledger_error=str(exc))
@@ -260,6 +276,163 @@ def check(repo_root: Path = REPO_ROOT) -> tuple[bool, int | None]:
     if drift is None:
         return True, None
     return drift < BLOCK_THRESHOLD, drift
+
+
+# --- the generated figure (item 98 option 2) ------------------------------------------------
+#
+# A handoff states drift only through one line this tool prints (`--line`), measured at one
+# commit from git objects alone, so `scripts/verify_doc_template.py` can recompute it at any
+# later time and refuse a line that differs. The plain CLI and `check()` above read the
+# working-tree ledger; this reads the ledger as committed, so the two agree on a clean tree.
+
+
+@dataclass(frozen=True)
+class Measurement:
+    """The figure at commit `at` (full sha). `anchor` is that commit's `.last_ingest_sha`;
+    both it and `coverage` are None when the commit has no real baseline."""
+
+    at: str
+    anchor: str | None
+    coverage: Coverage | None
+
+
+def _show(repo_root: Path, commit: str, rel: str) -> str | None:
+    """The file `rel` as committed at `commit`, or None when it is not there."""
+    result = _run_git(["show", f"{commit}:{rel}"], cwd=repo_root)
+    return result.stdout if result.returncode == 0 else None
+
+
+def measure_at(repo_root: Path = REPO_ROOT, rev: str = "HEAD") -> Measurement:
+    """The relevant / covered / un-inspected figure at commit `rev`, as it was there: the
+    anchor and the ledger are read from that commit, not the working tree.
+
+    Raises ValueError when `rev` does not resolve or the diff from the anchor fails (the
+    tool prints no figure it could not compute). Cost: four git calls (rev-parse, two
+    `git show`, one `git diff`), whatever the ledger holds."""
+    at = _resolve_commit(repo_root, rev, "commit")
+    anchor_text = _show(repo_root, at, "docs/wiki/.last_ingest_sha")
+    match = _SHA_RE.search(anchor_text or "")
+    if match is None:
+        return Measurement(at=at, anchor=None, coverage=None)
+    anchor = match.group(0)
+    changed = _changed_relevant(repo_root, anchor, at)
+    if changed is None:
+        raise ValueError(f"git diff {anchor[:12]}..{at[:12]} failed; anchor not reachable?")
+    ledger_text = _show(repo_root, at, LEDGER_REL)
+    cov = _cover(changed, lambda: _parse_ledger(ledger_text or ""))
+    return Measurement(at=at, anchor=anchor, coverage=cov)
+
+
+LINE_PREFIX = "**Wiki freshness**"
+_LINE_HEAD = f"{LINE_PREFIX} (generated by `python scripts/wiki_freshness.py --line`; do not edit):"
+_LINE_AT_RE = re.compile(r" at `([0-9a-f]{12})`")
+
+
+def format_line(m: Measurement) -> str:
+    """The one line a handoff carries, exactly as `check_doc_line` will recompute it."""
+    if m.anchor is None or m.coverage is None:
+        return f"{_LINE_HEAD} no full-ingest baseline at `{m.at[:12]}`; nothing to measure."
+    c = m.coverage
+    line = (
+        f"{_LINE_HEAD} {c.relevant} relevant / {c.covered} covered / {c.uninspected} "
+        f"un-inspected wiki-relevant file(s) at `{m.at[:12]}`, since the full ingest at "
+        f"`{m.anchor[:12]}` (block threshold {BLOCK_THRESHOLD})."
+    )
+    if c.ledger_error is not None:
+        line += " Ledger error at this commit: nothing counted as covered."
+    return line
+
+
+def as_json(m: Measurement) -> dict[str, Any]:
+    c = m.coverage
+    return {
+        "schema": 1,
+        "at": m.at,
+        "anchor": m.anchor,
+        "relevant": None if c is None else c.relevant,
+        "covered": None if c is None else c.covered,
+        "uninspected": None if c is None else c.uninspected,
+        "block_threshold": BLOCK_THRESHOLD,
+        "ok": c is None or c.uninspected < BLOCK_THRESHOLD,
+        "ledger_error": None if c is None else c.ledger_error,
+    }
+
+
+#: Drift figures typed by hand, in the shapes seen so far (item 98: "64-commit un-ingested
+#: window", "73 commits behind"; a pasted "20 file(s) changed since the last ingest"). Run
+#: over the 214 committed handoffs on 2026-12-15 these hit 2 lines, both real hand-typed
+#: figures. A paraphrase ("about fifty files out of date") passes: this catches the known
+#: shapes, not every way of saying it (C-0).
+_TYPED_FIGURES = (
+    re.compile(r"\b\d+\s+relevant\s*/\s*\d+\s+covered\b", re.IGNORECASE),
+    re.compile(r"\b\d+\s+un-inspected\b", re.IGNORECASE),
+    re.compile(
+        r"\b\d+\s+file\(s\)\s+(?:changed since the last ingest|stale vs HEAD)", re.IGNORECASE
+    ),
+)
+_TYPED_COMMITS = re.compile(r"\b\d+[- ]commits?\s+(?:behind|un-ingested|window)", re.IGNORECASE)
+_WIKI_WORDS = re.compile(r"ingest|wiki|checkpoint", re.IGNORECASE)
+
+
+def _is_typed_figure(line: str) -> bool:
+    if any(p.search(line) for p in _TYPED_FIGURES):
+        return True
+    return bool(_TYPED_COMMITS.search(line) and _WIKI_WORDS.search(line))
+
+
+def check_doc_line(doc: str, stamp_commit: str | None, repo_root: Path) -> list[str]:
+    """Errors for a doc whose template asks for the generated wiki-freshness line.
+
+    The doc must hold exactly one line starting `**Wiki freshness**` (a leading `- ` is
+    allowed), measured at the commit its stamp names (when it has one), equal to what
+    `format_line(measure_at(<that commit>))` prints. Any other line stating a drift figure
+    in a known shape is refused. Called by `scripts/verify_doc_template.py`."""
+    errors: list[str] = []
+    found: list[tuple[int, str]] = []
+    for n, raw in enumerate(doc.splitlines(), start=1):
+        text = raw.strip()
+        if text.startswith("- "):
+            text = text[2:]
+        if text.startswith(LINE_PREFIX):
+            found.append((n, text))
+        elif _is_typed_figure(raw):
+            errors.append(
+                f"line {n}: a drift figure not produced by the tool ({raw.strip()[:80]!r}); "
+                "state wiki drift only through the generated line"
+            )
+    command = "python scripts/wiki_freshness.py --line --at <the stamp's commit>"
+    if not found:
+        return [f"no generated wiki-freshness line: paste the output of `{command}`, unedited"]
+    if len(found) > 1:
+        lines = ", ".join(str(n) for n, _ in found)
+        return [f"{len(found)} wiki-freshness lines (lines {lines}); keep exactly one", *errors]
+    n, text = found[0]
+    at_match = _LINE_AT_RE.search(text)
+    if at_match is None:
+        return [f"line {n}: names no measured commit, so it is not the tool's output", *errors]
+    try:
+        m = measure_at(repo_root, at_match.group(1))
+    except ValueError as exc:
+        return [f"line {n}: cannot recompute at {at_match.group(1)}: {exc}", *errors]
+    if stamp_commit is not None:
+        try:
+            stamped = _resolve_commit(repo_root, stamp_commit, "stamp commit")
+        except ValueError as exc:
+            return [f"line {n}: {exc}", *errors]
+        if stamped != m.at:
+            return [
+                f"line {n}: measured at {m.at[:12]}, but the doc's stamp names "
+                f"{stamped[:12]}; regenerate with `--at {stamp_commit}`",
+                *errors,
+            ]
+    expected = format_line(m)
+    if text != expected:
+        errors.insert(
+            0,
+            f"line {n}: does not match the tool's output at {m.at[:12]} (hand-typed or "
+            f"edited); the tool prints: {expected}",
+        )
+    return errors
 
 
 def _resolve_commit(repo_root: Path, rev: str, label: str) -> str:
@@ -361,6 +534,25 @@ def _record_main(argv: list[str], repo_root: Path) -> int:
     return 0
 
 
+def _measure_main(argv: list[str], repo_root: Path) -> int:
+    parser = argparse.ArgumentParser(
+        prog="wiki_freshness.py",
+        description="Print the figure at one commit, read from git objects (item 98 option 2).",
+    )
+    shape = parser.add_mutually_exclusive_group(required=True)
+    shape.add_argument("--json", action="store_true", help="the figure as one JSON object")
+    shape.add_argument("--line", action="store_true", help="the line a handoff carries")
+    parser.add_argument("--at", default="HEAD", help="the commit to measure (default HEAD)")
+    args = parser.parse_args(argv)
+    try:
+        m = measure_at(repo_root, args.at)
+    except ValueError as exc:
+        print(f"wiki_freshness: REFUSED — {exc}")
+        return 2
+    print(json.dumps(as_json(m)) if args.json else format_line(m))
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     # Resolve against the invocation's own cwd, not this file's on-disk location — the same
     # "invocation cwd, never the process's ambient/install location" discipline
@@ -370,6 +562,8 @@ def main(argv: list[str] | None = None) -> int:
     root = Path.cwd()
     if args[:1] == ["record"]:
         return _record_main(args[1:], root)
+    if args:
+        return _measure_main(args, root)
     cov = coverage(root)
     if cov is None:
         print(
