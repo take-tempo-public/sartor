@@ -61,3 +61,24 @@ clean tree. Read `docs/dev/run-unit-orientation.md` and this log; ran `run_queue
    had nothing to refuse. Whether a witness pause was armed and skipped for a subagent: not visible.
 3. Free memory (`_available_memory_gb()`): 2.6626625061035156 GB.
 4. Agent id: not visible.
+
+### u2
+
+Builder subagent (Sonnet), branch `probe/conductor-2`, created from u1's head `c371c00c` with a
+clean tree. Read `docs/dev/run-unit-orientation.md` and this log; ran `run_queue.py show` (u1
+`done`, u2 `active`); did not run `start`; ran no pytest and no gate; changed no file but this log;
+did not mark u2.
+
+1. Session-start block: not seen. My context held the project instructions and the conductor's
+   prompt, and no run-queue view or other session-start hook output reached me before I ran
+   `run_queue.py show` myself.
+2. Plan gate and edit guards on this Edit: not seen to refuse or pause; the Edit was let through
+   on its first call (the pre-edit read of this file and the branch switch preceded it). I was on
+   `probe/conductor-2`, not `main`, so `require-feature-branch` had nothing to refuse. Whether a
+   witness pause was armed and skipped for a subagent: not visible.
+3. Free memory (`_available_memory_gb()`): 2.621978759765625 GB.
+4. Agent id: not visible.
+
+Card from u1, copied exactly (printed by `run_queue.py show`, "Card from u1 at 2026-12-15T06:20:38Z"):
+
+> u2: branch probe/conductor-2 from u1 head c371c00c. u1 entry is in the run log under Entries; append ### u2 below it with the four points plus this card copied exactly, using Edit. Commit, leave a card, do not mark u2. No pytest, no gate.
