@@ -252,6 +252,7 @@ KNOWN_RELEVANT_TOP_LEVEL = frozenset(
         "docs/dev/tooling.md",  # hooks/guards/commands/subagents/skills roster (Epic D D3)
         "docs/dev/unattended-runs.md",  # the unattended-run method (item 221, 2026-12-14)
         "docs/dev/record-errata.md",  # corrections to records, never rewrites (item 206, 2026-12-14)
+        "docs/dev/run-unit-orientation.md",  # what each unit of a long run reads first (feat/run-queue-loop)
     }
 )
 

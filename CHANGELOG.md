@@ -13,6 +13,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added: a run queue and a loop driver for long unattended runs, still being trialled (`feat/run-queue-loop`)
+
+- **Why.** Long runs lose their context to compaction about once an hour, and in three runs from 2026-12-11 to 2026-12-13 within 16 to 21 minutes of the start (the provenance ledgers' `compacted` rows). A session rebuilt from a summary then reports its context as whole. The established answer elsewhere is to give each unit of work a fresh context that reads its state from files.
+- **What was added (developer tooling, no product change).** `scripts/run_queue.py` keeps each unit's status under the git directory and refuses a status its evidence does not back: `gated` needs `python -m scripts.gate --result` to pass, `pushed` needs the remote tip to match, `done` needs a clean tree on the unit's branch, `parked` and `stopped` need a reason. `scripts/run_loop.py` starts one fresh headless Claude Code session per unit and stops on the queue's status. `docs/dev/run-unit-orientation.md` is what each unit reads first.
+- **Hook change.** The session-start hook now also runs after `/clear`: it copies back the approved plan's decision sections, as it already did after a compaction, and prints the active run's queue view on every start.
+- **Not adopted yet.** Neither loop shape (fresh headless sessions, or a conductor with builder subagents) is a method of this project until a rehearsal has been run and the owner has chosen.
+
 ### Fixed: the question summary and the bullet reasons no longer show internal ids like `q4` or `b301` (`fix/handle-strip`, item 205)
 
 - **What was wrong.** The short summary above the interview questions sometimes named questions by internal id ("Two scope probes (q4, q5) clarify…", "q4 and q5 directly probe…"). The questions are not numbered on screen, so a reader could not tell which ones were meant. The reason shown on a Compose experience card could name bullet ids the same way. In the test run of 2026-12-10 the summary did this in 40 of 132 runs.

@@ -1,0 +1,312 @@
+"""The run queue refuses a status its evidence does not back, and picks the next unit by one rule.
+
+`scripts/run_queue.py` is what each fresh context of a long run reads and updates. The failure
+every long-run harness names is a unit marked done without the evidence; these tests pin the
+refusals (charter C-11: the status is a mechanism, not a promise).
+"""
+
+from __future__ import annotations
+
+import json
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from scripts import run_queue as rq
+
+
+def _units() -> list[dict[str, object]]:
+    return [
+        {"id": "u1", "branch": "feat/a", "title": "first"},
+        {"id": "u2", "branch": "feat/b"},
+        {"id": "u3", "branch": "feat/c", "independent": True},
+    ]
+
+
+def _checks(
+    *,
+    branch: str | None = "feat/a",
+    head: str | None = "a" * 40,
+    clean: bool = True,
+    gate: tuple[bool, str] = (True, "PASSED"),
+    remote: str | None = "a" * 40,
+) -> rq.Checks:
+    return rq.Checks(
+        current_branch=lambda: branch,
+        head=lambda: head,
+        tree_clean=lambda: clean,
+        gate_passed=lambda: gate,
+        remote_tip=lambda _b: remote,
+    )
+
+
+@pytest.fixture
+def queue() -> dict[str, object]:
+    return rq.new_queue("r1", "plan.md", _units())
+
+
+class TestNewQueue:
+    def test_every_unit_starts_pending(self, queue: dict) -> None:
+        assert [u["status"] for u in queue["units"]] == ["pending"] * 3
+
+    @pytest.mark.parametrize(
+        "units",
+        [
+            [],
+            [{"id": "u1"}],
+            [{"branch": "x"}],
+            [{"id": "u1", "branch": "a"}, {"id": "u1", "branch": "b"}],
+        ],
+    )
+    def test_bad_unit_lists_are_refused(self, units: list) -> None:
+        with pytest.raises(rq.QueueError):
+            rq.new_queue("r1", "plan.md", units)
+
+
+class TestNextUnit:
+    def test_the_first_pending_unit_is_next(self, queue: dict) -> None:
+        picked, _ = rq.next_unit(queue)
+        assert picked is not None and picked["id"] == "u1"
+
+    def test_nothing_starts_while_a_unit_is_active(self, queue: dict) -> None:
+        rq.start(queue, "u1")
+        picked, reason = rq.next_unit(queue)
+        assert picked is None and "active" in reason
+
+    def test_nothing_starts_after_a_stop(self, queue: dict) -> None:
+        rq.start(queue, "u1")
+        rq.mark(queue, "u1", "stopped", _checks(), "hook refused")
+        picked, reason = rq.next_unit(queue)
+        assert picked is None and "stopped" in reason
+
+    def test_after_a_park_a_dependent_unit_waits(self, queue: dict) -> None:
+        rq.start(queue, "u1")
+        rq.mark(queue, "u1", "parked", _checks(), "gate stopped twice")
+        picked, reason = rq.next_unit(queue)
+        assert picked is None and "u2" in reason
+
+    def test_after_a_park_an_independent_unit_may_start(self, queue: dict) -> None:
+        rq.start(queue, "u1")
+        rq.mark(queue, "u1", "parked", _checks(), "gate stopped twice")
+        rq.mark(queue, "u2", "stopped", _checks(), "depends on u1")  # pending -> stopped
+        picked, reason = rq.next_unit(queue)
+        # a stop anywhere ends the run, independent or not
+        assert picked is None and "stopped" in reason
+
+    def test_an_independent_unit_after_a_park_and_a_finish(self) -> None:
+        q = rq.new_queue(
+            "r1",
+            "p",
+            [
+                {"id": "u1", "branch": "feat/a"},
+                {"id": "u2", "branch": "feat/b", "independent": True},
+            ],
+        )
+        rq.start(q, "u1")
+        rq.mark(q, "u1", "parked", _checks(), "two failures")
+        picked, _ = rq.next_unit(q)
+        assert picked is not None and picked["id"] == "u2"
+
+    def test_a_finished_run_says_so(self, queue: dict) -> None:
+        for uid, branch in (("u1", "feat/a"), ("u2", "feat/b"), ("u3", "feat/c")):
+            rq.start(queue, uid)
+            rq.mark(queue, uid, "done", _checks(branch=branch))
+        picked, reason = rq.next_unit(queue)
+        assert picked is None and "finished" in reason
+
+
+class TestStart:
+    def test_only_the_next_unit_may_start(self, queue: dict) -> None:
+        with pytest.raises(rq.QueueError, match="may not start"):
+            rq.start(queue, "u2")
+
+    def test_start_makes_it_active(self, queue: dict) -> None:
+        assert rq.start(queue, "u1")["status"] == "active"
+
+
+class TestMarkRefusals:
+    def test_unknown_status(self, queue: dict) -> None:
+        rq.start(queue, "u1")
+        with pytest.raises(rq.QueueError, match="unknown status"):
+            rq.mark(queue, "u1", "finished", _checks())
+
+    def test_a_pending_unit_cannot_be_marked_done(self, queue: dict) -> None:
+        with pytest.raises(rq.QueueError, match="cannot go from pending to done"):
+            rq.mark(queue, "u1", "done", _checks())
+
+    def test_active_is_reached_only_by_start(self, queue: dict) -> None:
+        with pytest.raises(rq.QueueError):
+            rq.mark(queue, "u1", "active", _checks())
+
+    def test_done_needs_a_clean_tree(self, queue: dict) -> None:
+        rq.start(queue, "u1")
+        with pytest.raises(rq.QueueError, match="uncommitted"):
+            rq.mark(queue, "u1", "done", _checks(clean=False))
+
+    def test_done_needs_the_units_branch(self, queue: dict) -> None:
+        rq.start(queue, "u1")
+        with pytest.raises(rq.QueueError, match="HEAD is on 'main'"):
+            rq.mark(queue, "u1", "done", _checks(branch="main"))
+
+    def test_gated_needs_the_gate_to_have_passed(self, queue: dict) -> None:
+        rq.start(queue, "u1")
+        with pytest.raises(rq.QueueError, match="STALE"):
+            rq.mark(queue, "u1", "gated", _checks(gate=(False, "gate --result: STALE")))
+
+    def test_pushed_needs_gated_first(self, queue: dict) -> None:
+        rq.start(queue, "u1")
+        rq.mark(queue, "u1", "done", _checks())
+        with pytest.raises(rq.QueueError, match="cannot go from done to pushed"):
+            rq.mark(queue, "u1", "pushed", _checks())
+
+    def test_pushed_needs_the_remote_tip_to_be_head(self, queue: dict) -> None:
+        rq.start(queue, "u1")
+        rq.mark(queue, "u1", "gated", _checks())
+        with pytest.raises(rq.QueueError, match="origin/feat/a is at nothing"):
+            rq.mark(queue, "u1", "pushed", _checks(remote=None))
+        with pytest.raises(rq.QueueError, match="is at " + "b" * 40):
+            rq.mark(queue, "u1", "pushed", _checks(remote="b" * 40))
+
+    @pytest.mark.parametrize("status", ["parked", "stopped"])
+    def test_park_and_stop_need_a_reason(self, queue: dict, status: str) -> None:
+        rq.start(queue, "u1")
+        with pytest.raises(rq.QueueError, match="--note"):
+            rq.mark(queue, "u1", status, _checks(), "   ")
+
+    @pytest.mark.parametrize("status", ["parked", "stopped"])
+    def test_park_and_stop_are_final(self, queue: dict, status: str) -> None:
+        rq.start(queue, "u1")
+        rq.mark(queue, "u1", status, _checks(), "why")
+        with pytest.raises(rq.QueueError, match="cannot go from"):
+            rq.mark(queue, "u1", "done", _checks())
+
+
+class TestMarkRecords:
+    def test_the_full_path_records_head_and_events(self, queue: dict) -> None:
+        rq.start(queue, "u1")
+        rq.mark(queue, "u1", "done", _checks())
+        rq.mark(queue, "u1", "gated", _checks())
+        row = rq.mark(queue, "u1", "pushed", _checks(), "PR #1")
+        assert row["status"] == "pushed" and row["head"] == "a" * 40
+        assert [e["status"] for e in row["events"]] == ["active", "done", "gated", "pushed"]
+        assert row["note"] == "PR #1"
+
+
+class TestCardAndRender:
+    def test_render_shows_units_next_and_card(self, queue: dict) -> None:
+        rq.start(queue, "u1")
+        rq.mark(queue, "u1", "done", _checks())
+        rq.set_card(queue, "u2: read the dossier first", by="u1")
+        text = rq.render(queue)
+        assert "u1     done" in text and "Next: u2" in text
+        assert "u2: read the dossier first" in text and "[independent]" in text
+
+    def test_an_empty_card_is_refused(self, queue: dict) -> None:
+        with pytest.raises(rq.QueueError):
+            rq.set_card(queue, "  ", by=None)
+
+    def test_a_long_card_is_bounded(self, queue: dict) -> None:
+        rq.set_card(queue, "x" * 10_000, by="u1")
+        assert len(rq.render(queue)) < rq.MAX_CARD_CHARS + 1_000
+
+
+class TestWaitForGate:
+    def test_pass_fail_and_still_running(self, tmp_path: Path) -> None:
+        log = tmp_path / "gate.log"
+        log.write_text("=== gate: ruff ===\n", encoding="utf-8")
+        assert rq.wait_for_gate(log, 0, poll_seconds=0) == 2
+        log.write_text("x\ngate: FAILED at pytest (exit 1)\n", encoding="utf-8")
+        assert rq.wait_for_gate(log, 0, poll_seconds=0) == 1
+        log.write_text("x\ngate: all steps passed.\n", encoding="utf-8")
+        assert rq.wait_for_gate(log, 0, poll_seconds=0) == 0
+
+    def test_a_missing_log_is_still_running(self, tmp_path: Path) -> None:
+        assert rq.wait_for_gate(tmp_path / "nope.log", 0, poll_seconds=0) == 2
+
+
+@pytest.fixture
+def repo(tmp_path: Path) -> Path:
+    path = tmp_path / "repo"
+    path.mkdir()
+    for argv in (
+        ["init", "-q", "-b", "feat/a"],
+        ["config", "user.email", "t@example.com"],
+        ["config", "user.name", "t"],
+        ["commit", "-q", "--allow-empty", "-m", "c0"],
+    ):
+        subprocess.run(["git", "-C", str(path), *argv], check=True)  # noqa: S603
+    return path
+
+
+class TestCli:
+    def _init(self, repo: Path, tmp_path: Path) -> None:
+        units = tmp_path / "units.json"
+        units.write_text(json.dumps(_units()), encoding="utf-8")
+        assert (
+            rq.main(["init", "--run", "r1", "--plan", "p.md", "--units-file", str(units)], repo)
+            == 0
+        )
+
+    def test_the_queue_lives_under_the_git_dir_not_the_tree(
+        self, repo: Path, tmp_path: Path
+    ) -> None:
+        self._init(repo, tmp_path)
+        assert (repo / ".git" / "sartor-runs" / "r1" / "queue.json").is_file()
+        status = subprocess.run(  # noqa: S603 - fixed argv, local git only
+            ["git", "-C", str(repo), "status", "--porcelain"],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        assert status.stdout == ""
+
+    def test_init_sets_the_active_run_and_close_clears_it(self, repo: Path, tmp_path: Path) -> None:
+        self._init(repo, tmp_path)
+        root = rq.runs_root(repo)
+        assert rq.active_run(root) == "r1"
+        assert rq.main(["close"], repo) == 0
+        assert rq.active_run(root) is None
+
+    def test_a_run_cannot_be_initialised_twice(self, repo: Path, tmp_path: Path) -> None:
+        self._init(repo, tmp_path)
+        units = tmp_path / "units.json"
+        assert (
+            rq.main(["init", "--run", "r1", "--plan", "p.md", "--units-file", str(units)], repo)
+            == 1
+        )
+
+    def test_next_start_mark_done_through_the_cli(
+        self, repo: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        self._init(repo, tmp_path)
+        capsys.readouterr()
+        assert rq.main(["next"], repo) == 0
+        assert capsys.readouterr().out.strip() == "u1"
+        assert rq.main(["start", "u1"], repo) == 0
+        assert rq.main(["next"], repo) == 3
+        assert rq.main(["mark", "u1", "done"], repo) == 0
+        assert rq.load(rq.runs_root(repo), "r1")["units"][0]["status"] == "done"
+
+    def test_a_refusal_exits_1_and_changes_nothing(self, repo: Path, tmp_path: Path) -> None:
+        self._init(repo, tmp_path)
+        rq.main(["start", "u1"], repo)
+        (repo / "dirty.txt").write_text("x", encoding="utf-8")
+        assert rq.main(["mark", "u1", "done"], repo) == 1
+        assert rq.load(rq.runs_root(repo), "r1")["units"][0]["status"] == "active"
+
+    def test_gated_through_the_cli_reads_the_real_gate_result(
+        self, repo: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        """No gate has run in this throwaway repo, so `gate --result` cannot pass; the refusal
+        must come from the gate's own check, not from the module failing to import."""
+        self._init(repo, tmp_path)
+        rq.main(["start", "u1"], repo)
+        capsys.readouterr()
+        assert rq.main(["mark", "u1", "gated"], repo) == 1
+        assert "no recorded gate run" in capsys.readouterr().err
+
+    @pytest.mark.parametrize("bad", ["", "../x", "a/b", ".hidden"])
+    def test_bad_run_ids_are_refused(self, repo: Path, bad: str) -> None:
+        with pytest.raises(rq.QueueError):
+            rq._queue_path(rq.runs_root(repo), bad)
