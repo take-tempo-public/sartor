@@ -106,3 +106,21 @@ Written by the u2 session, from what it saw. Branch `probe/loop-2`, created from
 4. **Session id:** `7e434f3a-6f77-4742-92f2-6a5f1998b808` (`CLAUDE_CODE_SESSION_ID`).
 5. **Card given, copied exactly:**
    `u1 committed its entry at c14fdfb4 on probe/loop-1; shell ran with no approval holds; u1 wrote via Bash heredoc, so plan gate/witness were not exercised. Free memory was 2.8 GB at 05:44Z: check it before the gate.`
+
+**Gate** on `68d88add` (the commit above): `python -u -m scripts.gate` started in the background
+at `2026-12-15T05:45:57Z`, free memory at its start `2.886493682861328` GB. Waited on with
+`run_queue.py wait-gate`: first call printed `gate still running` (exit 2), second `gate passed`
+(exit 0). Nothing else ran beside it. Its last 5 lines:
+
+```
+
+=== gate: work_items check ===
+work_items: OK (225 files)
+
+gate: all steps passed.
+```
+
+`python scripts/run_queue.py mark u2 gated` printed `u2: gated @68d88add` (exit 0).
+
+Not seen: no stop, no hook refusal. The gate's full log was in the session's scratch directory
+and is not kept; its elapsed time was not measured beyond the two wait calls.
