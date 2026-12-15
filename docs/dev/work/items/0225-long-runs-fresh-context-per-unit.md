@@ -15,7 +15,7 @@ refs = [
   "docs/dev/diagnosis/handoff-ledger-shrink-proposal.md",
   "docs/governance/charter.md",
 ]
-summary = "Runs compact about hourly, some within 20 min. Queue, loop and /clear replay built; rehearse both shapes, owner picks."
+summary = "Runs compact about hourly. Queue, loop, /clear replay built; headless loop adopted as a method; first real run pending."
 ```
 
 Filed on 2026-12-14 (session `3283f461`) from the owner's question: "i want to be able to run longer sessions and
@@ -59,9 +59,17 @@ The queue (`scripts/run_queue.py`, statuses checked against their evidence), the
 the orientation (`docs/dev/run-unit-orientation.md`), and the hook change (`clear` in the matcher; plan replay on
 `clear`; the active run's queue view on every start).
 
+Rehearsed on 2026-12-15: the headless loop passed criteria (a) to (f) on its second attempt (the first failed on
+permission mode `default`; the loop now passes `--permission-mode auto --permission-prompts none`), recorded in
+`docs/dev/diagnosis/run-rehearsal-loop-2026-12-14.md`; the conductor shape worked but its context grew per unit and
+its builders moved the plan approval (`docs/dev/diagnosis/run-rehearsal-conductor-2026-12-14.md`). The owner picked
+"Headless loop (Recommended)"; it is written into `docs/dev/unattended-runs.md` as a second method. The plan gate no
+longer lets a subagent's edit move the approval's branch stamp.
+
 ## Open
 
-- The rehearsal of both shapes, then the owner's pick. Nothing is adopted as a method before it.
+- The first real run on the loop: whether a night of real units stays clear of compaction is not shown by toy units.
+  The item closes on that run's record.
 - The handoff shrink (charter W-1.4 draft, template change, size check, migration of the carried blocks): in the
   design, the owner's yes recorded, built in a later session.
 - Not addressed by this item: the harness memory stop (item 221) and stacked PRs without CI (item 224).

@@ -398,7 +398,18 @@ class TestBranchMergeReconciliation:
         assert r.returncode == 0, r.stderr
         assert stamp.read_text(encoding="utf-8").splitlines()[0] == "branch=feat/work"
 
+        # A subagent's edit with NO stamp yet still binds one, so the approval can retire when
+        # that branch merges or goes (security review of 4fc85b0c: an approval only subagents
+        # ever edited under would otherwise never be bound, and never retire).
+        stamp.unlink()
+        r = _run(CHECK, home=home, project_dir=str(repo), stdin_text=sub)
+        assert r.returncode == 0, r.stderr
+        assert stamp.read_text(encoding="utf-8").splitlines()[0] == "branch=probe/builder"
+        _git(["checkout", "-q", "feat/work"], cwd=repo)
+        stamp.write_text(stamp.read_text(encoding="utf-8").replace("probe/builder", "feat/work"))
+
         # The main session's own edit still moves it, as before.
+        _git(["checkout", "-q", "probe/builder"], cwd=repo)
         r = _run(
             CHECK, home=home, project_dir=str(repo), stdin_text=_payload_edit(_edit_file(repo))
         )
