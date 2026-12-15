@@ -92,3 +92,17 @@ Written by the u1 session, from what it saw. Branch `probe/loop-1`, created from
 4. **Session id:** `7886f0b7-c284-4ed9-ac69-7f30796d5284` (`CLAUDE_CODE_SESSION_ID`).
 
 Not seen: the session's permission mode as recorded in its transcript (not read).
+
+### u2, 2026-12-15 05:45Z
+
+Written by the u2 session, from what it saw. Branch `probe/loop-2`, created from u1's head
+`c14fdfb4`.
+
+1. **Session-start block, first line:** `=== ACTIVE RUN (from the run queue; status changes only through scripts/run_queue.py) ===`
+2. **Plan gate / witness:** this entry was appended with the Edit tool. The first Edit was
+   paused by the witness (`PAUSE (interrogative-witness): first Edit/Write since the last user
+   prompt.`); the identical re-run went through. The plan gate refused nothing.
+3. **Free memory:** `2.8077735900878906` GB (`_available_memory_gb`, 05:45Z).
+4. **Session id:** `7e434f3a-6f77-4742-92f2-6a5f1998b808` (`CLAUDE_CODE_SESSION_ID`).
+5. **Card given, copied exactly:**
+   `u1 committed its entry at c14fdfb4 on probe/loop-1; shell ran with no approval holds; u1 wrote via Bash heredoc, so plan gate/witness were not exercised. Free memory was 2.8 GB at 05:44Z: check it before the gate.`
