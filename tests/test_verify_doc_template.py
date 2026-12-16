@@ -958,6 +958,37 @@ class TestGeneratedLineMarker:
         assert repo.consume() == 1
         assert repo.last_event() == "blocked"
 
+    @staticmethod
+    def _generated_then_rules_change(repo: _Repo, monkeypatch: pytest.MonkeyPatch) -> str:
+        """A doc that passes `generated`, after which the checker's verdict turns: what a
+        change to the relevance rules does to an older handoff (item 232)."""
+        verdict: list[str] = []
+        monkeypatch.setitem(GENERATED_LINE_CHECKERS, "fake", lambda *a: list(verdict))
+        repo.template.write_text(_MARKED, encoding="utf-8", newline="\n")
+        _git(["commit", "-q", "-am", "template with the marker"], cwd=repo.root)
+        doc = _handoff(_git(["rev-parse", "--short", "HEAD"], cwd=repo.root))
+        repo.write_doc(doc)
+        assert repo.generate() == 0
+        verdict.append("fake says the rules moved")
+        return doc
+
+    def test_consume_of_an_unchanged_generated_doc_skips_the_line_check(
+        self, repo: _Repo, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        self._generated_then_rules_change(repo, monkeypatch)
+        assert repo.consume() == 0
+        assert repo.last_event() == "consumed"
+
+    def test_consume_of_an_edited_doc_still_runs_the_line_check(
+        self, repo: _Repo, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        doc = self._generated_then_rules_change(repo, monkeypatch)
+        repo.write_doc(doc + "\nEdited after generation.\n")
+        assert repo.consume() == 1
+        err = capsys.readouterr().err
+        assert "fingerprint mismatch" in err
+        assert "fake says the rules moved" in err
+
     def test_the_real_template_asks_for_the_wiki_freshness_line_outside_verbatim(self) -> None:
         template = (_REPO_ROOT / "docs" / "dev" / "AGENT_HANDOFF_TEMPLATE.md").read_text(
             encoding="utf-8"

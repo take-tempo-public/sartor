@@ -11,7 +11,8 @@ an edit to the original (append-only history).
   before commit. The wiki's drift is stated only in the line
   `python scripts/wiki_freshness.py --line --at <the stamp's commit>` prints; the
   validator recomputes it and refuses a missing or edited line and a figure typed
-  elsewhere (item 98).
+  elsewhere (item 98). Picking up a handoff unchanged since that `generated` run
+  does not recompute it (item 232).
 - **The pointer.** The closing agent generates the one line with
   `python scripts/print_handoff_pointer.py docs/dev/handoffs/<branch-slug>.md`
   — never hand-typed — then immediately re-verifies that exact output with

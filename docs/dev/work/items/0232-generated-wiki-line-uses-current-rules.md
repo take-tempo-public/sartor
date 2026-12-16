@@ -3,14 +3,19 @@ schema = 1
 id = 232
 kind = "item"
 title = "The generated wiki-freshness line is recomputed with today's relevance rules, not the commit's"
-status = "open"
+status = "closed"
 decision_owner = "user"
 branches = ["feat/wiki-coverage-ledger"]
 refs = [
   "scripts/wiki_freshness.py:305",
   "scripts/verify_doc_template.py:540",
 ]
+verified_by = [
+  "tests/test_verify_doc_template.py::TestGeneratedLineMarker::test_consume_of_an_unchanged_generated_doc_skips_the_line_check",
+  "tests/test_verify_doc_template.py::TestGeneratedLineMarker::test_consume_of_an_edited_doc_still_runs_the_line_check",
+]
 summary = "A later change to wiki_relevance.py makes an older, unedited handoff fail its consumed check."
+resolution = "At `consumed`, a doc unchanged since its last `generated` record is not checked for the line again."
 ```
 
 Filed 2026-12-15 while landing run `loop-2026-12-15`, after the run's units had finished.
@@ -38,3 +43,10 @@ Choices, none built: at `consumed`, skip the recompute and rely on the ledger fi
 in the line and accept a mismatch only when it differs; or read the rules from the named commit.
 
 ## Updates
+
+### 2026-12-15 -- fixed (the owner: "yes, fix item 232")
+
+`--event consumed` no longer runs the generated-line checkers on a doc whose fingerprint equals its last `generated`
+record. With no record, or a changed doc, they run as before. The first test failed before the change (`BLOCKED`,
+"fake says the rules moved") and passes after it. Not covered: a doc with no `generated` record can still be refused
+after a rule change; nothing shows its figure was ever right, so that refusal stays.

@@ -23,7 +23,9 @@ Checks that a doc instantiated from a template:
      the doc state wiki drift only through the line
      `scripts/wiki_freshness.py --line` prints, recomputed at the commit it names.
      Read from the same template text as checks 1-3, so a doc consumed against a
-     template older than its marker is not asked for the line.
+     template older than its marker is not asked for the line. At `consumed`, a doc
+     unchanged since its last `generated` event is not checked again: it passed then,
+     and the checkers apply today's rules (item 232).
 
 With `--event generated|consumed`, also appends a JSON-lines event to this
 session's ledger shard (`docs/dev/ledger/<session>.jsonl`):
@@ -518,7 +520,11 @@ def main(argv: Sequence[str] | None = None, *, repo_root: Path = _REPO_ROOT) -> 
 
     doc_content = doc_path.read_text(encoding="utf-8")
     template_content = template_path.read_text(encoding="utf-8")
+    doc_fingerprint = fingerprint(doc_path)
+    doc_rel_path = doc_path.relative_to(repo_root).as_posix()
+    prior: str | None = None  # the last `generated` fingerprint; read only at `consumed`
     if args.event == "consumed":
+        prior = latest_generated_fingerprint(read_ledger(ledger_dir), doc_rel_path)
         # A doc being consumed is checked against the template it was written
         # under, not today's. `generated` and the no-event mode check a doc
         # being written now, so they read the working tree.
@@ -537,12 +543,13 @@ def main(argv: Sequence[str] | None = None, *, repo_root: Path = _REPO_ROOT) -> 
                     file=sys.stderr,
                 )
             errors = validate(doc_content, own_template)
-            errors.extend(check_generated_lines(doc_content, own_template, repo_root))
+            # An unchanged doc passed these checks when it was generated, and they apply
+            # today's rules, not that day's: rerunning them can refuse it (item 232).
+            if prior != doc_fingerprint:
+                errors.extend(check_generated_lines(doc_content, own_template, repo_root))
     else:
         errors = validate(doc_content, template_content)
         errors.extend(check_generated_lines(doc_content, template_content, repo_root))
-    doc_fingerprint = fingerprint(doc_path)
-    doc_rel_path = doc_path.relative_to(repo_root).as_posix()
 
     if args.event is None:
         if errors:
@@ -562,9 +569,7 @@ def main(argv: Sequence[str] | None = None, *, repo_root: Path = _REPO_ROOT) -> 
     actor = args.actor or _git("config", "user.name", cwd=repo_root) or "unknown"
     commit = args.commit or _git("rev-parse", "--short", "HEAD", cwd=repo_root) or "unknown"
 
-    ledger_records = read_ledger(ledger_dir)
     if args.event == "consumed":
-        prior = latest_generated_fingerprint(ledger_records, doc_rel_path)
         if prior is None:
             print(
                 f"verify_doc_template: no prior 'generated' ledger record found for "

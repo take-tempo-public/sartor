@@ -182,6 +182,7 @@ prose: handoffs, ledger shards, dossiers, work items, CHANGELOG.
 | 29 | `docs/dev/handoffs/README.md:10` | update | the validator line gains one sentence on the generated wiki-freshness line. |
 | 30 | `CHANGELOG.md` [Unreleased] | update | a new refusal in the handoff validator. |
 | 31 | every committed handoff | no change | stamped before the marker, so checked against a template without it (item 135's rule). |
+| 32 | `scripts/verify_doc_template.py` `main()`, `--event consumed` (item 232, the owner's "yes, fix item 232") | update | a doc whose fingerprint equals its last `generated` record skips the generated-line checkers; no record or a mismatch runs them as before. `generated` and no-event modes are unchanged. Callers of the consumed path: `docs/dev/maintainer-lane.md` step 2 and the handoff template's verbatim block (same command, no edit). `.claude/workflows/n1-baseline.mjs` runs `--event generated` only. Also updated: the module docstring, `docs/dev/handoffs/README.md`, `tests/test_verify_doc_template.py`, `CHANGELOG.md`. |
 
 ### The branch refuter (b2, one read-only Sonnet reviewer over `003aed45..36bbd714`)
 
