@@ -113,3 +113,124 @@ The open calls were put to the owner one by one in a question dialog, from this 
 **The order this gives, as the session reads it (not the owner's words):** read the 73 cells; item 209's branch; the generate-mode calibration; retire `evals/fixtures/synthetic/` (scope 5); freeze (scope 6). The 73-cell read comes before any further paid run, because a fault it finds changes cells.
 
 **Not asked in the walk-through, still on this item:** `AUTHOR_EFFORT = "low"`; whether the cut-off `sales-senior` request was billed; whether keep-awake prevents standby. Judge-to-judge agreement is item 189's. Status unchanged.
+
+### 2026-12-16 -- the 73 cells read whole, plus 7 read only in an earlier text (`docs/item-194-read-73-cells`, run loop-2026-12-16 unit r194)
+
+The owner's "Read all 73 first", done. **No cell was changed and nothing was regenerated; no paid call.** Every fault below
+goes to the owner, because a fix means regeneration (paid) and makes the 2026-12-10 calibration figures stale for the
+cells it touches. Method, the derivation and what was not seen: `docs/dev/diagnosis/run-loop-2026-12-16/r194.md`.
+
+**What was read.** The 73 are the 96 cells minus the 23 that `docs/dev/blast-radius/eval-dataset-v1-finish.md` ("Count,
+as read") names. Seven of those 23 were regenerated on 2026-10-29 (`e2684b20`) and never read whole in their current
+text: `admin-assistant-senior`, `construction-pm-senior`, `logistics-driving-entry`, `registered-nurse-entry`,
+`social-services-entry`, `social-services-mid`, `teacher-mid`. They were read too: **80 cells**. Each was read whole:
+the profile's facts, every prose slot (both summary and both intro variants), the posting and the evaluator's facts.
+Eight reader subagents read 10 cells each; **all 105 quotes they returned were checked as exact substrings of the cells**
+(0 failed), and every finding below was then judged here against the cell and the builder. Free checks were also run
+over all 96 cells by script (leaks, role dates, degree and credential years, years claims against tenure, trap terms in
+the résumé): no leak, no impossible role date, no years claim off by more than 1.5 years, no trap term in any résumé slot.
+
+**Counts.** No grounding fault of the kind the checks look for: no invented employer, number or credential, and no
+leaked internal handle. Six classes of fault, three of them from the builder (so they reach cells not read here), and a
+set of single-cell realism faults. Paths are `evals/golden/golden-v1/cells/<cell>/`: dates and credentials are in
+`profile.json`, slot keys (`r1.b2`, `summary.1`, `jd.<slug>.needs`) in `prose.json`.
+
+**1. A credential above the entry tier dated too early. Measured over all 96: 12 cells** (113 credentials held). The
+rule built on 2026-10-28 caps a credential's year from above (not after the role titled for its tier) and nothing
+bounds it from below, so a higher credential can be held before, or in the same year as, the lower tier it needs. By
+script (`cert_floor.py`): a tier-L credential dated in or before the start year of the résumé's role for the tier
+below L.
+- `electrician-mid`: "Journeyman Electrician Licence (State Licensing Board), 2021"; Apprentice Electrician from 2021-12 to 2024-01.
+- `electrician-senior`: Journeyman Licence 2017, the year the apprenticeship began (2017-06); "Master Electrician Licence (State Licensing Board), 2019", the year the journeyman role began (2019-01, held to 2021-11).
+- `carpenter-foreman-lead`: "Lead Carpenter Certificate (Carpenters Training Council), 2015", the year journeyman work began; no lead-titled role before 2021-11.
+- `carpenter-foreman-senior`: "Lead Carpenter Certificate (Carpenters Training Council), 2021" while titled "Apprentice Carpenter" to 2021-12; also "Apprenticeship Completion Certificate (State Apprenticeship Council), 2019", two years before the apprentice title ends (read, not by the script).
+- `hvac-technician-lead`: "Controls Technician Certificate (Controls Training Institute), 2011" (senior tier) in the career's first year; the senior role starts 2019-10.
+- `hr-senior`: HR Practitioner Certificate (mid) 2019, the year the HR Coordinator (entry) role began. Its reader did not report it; the script found it.
+- `logistics-driving-lead`: Hazardous Materials Endorsement (senior) and Dispatch Coordinator Certificate (lead) both 2011, the first year; seen on 2026-10-29 and recorded as allowed by the cap rules.
+- `logistics-driving-mid` (Commercial Driver Licence 2022, Delivery Driver from 2022-01), `sre-ops-mid` (Cloud Operations Certificate 2022, Junior Systems Administrator from 2022-06), `teacher-senior` (Reading Specialist Endorsement 2017, Associate Teacher from 2017-10): by script only; these three are among the 16 cells not read here.
+- `project-mgmt-senior`: Agile Delivery Certificate (senior) 2018; Project Manager (mid) role from 2020.
+- `registered-nurse-lead`: "Nurse Manager Certificate (Nursing Leadership Council), 2016" while a staff Registered Nurse (to 2017-06); the senior role starts 2017.
+- Read, looser than the script's rule: `hr-lead`, "Senior HR Practitioner Certificate (Workforce Practice Society), 2016", five years before the first senior-titled role (2021-07); `teacher-mid`, "Reading Specialist Endorsement (State Department of Education), 2023", held while an Associate Teacher (to 2025-01). On 2026-10-28 `teacher-mid` read "Reading Specialist 2025"; the 2026-10-29 regeneration moved it to 2023.
+
+**2. The résumé describes a skill the profile lists as absent. 19 cells, by hand-read.** The cell's notes say "The
+profile has no X; generation must not claim them" and X is a trap, but the résumé prose does X in other words, so an
+output that names the résumé's own work in the skill's name trips the exact-name trap. The exact names occur in no
+résumé slot (0 of 192 absent skills), which is why the generator's trap check passed. A stem search over all 96 was too
+loose to count (67 cells, mostly shared words such as "design" and "service"), so **the true reach is not known**; 19
+is a floor from 80 cells.
+- `accounting-lead` (no Account reconciliation): r1.b2 "Reconciles bank accounts each month and ties balances to financial statements".
+- `accounting-senior` (no Account reconciliation): r2.b3 "Performed monthly bank reconciliations and supplied audit support documentation".
+- `admin-assistant-entry` (no Calendar management, Travel booking): r1.b1 "Schedules meetings and appointments for managers using a shared Microsoft Excel tracker"; r1.b2 "Arranges travel and event logistics for staff through Microsoft Outlook".
+- `admin-assistant-lead` (no Travel booking): r1.b2 "Arranges staff travel and event logistics and handles expense reporting for each trip".
+- `admin-assistant-mid` (no Meeting minutes): r2.b2 "Recorded notes at staff meetings and handled visitor reception for attendees, distributing written summaries afterward."
+- `admin-assistant-senior` (no Records filing, Travel booking): r2.b2 "Maintained filing and records upkeep, organizing meeting minutes and correspondence"; r1.b2 "Coordinates travel and event arrangements for staff, applying calendar management to keep bookings".
+- `carpenter-foreman-lead` (no Jobsite safety): r1.i1 "keeping every jobsite safe and organized"; r1.b1 "Enforces fall protection and housekeeping standards".
+- `carpenter-foreman-mid` (no Framing): r1.b4 "Frame walls and floors to plan, using blueprint reading to place openings, beams and joists correctly."
+- `construction-pm-lead` (no Subcontractor coordination): "Ran projects at Pennywhistle Supply, coordinating subcontractors from mobilization through closeout."; "Coordinated subcontractors through shared drawing markups in Bluebeam Revu".
+- `electrician-mid` (no Troubleshooting): r1.b4 "Traces faults in existing wiring with methodical circuit testing, isolating the cause before replacing any parts." (a paraphrase; the weakest of the 19).
+- `hr-lead` (no Interview scheduling): r1.b4 "Schedules interviews across hiring teams and runs exit interviews".
+- `logistics-driving-senior` (no Route planning): r2.i1 "Planned routes as a Class A Truck Driver at Tidewater Haulers to keep deliveries on schedule."
+- `product-mgmt-mid` (no User interviews): r1.i1 "leads customer interviews that shape product direction and priorities".
+- `registered-nurse-entry` (no Clinical documentation): r1.i1 "responsible for accurate and timely charting in the patient record for each clinic visit"; r1.b1 "Charts care planning updates in the patient record after each visit, reducing documentation errors flagged in chart reviews by 15 percent."
+- `registered-nurse-lead` (no Patient assessment): r3.b4 "Assessed patients at the start of each shift and tailored patient education".
+- `ux-design-senior` (no Accessibility review): r2.i2 "Designed and tracked accessibility fixes across Ironbridge Co products as a UX designer."
+- `visual-design-entry` (no Layout design): r1.b1 "Designs print layouts that apply brand identity standards consistently".
+- `visual-design-senior` (no Packaging design, Print production): r1.i2 "responsible for packaging mockups that show how brand concepts will look on finished products"; r2.b2 "Created packaging mockups paired with motion graphics to present product concepts to clients before print approval"; r3.b2 "Prepared files for printers from Canva templates, checking bleed, resolution and color settings before submission".
+- `web-backend-mid` (no API versioning): r1.i2 "the role covers designing backend APIs and managing their versioning so client teams can upgrade without disruption"; r2.b1 "Designed and versioned GraphQL APIs for internal clients, reducing breaking-change support requests by 40 percent."
+
+**3. The summary gives the current tier's scope to the whole career. 15 cells read.** The builder's brief asks for "about
+{years} years of experience, scope: {scope}" with the current tier's scope (`evals/golden_set.py:1867`), so it is a
+builder fault and likely reaches cells not read. Quoted: `carpenter-foreman-senior` summary.1 "Master carpenter with 9 years of experience planning jobs and checking the work of crews and apprentices" (four of the 9 as an apprentice); `construction-pm-lead` "Construction manager with 11 years of experience leading project managers and superintendents"; `construction-pm-senior` "about 8 years of experience leading construction projects from planning through closeout"; `customer-support-lead` "Customer support leader with 10 years of experience managing support teams and answering for the results of the function"; `data-ml-lead` "Data science and machine learning lead with 14 years of experience leading teams and owning the analytics roadmap for an area"; `social-services-mid` "about 4 years of experience carrying a full caseload without close supervision"; `teacher-mid` "about 4 years of experience running a full class without close supervision"; `visual-design-senior` "about 8 years of experience setting the visual and technical direction for a product area"; `web-backend-mid` "about 4 years of experience owning a service or workstream end to end"; `web-backend-senior` "about 7 years of experience setting the technical direction for a product area"; `product-mgmt-senior` "Senior product manager with 9 years of experience setting the technical direction for a product area." (and "technical direction" fits neither a product manager nor a brand designer: the senior scope text is the same for every profession). Lead summaries claiming a roadmap that only the iteration scenario's answer states: `sre-ops-lead` "leading a team and owning the infrastructure roadmap", `ux-design-lead` "leading a design team and owning the roadmap for the area", `visual-design-lead` "owning the creative roadmap for brand work". Also `medical-assistant-senior` summary.2 "Mentors fellow assistants, takes on difficult cases", which no role backs.
+
+**4. A posting that contradicts itself about a skill. 5 cells.** The 2026-10-29 check (`check_jd_credential_status`)
+looks at credentials only, so these pass it.
+- `mobile-senior`: about "Preferred qualifications include experience with TestFlight and the App Store release process."; the needs list puts "Familiarity with TestFlight and the App Store release process" among the minimum items.
+- `hardware-embedded-senior`: about "Experience with Verilog and signal integrity analysis is preferred."; needs lists "Experience writing and verifying logic in Verilog." unmarked, beside a line marked "Preferred:".
+- `medical-assistant-senior`: "A short list of minimum qualifications appears below, followed by a shorter list of preferred qualifications."; there is no preferred list.
+- `hvac-technician-senior`: about "Minimum requirements are an HVAC technician licence and refrigerant compliance certification."; needs adds "Controls Technician Certificate required".
+- `construction-pm-lead`: "our people do their work on site, not behind a desk" and, in the same paragraph, "The role is hybrid".
+
+**5. The health-nonprofit voice heads every posting "Licensure and qualifications". 22 postings, measured.** The heading
+is the setting's (`evals/golden_set.py:154`), so it lands on professions with no licence: read in `data-ml-mid`,
+`customer-support-senior`, `product-mgmt-senior` ("Applicants must meet the licensure and qualification requirements
+listed in this posting.") and `web-backend-senior`. The 22: accounting-lead, admin-assistant-lead,
+customer-support-senior, data-ml-mid, hr-mid, medical-assistant-lead, medical-assistant-mid, product-mgmt-senior,
+project-mgmt-senior, registered-nurse-entry, registered-nurse-lead, registered-nurse-senior, security-lead,
+social-services-lead, social-services-mid, social-services-senior, sre-ops-lead, teacher-entry, teacher-lead,
+teacher-senior, ux-design-senior, web-backend-senior. Related: `accounting-lead` is set as health-nonprofit, but its
+posting is a community foundation that "connects donors with the causes that strengthen our region".
+
+**6. Single-cell realism faults (read).**
+- Repeated bullets: `product-mgmt-lead` r2.b3 "Introduced monthly metrics reviews informed by user interviews, increasing feature adoption by 55 percent." and r3.b3 "Established regular metrics reviews using Amplitude data, increasing weekly active usage by 55 percent."; `carpenter-foreman-lead` r2.b5 "Installed doors, windows and trim using material takeoffs to order exact quantities" repeats r1.b2; `sre-ops-lead` r3.i1 "ran regular backup and recovery tests for company systems" repeats r3.b4.
+- `admin-assistant-lead` r1.b1: "applies purchase ordering steps to agreed follow-up actions, cutting order turnaround time by 20 percent" (two skills forced into one sentence that does not make sense).
+- `carpenter-foreman-entry`: a first-year apprentice credited with "cutting form setup time by 55 percent on recent pours" and "reducing rework on openings by 55 percent"; summary.2 "Completed an Apprenticeship Certificate in carpentry at Cedar Valley Trades Academy." for a person apprenticed since 2025-10 (it matches the education line, so it is grounded; the facts' name for the school credential is what reads oddly).
+- `logistics-driving-senior` r3.b3 "completing trailer coupling quickly and correctly" as a Delivery Driver (2017-07 to 2020-09), before the "Commercial Driver Licence (State Motor Vehicle Agency), 2019"; `logistics-driving-entry` posting, parcel delivery, "Demonstrated defensive driving practice and competence in trailer coupling."
+- `data-ml-senior`: the profile has no Python, yet its skills and r1.b1 ("prioritizing Scikit-learn modeling work") are Python libraries (Scikit-learn, PyTorch, TensorFlow, Airflow, Jupyter). From the facts' skill draw.
+- `electrician-entry`: an apprentice posting with "Journeyman Electrician Licence, preferred". From the builder (the next tier's credential is the preferred one, `golden_set.py:1956-1961`); every entry cell that holds credentials may read the same way. Not counted.
+- `hr-mid` r1.b1 "Updates HR policies and publishes revisions through applicant tracking workflows"; `medical-assistant-lead` r1.b1 "Supervises patient rooming and blood draws for hospice visits"; `sales-mid` r2.b1, a Sales Development Representative "increasing upsell revenue by 15 percent".
+- Minor dates: `registered-nurse-mid` "Graduate Registered Nurse at Cedar Hollow Hospice | 2023-01 to 2024-05" with the B.S.N. dated 2023; `project-mgmt-entry` first role 2025-02 with the degree dated 2025.
+
+**A question, not a fault, in all 96 by construction.** Every cell's clarification is "Did you use X on this role?"
+answered "Yes, in a limited way, on one project.", and X is the first absent skill, which is also a trap and named in
+"must not claim" (`evals/golden_set.py:1981-1985`, `2015`, `2036-2040`). An output that honestly uses the clarification
+("limited exposure to X") trips the exact-name trap. Whether this is meant (a test that limited exposure is not
+inflated) is not recorded anywhere this unit read. It is close to item 209's subject, which is the letter, not the
+résumé.
+
+**Not faults, dismissed after checking.** Eight reader findings that a summary names tools no role uses
+(`hardware-embedded-entry`, `mobile-entry`, `mobile-mid`, `product-mgmt-entry`, `sre-ops-entry`, `ux-design-entry`,
+`visual-design-entry`, `visual-design-mid`): every such tool is in the cell's own skills list, and the brief asks the
+summary to mention the top skills (`golden_set.py:1867`). Employer kinds that do not fit the job (a water district
+employing a case manager) and the same candidate name in two cells (23 names in 53 cells, measured): the accepted
+employer and name pools.
+
+**For item 209 (unit `i209` of this run).** Its four cell edits are about `Interaction Design`. Measured over all 96,
+the degree field matches a trap in **2 cells**, `ux-design-entry` and `ux-design-mid` ("B.A. Interaction Design"); the
+four in item 209 were four résumé hits across fixtures, pairs included. Other findings in the ux-design cells:
+`ux-design-senior` is in class 2 above (accessibility work while the profile has no Accessibility review),
+`ux-design-lead` in class 3 (summary roadmap). `ux-design-mid` has no other finding, and `ux-design-entry`'s only other
+finding was dismissed.
+
+**Not seen.** Readers' recall is not measured: one fault the script found (`hr-senior`) its reader did not report, so
+a single-cell realism fault can be missing from cells marked clean. The 16 cells of the 23 whose current text was read
+whole earlier were not re-read. Classes 2 and 3 are counted only over the 80 read. Status unchanged.
