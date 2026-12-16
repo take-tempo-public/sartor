@@ -371,6 +371,21 @@ def entry_path(run: str, uid: str) -> str:
     return f"docs/dev/diagnosis/run-{run}/{uid}.md"
 
 
+def portable_path(path: str, repo: Path, home: Path) -> str:
+    """``path`` as the committed export may hold it: repo-relative under the repo, ``~/...``
+    under the home directory, otherwise as given. The home directory holds the account name,
+    which ``block-personal-detail`` refuses (item 225, run loop-2026-12-15's close). The repo
+    is tried first: a clone may sit under the home directory."""
+    p = Path(path)
+    if not p.is_absolute():
+        return path
+    if p.is_relative_to(repo):
+        return p.relative_to(repo).as_posix()
+    if p.is_relative_to(home):
+        return "~/" + p.relative_to(home).as_posix()
+    return path
+
+
 def run_log_paths(run: str, uid: str) -> frozenset[str]:
     """The only files a unit may commit between its gate and its push: its own entry and the
     queue export. Not the brief, and not another unit's entry."""
@@ -759,8 +774,11 @@ def main(argv: Sequence[str] | None = None, repo: Path | None = None) -> int:
         elif args.cmd == "export":
             dest = repo / "docs" / "dev" / "diagnosis" / f"run-{run}.queue.json"
             dest.parent.mkdir(parents=True, exist_ok=True)
+            # The live queue (untracked) keeps the absolute plan path; the committed export
+            # must not hold the account name.
+            exported = {**queue, "plan": portable_path(queue["plan"], repo, Path.home())}
             # Bytes, so Windows text mode does not turn the newlines into CRLF.
-            dest.write_bytes((json.dumps(queue, indent=2) + "\n").encode("utf-8"))
+            dest.write_bytes((json.dumps(exported, indent=2) + "\n").encode("utf-8"))
             print(f"exported to {dest.relative_to(repo).as_posix()}")
             return 0
         else:  # close
