@@ -2,7 +2,7 @@
 
 Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-edited. Regenerate with `python -m scripts.work_items board --write`.
 
-**Open 25 / 10 ceiling -- OVER** | Blocked 5 | Deferred 11 | Watching 52 | Epics 7 | Closed 127
+**Open 23 / 10 ceiling -- OVER** | Blocked 5 | Deferred 11 | Watching 54 | Epics 7 | Closed 127
 
 ## Open
 
@@ -22,10 +22,8 @@ Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-e
 - **215** -- A deleted application's id is given to the next application, and the id-keyed routes answer for whoever holds it (`user`) -- SQLite reuses a deleted application id; 21 routes answer by id alone. Stopping it is a migration: decide before 1.1.0.
 - **216** -- Every CI job runs on Linux: there is no Windows or macOS test job (`user`) -- ci.yml has no Windows or macOS job, though the launcher targets all three. Wanted before 1.1.0?
 - **217** -- CodeQL findings never block a merge, and the open alerts are untracked (`user`) -- The required CodeQL checks pass when the scan completes; 276 open alerts on 2026-12-08, 46 high, none reviewed.
-- **218** -- The Docker base image digest is never updated: dependabot.yml has no docker entry (`user`) -- Dockerfile says Dependabot bumps the base digest; dependabot.yml has no docker ecosystem, so nothing does.
 - **221** -- The session harness stops a background gate for low memory: three unattended runs, no mechanism (`user`) -- The harness stopped a gate for low memory in the runs of 12-08, 12-09 and 12-13. A retry rule is agreed; no guard.
 - **224** -- A PR stacked on another branch gets no required checks, and its automatic move to main starts none; ci_wait then errors (exit 2) (`user`) -- PR on another branch gets no CI; its move to main starts none, so ci_wait exits 2. Close and reopen starts it.
-- **225** -- Long unattended runs compact about once an hour; give each unit a fresh context that reads its state from a checked queue (`user`) -- Runs compact about hourly. Queue, loop, /clear replay built; headless loop adopted as a method; first real run pending.
 
 ## Blocked
 
@@ -96,6 +94,8 @@ Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-e
 - **168** -- Measure the Sonnet 5 wiki auditor against the Haiku one it replaced: catch counts and cost per pass (`agent`) -- The auditor moved to Sonnet 5 on a measured miss rate, but its own catch rate and cost per pass are unmeasured.
 - **169** -- Non-human prompt shapes the witness has not seen (scheduled wakeup, cron, usage-limit resume) still arm the pause (`agent`) -- Only a <task-notification> prompt is exempt from arming; other injected turns, not yet observed, still arm it.
 - **178** -- The wiki cite check passes a line cite whose content moved: it checks only that the line exists (`agent`) -- wiki_cites passed 4 line cites that no longer pointed at their claim; 17 bare line cites remain allowed.
+- **218** -- The Docker base image digest is never updated: dependabot.yml has no docker entry (`user`) -- Dockerfile says Dependabot bumps the base digest; dependabot.yml has no docker ecosystem, so nothing does.
+- **225** -- Long unattended runs compact about once an hour; give each unit a fresh context that reads its state from a checked queue (`user`) -- Runs compact about hourly. Queue, loop, /clear replay built; headless loop adopted as a method; first real run pending.
 - **226** -- Commit-time guards miss a renamed-and-edited file, and ruff-changed misses `git -C <dir> commit` (`agent`) -- staged_files drops a renamed+edited file (R status); ruff-changed's commit regex is narrower than the newer guard's.
 - **227** -- The Bash dispatcher does not isolate one guard's exception: a raise in any guard skips every Bash guard (`agent`) -- bash_dispatcher runs all guards in one list comprehension with no try; one exception ends the hook (exit 1).
 - **228** -- Profile and run-state on the page: a handle a new run leaves set, and three gaps in the profile browser tests (`agent`) -- A new run keeps _composeApplicationId; the profile browser tests have three declared gaps.
