@@ -110,4 +110,51 @@ class TestResultFile:
         assert gate.main(["--result"]) == 1
 
     def test_unknown_flag_is_a_usage_error(self, stubbed: dict[str, object]) -> None:
-        assert gate.main(["--fast"]) == 2
+        assert gate.main(["--fastest"]) == 2
+        assert gate.main(["--fast", "--fast"]) == 2
+
+
+class TestFastScope:
+    """Run loop-2026-12-15: a unit's `done` needs every step but the UX tier
+    (docs/dev/blast-radius/run-loop-hardening.md). A fast run must never pass for the gate."""
+
+    def test_fast_skips_only_the_ux_tier_and_records_its_scope(
+        self, stubbed: dict[str, object], monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        ran: list[str] = []
+
+        def run_step(name: str, _cmd: list[str]) -> int:
+            ran.append(name)
+            return 0
+
+        monkeypatch.setattr(gate, "_run_step", run_step)
+        assert gate.main(["--fast"]) == 0
+        assert ran == [name for name, _ in gate._STEPS if name != "pytest -m ux"]
+        assert _record(stubbed)["scope"] == "fast"
+
+    def test_a_full_run_records_full(self, stubbed: dict[str, object]) -> None:
+        assert gate.main([]) == 0
+        assert _record(stubbed)["scope"] == "full"
+
+    def test_the_full_result_refuses_a_fast_run(self, stubbed: dict[str, object]) -> None:
+        assert gate.main(["--fast"]) == 0
+        assert gate.main(["--result"]) == 1
+        assert gate.main(["--result", "--fast"]) == 0
+        assert gate.main(["--fast", "--result"]) == 0
+
+    def test_the_fast_result_accepts_a_full_or_unscoped_run(
+        self, stubbed: dict[str, object]
+    ) -> None:
+        assert gate.main([]) == 0
+        assert gate.main(["--result", "--fast"]) == 0
+        path = stubbed["path"]
+        assert isinstance(path, Path)
+        record = _record(stubbed)
+        del record["scope"]
+        path.write_text(json.dumps(record), encoding="utf-8")
+        assert gate.main(["--result"]) == 0  # a record from before scopes reads as full
+
+    def test_a_failed_fast_run_is_not_a_fast_pass(self, stubbed: dict[str, object]) -> None:
+        stubbed["fail"] = "mypy ."
+        assert gate.main(["--fast"]) == 3
+        assert gate.main(["--result", "--fast"]) == 1

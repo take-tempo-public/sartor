@@ -2,7 +2,7 @@
 
 Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-edited. Regenerate with `python -m scripts.work_items board --write`.
 
-**Open 25 / 10 ceiling -- OVER** | Blocked 5 | Deferred 11 | Watching 51 | Epics 7 | Closed 126
+**Open 25 / 10 ceiling -- OVER** | Blocked 5 | Deferred 11 | Watching 52 | Epics 7 | Closed 127
 
 ## Open
 
@@ -102,6 +102,7 @@ Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-e
 - **229** -- Merge guard: other ways to split a command across heredoc lines were left unprobed when item 211 closed (`agent`) -- Item 211 closed with three heredoc split forms unprobed and the `git -C $DIR` row untraced; carried here.
 - **230** -- The call-log rejection field: an untested keyless row, unverified subkey coverage, and a nameless validator error (`agent`) -- Item 203's rejection field: no test for a keyless row, unchecked subkey coverage, no guard name on a ValueError.
 - **231** -- Two wiki pages omit facts a session saw: the deterministic floor table and route-surface (`agent`) -- code-module-map's deterministic-floor table lacks docx_to_persona_html.py; route-surface misses two users.py behaviours.
+- **234** -- A PreCompact ledger row lands in whatever tree the session shares, on another session's branch (`user`) -- An idle session's compaction wrote a tracked ledger row into a tree on another branch; a gate there goes STALE.
 
 ## Epics
 
@@ -173,7 +174,7 @@ Build the eval redesign (design doc section 9): steps 1-10 are items 181-190, st
 - **197** -- The fabricated-specifics check skips non-bullet lines and false-flags a true derived tenure in a bullet (`agent`) -- compute_fabricated_specifics reads bullets only, and flags a true years figure derived from dates.
 - **209** -- The banned-phrase search marks down a letter for honestly naming a skill the candidate lacks (`user`) -- Grounding 2.50 with a banned-phrase hit, 4.77 without. Owner picked: search the résumé only and fix 4 cells.
 
-## Closed (126)
+## Closed (127)
 
 - 1 -- Quality gate unrunnable by an agent in one shot (2026-07-28, chore/work-item-tracking: root cause found (real ~30min runtime, no mystery kill); -n auto lands for the non-UX tier in scripts/gate.py, cutting it substantially; UX-tier flakiness confirmed as this project's pre-existing, CI-accepted (--reruns 2) characteristic, not a new problem, and deliberately left un-parallelized.)
 - 6 -- PX-39 real-corpus Sonnet-5 baseline (Closed 2026-07-28 (docs/pipeline-truth-and-era4-baseline) with a different deliverable than filed: the analyze+generate split-pair metric this item planned has no subject anymore, because fix/compose-frozen-composition (merged 2026-07-06, one day into this era) retired generate() from the dominant real-corpus path. Defined a new Era 4 in PERFORMANCE_HISTORY.md instead (total LLM wall-clock+cost per application per run_id): frozen path n=13 p50=109.3s $0.2508, legacy path n=2 (86.2s/163.9s, no p50 published). Zero new spend, 128 records copied from owner's E2E clone. Also found the wizard-rail gap that lets a user reach legacy generate() by accident (filed as a new item) and the check_refinement_scope untelemetered-call gap (filed as a new item).)
@@ -301,3 +302,4 @@ Build the eval redesign (design doc section 9): steps 1-10 are items 181-190, st
 - 214 -- A local account path can be committed and pushed before the gate sees it (A commit-time guard, block-personal-detail, refuses a git commit whose staged files hold a finding of the item 213 check (feat/personal-detail-commit-guard, 2026-12-12). It runs in the Claude Code Bash dispatcher and in the opt-in .githooks pre-commit hook, on the staged version of each staged file. Not covered by this close: a commit that stages and commits in one command is seen only by the git hook; --no-verify skips the git hook; there is no edit-time guard.)
 - 219 -- A test can reach the checkout's own database: no default redirect, and the path is outside Config (Points 1 to 3 built and merged as PR #267 (a6dc8bc9): every test runs on a temp database, and a connect to the checkout's real file is refused and fails the test. Point 5, the database path in Config, is not built; filed as item 223 on the owner's pick 2026-12-14. The limits in the 2026-12-13 update stand.)
 - 232 -- The generated wiki-freshness line is recomputed with today's relevance rules, not the commit's (At `consumed`, a doc unchanged since its last `generated` record is not checked for the line again.)
+- 233 -- The headless loop let a unit finish unchecked, a pushed unit skip CI, and one park end the run (done needs gate --fast; a pushed unit must reach green (ci_wait); after-dependencies; per-unit logs.)

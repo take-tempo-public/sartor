@@ -13,6 +13,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed: the headless loop checks more before a unit counts as finished (`feat/run-loop-hardening`, item 233)
+
+- **Why.** The first real overnight run (`loop-2026-12-15`) had four failures. A unit ended `done` on its own files' tests and broke a repo-wide test, which parked the next two units. No pushed unit waited on CI, so a required CodeQL check failed after the run. One park could end the run at the first unit not marked independent. Three branches appended to one run log, and their merges conflicted.
+- **What changed (developer tooling, no product change).**
+  - `python -m scripts.gate --fast` runs every step but the UX tier. It is never the gate: plain `--result` refuses it, and `--result --fast` accepts a fast run or a full one.
+  - `scripts/run_queue.py` refuses `done` without a fast (or full) pass on the committed tree.
+  - A new status `green` needs the pull request's head to be HEAD and `scripts/ci_wait.py` to exit 0, and a unit left at `pushed` is stopped by the loop. One fix round is allowed after a red CI; a second red parks the unit.
+  - Units may name `after`, the earlier units they build on. A park holds back only those units, and the run goes on. A queue made before this keeps its meaning.
+  - Each unit writes its own entry file (`run_queue.py entry`), and only that file may be committed between its gate and its push.
+  - `run_queue.py wait-ci` waits on a background `ci_wait` log.
+- **Cost.** A `done` unit now pays one non-UX test tier, measured on this branch in `docs/dev/blast-radius/run-loop-hardening.md`. A pushed unit pays the CI wall time, on a remote runner, not this machine.
+
 ### Changed: Dependabot no longer proposes a new Python line for the Docker image (`chore/dependabot-python-minor-ignore`, item 218)
 
 - **Why.** The first PR from the `docker` entry (#277) moved `python:3.13-slim` to `3.15-slim`, grouped as "minor-patch". CI tests 3.11 to 3.13 and no PR check builds the image.

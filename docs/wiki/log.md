@@ -4045,3 +4045,22 @@ unfixed certification-requirement defect (item 194).
 **Coverage ledger:** no record appended. This pass is the branch that builds the ledger, inside run `loop-2026-12-15`, whose stop rule forbids lowering the figure the merge guard reads during the run (`docs/dev/blast-radius/wiki-coverage-ledger.md`, "Deferred"). The first record comes from the next scoped pass after merge.
 
 **Checkpoint:** not advanced (scoped pass).
+
+## 2026-12-15 — scoped close-out pass, `feat/run-loop-hardening` (one row edited)
+
+**Mode:** scoped, the branch's own diff `8b378a00..d7733966`. **Wiki-relevant paths** (`is_wiki_relevant()` over the diff): `scripts/gate.py`, `docs/dev/run-unit-orientation.md`, `docs/dev/unattended-runs.md`.
+
+**Edited:** `pages/code-module-map.md`, the `scripts/gate.py` row: one sentence on `--fast` (every step but `pytest -m ux`, `"scope": "fast"`, never the gate: plain `--result` refuses it, `--result --fast` accepts a fast or a full run) and the cite `scripts/gate.py:_FAST_SKIPS`. Author: the Haiku `wiki-scribe`; word-diff checked, nothing removed.
+
+**Verified no-edit:** no page names `run-unit-orientation`, `unattended-runs`, `run_queue` or `run_loop` (grep over `docs/wiki/pages/`).
+
+**Catches, kept apart:**
+- **Cite check** (`wiki_cites --base HEAD --strict-removed`): 0, on every run.
+- **Auditor** (Sonnet, separate context): 16 SUPPORTED / 0 DRIFTED / 0 UNSUPPORTED, 1 page.
+- **Review** (orchestrator): 1. The scribe's clause "is what a unit of a long run passes before `scripts/run_queue.py` marks it `done`" read narrower than the code, because `done` also accepts a full run. The auditor passed it. My rewording named `scripts/run_queue.py`, and `test_relevant_overrides_equal_wiki_cited_mixed_files` then failed, the same trap as b2 of run `loop-2026-12-15`: a wiki cite of a mixed-prefix path needs a `RELEVANT_OVERRIDES` entry, a gated surface this branch's plan does not cover. The clause was dropped; the row now describes only `gate.py`'s own behaviour.
+
+**Lint (scoped):** no page, backlink or index entry added. `tests/test_doc_links.py` and `tests/test_wiki_relevance_classification.py`: 9 passed after the change.
+
+**Coverage ledger:** one record, `--tip d7733966`: `scripts/gate.py` edited, the two run docs verified-no-edit. **Checkpoint:** not advanced (scoped pass).
+
+**Re-recorded at `b57cdde6`:** `docs/dev/unattended-runs.md` changed again after the record above (the sitting rule on other sessions); still cited by no page, so verified no-edit, one more coverage record.

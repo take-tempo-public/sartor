@@ -23,15 +23,18 @@ end. Never start a second unit.
 2. The approved plan the queue names: read its owner's answers, what the approval covers, the
    method and stop rules, what is not in the run, and your unit's own section. Not the rest.
 3. `git status` and `git log --oneline -8`. The tree must be clean; if it is not, stop (step 6).
-4. The run log `docs/dev/diagnosis/run-<run>.md`, its last entry only.
+4. The run's brief `docs/dev/diagnosis/run-<run>.md`: your unit's section only. The entry of
+   the unit your unit depends on (the queue's `[after …]`), in `docs/dev/diagnosis/run-<run>/`,
+   if your unit has one.
 5. Do **not** read the last handoff whole. The plan quoted what the run needs from it.
 
 ## 2. Branch
 
 Your unit's branch is in the queue. If it exists, check it out. If not, create it from the tip
-the unit before you left (its `@head` in the queue), or from `main` when your unit is marked
-independent. The first Edit or Write after the prompt pauses once (the item-87 witness); re-run
-the identical call.
+of the unit it depends on (its `@head` in the queue), or from `main` when it depends on none.
+A branch that will be pushed comes from `main`: a pull request stacked on another branch gets
+no CI (item 224), so it can never reach `green`. The first Edit or Write after the prompt
+pauses once (the item-87 witness); re-run the identical call.
 
 ## 3. Work
 
@@ -40,31 +43,66 @@ Do what your unit's section of the plan says, under every repo rule: evidence be
 bypassed. Write each hard-won fact to its durable home in the turn you learn it (C-8): you may be
 compacted, and nothing else will carry it.
 
+Tool notes, each from run loop-2026-12-15 (unenforced except where named):
+
+- Call `python -m ruff` and `python -m mypy .`, never a bare `ruff` (`verify-binary-on-path`
+  refuses it) and never `mypy` on a file list: b2's two-file mypy missed an error in a test, and
+  its gate failed on it. The fast gate in step 4 enforces the whole-tree run.
+- Edit a gated surface (`scripts/enforcement/blast_radius.py`) only with Edit or Write, never
+  with a script run through the shell: `require-consumer-enumeration` cannot see a shell write
+  (b1 did it once and reverted).
+- When a reviewer finds that a change rests on behaviour the run cannot observe (what
+  Dependabot, GitHub or another service will do once merged), take the narrower setting, or
+  park the unit with the finding as the note. Do not merely reword a comment. c-218 reworded
+  one, and Dependabot then proposed python 3.15.
+- A stop rule in the plan names the harm it prevents. If that harm cannot happen in this run
+  (no unit merges, for one), say so in your entry and do not park on it alone. When the rule
+  names no harm, it binds as written.
+
 A unit that turns out larger than one context should end early as `done` at a commit, with a
 card that says exactly what is left. The next unit picks it up; that is the design, not a
 failure.
 
-## 4. Gate, when the plan asks for one on this unit
+## 4. Gate: the fast gate for `done`, the full gate for `gated`
+
+Every unit gates. A unit that ends `done` passes the **fast gate**, `python -m scripts.gate
+--fast` (every step but the UX tier); a unit the plan pushes passes the **full gate**,
+`python -m scripts.gate`. `run_queue.py` refuses `done` without a fast pass (or a full one) on
+the committed tree. Run loop-2026-12-15's b1 ended `done` on its own files' tests; the
+repo-wide test it broke parked the next two units.
 
 Nothing else runs beside a gate (`unattended-runs.md`, "The build order"). The gate outlasts the
 tool's foreground limit, so:
 
-1. Start `python -m scripts.gate` in the background, its output to a log file in your scratchpad.
+1. Commit first. Start the gate in the background, its output to a log file in your scratchpad.
 2. Wait in the **foreground**: `python scripts/run_queue.py wait-gate <log>` (exit 0 passed, 1
    failed, 2 still running; repeat on 2). Never end your turn to wait for a notification.
-3. On a pass: `python scripts/run_queue.py mark <unit> gated`. It checks
-   `python -m scripts.gate --result` itself and refuses otherwise.
+3. On a pass, mark the unit:
+   - `python scripts/run_queue.py mark <unit> done` checks `gate --result --fast`;
+   - `mark <unit> gated` checks `gate --result`, which refuses a fast run.
 4. A harness memory stop: the plan's memory-stop rule applies.
 
-## 5. Record
+## 5. Record, push, and wait for CI
 
-1. Append an entry to the run log `docs/dev/diagnosis/run-<run>.md`: what was done, commits,
-   the gate's result lines, free memory at the gate's start, every stop and refusal, and what
-   was **not** seen. Commit it on your branch.
+1. `python scripts/run_queue.py entry <unit>` creates your own entry file,
+   `docs/dev/diagnosis/run-<run>/<unit>.md`. Write in it what was done, the commits, the gate's
+   result lines, free memory at the gate's start, every stop and refusal, and what was **not**
+   seen. Commit it on your branch. Never edit the brief or another unit's entry.
 2. Push and open a pull request only if the plan's approval covers it, and only for a `gated`
-   unit; then `mark <unit> pushed`. It checks the remote tip, a clean tree, and that nothing
-   but this run log was committed after the gated commit (anything else needs a new gate).
-3. `python scripts/run_queue.py card "<text>" --by <unit>`: what the next unit must know (what
+   unit. Then `mark <unit> pushed`. It checks the remote tip, a clean tree, and that nothing but
+   your own entry was committed after the gated commit (anything else needs a new gate).
+3. **A pushed unit is not finished until CI is green.**
+   1. Start `python -m scripts.ci_wait <pr>` in the background, its output to a log.
+   2. Wait in the foreground with `python scripts/run_queue.py wait-ci <log>` (exit 0 green, 1
+      not green, 2 still running; repeat on 2).
+   3. On green, `mark <unit> green --pr <pr>`. It re-checks the PR's head and `ci_wait` itself.
+   4. On anything else (a failed check; exit 3, a rerun or a stall; exit 8, the deadline;
+      exit 2, an error), read the log's tail. Exit 1 allows **one fix round**: fix, commit,
+      full gate, `mark <unit> gated`, push, `mark <unit> pushed`, wait again. Exits 2, 3 and 8,
+      and a second red, park the unit with the verdict as the note.
+   5. Do not commit after `green`. The verdict lives in the queue's event; the owner's
+      `export` keeps it.
+4. `python scripts/run_queue.py card "<text>" --by <unit>`: what the next unit must know (what
    is half-done, what to read first, what you ruled out). Short; it is printed into the next
    context.
 
@@ -72,9 +110,11 @@ tool's foreground limit, so:
 
 Mark your unit, exactly once, and end the session with a summary of at most ten lines:
 
-- `done` (committed, clean tree), `gated` or `pushed`, when the work is finished;
+- `done` (committed, clean tree, fast gate passed), `gated`, or `green` (a pushed unit), when
+  the work is finished. A unit left at `pushed` is stopped by the loop, and the run ends;
 - `parked --note "<why>"`, for a stop rule that leaves the run able to go on (a second memory
-  stop, two failed attempts, a measurement that contradicts the plan);
+  stop, two failed attempts, a second red CI, a measurement that contradicts the plan). Only
+  the units that depend on yours wait; the rest of the run goes on;
 - `stopped --note "<why>"`, when no unit should run after you (a hook refusal on something the
   run depends on, a fault in the run's own machinery, anything that needs the owner).
 

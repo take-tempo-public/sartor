@@ -112,3 +112,10 @@ lengths from `loop.log`: 10.9, 12.7, 28.6, 22.4, 22.4 and 53.8 minutes; the long
 - **Seen at the run's close:** `run_queue.py export` wrote the plan's absolute path, account name included, and
   `block-personal-detail` refused the commit. The name was replaced with `<acct>` by hand. Every export will meet this
   until the command writes a placeholder.
+
+### 2026-12-15 -- the loop hardened from the first run's record (`feat/run-loop-hardening`, item 233)
+
+The owner chose to build four mechanisms attended, before the next run. Item 233 holds the work: `done` needs
+`gate --fast`; a pushed unit must reach `green` (`ci_wait` exit 0); units name `after`, so a park holds back only
+its dependents; one run-log entry file per unit. Status unchanged; the owner closes this item (owner line 3 of
+`docs/dev/handoffs/run-loop-2026-12-15.md`).
