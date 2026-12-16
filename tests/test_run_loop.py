@@ -66,8 +66,15 @@ def _session(root: Path, actions: dict[str, tuple[str, int | None]]) -> Callable
                 gate_passed=_OK.gate_passed,
                 remote_tip=_OK.remote_tip,
                 changed_since=_OK.changed_since,
+                fast_gate_passed=lambda: (True, "PASSED (fast)"),
+                pr_head=lambda _pr: "a" * 40,
+                ci_green=lambda _pr: (True, "ci-wait: GREEN (exit 0)"),
             )
-            rq.mark(queue, uid, status, checks, "why" if status in ("parked", "stopped") else "")
+            # A session reaches `pushed` or `green` through the statuses before it.
+            path = {"pushed": ["gated", "pushed"], "green": ["gated", "pushed", "green"]}
+            for step in path.get(status, [status]):
+                note = "why" if step in ("parked", "stopped") else ""
+                rq.mark(queue, uid, step, checks, note, pr=7 if step == "green" else None)
             rq.save(root, queue)
         log_path.parent.mkdir(parents=True, exist_ok=True)
         log_path.write_text("{}\n", encoding="utf-8")
@@ -268,3 +275,37 @@ def test_the_session_gets_no_stdin(tmp_path: Path) -> None:
     assert result.returncode == 0, result.stderr
     text = log.read_text(encoding="utf-8")
     assert "''" in text and "DRIVER-STDIN" not in text
+
+
+# --------------------------------------------------------------------------- run loop-2026-12-15
+
+
+def test_a_unit_that_ends_at_pushed_is_stopped(repo: Path) -> None:
+    """Failure 4: a pushed unit with no CI verdict is not finished; the run stops (exit 5)."""
+    root = _init(repo, _THREE)
+    launcher = _session(root, {"u1": ("pushed", 0)})
+    assert _run(repo, launcher) == 5
+    row = rq.load(root, "r1")["units"][0]
+    assert row["status"] == "stopped" and "no CI verdict" in row["note"]
+    assert len(launcher.calls) == 1  # type: ignore[attr-defined]
+
+
+def test_a_green_unit_is_finished_and_the_run_closes(repo: Path) -> None:
+    root = _init(repo, _THREE[:2])
+    (root / "ACTIVE").write_text("r1\n", encoding="utf-8")
+    assert _run(repo, _session(root, {"u1": ("green", 0), "u2": ("done", 0)})) == 0
+    assert _statuses(root) == ["green", "done"]
+    assert rq.active_run(root) is None
+
+
+def test_a_park_skips_its_dependents_and_runs_later_independent_units(repo: Path) -> None:
+    """Failure 8: the run used to end at the first unit behind a park."""
+    units: list[dict[str, Any]] = [
+        {"id": "u1", "branch": "feat/a"},
+        {"id": "u2", "branch": "feat/a", "after": ["u1"]},
+        {"id": "u3", "branch": "feat/c", "after": []},
+    ]
+    root = _init(repo, units)
+    launcher = _session(root, {"u1": ("parked", 0), "u3": ("done", 0)})
+    assert _run(repo, launcher) == 3
+    assert _statuses(root) == ["parked", "pending", "done"]

@@ -33,6 +33,9 @@ def _checks(
     gate: tuple[bool, str] = (True, "PASSED"),
     remote: str | None = "a" * 40,
     changed: list[str] | None = None,
+    fast: tuple[bool, str] = (True, "PASSED (fast)"),
+    pr_head: str | None = "a" * 40,
+    ci: tuple[bool, str] = (True, "ci-wait: GREEN (exit 0)"),
 ) -> rq.Checks:
     return rq.Checks(
         current_branch=lambda: branch,
@@ -41,6 +44,9 @@ def _checks(
         gate_passed=lambda: gate,
         remote_tip=lambda _b: remote,
         changed_since=lambda _b: [] if changed is None else changed,
+        fast_gate_passed=lambda: fast,
+        pr_head=lambda _pr: pr_head,
+        ci_green=lambda _pr: ci,
     )
 
 
@@ -83,11 +89,18 @@ class TestNextUnit:
         picked, reason = rq.next_unit(queue)
         assert picked is None and "stopped" in reason
 
-    def test_after_a_park_a_dependent_unit_waits(self, queue: dict) -> None:
+    def test_after_a_park_a_dependent_unit_waits_and_a_later_independent_one_starts(
+        self, queue: dict
+    ) -> None:
+        """Run loop-2026-12-15 (failure 8): the scan used to stop at the first dependent unit."""
         rq.start(queue, "u1")
         rq.mark(queue, "u1", "parked", _checks(), "gate stopped twice")
+        picked, _ = rq.next_unit(queue)
+        assert picked is not None and picked["id"] == "u3"
+        rq.start(queue, "u3")
+        rq.mark(queue, "u3", "done", _checks(branch="feat/c"))
         picked, reason = rq.next_unit(queue)
-        assert picked is None and "u2" in reason
+        assert picked is None and "u2" in reason and "u1" in reason
 
     def test_after_a_park_an_independent_unit_may_start(self, queue: dict) -> None:
         rq.start(queue, "u1")
@@ -228,6 +241,27 @@ class TestWaitForGate:
         assert rq.wait_for_gate(tmp_path / "nope.log", 0, poll_seconds=0) == 2
 
 
+def _write_gate_record(repo: Path, *, scope: str | None) -> None:
+    """A passing gate record for the tree as it is now, as `scripts.gate` writes it."""
+    from scripts import gate
+
+    cwd = os.getcwd()
+    os.chdir(repo)
+    try:
+        head, digest = gate._tree_fingerprint()
+    finally:
+        os.chdir(cwd)
+    record: dict[str, object] = {
+        "exit": 0,
+        "failed_step": None,
+        "head": head,
+        "tree_digest": digest,
+    }
+    if scope is not None:
+        record["scope"] = scope
+    (repo / ".git" / gate._RESULT_NAME).write_text(json.dumps(record), encoding="utf-8")
+
+
 @pytest.fixture
 def repo(tmp_path: Path) -> Path:
     path = tmp_path / "repo"
@@ -288,6 +322,8 @@ class TestCli:
         assert capsys.readouterr().out.strip() == "u1"
         assert rq.main(["start", "u1"], repo) == 0
         assert rq.main(["next"], repo) == 3
+        assert rq.main(["mark", "u1", "done"], repo) == 1  # no fast gate has run here
+        _write_gate_record(repo, scope="fast")
         assert rq.main(["mark", "u1", "done"], repo) == 0
         assert rq.load(rq.runs_root(repo), "r1")["units"][0]["status"] == "done"
 
@@ -337,14 +373,14 @@ class TestReviewFindings:
             queue,
             "u1",
             "pushed",
-            _checks(head="b" * 40, remote="b" * 40, changed=["docs/dev/diagnosis/run-r1.md"]),
+            _checks(head="b" * 40, remote="b" * 40, changed=["docs/dev/diagnosis/run-r1/u1.md"]),
         )
         assert row["status"] == "pushed" and row["head"] == "b" * 40
 
     def test_a_push_after_other_files_changed_needs_a_new_gate(self, queue: dict) -> None:
         rq.start(queue, "u1")
         rq.mark(queue, "u1", "gated", _checks(head="a" * 40))
-        changed = ["docs/dev/diagnosis/run-r1.md", "scripts/x.py"]
+        changed = ["docs/dev/diagnosis/run-r1/u1.md", "scripts/x.py"]
         with pytest.raises(rq.QueueError, match=r"scripts/x\.py; gate again"):
             rq.mark(queue, "u1", "pushed", _checks(head="b" * 40, remote="b" * 40, changed=changed))
 
@@ -488,3 +524,237 @@ class TestRealChecks:
         sub = repo / "deep" / "er"
         sub.mkdir(parents=True)
         assert rq.toplevel(sub).resolve() == repo.resolve()
+
+
+# --------------------------------------------------------------------------- run loop-2026-12-15
+# Each class below pins one mechanism the run's record asked for (plan of session 0c15a064,
+# docs/dev/blast-radius/run-loop-hardening.md).
+
+
+def _to_pushed(queue: dict, uid: str = "u1") -> None:
+    rq.start(queue, uid)
+    rq.mark(queue, uid, "gated", _checks())
+    rq.mark(queue, uid, "pushed", _checks())
+
+
+class TestDoneNeedsAFastGate:
+    """Failures 1 and 2: b1 ended `done` on a hand-picked test list; b2's mypy covered two files."""
+
+    def test_done_is_refused_without_a_fast_pass(self, queue: dict) -> None:
+        rq.start(queue, "u1")
+        with pytest.raises(rq.QueueError, match="fast gate has not passed"):
+            rq.mark(queue, "u1", "done", _checks(fast=(False, "gate --result: STALE")))
+
+    def test_done_is_accepted_with_one(self, queue: dict) -> None:
+        rq.start(queue, "u1")
+        assert rq.mark(queue, "u1", "done", _checks())["status"] == "done"
+
+    def test_the_default_check_fails_closed(self, queue: dict) -> None:
+        rq.start(queue, "u1")
+        bare = rq.Checks(
+            current_branch=lambda: "feat/a",
+            head=lambda: "a" * 40,
+            tree_clean=lambda: True,
+            gate_passed=lambda: (True, ""),
+            remote_tip=lambda _b: "a" * 40,
+            changed_since=lambda _b: [],
+        )
+        with pytest.raises(rq.QueueError, match="fast gate"):
+            rq.mark(queue, "u1", "done", bare)
+
+
+class TestGreenNeedsCi:
+    """Failure 4: no pushed unit waited on CI, so CodeQL's finding waited for the morning."""
+
+    def test_green_is_a_finished_status_and_pushed_is_not(self) -> None:
+        assert "green" in rq.FINISHED and "pushed" not in rq.FINISHED
+
+    def test_green_needs_a_pr_number(self, queue: dict) -> None:
+        _to_pushed(queue)
+        with pytest.raises(rq.QueueError, match="--pr"):
+            rq.mark(queue, "u1", "green", _checks())
+
+    def test_green_needs_the_prs_head_to_be_the_units_head(self, queue: dict) -> None:
+        _to_pushed(queue)
+        with pytest.raises(rq.QueueError, match="PR #7's head"):
+            rq.mark(queue, "u1", "green", _checks(pr_head="b" * 40), pr=7)
+        with pytest.raises(rq.QueueError, match="PR #7's head"):
+            rq.mark(queue, "u1", "green", _checks(pr_head=None), pr=7)
+
+    @pytest.mark.parametrize(
+        "verdict",
+        [
+            "ci-wait: NOT GREEN - required check failed (exit 1)",
+            "ci-wait: ERROR (exit 2)",
+            "ci-wait: GREEN WITH RERUNS OR A PRE-DRAIN STALL (exit 3)",
+            "ci-wait: PENDING AT DEADLINE (exit 8)",
+        ],
+    )
+    def test_green_is_refused_on_any_ci_wait_verdict_but_0(self, queue: dict, verdict: str) -> None:
+        _to_pushed(queue)
+        with pytest.raises(rq.QueueError, match="CI is not green"):
+            rq.mark(queue, "u1", "green", _checks(ci=(False, verdict)), pr=7)
+
+    def test_green_is_refused_after_a_commit_since_the_push(self, queue: dict) -> None:
+        _to_pushed(queue)
+        with pytest.raises(rq.QueueError, match="since the push"):
+            rq.mark(queue, "u1", "green", _checks(head="c" * 40, pr_head="c" * 40), pr=7)
+
+    def test_green_records_the_pr_and_the_verdict(self, queue: dict) -> None:
+        _to_pushed(queue)
+        row = rq.mark(queue, "u1", "green", _checks(), pr=7)
+        assert row["status"] == "green" and row["pr"] == 7
+        assert "GREEN (exit 0)" in row["events"][-1]["note"]
+
+    def test_green_is_reached_only_from_pushed(self, queue: dict) -> None:
+        rq.start(queue, "u1")
+        rq.mark(queue, "u1", "gated", _checks())
+        with pytest.raises(rq.QueueError, match="cannot go from gated to green"):
+            rq.mark(queue, "u1", "green", _checks(), pr=7)
+
+    def test_one_fix_round_after_a_red_ci_then_it_must_park(self, queue: dict) -> None:
+        _to_pushed(queue)
+        assert rq.mark(queue, "u1", "gated", _checks())["ci_rounds"] == 1
+        rq.mark(queue, "u1", "pushed", _checks())
+        with pytest.raises(rq.QueueError, match="second red CI"):
+            rq.mark(queue, "u1", "gated", _checks())
+        assert rq.mark(queue, "u1", "parked", _checks(), "CI red twice")["status"] == "parked"
+
+
+class TestAfter:
+    """Failure 8: a park blocks only the units that depend on it."""
+
+    @pytest.mark.parametrize(
+        "units",
+        [
+            [{"id": "u1", "branch": "a", "after": ["u2"]}, {"id": "u2", "branch": "b"}],
+            [{"id": "u1", "branch": "a", "after": ["u1"]}],
+            [{"id": "u1", "branch": "a"}, {"id": "u2", "branch": "b", "after": ["zz"]}],
+            [{"id": "u1", "branch": "a"}, {"id": "u2", "branch": "b", "after": "u1"}],
+            [
+                {"id": "u1", "branch": "a"},
+                {"id": "u2", "branch": "b", "after": ["u1"], "independent": True},
+            ],
+        ],
+    )
+    def test_bad_after_lists_are_refused(self, units: list) -> None:
+        with pytest.raises(rq.QueueError, match="after"):
+            rq.new_queue("r1", "p", units)
+
+    def test_a_park_blocks_its_dependents_transitively_and_nothing_else(self) -> None:
+        q = rq.new_queue(
+            "r1",
+            "p",
+            [
+                {"id": "u1", "branch": "a"},
+                {"id": "u2", "branch": "a", "after": ["u1"]},
+                {"id": "u3", "branch": "c", "after": []},
+                {"id": "u4", "branch": "a", "after": ["u2"]},
+                {"id": "u5", "branch": "e", "after": ["u3"]},
+            ],
+        )
+        rq.start(q, "u1")
+        rq.mark(q, "u1", "parked", _checks(branch="a"), "two failures")
+        ran = []
+        reason = ""
+        while True:
+            picked, reason = rq.next_unit(q)
+            if picked is None:
+                break
+            ran.append(picked["id"])
+            rq.start(q, picked["id"])
+            rq.mark(q, picked["id"], "done", _checks(branch=picked["branch"]))
+        assert ran == ["u3", "u5"]
+        assert "u2" in reason and "u4" in reason
+
+    def test_a_unit_starts_once_its_dependency_finished(self) -> None:
+        q = rq.new_queue(
+            "r1", "p", [{"id": "u1", "branch": "a"}, {"id": "u2", "branch": "b", "after": ["u1"]}]
+        )
+        rq.start(q, "u1")
+        rq.mark(q, "u1", "done", _checks(branch="a"))
+        picked, _ = rq.next_unit(q)
+        assert picked is not None and picked["id"] == "u2"
+
+    def test_an_old_queue_row_with_no_after_keeps_its_meaning(self, queue: dict) -> None:
+        for row in queue["units"]:
+            row.pop("after", None)
+        rq.start(queue, "u1")
+        rq.mark(queue, "u1", "parked", _checks(), "why")
+        picked, _ = rq.next_unit(queue)
+        assert picked is not None and picked["id"] == "u3"  # u2 depended on u1; u3 independent
+        for row in queue["units"]:
+            assert "after" not in row  # read, never rewritten
+
+    def test_render_names_each_units_dependencies(self) -> None:
+        q = rq.new_queue(
+            "r1", "p", [{"id": "u1", "branch": "a"}, {"id": "u2", "branch": "b", "after": ["u1"]}]
+        )
+        assert "[after u1]" in rq.render(q)
+
+
+class TestPerUnitRunLog:
+    """Failure 7: three branches appended to one run log and conflicted at merge."""
+
+    def test_only_the_units_own_entry_and_the_export_may_follow_the_gate(self) -> None:
+        assert rq.run_log_paths("r1", "u1") == frozenset(
+            {"docs/dev/diagnosis/run-r1/u1.md", "docs/dev/diagnosis/run-r1.queue.json"}
+        )
+
+    def test_a_push_after_another_units_entry_or_the_brief_changed_needs_a_new_gate(
+        self, queue: dict
+    ) -> None:
+        rq.start(queue, "u1")
+        rq.mark(queue, "u1", "gated", _checks())
+        b = "b" * 40
+        for other in ("docs/dev/diagnosis/run-r1/u2.md", "docs/dev/diagnosis/run-r1.md"):
+            with pytest.raises(rq.QueueError, match="gate again"):
+                rq.mark(queue, "u1", "pushed", _checks(head=b, remote=b, changed=[other]))
+        own = ["docs/dev/diagnosis/run-r1/u1.md"]
+        row = rq.mark(queue, "u1", "pushed", _checks(head=b, remote=b, changed=own))
+        assert row["status"] == "pushed"
+
+
+class TestWaitForCi:
+    def test_the_verdict_line_decides(self, tmp_path: Path) -> None:
+        log = tmp_path / "ci.log"
+        assert rq.wait_for_ci(log, 0, poll_seconds=0) == 2
+        log.write_text("ci-wait: gh pr checks 7 --watch  (deadline 30 min)\n", encoding="utf-8")
+        assert rq.wait_for_ci(log, 0, poll_seconds=0) == 2
+        log.write_text("x\nci-wait: GREEN (exit 0)\n", encoding="utf-8")
+        assert rq.wait_for_ci(log, 0, poll_seconds=0) == 0
+        for code in (1, 2, 3, 8):
+            log.write_text(f"x\nci-wait: SOMETHING (exit {code})\n", encoding="utf-8")
+            assert rq.wait_for_ci(log, 0, poll_seconds=0) == 1
+
+
+class TestHardeningCli:
+    def _init(self, repo: Path, tmp_path: Path) -> None:
+        units = tmp_path / "units.json"
+        units.write_text(json.dumps(_units()), encoding="utf-8")
+        assert (
+            rq.main(["init", "--run", "r1", "--plan", "p.md", "--units-file", str(units)], repo)
+            == 0
+        )
+
+    def test_entry_scaffolds_the_units_own_file_once(self, repo: Path, tmp_path: Path) -> None:
+        self._init(repo, tmp_path)
+        assert rq.main(["entry", "u1"], repo) == 0
+        path = repo / "docs" / "dev" / "diagnosis" / "run-r1" / "u1.md"
+        text = path.read_bytes().decode("utf-8")
+        assert text.startswith("# Run r1, unit u1") and "\r" not in text
+        assert rq.main(["entry", "u1"], repo) == 1  # never overwritten
+        assert rq.main(["entry", "nope"], repo) == 1
+
+    def test_the_full_gate_check_refuses_a_fast_record(self, repo: Path) -> None:
+        _write_gate_record(repo, scope="fast")
+        checks = rq.real_checks(repo)
+        ok, text = checks.fast_gate_passed()
+        assert ok, text
+        ok, text = checks.gate_passed()
+        assert not ok and "--fast" in text
+
+    def test_the_fast_check_accepts_a_full_record(self, repo: Path) -> None:
+        _write_gate_record(repo, scope=None)
+        ok, text = rq.real_checks(repo).fast_gate_passed()
+        assert ok, text

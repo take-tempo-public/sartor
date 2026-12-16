@@ -12,18 +12,20 @@ since 2026-12-08), and a driver waiting hours for its units is exactly that.
 
 After each unit, by the unit's status in the queue:
 
-- ``done``, ``gated`` or ``pushed``: go on to the next unit, if ``next`` gives one.
-- ``parked``: go on only if the queue's own rule allows the next unit (it must be marked
-  independent); otherwise stop.
+- ``done``, ``gated`` or ``green``: go on to the next unit, if ``next`` gives one.
+- ``parked``: go on to the next unit that does not depend on the parked one (the queue's
+  ``after``); stop when every unit left depends on it.
 - ``stopped``: stop.
-- still ``active`` (the session ended without marking it), a non-zero exit, or a timeout:
-  mark it ``stopped`` with the reason, and stop.
+- still ``active`` or ``pushed`` (the session ended without a final status: a pushed unit has
+  no CI verdict yet), a non-zero exit, or a timeout: mark it ``stopped`` with the reason, and
+  stop.
 
 Exit codes: 0 every unit finished its work (the run is then closed, so the session-start hook
 stops printing it), or the unit cap was reached with a unit still able to start; 3 the queue
-says nothing may start (a stop, a park with a dependent unit next), the run left active so the
-next session sees it; 4 a unit's session failed (non-zero exit or timeout); 5 a unit ended
-without a status; 2 a usage or setup error.
+says nothing may start (a stop, or a park every remaining unit depends on), the run left
+active so the next session sees it; 4 a unit's session failed (non-zero exit or timeout); 5 a
+unit ended without a final status (still active, or pushed with no CI verdict); 2 a usage or
+setup error.
 
 **Permissions are passed, not inherited.** Each unit runs with ``--permission-mode auto`` and
 ``--permission-prompts none`` (``build_argv``). Relying on the clone's settings failed in the
@@ -160,13 +162,15 @@ def run_loop(
         queue = rq.load(root, run)
         row = rq.unit(queue, uid)
         _say(loop_log, f"unit {uid}: exit {code}, status {row['status']}, {minutes:.1f} min")
-        if code != 0 or row["status"] == "active":
+        if code != 0 or row["status"] in ("active", "pushed"):
             failed = code != 0
             why = (
                 "the session outran its time limit"
                 if code is None
                 else f"the session exited {code}"
                 if failed
+                else "the session ended at pushed with no CI verdict (green or a park)"
+                if row["status"] == "pushed"
                 else "the session ended without marking the unit"
             )
             if row["status"] not in ("parked", "stopped"):

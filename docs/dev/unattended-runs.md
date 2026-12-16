@@ -78,9 +78,15 @@ Here no session carries the run: a script starts one fresh headless Claude Code 
 unit, and each one reads the run's state from files, does one unit, records it, and ends.
 
 - **The queue.** `scripts/run_queue.py` holds each unit's status under the git directory (so a
-  status change never makes `gate --result` stale) and changes it only on evidence: `gated` needs
-  a passing `gate --result` on a clean tree, `pushed` needs the remote tip and nothing but the
-  run log committed since the gate. Its module docstring is the reference.
+  status change never makes `gate --result` stale) and changes it only on evidence:
+  - `done` needs `gate --fast` (every step but the UX tier) to have passed;
+  - `gated` needs the full gate;
+  - `pushed` needs the remote tip, and nothing but the unit's own entry committed since the gate;
+  - `green` needs the PR's head and `ci_wait` exit 0.
+
+  A unit that ends at `pushed` is stopped by the loop. Each unit names the earlier units it
+  builds on (`after`), so a park holds back only its dependents. Its module docstring is the
+  reference.
 - **The loop.** The owner starts `python scripts/run_loop.py --run <run>` from their own
   terminal, not from a Claude session, whose idle background shells the harness can stop. It
   launches `claude -p` per unit with `--permission-mode auto --permission-prompts none`, logs to
@@ -89,9 +95,23 @@ unit, and each one reads the run's state from files, does one unit, records it, 
 - **What a unit does** is [`run-unit-orientation.md`](run-unit-orientation.md), the same for
   every unit. Each unit starts with the queue's view in its session-start block.
 - **The sitting is the same,** plus the unit list: one unit per branch, or per phase of a branch
-  that will not fit one context (a branch of 2026-12-10 compacted four times).
-- **The run log** is `docs/dev/diagnosis/run-<run>.md`: the brief at the top, each unit's
-  entry below it.
+  that will not fit one context (a branch of 2026-12-10 compacted four times). Each unit's
+  `after` is decided there; mark a unit `after: []` unless it truly builds on another, so a
+  park does not end the night.
+- **The run log** is the brief, `docs/dev/diagnosis/run-<run>.md`, landed on `main` before the
+  loop starts, and one entry file per unit, `docs/dev/diagnosis/run-<run>/<unit>.md`
+  (`run_queue.py entry`). Branches never append to the same file, which is what made
+  2026-12-15's morning merges conflict.
+
+What the first real run showed (`loop-2026-12-15`, record in
+[`diagnosis/run-loop-2026-12-15.md`](diagnosis/run-loop-2026-12-15.md)): no unit compacted and no
+gate was stopped for memory, in 2 h 44 min. Four things cost the morning, and each now has a
+mechanism (dossier [`blast-radius/run-loop-hardening.md`](blast-radius/run-loop-hardening.md)):
+- A `done` unit with no repo-wide check broke a test that parked the next two units: `done`
+  now needs the fast gate.
+- Pushed units never waited on CI, and a required CodeQL check failed after the run: `green`.
+- A park ended the run at the first unit not marked independent: `after`.
+- Three branches appended to one log: the per-unit entries.
 
 What the rehearsal showed (two toy units,
 [`diagnosis/run-rehearsal-loop-2026-12-14.md`](diagnosis/run-rehearsal-loop-2026-12-14.md)):
@@ -145,13 +165,22 @@ word for word in the plan file, and the plan is approved once through `ExitPlanM
    `python -m scripts.ci_wait <n>` exit 0. The plan lists what the first push makes public.
 3. **Spend.** A cap, or none. No cap means no paid call.
 4. **Design defaults.** For each fork the work can reach, the owner's pick, and what the run
-   does if a measurement rules the pick out.
+   does if a measurement rules the pick out. Two more for each unit:
+   - **Each stop rule names the harm it prevents, and whether that harm can happen in this
+     run.** On 2026-12-15 a rule meant to keep the merge guard's figure steady parked a correct
+     fix, though no unit merged. The owner's answer the next morning was the fix the unit had
+     found.
+   - **Behaviour the run cannot observe gets the narrowest setting here,** or the unit parks
+     on it. That covers what Dependabot, GitHub or a service does only after a merge. On
+     2026-12-15 a Dependabot entry shipped with its tag-bump behaviour flagged and unverified,
+     and Dependabot then proposed python 3.15.
 5. **The memory stop.** What the run may do when the harness stops a gate. The answer of
    2026-12-14 is below.
 6. **Status calls the last handoff left open.**
 
-Unenforced: nothing checks that a plan carries these answers. The 2026-12-13 sitting left out
-question 5 although two earlier runs had hit the stop.
+Unenforced: nothing checks that a plan carries these answers, the two added to question 4
+included. The 2026-12-13 sitting left out question 5 although two earlier runs had hit the
+stop.
 
 **One approval covers one line of branches.** The plan gate stamps the approval to the branch
 being edited and retires it when that branch merges
@@ -180,14 +209,18 @@ log has the detail.
    (`.github/workflows/ci.yml` runs for pull requests to `main` only), and GitHub's move of its
    base to `main` after the merge below it starts no run either, so `ci_wait` exits 2. Close
    and reopen it to start CI (the owner's answer of 2026-12-14; item 224 holds the other options).
+   On the headless loop a pushed unit must reach `green`, so **every branch a unit pushes is cut
+   from `main`**, never stacked.
 5. **Per code branch:** the evidence or reproduction first, the consumer list where a guard
    asks for one, one read-only reviewer told to refute, and a mutation check on each new
    assertion.
 6. **One handoff, last,** on the last branch, after the results are known.
 
-Steps 2 to 4 are prose. Unenforced: no guard refuses a push of an ungated tree or a build on
-one. The pull request's required checks are the only mechanism behind them, and they run only
-once the pull request targets `main` (above).
+Steps 2 to 4 are prose for a single session. Unenforced there: no guard refuses a push of an
+ungated tree or a build on one. The pull request's required checks are the only mechanism
+behind them, and they run only once the pull request targets `main` (above). On the headless
+loop, `run_queue.py` enforces what a status claims. It cannot refuse a push itself; it refuses
+the `pushed` mark after an ungated push.
 
 ## Stop rules
 

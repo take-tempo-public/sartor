@@ -64,9 +64,16 @@ is the one check of "the last local gate passed on this exact tree": exit 0 only
 passed and `HEAD` and the tree digest still match. Cite it, not a background-task notification,
 which has reported `exit 0` for a gate whose log ended `exit=1` (item 151, three times).
 
+`--fast` runs every step but the UX tier (`_FAST_SKIPS`) and records `"scope": "fast"`. It is
+what a unit of a long run passes before `scripts/run_queue.py` marks it `done`. It is **never the
+gate**: plain `--result` refuses a fast run, so it cannot be cited for a push or a merge.
+`--result --fast` accepts a fast run or a full one.
+
 Usage:
-    python -m scripts.gate            # run the gate
-    python -m scripts.gate --result   # check the last run against this tree
+    python -m scripts.gate                   # run the gate
+    python -m scripts.gate --result          # check the last full run against this tree
+    python -m scripts.gate --fast            # every step but the UX tier (not the gate)
+    python -m scripts.gate --result --fast   # check the last fast or full run
 """
 
 from __future__ import annotations
@@ -430,8 +437,21 @@ def _write_result(record: dict[str, Any]) -> None:
         print(f"gate: could not write {path}: {exc}", file=sys.stderr, flush=True)
 
 
-def check_result() -> int:
-    """`--result`: 0 only if the last recorded run passed on exactly this tree."""
+#: Steps `--fast` leaves out. A fast run is what a unit of a long run must pass before it may
+#: be marked `done` (`scripts/run_queue.py`): run loop-2026-12-15's b1 ended `done` on a
+#: hand-picked test list and broke a repo-wide test that only the next unit's gate found
+#: (`docs/dev/blast-radius/run-loop-hardening.md`). The UX tier is left out because it is the
+#: long, serial part; a fast run is never the gate, and plain `--result` refuses it.
+_FAST_SKIPS = frozenset({"pytest -m ux"})
+
+
+def check_result(scope: str = "full") -> int:
+    """`--result`: 0 only if the last recorded run passed on exactly this tree.
+
+    `scope="full"` (plain `--result`) also refuses a `--fast` run, so a fast pass can never be
+    cited as the gate. `scope="fast"` (`--result --fast`) accepts either. A record written
+    before scopes existed has no `scope` and reads as full.
+    """
     path = _result_path()
     if path is None or not path.is_file():
         print("gate --result: no recorded gate run in this checkout.", file=sys.stderr)
@@ -448,6 +468,13 @@ def check_result() -> int:
     )
     if record.get("exit") != 0:
         print(f"gate --result: FAILED -- last run: {summary}", file=sys.stderr)
+        return 1
+    if scope == "full" and record.get("scope", "full") != "full":
+        print(
+            f"gate --result: NOT THE GATE -- the last run was --fast ({summary}), which skips "
+            "the UX tier. Run the full gate.",
+            file=sys.stderr,
+        )
         return 1
     if digest is None or record.get("head") != head or record.get("tree_digest") != digest:
         print(
@@ -469,26 +496,29 @@ def _run_step(name: str, cmd: list[str]) -> int:
 def main(argv: Sequence[str] | None = None) -> int:
     """Run the quality-gate steps in CI order; stop at the first failure.
 
-    `--result` (the only flag) checks the last run instead of starting one. The step list
-    itself takes no arguments, by design (single definition).
+    `--result` checks the last run instead of starting one. `--fast` runs every step but those
+    in `_FAST_SKIPS`, and `--result --fast` accepts such a run. The step list itself is the one
+    definition; `--fast` only leaves steps out of it.
     """
     args = list(sys.argv[1:] if argv is None else argv)
-    if args == ["--result"]:
-        return check_result()
-    if args:
-        print(f"usage: python -m scripts.gate [--result]  (got {args})", file=sys.stderr)
+    if len(args) != len(set(args)) or not set(args) <= {"--result", "--fast"}:
+        print(f"usage: python -m scripts.gate [--fast] [--result]  (got {args})", file=sys.stderr)
         return 2
+    scope = "fast" if "--fast" in args else "full"
+    if "--result" in args:
+        return check_result(scope)
     head, digest = _tree_fingerprint()
     record: dict[str, Any] = {
         "exit": None,
         "failed_step": "interrupted",
+        "scope": scope,
         "started_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
         "finished_at": None,
         "head": head,
         "tree_digest": digest,
     }
     try:
-        code, failed = _run_all()
+        code, failed = _run_all(scope)
         record["exit"], record["failed_step"] = code, failed
         return code
     finally:
@@ -497,7 +527,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         _write_result(record)
 
 
-def _run_all() -> tuple[int, str | None]:
+def _run_all(scope: str = "full") -> tuple[int, str | None]:
     """`(exit_code, failing_step_or_None)`; prints the terminal-line contract."""
     hooks_code = _check_hooks_path()
     if hooks_code != 0:
@@ -516,6 +546,9 @@ def _run_all() -> tuple[int, str | None]:
         )
         return preflight_code, "memory preflight"
     for name, cmd in _STEPS:
+        if scope == "fast" and name in _FAST_SKIPS:
+            print(f"\n=== gate: {name} === skipped (--fast: not the gate)", flush=True)
+            continue
         code = _run_step(name, cmd)
         if code != 0:
             print(f"\ngate: FAILED at `{name}` (exit {code})", file=sys.stderr)

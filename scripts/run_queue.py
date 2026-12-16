@@ -9,11 +9,16 @@ updates when it finishes. Design: the plan of 2026-12-14 (session ``3283f461``) 
 **Why the status is written through a tool, not by hand.** The failure every long-run harness
 names is a unit marked done without the evidence (Anthropic's "Effective harnesses for
 long-running agents": declaring victory early). So a status that claims evidence checks it and
-refuses otherwise: ``gated`` needs ``python -m scripts.gate --result`` to pass on HEAD;
-``pushed`` needs the remote branch tip to equal HEAD; ``done`` needs HEAD on the unit's branch
-and a clean tree; ``parked`` and ``stopped`` need a note saying why. That is the fail-closed
-part (charter C-11). Between a gate and a push only the run's own log may be committed;
-anything else needs a new gate. Stated limits (C-0): it checks that the evidence exists now,
+refuses otherwise: ``done`` needs HEAD on the unit's branch, a clean tree and
+``python -m scripts.gate --result --fast`` to pass (every gate step but the UX tier);
+``gated`` needs ``python -m scripts.gate --result`` (the full gate) to pass on HEAD; ``pushed``
+needs the remote branch tip to equal HEAD; ``green`` needs the PR's head to be HEAD and
+``scripts/ci_wait.py`` to exit 0 on it; ``parked`` and ``stopped`` need a note saying why. That
+is the fail-closed part (charter C-11). A pushed unit is not finished until it is ``green``: a
+red CI allows one fix round (``pushed`` back to ``gated``), and a second red must park. Between
+a gate and a push only the unit's own run-log entry may be committed; anything else needs a new
+gate. Run loop-2026-12-15 is why ``done`` needs the fast gate and ``pushed`` needs CI
+(``docs/dev/blast-radius/run-loop-hardening.md``). Stated limits (C-0): it checks that the evidence exists now,
 not that the unit's work is what the plan asked for; and the queue file under the git
 directory can be edited by hand, which nothing here detects (``next_unit`` and the loop trust
 the status strings they read).
@@ -23,9 +28,15 @@ on any change to the working tree (``scripts/gate.py``, ``_tree_fingerprint``), 
 queue updated mid-run would make every gate stale, which is what a ledger row did to a gate on
 2026-12-14. It would also be missing from a branch cut from ``main`` after a park. So the queue
 sits beside the gate's own result file, in ``<git-common-dir>/sartor-runs/<run>/queue.json``,
-shared by every branch and worktree of the clone. The durable record is the run log in
-``docs/dev/diagnosis/run-<run>.md`` (a record, beside the earlier run logs) and the queue
-snapshot ``export`` writes beside it, ``docs/dev/diagnosis/run-<run>.queue.json``.
+shared by every branch and worktree of the clone. The durable record is the run's brief,
+``docs/dev/diagnosis/run-<run>.md`` (landed on ``main`` before the run; units do not edit it),
+one entry file per unit, ``docs/dev/diagnosis/run-<run>/<unit>.md`` (so branches never append to
+one shared file), and the queue snapshot ``export`` writes, ``docs/dev/diagnosis/run-<run>.queue.json``.
+
+**Dependencies.** A unit may name ``after``: the earlier units it builds on. A unit starts only
+once each of them finished; a park blocks its dependents (and theirs) and nothing else, so the
+loop goes on to independent work. ``independent: true`` means ``after: []``. A unit with
+neither depends on every earlier unit, which is what every queue made before ``after`` meant.
 
 Usage::
 
@@ -33,9 +44,11 @@ Usage::
     python scripts/run_queue.py show [--run R]
     python scripts/run_queue.py next [--run R]          # exit 0 + unit id, or 3 + reason
     python scripts/run_queue.py start UNIT [--run R]
-    python scripts/run_queue.py mark UNIT STATUS [--note TEXT] [--run R]
+    python scripts/run_queue.py mark UNIT STATUS [--note TEXT] [--pr N] [--run R]
     python scripts/run_queue.py card TEXT [--run R]     # the note for the next unit
+    python scripts/run_queue.py entry UNIT [--run R]    # create the unit's run-log entry file
     python scripts/run_queue.py wait-gate LOG [--timeout-seconds N]
+    python scripts/run_queue.py wait-ci LOG [--timeout-seconds N]
     python scripts/run_queue.py export [--run R]
     python scripts/run_queue.py close [--run R]
 
@@ -58,28 +71,38 @@ from typing import Any
 
 SCHEMA = 1
 
-STATUSES = ("pending", "active", "done", "gated", "pushed", "parked", "stopped")
+STATUSES = ("pending", "active", "done", "gated", "pushed", "green", "parked", "stopped")
 
-#: Where each status may go next. ``parked``, ``stopped`` and ``pushed`` end a unit (a pushed
-#: unit can still be stopped, e.g. when its CI later fails and the run must not go on).
+#: Where each status may go next. ``parked`` and ``stopped`` are final. ``pushed`` waits on CI:
+#: it goes on to ``green``, back to ``gated`` once for a fix after a red CI, or to a park or stop.
+#: ``green`` can still be stopped, e.g. when the owner must look before anything else runs.
 TRANSITIONS: dict[str, frozenset[str]] = {
     "pending": frozenset({"active", "stopped"}),
     "active": frozenset({"done", "gated", "parked", "stopped"}),
     "done": frozenset({"gated", "parked", "stopped"}),
     "gated": frozenset({"pushed", "parked", "stopped"}),
-    "pushed": frozenset({"stopped"}),
+    "pushed": frozenset({"green", "gated", "parked", "stopped"}),
+    "green": frozenset({"stopped"}),
     "parked": frozenset(),
     "stopped": frozenset(),
 }
 
-#: A unit in one of these finished its work; the next unit may start.
-FINISHED = frozenset({"done", "gated", "pushed"})
+#: A unit in one of these finished its work; a unit that depends on it may start. ``pushed`` is
+#: not here: a pushed unit has no CI verdict yet (run loop-2026-12-15: CodeQL's finding on a
+#: pushed unit waited for the morning).
+FINISHED = frozenset({"done", "gated", "green"})
+
+#: How many times a pushed unit may go back to ``gated`` to fix a red CI before it must park.
+MAX_CI_ROUNDS = 1
 
 #: The longest card ``show`` and the session-start replay print, so a runaway card cannot
 #: crowd the hook's 10,000-character output cap.
 MAX_CARD_CHARS = 1_500
 
 _GATE_END_MARKERS = ("gate: all steps passed", "gate: FAILED")
+
+#: ``scripts/ci_wait.py``'s last line: ``ci-wait: <VERDICT> (exit N)``.
+_CI_VERDICT = re.compile(r"ci-wait: .+ \(exit (\d+)\)\s*$")
 
 
 class QueueError(Exception):
@@ -197,14 +220,17 @@ def _now() -> str:
 
 
 def new_queue(run: str, plan: str, units: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
-    """A fresh queue. Each unit needs ``id`` and ``branch``; ``title`` and ``independent`` are
-    optional. ``independent`` means the unit may start even after an earlier unit parked."""
+    """A fresh queue. Each unit needs ``id`` and ``branch``; ``title``, ``independent`` and
+    ``after`` are optional. ``after`` lists earlier unit ids the unit builds on (only earlier
+    ones, so there is no cycle); ``independent: true`` means ``after: []``; with neither the unit
+    depends on every earlier unit."""
     _check_id("run", run)
     if not units:
         raise QueueError("a run needs at least one unit")
     seen: set[str] = set()
-    rows = []
+    rows: list[dict[str, Any]] = []
     for raw in units:
+        after = raw.get("after")
         uid, branch = str(raw.get("id", "")).strip(), str(raw.get("branch", "")).strip()
         if not uid or not branch:
             raise QueueError(f"a unit needs an id and a branch: {raw!r}")
@@ -213,13 +239,28 @@ def new_queue(run: str, plan: str, units: Sequence[Mapping[str, Any]]) -> dict[s
             raise QueueError(f"bad branch name {branch!r}")
         if uid in seen:
             raise QueueError(f"duplicate unit id {uid!r}")
+        independent = bool(raw.get("independent", False))
+        if after is None:
+            deps = [] if independent else [r["id"] for r in rows]
+        else:
+            if not isinstance(after, list) or not all(isinstance(a, str) for a in after):
+                raise QueueError(f"unit {uid}: after must be a list of unit ids, got {after!r}")
+            if independent and after:
+                raise QueueError(f"unit {uid}: independent and a non-empty after contradict")
+            unknown = [a for a in after if a not in seen]
+            if unknown:
+                raise QueueError(
+                    f"unit {uid}: after names {', '.join(unknown)}, which is not an earlier unit"
+                )
+            deps = list(dict.fromkeys(after))
         seen.add(uid)
         rows.append(
             {
                 "id": uid,
                 "branch": branch,
                 "title": str(raw.get("title", "")),
-                "independent": bool(raw.get("independent", False)),
+                "independent": independent,
+                "after": deps,
                 "status": "pending",
                 "head": None,
                 "note": "",
@@ -248,7 +289,10 @@ def next_unit(queue: dict[str, Any]) -> tuple[dict[str, Any] | None, str]:
     """The unit to start next, or None and the reason none may start.
 
     One definition, used by the loop, the conductor and ``next``: nothing starts while a unit
-    is active or after any unit stopped; after a park only an ``independent`` unit starts.
+    is active or after any unit stopped. Otherwise the first pending unit, in order, whose
+    dependencies (``dependencies``) all finished. A unit behind a park, or behind a unit that is
+    itself blocked, is skipped, so a park ends only its own line of work (run loop-2026-12-15:
+    the scan used to stop at the first unit not marked independent).
     """
     rows = queue["units"]
     for row in rows:
@@ -256,15 +300,34 @@ def next_unit(queue: dict[str, Any]) -> tuple[dict[str, Any] | None, str]:
             return None, f"unit {row['id']} is stopped: {row['note'] or 'no note'}"
         if row["status"] == "active":
             return None, f"unit {row['id']} is still active"
-    parked_before = False
+    status = {row["id"]: row["status"] for row in rows}
+    blocked: list[str] = []
     for row in rows:
-        if row["status"] == "parked":
-            parked_before = True
-        elif row["status"] == "pending":
-            if parked_before and not row["independent"]:
-                return None, (f"unit {row['id']} depends on a parked unit (not marked independent)")
+        if row["status"] != "pending":
+            continue
+        waiting = [d for d in dependencies(queue, row) if status[d] not in FINISHED]
+        if not waiting:
             return row, ""
+        blocked.append(f"{row['id']} waits on {', '.join(waiting)}")
+    if blocked:
+        parked = [row["id"] for row in rows if row["status"] == "parked"]
+        return None, (
+            "no unit can start: "
+            + "; ".join(blocked)
+            + (f" (parked: {', '.join(parked)})" if parked else "")
+        )
     return None, "no pending unit: the run is finished"
+
+
+def dependencies(queue: dict[str, Any], row: dict[str, Any]) -> list[str]:
+    """The ids ``row`` waits on. A row from a queue made before ``after`` existed has no
+    ``after`` key, and keeps the meaning it had: none if independent, else every earlier unit."""
+    if "after" in row:
+        return list(row["after"])
+    if row["independent"]:
+        return []
+    ids = [r["id"] for r in queue["units"]]
+    return ids[: ids.index(row["id"])]
 
 
 def _event(row: dict[str, Any], status: str, note: str, head: str | None) -> None:
@@ -293,17 +356,34 @@ class Checks:
     remote_tip: Callable[[str], str | None]
     #: Paths changed between a commit and HEAD, or None if that commit is not an ancestor.
     changed_since: Callable[[str], list[str] | None]
+    #: ``gate --result --fast``. The defaults below fail closed, so a caller that does not
+    #: supply the evidence cannot mark ``done`` or ``green``.
+    fast_gate_passed: Callable[[], tuple[bool, str]] = lambda: (False, "no fast-gate check given")
+    #: The PR's head commit, or None if it cannot be read.
+    pr_head: Callable[[int], str | None] = lambda _pr: None
+    #: ``ci_wait`` exited 0 on the PR, and its verdict line.
+    ci_green: Callable[[int], tuple[bool, str]] = lambda _pr: (False, "no CI check given")
 
 
-def run_log_paths(run: str) -> frozenset[str]:
-    """The only files a unit may commit between its gate and its push: the run's own record."""
-    return frozenset(
-        {f"docs/dev/diagnosis/run-{run}.md", f"docs/dev/diagnosis/run-{run}.queue.json"}
-    )
+def entry_path(run: str, uid: str) -> str:
+    """The unit's own run-log entry, repo-relative: one file per unit, so no two branches append
+    to the same file (run loop-2026-12-15: three did, and conflicted at merge)."""
+    return f"docs/dev/diagnosis/run-{run}/{uid}.md"
+
+
+def run_log_paths(run: str, uid: str) -> frozenset[str]:
+    """The only files a unit may commit between its gate and its push: its own entry and the
+    queue export. Not the brief, and not another unit's entry."""
+    return frozenset({entry_path(run, uid), f"docs/dev/diagnosis/run-{run}.queue.json"})
 
 
 def mark(
-    queue: dict[str, Any], uid: str, status: str, checks: Checks, note: str = ""
+    queue: dict[str, Any],
+    uid: str,
+    status: str,
+    checks: Checks,
+    note: str = "",
+    pr: int | None = None,
 ) -> dict[str, Any]:
     """Move a unit to ``status`` if the move is allowed and its evidence holds."""
     if status not in STATUSES:
@@ -332,10 +412,41 @@ def mark(
         # tree when the gate ran on that dirty tree (review of 66e8775a, finding 1, observed).
         if not checks.tree_clean():
             raise QueueError("the working tree has uncommitted changes; commit them first")
+        if status == "done":
+            ok, why = checks.fast_gate_passed()
+            if not ok:
+                raise QueueError(
+                    "the fast gate has not passed on this tree (run "
+                    f"`python -m scripts.gate --fast`): {why}"
+                )
         if status == "gated":
+            rounds = int(row.get("ci_rounds", 0))
+            refixing = row["status"] == "pushed"  # a fix after a red CI
+            if refixing and rounds >= MAX_CI_ROUNDS:
+                raise QueueError(
+                    f"unit {uid} already had {rounds} fix round(s); a second red CI parks it"
+                )
             ok, why = checks.gate_passed()
             if not ok:
                 raise QueueError(f"the gate has not passed on this tree: {why}")
+            if refixing:
+                row["ci_rounds"] = rounds + 1
+        if status == "green":
+            if pr is None:
+                raise QueueError("marking green needs --pr N, the unit's pull request")
+            if head != row["head"]:
+                raise QueueError(
+                    f"HEAD {head[:8]} is not the pushed commit {str(row['head'])[:8]}: "
+                    "something was committed since the push; gate and push again"
+                )
+            pr_head = checks.pr_head(pr)
+            if pr_head != head:
+                raise QueueError(f"PR #{pr}'s head is {pr_head or 'unreadable'}, not HEAD {head}")
+            ok, verdict = checks.ci_green(pr)
+            if not ok:
+                raise QueueError(f"CI is not green on PR #{pr}: {verdict}")
+            row["pr"] = pr
+            note = (note + " " if note else "") + verdict
         if status == "pushed":  # TRANSITIONS already admits it from `gated` only
             gated_head = row["head"]
             if head != gated_head:
@@ -344,10 +455,10 @@ def mark(
                 changed = checks.changed_since(gated_head)
                 if changed is None:
                     raise QueueError(f"the gated commit {gated_head} is not an ancestor of HEAD")
-                ungated = sorted(set(changed) - run_log_paths(queue["run"]))
+                ungated = sorted(set(changed) - run_log_paths(queue["run"], uid))
                 if ungated:
                     raise QueueError(
-                        "committed since the gate, and not the run log: "
+                        "committed since the gate, and not this unit's run-log entry: "
                         + ", ".join(ungated)
                         + "; gate again"
                     )
@@ -376,7 +487,8 @@ def render(queue: dict[str, Any]) -> str:
     """The short view a fresh context reads first. Bounded: one line per unit plus the card."""
     lines = [f"Run {queue['run']}  (plan: {queue['plan']})"]
     for row in queue["units"]:
-        flag = " [independent]" if row["independent"] else ""
+        deps = dependencies(queue, row)
+        flag = f" [after {','.join(deps)}]" if deps else " [independent]"
         head = f" @{row['head'][:8]}" if row["head"] else ""
         title = f"  {row['title']}" if row["title"] else ""
         note = (
@@ -416,20 +528,51 @@ def real_checks(repo: Path) -> Checks:
         out = _git(repo, "status", "--porcelain")
         return out.returncode == 0 and not out.stdout.strip()
 
-    def gate_passed() -> tuple[bool, str]:
-        # The gate module is this repo's; the tree it judges is `repo`'s (its cwd).
-        env = {**os.environ, "PYTHONPATH": str(Path(__file__).resolve().parents[1])}
-        out = subprocess.run(
-            [sys.executable, "-m", "scripts.gate", "--result"],
+    # The gate and ci_wait modules are this repo's; the tree or PR they judge is `repo`'s (cwd).
+    env = {**os.environ, "PYTHONPATH": str(Path(__file__).resolve().parents[1])}
+
+    def _module(argv: list[str], timeout: float) -> tuple[int, str]:
+        out = subprocess.run(  # noqa: S603 - our own interpreter, fixed module argv
+            [sys.executable, "-m", *argv],
             cwd=repo,
             env=env,
             capture_output=True,
             text=True,
-            timeout=60,
+            encoding="utf-8",
+            errors="replace",
+            timeout=timeout,
             check=False,
         )
-        text = (out.stdout + out.stderr).strip()
-        return out.returncode == 0, text
+        return out.returncode, (out.stdout + out.stderr).strip()
+
+    def gate_passed() -> tuple[bool, str]:
+        code, text = _module(["scripts.gate", "--result"], 60)
+        return code == 0, text
+
+    def fast_gate_passed() -> tuple[bool, str]:
+        code, text = _module(["scripts.gate", "--result", "--fast"], 60)
+        return code == 0, text
+
+    def pr_head(pr: int) -> str | None:
+        try:
+            out = subprocess.run(  # noqa: S603 - gh from PATH, fixed argv, int PR number
+                ["gh", "pr", "view", str(int(pr)), "--json", "headRefOid", "--jq", ".headRefOid"],  # noqa: S607
+                cwd=repo,
+                capture_output=True,
+                text=True,
+                timeout=60,
+                check=False,
+            )
+        except (OSError, subprocess.TimeoutExpired):
+            return None
+        return out.stdout.strip() or None if out.returncode == 0 else None
+
+    def ci_green(pr: int) -> tuple[bool, str]:
+        # A re-check, not the wait: the unit waited with `wait-ci` first, so this settles in
+        # seconds. ci_wait's own exits decide (0 green; 1, 2, 3 and 8 are not).
+        code, text = _module(["scripts.ci_wait", str(int(pr)), "--timeout-minutes", "2"], 180)
+        verdicts = [line for line in text.splitlines() if _CI_VERDICT.match(line)]
+        return code == 0, verdicts[-1] if verdicts else f"ci_wait exit {code}: {text[-400:]}"
 
     def remote_tip(branch: str) -> str | None:
         out = _git(repo, "ls-remote", "origin", f"refs/heads/{branch}", timeout=60)
@@ -447,7 +590,17 @@ def real_checks(repo: Path) -> Checks:
             return None
         return [p for p in out.stdout.split(chr(0)) if p]
 
-    return Checks(current_branch, head, tree_clean, gate_passed, remote_tip, changed_since)
+    return Checks(
+        current_branch,
+        head,
+        tree_clean,
+        gate_passed,
+        remote_tip,
+        changed_since,
+        fast_gate_passed=fast_gate_passed,
+        pr_head=pr_head,
+        ci_green=ci_green,
+    )
 
 
 def toplevel(start: Path) -> Path:
@@ -477,6 +630,24 @@ def wait_for_gate(log: Path, timeout_seconds: float, poll_seconds: float = 5.0) 
                 return 0
             if line.startswith(_GATE_END_MARKERS[1]):
                 return 1
+        if time.monotonic() >= deadline:
+            return 2
+        time.sleep(poll_seconds)
+
+
+def wait_for_ci(log: Path, timeout_seconds: float, poll_seconds: float = 10.0) -> int:
+    """Block until a background ``ci_wait`` log shows its verdict line: 0 green, 1 any other
+    verdict, 2 not yet. The ``wait-gate`` shape: CI outlasts the tool's foreground limit."""
+    deadline = time.monotonic() + timeout_seconds
+    while True:
+        try:
+            text = log.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            text = ""
+        for line in text.splitlines():
+            match = _CI_VERDICT.match(line)
+            if match:
+                return 0 if match.group(1) == "0" else 1
         if time.monotonic() >= deadline:
             return 2
         time.sleep(poll_seconds)
@@ -513,20 +684,31 @@ def main(argv: Sequence[str] | None = None, repo: Path | None = None) -> int:
     p.add_argument("unit")
     p.add_argument("status", choices=STATUSES)
     p.add_argument("--note", default="")
+    p.add_argument("--pr", type=int, help="the unit's pull request (for green)")
     p.add_argument("--run")
     p = sub.add_parser("card")
     p.add_argument("text")
     p.add_argument("--run")
     p.add_argument("--by")
-    p = sub.add_parser("wait-gate")
-    p.add_argument("log")
-    p.add_argument("--timeout-seconds", type=float, default=540)
+    p = sub.add_parser("entry")
+    p.add_argument("unit")
+    p.add_argument("--run")
+    for name in ("wait-gate", "wait-ci"):
+        p = sub.add_parser(name)
+        p.add_argument("log")
+        p.add_argument("--timeout-seconds", type=float, default=540)
     args = parser.parse_args(argv)
 
     try:
         if args.cmd == "wait-gate":
             code = wait_for_gate(Path(args.log), args.timeout_seconds)
             print(("gate passed", "gate FAILED", "gate still running")[code])
+            return code
+        if args.cmd == "wait-ci":
+            code = wait_for_ci(Path(args.log), args.timeout_seconds)
+            print(
+                ("CI green", "CI NOT GREEN (read the log's last lines)", "CI still running")[code]
+            )
             return code
         repo = repo or toplevel(Path.cwd())
         root = runs_root(repo)
@@ -554,7 +736,21 @@ def main(argv: Sequence[str] | None = None, repo: Path | None = None) -> int:
         if args.cmd == "start":
             row = start(queue, args.unit, args.note)
         elif args.cmd == "mark":
-            row = mark(queue, args.unit, args.status, real_checks(repo), args.note)
+            row = mark(queue, args.unit, args.status, real_checks(repo), args.note, args.pr)
+        elif args.cmd == "entry":
+            row = unit(queue, args.unit)
+            rel = entry_path(run, row["id"])
+            dest = repo / rel
+            if dest.exists():
+                raise QueueError(f"{rel} already exists; append to it")
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            text = (
+                f"# Run {run}, unit {row['id']}\n\nBranch `{row['branch']}`. "
+                f"The run's brief is `docs/dev/diagnosis/run-{run}.md`.\n"
+            )
+            dest.write_bytes(text.encode("utf-8"))  # bytes: no CRLF on Windows
+            print(rel)
+            return 0
         elif args.cmd == "card":
             set_card(queue, args.text, args.by)
             save(root, queue)
