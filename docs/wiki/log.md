@@ -4062,3 +4062,5 @@ unfixed certification-requirement defect (item 194).
 **Lint (scoped):** no page, backlink or index entry added. `tests/test_doc_links.py` and `tests/test_wiki_relevance_classification.py`: 9 passed after the change.
 
 **Coverage ledger:** one record, `--tip d7733966`: `scripts/gate.py` edited, the two run docs verified-no-edit. **Checkpoint:** not advanced (scoped pass).
+
+**Re-recorded at `b57cdde6`:** `docs/dev/unattended-runs.md` changed again after the record above (the sitting rule on other sessions); still cited by no page, so verified no-edit, one more coverage record.
