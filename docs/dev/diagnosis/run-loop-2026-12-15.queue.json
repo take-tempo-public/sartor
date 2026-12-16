@@ -1,0 +1,186 @@
+{
+  "schema": 1,
+  "run": "loop-2026-12-15",
+  "plan": "C:/Users/<acct>/.claude/plans/handoff-docs-dev-handoffs-hand-idempotent-dahl-of-1133e0d0-fc23-409f-b6a5-96123af84bd9.md",
+  "created": "2026-12-15T20:39:07Z",
+  "units": [
+    {
+      "id": "a3-1",
+      "branch": "chore/a3-frozen-lines-migration",
+      "title": "A3 phase 1: frozen declared-not-filed lines 109-390 (134 entries); done, no gate",
+      "independent": false,
+      "status": "done",
+      "head": "627be01f91eeaa028f0837ef24240eff53931d28",
+      "note": "",
+      "events": [
+        {
+          "ts": "2026-12-15T20:47:28Z",
+          "status": "active",
+          "note": "started by run_loop",
+          "head": null
+        },
+        {
+          "ts": "2026-12-15T20:58:10Z",
+          "status": "done",
+          "note": "",
+          "head": "627be01f91eeaa028f0837ef24240eff53931d28"
+        }
+      ]
+    },
+    {
+      "id": "a3-2",
+      "branch": "chore/a3-frozen-lines-migration",
+      "title": "A3 phase 2: lines 401-637 (123 entries); done, no gate",
+      "independent": false,
+      "status": "done",
+      "head": "2c7df3007a335bea345096ed507c6515e8442e5a",
+      "note": "",
+      "events": [
+        {
+          "ts": "2026-12-15T20:58:20Z",
+          "status": "active",
+          "note": "started by run_loop",
+          "head": null
+        },
+        {
+          "ts": "2026-12-15T21:10:54Z",
+          "status": "done",
+          "note": "",
+          "head": "2c7df3007a335bea345096ed507c6515e8442e5a"
+        }
+      ]
+    },
+    {
+      "id": "a3-3",
+      "branch": "chore/a3-frozen-lines-migration",
+      "title": "A3 phase 3: lines 664-1181 (141 entries), board, 398-row check, gate, push, PR",
+      "independent": false,
+      "status": "pushed",
+      "head": "bcb9cd123c1265e387db998348e73de82b6bcab3",
+      "note": "",
+      "events": [
+        {
+          "ts": "2026-12-15T21:11:03Z",
+          "status": "active",
+          "note": "started by run_loop",
+          "head": null
+        },
+        {
+          "ts": "2026-12-15T21:38:32Z",
+          "status": "gated",
+          "note": "",
+          "head": "d807207b98abda782c5e089a09d0d6831318c804"
+        },
+        {
+          "ts": "2026-12-15T21:39:30Z",
+          "status": "pushed",
+          "note": "",
+          "head": "bcb9cd123c1265e387db998348e73de82b6bcab3"
+        }
+      ]
+    },
+    {
+      "id": "c-218",
+      "branch": "chore/dependabot-docker-entry",
+      "title": "item 218: weekly docker entry in dependabot.yml; gate, push, PR",
+      "independent": true,
+      "status": "pushed",
+      "head": "740a8f598883cfd46afbed7e41417c4cf7c877c6",
+      "note": "",
+      "events": [
+        {
+          "ts": "2026-12-15T21:39:41Z",
+          "status": "active",
+          "note": "started by run_loop",
+          "head": null
+        },
+        {
+          "ts": "2026-12-15T22:01:05Z",
+          "status": "gated",
+          "note": "",
+          "head": "68cd1c296e54e4ce409538fc96c1e664f20f7906"
+        },
+        {
+          "ts": "2026-12-15T22:01:50Z",
+          "status": "pushed",
+          "note": "",
+          "head": "740a8f598883cfd46afbed7e41417c4cf7c877c6"
+        }
+      ]
+    },
+    {
+      "id": "b1",
+      "branch": "feat/wiki-coverage-ledger",
+      "title": "item 98 option 1: dossier, coverage ledger, wiki_freshness counting; done, no gate",
+      "independent": true,
+      "status": "done",
+      "head": "6a1128a5fbdaf74e7234ed5c3f0bef9d59515b4e",
+      "note": "",
+      "events": [
+        {
+          "ts": "2026-12-15T22:02:03Z",
+          "status": "active",
+          "note": "started by run_loop",
+          "head": null
+        },
+        {
+          "ts": "2026-12-15T22:24:17Z",
+          "status": "done",
+          "note": "",
+          "head": "6a1128a5fbdaf74e7234ed5c3f0bef9d59515b4e"
+        }
+      ]
+    },
+    {
+      "id": "b2",
+      "branch": "feat/wiki-coverage-ledger",
+      "title": "item 98 option 2: --json, generated drift line, verify_doc_template refusal; gate, push, PR",
+      "independent": false,
+      "status": "parked",
+      "head": "1c98b44e52f8542e08eeacdb175ec16a6a95719c",
+      "note": "gate attempt 2 fails test_relevant_overrides_equal_wiki_cited_mixed_files (b1's SCHEMA.md cites scripts/wiki_freshness.py); the fix adds it to RELEVANT_OVERRIDES, moving the merge guard's figure 48->49 during the run (B stop rule). Owner: add override or reword cite, then gate+push. Commits 36bbd714, 24042cdf, 41a7c177, log 1c98b44e.",
+      "events": [
+        {
+          "ts": "2026-12-15T22:24:26Z",
+          "status": "active",
+          "note": "started by run_loop",
+          "head": null
+        },
+        {
+          "ts": "2026-12-15T23:18:02Z",
+          "status": "parked",
+          "note": "gate attempt 2 fails test_relevant_overrides_equal_wiki_cited_mixed_files (b1's SCHEMA.md cites scripts/wiki_freshness.py); the fix adds it to RELEVANT_OVERRIDES, moving the merge guard's figure 48->49 during the run (B stop rule). Owner: add override or reword cite, then gate+push. Commits 36bbd714, 24042cdf, 41a7c177, log 1c98b44e.",
+          "head": "1c98b44e52f8542e08eeacdb175ec16a6a95719c"
+        }
+      ]
+    },
+    {
+      "id": "h",
+      "branch": "feat/wiki-coverage-ledger",
+      "title": "the run handoff (W-1.4 shape), item 225 compaction record; re-gate, push",
+      "independent": true,
+      "status": "parked",
+      "head": "f94fe97e2a4dbdb857ace7e793e6357c3c313fdd",
+      "note": "re-gate on 55f76c7 fails only test_relevant_overrides_equal_wiki_cited_mixed_files (b2's park cause; owner's call), so not gated and not pushed. Handoff 55f76c7b and run log f94fe97e committed.",
+      "events": [
+        {
+          "ts": "2026-12-15T23:18:16Z",
+          "status": "active",
+          "note": "started by run_loop",
+          "head": null
+        },
+        {
+          "ts": "2026-12-15T23:31:19Z",
+          "status": "parked",
+          "note": "re-gate on 55f76c7 fails only test_relevant_overrides_equal_wiki_cited_mixed_files (b2's park cause; owner's call), so not gated and not pushed. Handoff 55f76c7b and run log f94fe97e committed.",
+          "head": "f94fe97e2a4dbdb857ace7e793e6357c3c313fdd"
+        }
+      ]
+    }
+  ],
+  "card": {
+    "text": "h PARKED @f94fe97e on feat/wiki-coverage-ledger (not gated, not pushed, no PR). Handoff docs/dev/handoffs/run-loop-2026-12-15.md (55f76c7b) validated --event generated; item 225 has the compaction record (0 compacted rows in all 7 unit sessions; no status change). Re-gate failed only at b2's known test (5242 passed, 1 failed); owner decides override vs reword (handoff part 1 line 1), then gate, push, open PR. PRs #275 and #276 await ci_wait and merge; run needs export then close.",
+    "by": "h",
+    "ts": "2026-12-15T23:31:18Z"
+  }
+}

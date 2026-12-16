@@ -2,7 +2,7 @@
 
 Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-edited. Regenerate with `python -m scripts.work_items board --write`.
 
-**Open 25 / 10 ceiling -- OVER** | Blocked 5 | Deferred 11 | Watching 51 | Epics 7 | Closed 125
+**Open 26 / 10 ceiling -- OVER** | Blocked 5 | Deferred 11 | Watching 51 | Epics 7 | Closed 125
 
 ## Open
 
@@ -26,6 +26,7 @@ Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-e
 - **221** -- The session harness stops a background gate for low memory: three unattended runs, no mechanism (`user`) -- The harness stopped a gate for low memory in the runs of 12-08, 12-09 and 12-13. A retry rule is agreed; no guard.
 - **224** -- A PR stacked on another branch gets no required checks, and its automatic move to main starts none; ci_wait then errors (exit 2) (`user`) -- PR on another branch gets no CI; its move to main starts none, so ci_wait exits 2. Close and reopen starts it.
 - **225** -- Long unattended runs compact about once an hour; give each unit a fresh context that reads its state from a checked queue (`user`) -- Runs compact about hourly. Queue, loop, /clear replay built; headless loop adopted as a method; first real run pending.
+- **232** -- The generated wiki-freshness line is recomputed with today's relevance rules, not the commit's (`user`) -- A later change to wiki_relevance.py makes an older, unedited handoff fail its consumed check.
 
 ## Blocked
 

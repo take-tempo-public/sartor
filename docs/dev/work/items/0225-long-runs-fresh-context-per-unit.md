@@ -109,3 +109,6 @@ lengths from `loop.log`: 10.9, 12.7, 28.6, 22.4, 22.4 and 53.8 minutes; the long
   exercised it. The zero rests on the stream logs as much as on the ledger.
 - Outcomes: a3-3 and c-218 `pushed` (PRs #275, #276), b2 `parked` (its gate fails one classification test; the
   owner's call), h's own end is in the run log. Status unchanged; the owner closes this item.
+- **Seen at the run's close:** `run_queue.py export` wrote the plan's absolute path, account name included, and
+  `block-personal-detail` refused the commit. The name was replaced with `<acct>` by hand. Every export will meet this
+  until the command writes a placeholder.
