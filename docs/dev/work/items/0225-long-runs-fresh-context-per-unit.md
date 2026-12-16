@@ -93,3 +93,22 @@ build left as it was: "one not acted on: a git call on every session start". Sti
 `git rev-parse --path-format=absolute --git-common-dir` (`scripts/run_queue.py:104`, 5 s timeout) on every session
 start, whether or not a run is active. The docstring (`claude_context_hook.py:450`) calls it "one small file read".
 Not measured. Status unchanged; the owner closes this item.
+
+### 2026-12-15 -- the run's compaction record (run loop-2026-12-15, unit h)
+
+**Zero compactions in seven units.** `compacted` rows per unit session, counted in `docs/dev/ledger/<session>.jsonl`
+on `main`, `chore/a3-frozen-lines-migration`, `chore/dependabot-docker-entry` and `feat/wiki-coverage-ledger`, and in
+the spool `.claude/state/ledger/`: a3-1 `93af7e33` 0; a3-2 `406f34bb` 0; a3-3 `9905d86e` 0; c-218 `18ff1a39` 0; b1
+`518f58b8` 0; b2 `6a09b20d` 0; h `b610bbc0` 0 when counted. No unit session has a shard. The stream logs
+`logs/runs/loop-2026-12-15/<unit>.jsonl` (local, gitignored) agree: no `compact_boundary` system event in any. Unit
+lengths from `loop.log`: 10.9, 12.7, 28.6, 22.4, 22.4 and 53.8 minutes; the longest is under an hour.
+
+- **Seen live for the first time** (the "Open" list above had it as unit-tested only): b2 marked itself `parked`
+  and the loop launched the next unit, h (`loop.log`, 23:18:16Z).
+- **Not seen:** whether the PreCompact hook fires in a headless `claude -p` session; no unit compacted, so nothing
+  exercised it. The zero rests on the stream logs as much as on the ledger.
+- Outcomes: a3-3 and c-218 `pushed` (PRs #275, #276), b2 `parked` (its gate fails one classification test; the
+  owner's call), h's own end is in the run log. Status unchanged; the owner closes this item.
+- **Seen at the run's close:** `run_queue.py export` wrote the plan's absolute path, account name included, and
+  `block-personal-detail` refused the commit. The name was replaced with `<acct>` by hand. Every export will meet this
+  until the command writes a placeholder.

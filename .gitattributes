@@ -31,6 +31,7 @@
 .git-blame-ignore-revs text eol=lf
 .gitkeep text eol=lf
 .last_ingest_sha text eol=lf
+coverage.jsonl text eol=lf
 Dockerfile text eol=lf
 LICENSE text eol=lf
 

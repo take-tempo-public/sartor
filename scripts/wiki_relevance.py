@@ -151,6 +151,7 @@ RELEVANT_OVERRIDES = frozenset(
         "scripts/release_version.py",
         "scripts/verify_doc_template.py",
         "scripts/wiki_cites.py",
+        "scripts/wiki_freshness.py",
         "scripts/work_items.py",
     }
 )

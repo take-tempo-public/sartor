@@ -11,10 +11,13 @@ from pathlib import Path
 import pytest
 
 from scripts.verify_doc_template import (
+    GENERATED_LINE_CHECKERS,
     Heading,
     append_ledger_event,
+    check_generated_lines,
     check_verbatim,
     fingerprint,
+    generated_line_kinds,
     heading_pattern,
     latest_generated_fingerprint,
     main,
@@ -302,6 +305,7 @@ _LEDGER_APPEND_WRITERS = {
     "scripts/enforcement/adapters/claude_context_hook.py",
     "scripts/verify_doc_template.py",
     "scripts/enforcement/plan_gate.py",  # the plan-archived receipt (was a bash helper)
+    "scripts/wiki_freshness.py",  # docs/wiki/coverage.jsonl, the wiki coverage ledger (item 98)
 }
 
 
@@ -866,3 +870,135 @@ class TestTheLimitIsTheOneInForceWhenTheDocWasWritten:
         assert repo.consume() == 1
         assert repo.last_event() == "blocked"
         assert "limit 3" in capsys.readouterr().err
+
+
+# --- a generated line the doc must carry (item 98 option 2, run loop-2026-12-15) ---
+
+_MARKED = _T_V1 + "\n<!-- generated-line: fake -->\n"
+
+
+class TestGeneratedLineMarker:
+    """A template line `<!-- generated-line: <kind> -->` makes `main()` run that kind's
+    checker on the doc. `validate()` stays a pure function of the two texts."""
+
+    def test_kinds_are_read_from_the_template(self) -> None:
+        template = "# T\n\n## A\n<!-- generated-line: wiki-freshness -->\n<!-- other -->\n"
+        assert generated_line_kinds(template) == ["wiki-freshness"]
+
+    def test_a_marker_inside_a_fence_is_not_a_marker(self) -> None:
+        template = "# T\n\n## A\n```\n<!-- generated-line: wiki-freshness -->\n```\n"
+        assert generated_line_kinds(template) == []
+
+    def test_no_marker_runs_no_checker(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        calls: list[str] = []
+
+        def fake(*_args: object) -> list[str]:
+            calls.append("x")
+            return []
+
+        monkeypatch.setitem(GENERATED_LINE_CHECKERS, "fake", fake)
+        assert check_generated_lines("# D\n", _T_V1, _REPO_ROOT) == []
+        assert calls == []
+
+    def test_an_unknown_kind_is_an_error(self) -> None:
+        errors = check_generated_lines(
+            "# D\n", _T_V1 + "<!-- generated-line: nope -->\n", _REPO_ROOT
+        )
+        assert len(errors) == 1
+        assert "unknown kind 'nope'" in errors[0]
+
+    def test_the_checker_gets_the_doc_and_its_stamp_commit(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        seen: list[tuple[str, str | None, Path]] = []
+
+        def fake(doc: str, stamp: str | None, root: Path) -> list[str]:
+            seen.append((doc, stamp, root))
+            return ["fake says no"]
+
+        monkeypatch.setitem(GENERATED_LINE_CHECKERS, "fake", fake)
+        doc = _handoff("4be56357")
+        assert check_generated_lines(doc, _MARKED, _REPO_ROOT) == ["fake says no"]
+        assert seen == [(doc, "4be56357", _REPO_ROOT)]
+
+    def test_validate_alone_does_not_run_it(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        monkeypatch.setitem(GENERATED_LINE_CHECKERS, "fake", lambda *a: ["fake says no"])
+        assert validate(_handoff("4be56357"), _MARKED) == []
+
+    def test_generated_event_fails_on_a_checker_error(
+        self, repo: _Repo, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        monkeypatch.setitem(GENERATED_LINE_CHECKERS, "fake", lambda *a: ["fake says no"])
+        repo.template.write_text(_MARKED, encoding="utf-8", newline="\n")
+        repo.write_doc(_handoff(repo.with_template))
+        assert repo.generate() == 1
+        assert repo.last_event() == "failed"
+        assert "fake says no" in capsys.readouterr().err
+
+    def test_no_event_mode_fails_on_a_checker_error(
+        self, repo: _Repo, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setitem(GENERATED_LINE_CHECKERS, "fake", lambda *a: ["fake says no"])
+        repo.template.write_text(_MARKED, encoding="utf-8", newline="\n")
+        repo.write_doc(_handoff(repo.with_template))
+        assert repo.run() == 1
+
+    def test_consume_uses_the_stamp_commits_template(
+        self, repo: _Repo, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """A handoff stamped before the marker existed is not asked for the line; one
+        stamped after it is."""
+        monkeypatch.setitem(GENERATED_LINE_CHECKERS, "fake", lambda *a: ["fake says no"])
+        repo.template.write_text(_MARKED, encoding="utf-8", newline="\n")
+        repo.write_doc(_handoff(repo.with_template))
+        assert repo.consume() == 0
+        _git(["commit", "-q", "-am", "template with the marker"], cwd=repo.root)
+        marked = _git(["rev-parse", "--short", "HEAD"], cwd=repo.root)
+        repo.write_doc(_handoff(marked))
+        assert repo.consume() == 1
+        assert repo.last_event() == "blocked"
+
+    @staticmethod
+    def _generated_then_rules_change(repo: _Repo, monkeypatch: pytest.MonkeyPatch) -> str:
+        """A doc that passes `generated`, after which the checker's verdict turns: what a
+        change to the relevance rules does to an older handoff (item 232)."""
+        verdict: list[str] = []
+        monkeypatch.setitem(GENERATED_LINE_CHECKERS, "fake", lambda *a: list(verdict))
+        repo.template.write_text(_MARKED, encoding="utf-8", newline="\n")
+        _git(["commit", "-q", "-am", "template with the marker"], cwd=repo.root)
+        doc = _handoff(_git(["rev-parse", "--short", "HEAD"], cwd=repo.root))
+        repo.write_doc(doc)
+        assert repo.generate() == 0
+        verdict.append("fake says the rules moved")
+        return doc
+
+    def test_consume_of_an_unchanged_generated_doc_skips_the_line_check(
+        self, repo: _Repo, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        self._generated_then_rules_change(repo, monkeypatch)
+        assert repo.consume() == 0
+        assert repo.last_event() == "consumed"
+
+    def test_consume_of_an_edited_doc_still_runs_the_line_check(
+        self, repo: _Repo, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        doc = self._generated_then_rules_change(repo, monkeypatch)
+        repo.write_doc(doc + "\nEdited after generation.\n")
+        assert repo.consume() == 1
+        err = capsys.readouterr().err
+        assert "fingerprint mismatch" in err
+        assert "fake says the rules moved" in err
+
+    def test_the_real_template_asks_for_the_wiki_freshness_line_outside_verbatim(self) -> None:
+        template = (_REPO_ROOT / "docs" / "dev" / "AGENT_HANDOFF_TEMPLATE.md").read_text(
+            encoding="utf-8"
+        )
+        assert generated_line_kinds(template) == ["wiki-freshness"]
+        headings = parse_headings(template)
+        marker_line = next(
+            i for i, line in enumerate(template.splitlines()) if "generated-line:" in line
+        )
+        owner = max((h for h in headings if h.line < marker_line), key=lambda h: h.line)
+        assert owner.text.startswith("What just landed on")
+        verbatim = verbatim_sections(template, headings)
+        assert all(headings[i] is not owner for i in verbatim)
