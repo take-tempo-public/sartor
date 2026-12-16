@@ -47,3 +47,15 @@ Owner's pick (2026-12-15): "docker entry, weekly (Recommended)".
 - **Not seen:** Dependabot's own parse of the new entry and its first docker PR happen only on GitHub after merge.
   No PR check builds the image, so a base image bump stays untested until `docker.yml` runs (item 171).
 - **Status:** left `open` for the owner (`decision_owner = "user"`). The PR number is in the run log entry for c-218.
+
+### 2026-12-15 -- the first docker PR, and an `ignore` for the Python line (`chore/dependabot-python-minor-ignore`)
+
+Owner's direction (2026-12-15): "yes, do the Dependabot python minor-version ignore".
+
+- **Seen:** PR #277, opened after #276 merged: `bump python from 3.13-slim to 3.15-slim in the docker-minor-patch group`.
+  Its commit records `dependency-name: python`, `dependency-group: docker-minor-patch` and no `update-type`. CI tests
+  3.11 to 3.13.
+- **Built:** the `docker` entry ignores `python` semver-major and semver-minor, so only the pinned 3.13 line is left to
+  refresh. Held by `test_docker_entry_holds_the_python_version_line` (red first).
+- **Not verified:** that Dependabot classes a docker tag change as semver-minor; GitHub's docs did not settle it. If #277
+  is not withdrawn after the merge, a `versions: [">= 3.14"]` ignore is the fallback. Status unchanged.

@@ -60,3 +60,17 @@ def test_dockerfile_base_image_is_pinned_by_tag_and_digest():
     for line in froms:
         image = line.split()[1]
         assert ":" in image.split("@")[0] and "@sha256:" in image, line
+
+
+def test_docker_entry_holds_the_python_version_line():
+    # The first docker PR proposed 3.13 -> 3.15, grouped as "minor-patch", while CI tests
+    # 3.11-3.13 and no PR check builds the image. A Python line change is a decision, made
+    # by editing the Dockerfile; Dependabot only refreshes the pinned line.
+    root = next(
+        u for u in _updates() if u["package-ecosystem"] == "docker" and u["directory"] == "/"
+    )
+    ignored = {i["dependency-name"]: set(i["update-types"]) for i in root.get("ignore", [])}
+    assert ignored.get("python") == {
+        "version-update:semver-major",
+        "version-update:semver-minor",
+    }

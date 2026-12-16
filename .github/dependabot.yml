@@ -70,10 +70,12 @@ updates:
 
   # `docker` covers the Dockerfile's base image (item 218). The `FROM` line pins
   # `python:3.13-slim@sha256:…`, a tag beside a digest, which Dependabot's docker
-  # ecosystem is documented to update. How it groups a digest-only refresh or a
-  # tag bump (e.g. 3.13 -> 3.14) under the group below was not verified; read the
-  # first docker PR. Until this entry existed, nothing ever moved the digest,
-  # although the Dockerfile's comment said Dependabot did.
+  # ecosystem is documented to update. Until this entry existed, nothing ever moved
+  # the digest, although the Dockerfile's comment said Dependabot did.
+  # The `ignore` holds the Python line: the first docker PR (#277) proposed
+  # 3.13 -> 3.15 inside the "minor-patch" group, while CI tests 3.11-3.13. Moving
+  # to a new line is a hand edit of the Dockerfile. That Dependabot classes a tag
+  # change as semver-minor is not verified: GitHub's docs did not settle it.
   # No PR check builds the image: `docker.yml` runs on tags and by hand only, so
   # a bump here is unexercised until then (item 171's merge-policy question).
   # tests/test_dependabot_config.py holds this entry and the Dockerfile together.
@@ -87,3 +89,6 @@ updates:
         update-types:
           - "minor"
           - "patch"
+    ignore:
+      - dependency-name: "python"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
