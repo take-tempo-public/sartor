@@ -67,3 +67,27 @@ batch form ("sibling of a paused call") refused up to five calls issued together
 or three attempts. The count is from the session's own tool results, by hand; the `UserPromptSubmit` payload was **not captured**, so which shape
 armed the pause is still unverified (the `<task-notification>` exemption was in force and the pauses still occurred; why is not established).
 No work was lost. The item's rule stands: no tag is guessed.
+
+### 2026-12-15 -- from the frozen declared-not-filed lines (run `loop-2026-12-15`, unit a3-2, `chore/a3-frozen-lines-migration`)
+
+Three more sessions recorded the same recurrence: the pause firing on the first Edit or Write after each
+subagent hand-back, refusing sibling calls in the batch. Status unchanged.
+
+- `docs/dev/handoffs/run-queue-loop.md@0b449e16`:420 (session `105db186`): twice a later command in the same batch ran against a file the refused Write had not made.
+- `docs/dev/handoffs/run-queue-loop.md@0b449e16`:448 (session `9aa81270`): three times on that branch.
+- `docs/dev/handoffs/run-queue-loop.md@0b449e16`:577 (session `e265219a`): "A `gh pr create` in the same batch as a refused Write of its body file fails; re-run it."
+
+This unit (a3-2, a headless session) saw it too: the first Write after the prompt paused, as designed.
+
+### 2026-12-15 -- from the frozen declared-not-filed lines (run `loop-2026-12-15`, unit a3-3, `chore/a3-frozen-lines-migration`)
+
+Four more sessions recorded the same recurrence: the pause firing on the first Edit or Write after each
+subagent hand-back (and, at :730 and :762, after each owner message). Status unchanged.
+
+- `docs/dev/handoffs/run-queue-loop.md@0b449e16`:730 (session `call-log-rejection-reason`): **The interrogative witness paused the first Edit or Write after every subagent hand-back and every owner message** (item 169's class), each cleared by re-running the identical call.
+- `docs/dev/handoffs/run-queue-loop.md@0b449e16`:762 (session `corpus-prompt-field-issuer`): **The interrogative-witness pause re-arms on every subagent hand-back and on every question from the owner,** so most edits in an orchestrated session need a second identical call (item 169 covers the hand-back half).
+- `docs/dev/handoffs/run-queue-loop.md@0b449e16`:930 (session `eval-keep-generated-text`): **Hook friction, no bypass:** one Bash call was blocked before it ran (`block-doubled-backslash` and `block-long-bash-command`, a heredoc append of the test class); the tests were written with Edit instead. The witness hook paused the first Edit or Write after each subagent hand-back (item 169's class), each cleared by re-running the identical call.
+- `docs/dev/handoffs/run-queue-loop.md@0b449e16`:951 (session `specifics-check-nonbullet-lines`): **Hook friction, no bypass:** the `ruff-changed` hook refused the first red-test commit (RUF012, a mutable class attribute); fixed and re-committed. The witness hook paused the first Edit or Write after each subagent hand-back (item 169's class), each cleared by re-running the identical call.
+- `docs/dev/handoffs/run-queue-loop.md@0b449e16`:1133 (session `earlier-sessions`): **The interrogative witness paused edits four times** on directive work (the plan stub, a wiki edit pair, a log entry), each cleared by re-running the identical call; a subagent hand-back re-arms it (item 169).
+
+This unit (a3-3, a headless session) saw it too: the first Write after the prompt paused, as designed.

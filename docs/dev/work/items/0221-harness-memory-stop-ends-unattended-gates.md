@@ -75,3 +75,11 @@ stops the kill; each limits what a kill can leave behind. Whether to build eithe
 
 Filed with the method reference. The compaction replay built on the same branch is a separate mechanism for a
 separate loss and does not close this item.
+
+### 2026-12-15 -- from the frozen declared-not-filed lines (run `loop-2026-12-15`, unit a3-3, `chore/a3-frozen-lines-migration`)
+
+Two earlier gates stopped by the harness's low-memory reaper, before the three runs this item names.
+Both were retried and passed. Status unchanged.
+
+- `docs/dev/handoffs/run-queue-loop.md@0b449e16`:704 (session `extraction-placement-handle-leak`): **The first gate on this tip was stopped by Claude Code's low-memory reaper** (free memory 2.04 GB just after). The gate's own processes survived and finished red: 104 failed and 24 errors, in tests that launch subprocesses and git (`test_plan_approval_scoping`, `test_enforcement_core`, `test_handoff_pointer`, `test_ledger_spool`, `test_wheel_install` and others), with 4477 passed. That is the signature earlier handoffs record for a gate orphaned by the reaper; it was not treated as evidence about the change, and why those tests fail after the stop was not examined. By the owner's decision 4 the gate was retried once after a 10-minute wait and passed.
+- `docs/dev/handoffs/run-queue-loop.md@0b449e16`:1113 (session `item194-findings-1-2`): **The first gate attempt was killed by Claude Code's low-memory reaper** at the `pytest -m "not ux" -n auto` step (free RAM 1.70 GB; the log's `GATE_EXIT=1` was the wrapper's exit). It was not restarted until the owner asked; the second ran clean (see the preamble). Memory notes `shared-machine-oom-kills-bg-runs` and `background-bash-kill-ceiling` apply.
