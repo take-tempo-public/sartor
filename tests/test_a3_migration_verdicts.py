@@ -73,9 +73,11 @@ def test_rows_match_the_pinned_source_entries() -> None:
         ).stdout
     except (subprocess.CalledProcessError, FileNotFoundError):
         pytest.skip(f"{SOURCE_REV} is not in this clone (a shallow checkout)")
-    expected = _entry_lines(source)
-    assert len(expected) == ENTRIES
-    assert sorted(int(row[0]) for row in _rows()) == expected
+    else:
+        # In `else` so that `source` is visibly bound: CodeQL does not know `skip` raises.
+        expected = _entry_lines(source)
+        assert len(expected) == ENTRIES
+        assert sorted(int(row[0]) for row in _rows()) == expected
 
 
 def test_every_item_and_owner_home_exists() -> None:
