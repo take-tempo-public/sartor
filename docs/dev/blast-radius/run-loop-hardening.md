@@ -107,4 +107,19 @@ Results:
 
 ## Measurements
 
-The fast gate's runtime on this branch is recorded here once it has been run (plan M1).
+**The fast gate's cost, measured.** `python -u -m scripts.gate --fast` on `91ed428a`, 4.18 GB free at
+the start, nothing else running from this session:
+- started 05:12:17Z, `gate: all steps passed.` at 05:21:00Z, so **8 min 43 s**;
+- the non-UX tier: `5289 passed, 11 skipped in 515.82s (0:08:35)`;
+- `=== gate: pytest -m ux === skipped (--fast: not the gate)`.
+
+So a `done` unit pays about 9 minutes. a3-1 (10.9 min) would have run about 20.
+
+**Live scope check, same tree:**
+- `python -m scripts.gate --result --fast` → `PASSED on this tree -- exit 0, ... HEAD 91ed428`;
+- `python -m scripts.gate --result` → `NOT THE GATE -- the last run was --fast (...), which skips
+  the UX tier. Run the full gate.` (exit 1).
+
+**Mutation check:** 23 mutations of the new code in `gate.py`, `run_queue.py` and `run_loop.py`,
+each run against the three target test files. All 23 were killed; the script was in the session
+scratchpad.

@@ -67,6 +67,30 @@ From `docs/dev/diagnosis/run-loop-2026-12-15.md` and the commits that landed the
 Tests went red first (`73 failed, 74 passed`), then green. A mutation check of 23 mutations of
 the new code killed all 23.
 
+## Seen while building: an idle session compacts and writes to the shared tree
+
+During this branch, session `9d6a37fd` sat idle in the same checkout. It had finished its work
+at 04:37Z (its transcript's `away_summary`). At 04:56:11Z its PreCompact hook appended a
+`compacted` row to its own tracked ledger file, `docs/dev/ledger/9d6a37fd-….jsonl`. The row
+carries `"branch": "feat/run-loop-hardening"`, the branch checked out at the time, not that
+session's. Its transcript
+(`~/.claude/projects/C--Dev-sartor/9d6a37fd-5612-4b36-b97c-e8b3afcfc7a6.jsonl`) at 04:56:33Z:
+
+```
+system compact_boundary  {"trigger": "auto", "preTokens": 302930, ...}
+system informational  Compacted while idle, before the prompt cache expired -- turn off with "idleCompaction": false in settings.json
+```
+
+So the harness compacts an **idle** session, and the hook writes a tracked file into whatever
+tree that session shares. On a run night, any idle session in the clone can dirty the tree a
+unit is gating. `gate --result` then reads STALE, `mark gated` is refused, and the unit parks.
+Not seen happen in a run; seen here, beside a branch about to gate. The owner's picks
+(2026-12-15, question dialog):
+- "idleCompaction off": set in the user settings;
+- "Sitting rule: close other sessions": in `unattended-runs.md`, unenforced;
+- "File an item for a hook fix": item 234;
+- the row itself was committed on this branch, as a true record ("Commit it here, explained").
+
 ## Not done
 
 - The board conflict when two branches add items: no mechanism (dossier, `## Deferred`).

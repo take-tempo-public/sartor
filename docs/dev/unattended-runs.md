@@ -98,6 +98,12 @@ unit, and each one reads the run's state from files, does one unit, records it, 
   that will not fit one context (a branch of 2026-12-10 compacted four times). Each unit's
   `after` is decided there; mark a unit `after: []` unless it truly builds on another, so a
   park does not end the night.
+- **Every other session in the clone is closed before the loop starts.** On 2026-12-15 an idle
+  session was compacted by the harness, and its PreCompact hook wrote a tracked ledger row into
+  the shared tree beside a branch about to gate (item 233, "Seen while building"). During a
+  unit's gate, that makes `gate --result` STALE, and the unit parks. The owner also turned off
+  the harness's idle compaction (`"idleCompaction": false` in the user settings, 2026-12-15).
+  Unenforced: nothing checks for other sessions; item 234 holds the hook fix.
 - **The run log** is the brief, `docs/dev/diagnosis/run-<run>.md`, landed on `main` before the
   loop starts, and one entry file per unit, `docs/dev/diagnosis/run-<run>/<unit>.md`
   (`run_queue.py entry`). Branches never append to the same file, which is what made
