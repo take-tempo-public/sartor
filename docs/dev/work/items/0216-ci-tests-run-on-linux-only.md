@@ -30,3 +30,9 @@ the gate, which is evidence for Windows only as far as one machine goes.
 ### 2026-12-13 -- filed on `chore/board-picks-sweep`
 
 Filed from item 200's point 1. Nothing built.
+
+### 2026-12-15 -- from the frozen declared-not-filed lines (run `loop-2026-12-15`, unit a3-2, `chore/a3-frozen-lines-migration`)
+
+`docs/dev/handoffs/run-queue-loop.md@0b449e16`:559 (session `e265219a`), item 133's unfixed points: "the case-variant name check was not verified on macOS". Item 133
+closed without it; a macOS CI job would be what checks it (`blueprints/users.py:164`, `safe.casefold()`). Status
+unchanged.

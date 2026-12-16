@@ -72,3 +72,10 @@ A third reviewer read the final code (`26d64ba2`) and ran only `tests/test_captu
 ### 2026-12-13 -- the owner's pick on the decisions page (`chore/board-picks-sweep`)
 
 Owner, decisions page, saved 2026-12-13 11:27 UTC: "Move to watching". Owner, question dialog, 2026-12-13, on the picks saved after the session began: "Record all, do status changes (Recommended)". Done: status is now `watching`.
+
+### 2026-12-15 -- from the frozen declared-not-filed lines (run `loop-2026-12-15`, unit a3-3, `chore/a3-frozen-lines-migration`)
+
+The `refs` lines have drifted. Still so on this branch: `refs` cite `scripts/capture_screenshots.py:408` and
+`:536`; `cleanup()` is now defined at `:593` and called at `:687` and `:709`. Not edited here. Status unchanged.
+
+- `docs/dev/handoffs/run-queue-loop.md@0b449e16`:895 (session `capture-cleanup-demo-state`): **Item 139's toml `refs` line numbers have drifted** (`:408` and `:536`, now about `:411` and `:542` and shifted again); not edited.

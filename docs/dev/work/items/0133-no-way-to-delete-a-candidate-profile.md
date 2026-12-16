@@ -4,7 +4,7 @@ id = 133
 kind = "item"
 title = "There is no way to delete a candidate profile"
 status = "closed"
-resolution = "A profile can be deleted from Settings (PRs #244 to #255): hard delete with the name typed, sample and reserved names refused, one lock so a delete leaves no row, a reused name refused while leftovers remain, and a profile switch clears the previous run on the page. Application id reuse is item 215. Closed on the owner's decision of 2026-12-13."
+resolution = "A profile can be deleted from Settings (PRs #241, #250, #251 and #255): hard delete with the name typed, sample and reserved names refused, one lock so a delete leaves no row, a reused name refused while leftovers remain, and a profile switch clears the previous run on the page. Application id reuse is item 215. Closed on the owner's decision of 2026-12-13."
 verified_by = [
   "tests/test_profile_delete.py::TestWhatADeleteLeavesReachable::test_a_delete_that_meets_a_busy_database_loses_nothing_and_can_be_repeated",
   "tests/ux/regression/test_20261213_profile_switch_page_state.py",
@@ -12,7 +12,7 @@ verified_by = [
 decision_owner = "user"
 branches = ["feat/user-docs", "fix/profile-delete-leftovers", "fix/profile-delete-uncovered"]
 refs = ["blueprints/users.py", "templates/index.html:102-168"]
-summary = "Closed 2026-12-13: profile delete built over PRs #244 to #255; application id reuse moved to item 215."
+summary = "Closed 2026-12-13: profile delete built in PRs #241, #250, #251, #255; application id reuse moved to item 215."
 ```
 
 **Observed in code (2026-09-29).** `blueprints/users.py` defines list, create, config, fetch and
@@ -212,3 +212,12 @@ this item's branches and was not re-derived from `git log`.
 
 The `verified_by` entries are a test and a test file named in this item's own entries and in the dossier; they were
 not run alone today (they run in the gate).
+
+### 2026-12-15 -- from the frozen "declared, not filed" lines (run loop-2026-12-15, unit a3-1)
+
+**Correction to `resolution` and `summary`.** `docs/dev/handoffs/run-queue-loop.md@0b449e16`:295 said the PR range "#244 to #255" was taken from the handoffs
+and not re-derived from `git log` (this item's own entry above says the same). Re-derived with `gh pr view` on
+2026-12-15: the profile-delete PRs are #241 (`feat/profile-delete`), #250 (`fix/profile-delete-leftovers`), #251
+(`fix/reserved-profile-names`) and #255 (`fix/profile-delete-uncovered`). #244, #245 and #252 to #254 belong to other
+items (the handoff template, C-9, items 213, 206 and 214). The two frontmatter lines now name the four PRs. Status
+unchanged. Found by the A3 refuter; verdict row in `docs/dev/diagnosis/a3-migration/verdicts.tsv`.
