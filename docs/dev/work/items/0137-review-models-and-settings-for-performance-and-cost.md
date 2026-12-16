@@ -304,3 +304,9 @@ item changed; it stays open.
 ### 2026-12-13 -- the owner's pick on the decisions page (`chore/board-picks-sweep`)
 
 Owner, decisions page, saved 2026-12-13 11:26 UTC: "Mark blocked on the evaluation chain". Owner, question dialog, 2026-12-13, on the picks saved after the session began: "Record all, do status changes (Recommended)". Done: status is now `blocked`. The pick does not list the chain; `blocked_on` names items 194, 184, 185 and 186, which is this session's reading of it.
+
+### 2026-12-15 -- from the frozen declared-not-filed lines (run `loop-2026-12-15`, unit a3-2, `chore/a3-frozen-lines-migration`)
+
+`docs/dev/handoffs/run-queue-loop.md@0b449e16`:467 (session `9aa81270`): "Item 137's Finding 3 says '0 write, 0 read on 119 rows' for eval extraction; this look counted
+437 short rows over all dates and did not reconcile the two counts (different date ranges and populations)." Not
+reconciled since. Status unchanged.

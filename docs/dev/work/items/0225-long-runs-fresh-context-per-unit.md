@@ -85,6 +85,15 @@ longer lets a subagent's edit move the approval's branch stamp.
 
 ## Updates
 
+### 2026-12-15 -- from the frozen "declared, not filed" lines (run loop-2026-12-15, unit a3-1)
+
+**A git call on every session start, not acted on.** `docs/dev/handoffs/run-queue-loop.md@0b449e16`:114 (session `3283f461`) records a reviewer finding the
+build left as it was: "one not acted on: a git call on every session start". Still true at `003aed45`:
+`run_replay` (`scripts/enforcement/adapters/claude_context_hook.py:445-460`) calls `run_queue.runs_root`, which runs
+`git rev-parse --path-format=absolute --git-common-dir` (`scripts/run_queue.py:104`, 5 s timeout) on every session
+start, whether or not a run is active. The docstring (`claude_context_hook.py:450`) calls it "one small file read".
+Not measured. Status unchanged; the owner closes this item.
+
 ### 2026-12-15 -- the run's compaction record (run loop-2026-12-15, unit h)
 
 **Zero compactions in seven units.** `compacted` rows per unit session, counted in `docs/dev/ledger/<session>.jsonl`

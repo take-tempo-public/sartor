@@ -4030,6 +4030,12 @@ unfixed certification-requirement defect (item 194).
 
 **Checkpoint:** not advanced (scoped pass).
 
+## 2026-12-15 — scoped close-out pass, `chore/dependabot-docker-entry` (item 218; verified no-edit)
+
+**Wiki-relevant paths touched:** `Dockerfile` (the comment above `FROM`, reworded within the same lines, so no later line moves), `docs/governance/enforcement.md` (the E-2 row names `docker` among Dependabot's ecosystems).
+
+**Verified no-edit:** no page names `Dockerfile`, `dependabot` or `Dependabot`, (`grep` over `docs/wiki/`, log excluded). The pages that cite `enforcement.md` (`pages/consistency-tracks-enforcement.md`, `pages/docs-information-architecture.md`, `pages/governance-extraction.md`) cite other sections and name no E-2 badge or ecosystem. `scripts/wiki_cites.py`: 0 violations. No scribe or auditor ran.
+
 ## 2026-12-15 — scoped close-out pass, `feat/wiki-coverage-ledger` (no page edited)
 
 **Wiki-relevant paths touched** (`is_wiki_relevant()` over `git diff --name-only 003aed45..HEAD`): `.gitattributes` (`coverage.jsonl text eol=lf`), `docs/dev/AGENT_HANDOFF_TEMPLATE.md` (the `<!-- generated-line: wiki-freshness -->` marker and its guidance in "What just landed"; no verbatim section changed), `scripts/verify_doc_template.py` (`generated_line_kinds`, `check_generated_lines`, `GENERATED_LINE_CHECKERS`, called from `main()`). `scripts/wiki_freshness.py`, `docs/wiki/SCHEMA.md` and `commands/wiki-self-update.md` are on the diff but not wiki-relevant.

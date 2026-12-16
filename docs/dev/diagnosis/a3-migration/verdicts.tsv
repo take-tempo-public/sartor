@@ -1,0 +1,399 @@
+src_line	session	class	one_line_summary	evidence	refuter
+111	3283f461	RECORD	The owner's words this session	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+112	3283f461	RECORD	The plan files	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+113	3283f461	RECORD	The 04:54:33Z compaction rebuilt this context at 05:04:43Z	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+114	3283f461	ITEM 225	Reviewer finding not acted on: a git call on every session start.	Still true at 003aed45: run_replay (scripts/enforcement/adapters/claude_context_hook.py:445-460) calls run_queue.runs_root, which runs `git rev-parse --git-common-dir` (scripts/run_queue.py:104) on every session start, run or no run; the docstring (:450) says 'one small file read'. Item 225 does not record it.	UPHELD
+115	3283f461	DUPLICATE	Shell writes to tracked files, which no guard sees	Instance of the open owner question 'A shell write to a tracked file is seen by no guard' (docs/dev/handoffs/handoff-ledger-shrink.md:128, owner list line 37, from old line 539); the record itself needs no home.	NOTE: relabel RECORD->DUPLICATE of the owner line; re-checked :128
+116	3283f461	RECORD	The documents this template lists to read first	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+117	3283f461	RECORD	Wiki	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+118	3283f461	RECORD	Processes	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+136	e0b1aaa3	RECORD	The owner's words this session	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+137	e0b1aaa3	RECORD	The plan file	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+138	e0b1aaa3	RECORD	The 17:32:01Z compaction rebuilt this context from a summary	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+139	e0b1aaa3	RECORD	Subagents	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+140	e0b1aaa3	DUPLICATE	Shell writes to tracked files, which no guard sees	Instance of the open owner question 'A shell write to a tracked file is seen by no guard' (docs/dev/handoffs/handoff-ledger-shrink.md:128, owner list line 37, from old line 539); the record itself needs no home.	NOTE: relabel RECORD->DUPLICATE of the owner line; re-checked :128
+141	e0b1aaa3	RECORD	The documents this template lists to read first	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+142	e0b1aaa3	RECORD	Wiki	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+143	e0b1aaa3	RECORD	Memory, written before this handoff	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+144	e0b1aaa3	RECORD	Scratch only	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+145	e0b1aaa3	RECORD	Processes	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+161	513ad30c	RECORD	The owner's words this session	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+166	513ad30c	RECORD	The plan file	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+167	513ad30c	ANSWERED	Two NOT GATED commits on branches 2 and 3 of run 2026-12-14 (early), not pushed.	Both later gated and merged: gh pr list -> #267 test/db-isolation, #268 chore/later-run-picks MERGED; item 208 resolution 'Gated locally on Windows ... merged as PR #268 (bd68f3c4)'.	UPHELD
+168	513ad30c	RECORD	The compaction	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+169	513ad30c	RECORD	Subagents, all Sonnet, all read-only	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+170	513ad30c	RECORD	Things I got wrong and corrected before the commit	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+171	513ad30c	RECORD	The default tier's time with the new fixture	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+172	513ad30c	RECORD	Hook refusals, each followed and none bypassed	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+173	513ad30c	DUPLICATE	Shell writes to tracked files, which no guard sees	Instance of the open owner question 'A shell write to a tracked file is seen by no guard' (docs/dev/handoffs/handoff-ledger-shrink.md:128, owner list line 37, from old line 539); the record itself needs no home.	NOTE: relabel RECORD->DUPLICATE of the owner line; re-checked :128
+174	513ad30c	RECORD	Mutation scripts rewrote `tests/conftest.py` and `analyzer.py` in place and restored them;	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+175	513ad30c	RECORD	Checkout-database-ahead-of-tree case not staged.	Item 219 (closed) records it: 0219:176 '**Not staged:** the 2026-12-13 failure itself'.	UPHELD
+176	513ad30c	RECORD	The documents this template lists to read first were not read this session	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+177	513ad30c	RECORD	The decisions page was read once,	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+178	513ad30c	RECORD	Wiki	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+179	513ad30c	RECORD	Memory, written before this handoff	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+180	513ad30c	ITEM 52	Handoff commit lands after no gate (item 52's gap).	Instance of item 52 (status watching, 0052:3). Update appended.	UPHELD
+181	513ad30c	RECORD	Scratch only, not in the repo	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+182	513ad30c	RECORD	Processes	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+194	0a45778e	RECORD	The owner's words this session	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+198	0a45778e	RECORD	The plan file	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+199	0a45778e	RECORD	The question was answered in chat, not in a file	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+200	0a45778e	RECORD	Two citations in my first draft of item 219 were wrong, and both were corrected before the commit	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+201	0a45778e	RECORD	`feat/settings-help-bubble` was deleted with `git branch -D`	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+202	0a45778e	RECORD	The documents this template lists to read first were not read this session	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+203	0a45778e	RECORD	The decisions page was read once	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+204	0a45778e	RECORD	The witness pause	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+205	0a45778e	DUPLICATE	Shell writes to tracked files, which no guard sees	Instance of the open owner question 'A shell write to a tracked file is seen by no guard' (docs/dev/handoffs/handoff-ledger-shrink.md:128, owner list line 37, from old line 539); the record itself needs no home.	NOTE: relabel RECORD->DUPLICATE of the owner line; re-checked :128
+206	0a45778e	ITEM 52	Handoff commit lands after the local gate, covered by CI only (item 52's gap).	Instance of item 52 (status watching). Update appended.	UPHELD
+207	0a45778e	RECORD	Wiki	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+208	0a45778e	RECORD	Memory	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+209	0a45778e	RECORD	Scratch only, not in the repo	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+210	0a45778e	RECORD	Processes	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+223	cbd7348b	RECORD	The owner's words this session, in order	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+229	cbd7348b	RECORD	The plan file	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+230	cbd7348b	RECORD	The branch name says `chore` and the branch holds a fix	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+231	cbd7348b	RECORD	Three things I told the owner were wrong or too strong, each corrected to the owner before anything was built on it	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+232	cbd7348b	RECORD	One failure's output was not kept	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+233	cbd7348b	DUPLICATE	Compaction row in the tracked ledger made the running gate read STALE.	Of docs/dev/unattended-runs.md:209-210 'A compaction during a gate makes it stale' (and memory reference-hook-receipts-spool-on-trunk).	UPHELD
+234	cbd7348b	RECORD	A background task reported exit 0 for a failed gate (known trap).	The rule is homed: docs/dev/maintainer-lane.md close-out step 1 'Don't cite a background-task notification; those have reported exit 0 for a failed gate.'	UPHELD
+235	cbd7348b	RECORD	The reviewer	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+236	cbd7348b	DUPLICATE	Shell writes to tracked files, which no guard sees	Instance of the open owner question 'A shell write to a tracked file is seen by no guard' (docs/dev/handoffs/handoff-ledger-shrink.md:128, owner list line 37, from old line 539); the record itself needs no home.	NOTE: relabel RECORD->DUPLICATE of the owner line; re-checked :128
+237	cbd7348b	RECORD	Untracked scratch files were created under `tests/ux/regression/` and removed	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+238	cbd7348b	RECORD	The witness pause	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+239	cbd7348b	ITEM 52	Handoff commit lands after the local gate, covered by CI only (item 52's gap).	Instance of item 52 (status watching). Update appended.	UPHELD
+240	cbd7348b	RECORD	Wiki	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+241	cbd7348b	RECORD	Memory	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+242	cbd7348b	RECORD	Not read	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+243	cbd7348b	RECORD	Scratch only, not in the repo	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+244	cbd7348b	RECORD	Processes	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+258	cf8dcd44	RECORD	The owner's decisions are in the plan file	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+259	cf8dcd44	RECORD	Quoted, question dialog, 2026-12-13	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+260	cf8dcd44	RECORD	Two compactions	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+261	cf8dcd44	RECORD	The lost call log	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+262	cf8dcd44	RECORD	`PROMPT_VERSION` `2026-12-13.1` was never committed	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+263	cf8dcd44	RECORD	The trial rows in `logs/llm_calls.jsonl`	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+264	cf8dcd44	DUPLICATE	Shell writes to tracked files, which no guard sees	Instance of the open owner question 'A shell write to a tracked file is seen by no guard' (docs/dev/handoffs/handoff-ledger-shrink.md:128, owner list line 37, from old line 539); the record itself needs no home.	NOTE: relabel RECORD->DUPLICATE of the owner line; re-checked :128
+265	cf8dcd44	RECORD	Hook refusals, each followed and none bypassed	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+266	cf8dcd44	RECORD	Subagents	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+267	cf8dcd44	ANSWERED	UX tier '2 xpassed'; pre-drain waiting totals clustered (detail lost).	The xpass was the scroll-creep xfail instrument: item 62 closed, PR #265 'one strict test replaces two ignored xfail instruments' MERGED. The cluster's detail was lost to compaction by the line's own words; stall records now reach the run summary (PR #262, item 30).	UPHELD
+268	cf8dcd44	RECORD	Branch 3's browser tests were written after the code	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+269	cf8dcd44	ITEM 52	Handoff commit lands after branch 1's local gate, covered by CI only (item 52's gap).	Instance of item 52 (status watching). Update appended.	UPHELD
+270	cf8dcd44	RECORD	Memory, written before this handoff	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+271	cf8dcd44	RECORD	Scratch only, not in the repo	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+272	cf8dcd44	RECORD	Processes	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+291	780263a8	RECORD	The owner's decisions are in the plan file	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+292	780263a8	RECORD	The plan was approved twice	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+293	780263a8	RECORD	Two things I told the owner were false, and I corrected both before anything was built on them	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+294	780263a8	DUPLICATE	Item 137's blocked_on list is the session's reading of the pick.	Of docs/dev/work/items/0137-review-models-and-settings-for-performance-and-cost.md:306 'blocked_on names items 194, 184, 185 and 186, which is this session's reading of it'.	UPHELD
+295	780263a8	ITEM 133 (correction)	Item 133's resolution cites PRs #244 to #255, not re-derived from git log.	Re-derived (gh pr view): the profile-delete PRs are #241 feat/profile-delete, #250, #251, #255; #244, #245, #252-#254 are other items. 0133:7 and :15 corrected; a dated correction appended. Not an open concern, so the closed item is the right place for the fix.	OVERTURN (proposed NEW); re-checked, confirmed wrong range; fixed on item 133 instead
+296	780263a8	RECORD	Item 177's remaining points were read from the item's own entries	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+297	780263a8	RECORD	Item 201's measurement read the checkout's own database	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+298	780263a8	RECORD	Item 128 was closed without knowing what ended the 13 stray processes	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+299	780263a8	RECORD	Memory, written before this handoff	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+300	780263a8	DUPLICATE	Shell writes to tracked files, which no guard sees	Instance of the open owner question 'A shell write to a tracked file is seen by no guard' (docs/dev/handoffs/handoff-ledger-shrink.md:128, owner list line 37, from old line 539); the record itself needs no home.	NOTE: relabel RECORD->DUPLICATE of the owner line; re-checked :128
+301	780263a8	RECORD	The witness pause fired at least three times	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+302	780263a8	ANSWERED	UX tier read 1 xfailed/1 xpassed vs 2 xpassed on the scroll-creep baseline test.	Item 62 closed; PR #265 (chore/scroll-creep-xfail-counts) replaced both xfail instruments with one strict test, MERGED.	UPHELD
+303	780263a8	RECORD	Branch 4's test compares commands only, one way	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+304	780263a8	RECORD	Wiki	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+305	780263a8	RECORD	Scratch only, not in the repo	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+306	780263a8	RECORD	Processes	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+323	e14eb9d9	RECORD	The owner's two decisions for this run	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+324	e14eb9d9	RECORD	The decisions page was read four times	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+325	e14eb9d9	DUPLICATE	Shell writes to tracked files, which no guard sees	Instance of the open owner question 'A shell write to a tracked file is seen by no guard' (docs/dev/handoffs/handoff-ledger-shrink.md:128, owner list line 37, from old line 539); the record itself needs no home.	NOTE: relabel RECORD->DUPLICATE of the owner line; re-checked :128
+326	e14eb9d9	NEW 226, 227	Branch 1 seen, not acted on: ruff-changed's narrow commit pattern; dispatcher has no per-guard isolation; staged_files ACM drops a renamed+edited file.	All three true at 003aed45: ruff_changed.py:21 `\bgit\s+commit\b` (block_personal_detail.py:62 is wider); bash_dispatcher.py:71 runs every guard in one list comprehension with no try; gitutil.py:75 `--diff-filter=ACM` without --no-renames: a throwaway repo with `git mv a.py b.py` plus an edit printed `R063 a.py b.py` and an empty ACM list. No open item holds them (guard-related non-closed items listed; none fits).	UPHELD
+327	e14eb9d9	RECORD	Branch 1, a correction of my own design	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+328	e14eb9d9	RECORD	Branch 2	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+329	e14eb9d9	RECORD	A request in flight during a profile switch can still write onto the page.	Recorded on item 133 at its owner-decided close: 0133:209 'A request in flight during a profile switch can still write its answer onto the page. Not examined.' (limit accepted at close).	UPHELD
+330	e14eb9d9	RECORD	The busy-database test costs about six seconds (SQLite lock wait).	Recorded on item 133 (closed by the owner): 0133:183 and :208 'six seconds. No data is lost'.	UPHELD
+331	e14eb9d9	DUPLICATE	Tests that pin the item 105 and item 107 gaps.	Of 0105-education-not-imported-from-corpus.md:50 (tests/test_education_import_trace.py) and 0107-no-account-naming-step-on-first-run.md:52 (test_20261213_first_run_account_name.py); both items open.	UPHELD
+332	e14eb9d9	RECORD	Line references in my drafts were wrong twice	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+333	e14eb9d9	ANSWERED	UX '2 xpassed' again; tooling.md wiki-relevance contradicts an earlier log entry.	xpass: item 62 closed, PR #265 MERGED. tooling.md: `is_wiki_relevant('docs/dev/tooling.md')` returns True at 003aed45, so the docs/wiki/log.md:3893 entry ('not classified wiki-relevant') is the wrong one.	UPHELD
+334	e14eb9d9	RECORD	Wiki	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+335	e14eb9d9	RECORD	Memory, written before this handoff	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+336	e14eb9d9	RECORD	Scratch only, not in the repo	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+337	e14eb9d9	RECORD	Processes	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+356	105db186	RECORD	The owner's decisions for the next run are under "What this branch should build"	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+357	105db186	RECORD	The decisions page is outside the repo	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+358	105db186	RECORD	What was checked on the page, and what was not	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+359	105db186	RECORD	The page's recommendations rest on each item's header and its last dated entry	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+360	105db186	RECORD	A note on a decisions-page card arrives through a tool; quote it back before acting.	Working rule homed in memory reference-board-decisions-page; the page is outside the repo.	UPHELD
+361	105db186	DUPLICATE	The scrub edited eight records, not two as first told.	Of 0206-correct-a-record-without-rewriting-it.md:49-69 (the eight files listed; owner 'Keep, record on item 206').	UPHELD
+362	105db186	DUPLICATE	Not verified: a check comparing the eight rewritten records; whether PR #31 rewrote history.	Of 0206:83 'Not verified: whether any of the eight files is read by a check...' and item 213's resolution 'git history is unchanged' (0213:7).	UPHELD
+363	105db186	RECORD	Memory	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+364	105db186	RECORD	Wiki	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+365	105db186	RECORD	Scratch only, not in the repo	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+379	105db186	RECORD	The owner's approval for this branch	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+380	105db186	RECORD	Two commits on this branch were made with a check failing	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+381	105db186	RECORD	The personal-detail check's anchor gaps.	Stated limits in the module: scripts/enforcement/personal_detail.py:20-25.	UPHELD
+382	105db186	RECORD	The scrub was done by a scratch script	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+383	105db186	ANSWERED	'Do not edit another record' may have been crossed by the scrub; owner should know.	The owner was told and decided: 0206:64-69 'The owner's decision (question dialog, 2026-12-12): "Keep, record on item 206 (Recommended)"'.	UPHELD
+384	105db186	RECORD	Wiki	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+385	105db186	DUPLICATE	Shell writes to tracked files, declared	Instance of the open owner question 'A shell write to a tracked file is seen by no guard' (docs/dev/handoffs/handoff-ledger-shrink.md:128, owner list line 37, from old line 539); the record itself needs no home.	NOTE: relabel RECORD->DUPLICATE of the owner line; re-checked :128
+386	105db186	RECORD	A second plan file exists	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+387	105db186	RECORD	Memory	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+388	105db186	RECORD	Not verified: the check on Linux/macOS beyond CI; its cost on a larger tree.	CI runs the gate on Linux; the missing macOS/Windows jobs are item 216 (open).	UPHELD
+389	105db186	RECORD	Scratch only, not in the repo	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+403	105db186	RECORD	The owner's decisions in this session (question dialog, 2026-12-12; also in the plan file)	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+409	105db186	RECORD	I told the owner something false and corrected it in the dossier	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+410	105db186	RECORD	The design changed after the plan was approved	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+411	105db186	RECORD	The reviewer had no shell	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+412	105db186	RECORD	The lock is global and covers one process	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+413	105db186	NEW 228	`createUser`'s second-click guard is read, not tested	Item 228 (new, watching): profile-management browser tests, declared gaps. createUser's guard is static/app.js:501-502; no test drives two clicks (grep of tests/ for a second click on create found none).	UPHELD
+414	105db186	RECORD	`update_config` now makes its user check twice	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+415	105db186	RECORD	`web_infra/provisioning.py` did not trip the consumer-enumeration guard,	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+416	105db186	ANSWERED	Scratchpad review, asked for by the owner	Item 213 closed: personal-detail check built, ten tip files scrubbed, four older handoffs exempt (0213 resolution).	UPHELD
+417	105db186	ANSWERED	The item 213 survey	Built: scripts/enforcement/personal_detail.py:22-25 anchors a profile path on a drive or filesystem root for this reason (item 213 closed).	UPHELD
+418	105db186	RECORD	A red-test output held the account path	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+419	105db186	RECORD	Wiki	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+420	105db186	ITEM 169	The witness pause	Item 169 (watching) collects the pause re-arming after subagent hand-backs, and the batch refusals (0169-witness-unobserved-non-human-prompt-shapes.md:52-66).	OVERTURN RECORD->ITEM 169; re-checked 0169:52-66, accepted
+421	105db186	RECORD	`block-doubled-backslash` refused two Bash commands	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+422	105db186	DUPLICATE	Shell writes to tracked files, declared	DUPLICATE of the open owner question at docs/dev/handoffs/handoff-ledger-shrink.md:128 (owner list line 37, shell writes to tracked files).	UPHELD
+423	105db186	RECORD	Memory	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+424	105db186	RECORD	Not verified	Not-verified list; Linux/macOS CI coverage is item 216 (open); multi-worker is outside the lock's stated one-process scope (line 412).	UPHELD
+425	105db186	RECORD	Scratch only, not in the repo	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+438	9aa81270	RECORD	The reviewer had no shell	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+439	9aa81270	RECORD	The race test forces the interleaving	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+440	9aa81270	NEW 228	The browser tests set the two handles by hand	Item 228: the handles are set by hand (tests/ux/regression/test_20261212_profile_delete_leftovers.py:38 _SET_HANDLES, used at :159); no end-to-end analysis-then-switch test.	NOTE acted on: cite corrected
+441	9aa81270	ANSWERED	Other state of the previous profile's run survives a switch	_resetRunState clears lastResumePath, lastCoverLetterPath, _compositionFrozen (static/app.js:681-686), called on a profile switch (static/app.js:543-546); asserted by test_20261213_profile_switch_page_state.py:78-81 (item 133 closed, PR #255).	UPHELD
+442	9aa81270	NEW 228	`startNewTailoring` clears `lastContextPath` and not `_composeApplicationId`	Still so: startNewTailoring -> _resetRunState clears lastContextPath (static/app.js:681) but not _composeApplicationId (cleared only on a switch, static/app.js:545); handlers guard on _composeApplicationId alone. A page-state concern, not item 215's server-side reuse -> item 228.	NOTE acted on: ITEM 215 -> NEW 228 (fit was loose)
+443	9aa81270	ITEM 215	Whether a stale handle could have reached another profile's application	Application id reuse and the id-keyed routes moved to item 215 (open) by item 133's resolution.	UPHELD
+444	9aa81270	NEW 228	One browser test's wait can be met early	Item 228: tests/ux/regression/test_20261212_profile_delete_leftovers.py:182 waits on UserPicker.SELECT_READY, which an earlier selection leaves set.	UPHELD
+445	9aa81270	RECORD	`blueprints/users.py` and `static/app.js` are not gated surfaces,	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+446	9aa81270	RECORD	A sentence in the wiki log was false when first committed	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+447	9aa81270	RECORD	The wiki auditors read the working tree	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+448	9aa81270	ITEM 169	The witness pause	Item 169 (watching) collects the pause re-arming after subagent hand-backs, and the batch refusals (0169-witness-unobserved-non-human-prompt-shapes.md:52-66).	OVERTURN RECORD->ITEM 169; re-checked 0169:52-66, accepted
+449	9aa81270	RECORD	`docs/user/coaching.md` gained one sentence	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+450	9aa81270	DUPLICATE	Shell writes to tracked files, declared	DUPLICATE of the open owner question at docs/dev/handoffs/handoff-ledger-shrink.md:128 (owner list line 37, shell writes to tracked files).	UPHELD
+451	9aa81270	RECORD	Memory	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+452	9aa81270	RECORD	Scratch only, not in the repo	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+462	9aa81270	ANSWERED	The call log is real data	Item 212 closed: both observations explained 2026-12-12, no fix needed (0212 resolution).	UPHELD
+463	9aa81270	ANSWERED	Tokens were not counted for any prompt	Item 212 closed: explained, analyzer.py comments state the per-model cache minimum (0212 resolution).	UPHELD
+464	9aa81270	ANSWERED	Five extraction rows at or above 4,096 tokens show no cached tokens	Item 212 closed: the no-cached-tokens observation explained (0212 resolution).	UPHELD
+465	9aa81270	ANSWERED	The pair-handles script builds contexts through the eval runner's own seed path	Item 212 closed (pair-handles look done and explained; 0212 resolution).	UPHELD
+466	9aa81270	RECORD	The provider page was read on 2026-12-12 through the documentation connector;	Provider figure source recorded; item 212 closed on it.	UPHELD
+467	9aa81270	ITEM 137	Item 137's Finding 3 says "0 write, 0 read on 119 rows" for eval extraction;	Item 137 (blocked, open) Finding 3 count (0 of 119) vs this look's 437 rows not reconciled; no later reconciliation found.	UPHELD
+468	9aa81270	RECORD	`block-long-bash-command` refused one command	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+469	9aa81270	RECORD	Read while the gate ran, for the next branch, nothing written	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+470	9aa81270	RECORD	Wiki: not relevant	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+471	9aa81270	RECORD	Memory	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+472	9aa81270	RECORD	Scratch only, not in the repo	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+483	9aa81270	RECORD	The owner's words since the first handoff (chat, 2026-12-12)	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+484	9aa81270	ANSWERED	A decision the second plan holds for a later branch	Built: blueprints/users.py:396 refuses _SAMPLE_PROFILES (example, testuser, :87) with 403 before removal.	UPHELD
+485	9aa81270	RECORD	A design change made mid-build	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+486	9aa81270	RECORD	The first run of the changed test took about 30 s wall time; a repeat with `--durations` showed 1.57 s for the test	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+487	9aa81270	RECORD	The mutation checks are not committed tests	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+488	9aa81270	RECORD	The 200-run loop calls the test method directly in one process,	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+489	9aa81270	RECORD	Not run on Linux or macOS	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+490	9aa81270	DUPLICATE	The py3.13-only pattern is unexplained	Item 46 already records it: docs/dev/work/items/0046-torn-read-control-arm-ci-flake.md:123 (why py3.13 loses the race is not known).	UPHELD
+491	9aa81270	DUPLICATE	Item 46's 2026-08-12 entry names a second member of the class	Item 46 already records it: 0046-torn-read-control-arm-ci-flake.md:80-82 (second member of the class).	UPHELD
+492	9aa81270	RECORD	Scratch files read the call log	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+493	9aa81270	RECORD	The witness pause	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+494	9aa81270	DUPLICATE	Shell writes to tracked files, declared	DUPLICATE of the open owner question at docs/dev/handoffs/handoff-ledger-shrink.md:128 (owner list line 37, shell writes to tracked files).	UPHELD
+495	9aa81270	RECORD	Wiki: not relevant	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+496	9aa81270	RECORD	Memory	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+497	9aa81270	RECORD	Scratch only, not in the repo	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+508	9aa81270	RECORD	The owner's decisions in this session (question dialog, 2026-12-12; also in the plan file)	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+514	9aa81270	RECORD	One capture, two runs	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+515	9aa81270	RECORD	The order evidence is the server's log, at one-second resolution,	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+516	9aa81270	RECORD	The record does not place the iframe commit relative to reach 8	Recorded in the dossier item 30 cites: docs/dev/diagnosis/reorder-stall-capture.md:95-97 (I-1).	UPHELD
+517	9aa81270	RECORD	Why the main frame shows several `navigated` events to the same URL is still not established	Recorded as open in docs/dev/diagnosis/reorder-networkidle-empty-census.md:81 ('why is not established here'), a dossier item 30 cites.	NOTE acted on: cite corrected
+518	9aa81270	ANSWERED	The captured logs held this machine's temp path as a full absolute path, with the Windows account name in it twice	Scratch copies gone: find over %TEMP% (maxdepth 6) for a loop30 directory returned nothing on 2026-12-15; old scratchpads were deleted in run scope of 105db186 (source :406).	UPHELD
+519	9aa81270	RECORD	The first gate on this branch failed	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+520	9aa81270	RECORD	The owner asked for old processes to be closed to free memory	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+521	9aa81270	RECORD	The logs hold ANSI colour codes	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+522	9aa81270	DUPLICATE	Shell writes to tracked files, declared	DUPLICATE of the open owner question at docs/dev/handoffs/handoff-ledger-shrink.md:128 (owner list line 37, shell writes to tracked files).	UPHELD
+523	9aa81270	RECORD	The witness pause	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+524	9aa81270	RECORD	Wiki: verified no-edit,	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+525	9aa81270	RECORD	Stack mode, the owner's word (chat, 2026-12-12): "yes push, stack mode, write the combined plan"	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+526	9aa81270	RECORD	Memory	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+527	9aa81270	RECORD	Not verified	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+528	9aa81270	RECORD	Scratch only, not in the repo	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+545	e265219a	RECORD	The owner's decisions in this session, in order (question dialog and chat, 2026-12-11)	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+558	e265219a	RECORD	"Gate memory rule", in full, because the next unattended run needs it	Superseded: the homed rule (docs/dev/unattended-runs.md, 'When the harness stops a gate for low memory', owner's answer of 2026-12-14) retries once and parks on the second stop.	NOTE acted on: evidence corrected
+559	e265219a	ITEM 216	Item 133, not fixed (all in the item)	Item 133 closed 2026-12-13 (lock, sample/reserved names refused, switch clears handles; 0133 resolution); app-id reuse is item 215. The case-variant name check on macOS is unverified and homed nowhere -> item 216 update.	NOTE acted on: ANSWERED -> ITEM 216 (macOS half was unhomed)
+560	e265219a	ANSWERED	The UX harness leaves the personas directory real	The delete UX tests point PERSONAS_DIR at a temp dir (tests/ux/regression/test_20261211_profile_delete.py:47, test_20261212_profile_delete_leftovers.py:47); the harness's real PERSONAS_DIR is a documented choice (tests/ux/conftest.py:159-162).	UPHELD
+561	e265219a	NEW 229	Item 211, not probed	Item 211 is closed and its resolution says three heredoc split forms were not probed; an open concern with only a closed home -> item 229 (new, watching).	UPHELD
+562	e265219a	DUPLICATE	Item 30	Item 30 already records it: 0030-keyboard-reorder-load-state-timeout.md 2026-12-11 entry (lost natural stall, 1 in 30).	UPHELD
+563	e265219a	ITEM 30	The flake store, after `collect`	Item 30's 2026-12-11 store-refresh entry has the counts; the unchecked point (does report count a repeated un-ingested run once) is in no item.	UPHELD
+564	e265219a	DUPLICATE	`ci_wait` and a log with no pre-drain report	Item 30 records the push-to-main gap (0030:459); the 'stalls NOT measured' exit is documented (scripts/ci_wait.py:187, :492; maintainer-lane.md step 4).	UPHELD
+565	e265219a	RECORD	Ways I broke this session's own working rules, each declared here rather than hidden	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+575	e265219a	RECORD	Gate and memory	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+576	e265219a	RECORD	A background-task notification reported "exit code 0" for a gate that had failed its preflight	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+577	e265219a	ITEM 169	The witness pause fires after every subagent hand-back and after any owner message that opens with a question	Item 169 (watching) collects the pause re-arming after subagent hand-backs, and the batch refusals (0169-witness-unobserved-non-human-prompt-shapes.md:52-66). Adds a cost: a gh pr create in the refused batch failed.	OVERTURN RECORD->ITEM 169; re-checked 0169:52-66, accepted
+578	e265219a	RECORD	A doc-lint trap	A known lint behaviour, now worked around in docs/dev/tooling.md (guard roster as a list).	UPHELD
+579	e265219a	RECORD	Wiki	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+580	e265219a	RECORD	Not verified	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+581	e265219a	RECORD	Memory	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+582	e265219a	RECORD	Scratch only, not in the repo	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+595	ab3743fb	RECORD	The owner's decisions in this session (question dialog, 2026-12-11; also in the plan file)	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+596	ab3743fb	DUPLICATE	The stamp is read from the handoff itself	DUPLICATE of the open owner question at docs/dev/handoffs/handoff-ledger-shrink.md:127 (owner list line 36: should --event generated also check the stamp's commit).	NOTE acted on: ITEM 58 -> DUPLICATE of owner line 36; re-checked :127
+597	ab3743fb	ITEM 58	A short sha can become ambiguous as the repo grows	Item 58 (watching): 8-character stamps can become ambiguous; not handled.	UPHELD
+598	ab3743fb	RECORD	A handoff written under an old template passes even when a newer binding rule is missing from it	The owner chose option C (item 135:73, closed); the consequence is the choice.	UPHELD
+599	ab3743fb	RECORD	The plan's third verification step was not run on the real template	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+600	ab3743fb	ITEM 58	`scripts/enforcement/blast_radius.py:120` still says a verbatim edit "can block a handoff already in flight"	Still present: scripts/enforcement/blast_radius.py:119-121 says a verbatim edit can block a handoff in flight, stale since option C (item 135:73).	UPHELD
+601	ab3743fb	RECORD	The consumer list's row 11 was checked by reading the lines that name the script	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+602	ab3743fb	RECORD	All 180 stamped handoffs in the repo resolve	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+603	ab3743fb	NEW 229	Item 211's table has six rows and one finding	Same concern as source :561; item 211 closed with these forms unprobed (0211 resolution) -> item 229.	UPHELD
+604	ab3743fb	RECORD	No memory note was written	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+605	ab3743fb	RECORD	Wiki: verified no-edit	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+606	ab3743fb	RECORD	Not verified	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+607	ab3743fb	RECORD	Cost	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+608	ab3743fb	RECORD	Scratch only, not in the repo	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+620	c23c39fc	DUPLICATE	The third finding was fixed without asking the owner	DUPLICATE of the open owner question at docs/dev/handoffs/handoff-ledger-shrink.md:130 (owner list line 39: was closing the third hole without asking acceptable). Item 210:34 says the owner was not asked.	OVERTURN ANSWERED->DUPLICATE; re-checked :130, accepted
+621	c23c39fc	RECORD	The first version of that check over-blocked	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+622	c23c39fc	ANSWERED	`325ea7cd` adds over-blocks the owner has not seen	Owner accepted all five over-blocks 2026-12-11; documented with ways round in docs/dev/tooling.md:100-114.	UPHELD
+623	c23c39fc	RECORD	The review's eight cases were not run red as tests	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+624	c23c39fc	ANSWERED	`4be56357` adds one more over-block	Owner accepted it; documented in docs/dev/tooling.md:108-110 (use forward slashes).	UPHELD
+625	c23c39fc	ANSWERED	A known way past `4be56357`, recorded and NOT fixed	Filed as item 211 and fixed (PR #242, join continued lines); item 211 closed.	UPHELD
+626	c23c39fc	RECORD	Two gate runs on this branch were stopped by me,	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+627	c23c39fc	RECORD	A switch to another named branch never removes a block	A documented guard limit: scripts/enforcement/guards/block_merge_to_main.py:109-111 (module docstring).	NOTE acted on: cite corrected
+628	c23c39fc	RECORD	`&&`, `||`, `;` and `|` are all read as "runs next"	A documented guard limit (block_merge_to_main.py module docstring).	UPHELD
+629	c23c39fc	RECORD	Not modelled, declared in the module docstring	Declared in the module docstring: scripts/enforcement/guards/block_merge_to_main.py:124.	UPHELD
+630	c23c39fc	OWNER	A path containing `~`, `*`, `?` or `$` is unreadable to the guard,	Not among the five over-blocks the owner accepted (docs/dev/tooling.md:100-114); only a code comment names it (scripts/enforcement/guards/block_merge_to_main.py:178-179, _UNREADABLE_RE). Owner-lines.md, beside owner line 39.	OVERTURN RECORD->OWNER; re-checked tooling.md and :178-179, accepted
+631	c23c39fc	RECORD	The `.githooks` native adapters were not changed and not re-tested beyond the existing suite	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+632	c23c39fc	RECORD	Cost	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+633	c23c39fc	RECORD	Not verified	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+634	c23c39fc	RECORD	How often the hole was ever used is unknown	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+635	c23c39fc	ANSWERED	Item 210's `verified_by`, when the owner closes it	Item 210 closed with exactly these four tests as verified_by (0210-merge-guard-...md:8-13).	UPHELD
+636	c23c39fc	RECORD	Scratch only, not in the repo	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+666	c23c39fc	RECORD	Item 25's verified_by test was read, not run on its own	Item 25 closed (threaded server); the test runs in the gate. Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+667	c23c39fc	RECORD	RELEASE_ARC.md already carried an erratum; one sentence added	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+668	c23c39fc	DUPLICATE	Item 205 does not say whether a user ever sees clarify.reasoning	Already on item 205 (open): 0205-*.md:31 'Whether a user ever sees `clarify.reasoning`'.	UPHELD
+669	c23c39fc	RECORD	Item 208's stress script is gone; figures copied from a handoff	Item 208 closed (PR #268, the lock). Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+670	c23c39fc	DUPLICATE	Item 209 names three of four Interaction Design fixtures	Already on item 209 (open): 0209-*.md:36 'the fourth was not named in the dossier'.	UPHELD
+671	c23c39fc	DUPLICATE	Items 133 and 19 quote options-page figures, not re-checked	Item 133 closed; item 19 (open) already says it: 0019-*.md:278-279 'Neither figure was re-measured here'.	OVERTURN ANSWERED->DUPLICATE; re-checked 0019:278-279, accepted
+672	c23c39fc	RECORD	owner-options-2026-12.md left as written (a record)	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+673	c23c39fc	RECORD	Scratch only, not in the repo	Session record: scratch files in a session scratchpad, named only; no ask and no open concern.	UPHELD
+679	eval-calibration-run	DUPLICATE	The banned-phrase search punishes an honest gap statement	Item 209 (open) is this concern: title 'The banned-phrase search marks down a letter for honestly naming a ski...' (0209-*.md:5).	UPHELD
+680	eval-calibration-run	DUPLICATE	Four resume hits are Interaction Design, the candidate's degree field	Already on item 209: 0209-*.md:33 and :45 (the cells are corrected; owner go at :65).	UPHELD
+681	eval-calibration-run	DUPLICATE	tone marks honest gap sentences as hedging	Already on item 209: 0209-*.md:37 and :56 ('Decide `tone` in the same change').	UPHELD
+682	eval-calibration-run	DUPLICATE	recommend_summary invalid JSON on 31 of 132 first replies	Item 207 (open) is this concern: summary '31 of 132 recommend_summary and 14 of 132 recommend first replies were invalid JSON'.	UPHELD
+683	eval-calibration-run	DUPLICATE	Handles still ship in clarify.reasoning and recommend rationales	Item 205 (open) is this concern: summary 'Handles in clarify.reasoning (40 of 132 cells) and in recommend rationales'.	UPHELD
+684	eval-calibration-run	DUPLICATE	Judge-to-judge agreement was not measured	Item 189 (blocked) holds it: summary 'Pinned judge, schema parse, judge-to-judge agreement (no gold set)'.	UPHELD
+685	eval-calibration-run	ANSWERED	Three processes appending to the call log lose and tear rows	Item 208 closed: _emit_call_log takes a file lock per append, PR #268 (0208-*.md:7).	UPHELD
+686	eval-calibration-run	RECORD	The run went ahead after the first-cell hand-read; owner said continue	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+687	eval-calibration-run	RECORD	Estimate $22.25, cost $21.34; costs.json re-measured	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+688	eval-calibration-run	RECORD	Scratch only, not in the repo	Session record: scratch files in a session scratchpad, named only; no ask and no open concern.	UPHELD
+689	eval-calibration-run	RECORD	Options page item facts from a read-only agent; the page says so	The page declares it at each place (source line's own words). Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+693	extraction-placement-handle-leak	RECORD	Which part of the new wording cut the leak is not known	Recorded in docs/dev/diagnosis/extraction-placement-handle-leak.md. Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+694	extraction-placement-handle-leak	ANSWERED	No rubric score was run on the change	The calibration run scored PROMPT_VERSION 2026-12-10.2 (0205-*.md:17-18, docs/dev/diagnosis/eval-calibration-run.md).	UPHELD
+695	extraction-placement-handle-leak	ITEM 184	4 of 222 quoted bullet phrases in keyword_placement are not verbatim	Unchecked output property of analyze_extraction; item 184 (blocked) builds call evals for analyze_* kinds. Update appended.	UPHELD
+696	extraction-placement-handle-leak	ANSWERED	One fixture still leaked after the change	Item 140 closed: the extraction-pass leak measured 0 rejections in 132 first replies at the calibration run (0140 resolution).	UPHELD
+697	extraction-placement-handle-leak	RECORD	Legacy (non-corpus) contexts were not measured; unchanged by construction	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+698	extraction-placement-handle-leak	ANSWERED	Older-version arm not run; item 202's 4 of 8 vs 1 of 8 unexplained	Item 140 closed on 0 extraction rejections in 132 first replies (0140 resolution); 202 closed. The n=8 signal is moot.	UPHELD
+699	extraction-placement-handle-leak	RECORD	Code at b3fef7de does not rebuild the 2026-11-01 sweep's requests	Historic; recorded in docs/dev/diagnosis/extraction-placement-handle-leak.md (grep '15 of 27'). Session record (what the session did, read, wrote or left); no ask and no open concern.	NOTE not acted on: historic lapse, held in the dossier (extraction-placement-handle-leak.md:123,:268); nothing left to do
+700	extraction-placement-handle-leak	RECORD	'Pair fixtures do not leak because their guard is inert' is dead	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+701	extraction-placement-handle-leak	RECORD	The net cost of the change is bounded, not measured	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+702	extraction-placement-handle-leak	ANSWERED	Every extraction row reports 0 cached input tokens	Item 212 closed: the cause is request length under Haiku's 4,096-token cache minimum (0212-*.md:50).	UPHELD
+703	extraction-placement-handle-leak	RECORD	The calibration estimate: 1776 calls, floor $22.2519	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+704	extraction-placement-handle-leak	ITEM 221	First gate on the tip stopped by the low-memory reaper; retried and passed	Another instance of item 221 (open, harness stops a gate for low memory). Update appended.	UPHELD
+705	extraction-placement-handle-leak	RECORD	Scratch only, not in the repo	Session record: scratch files in a session scratchpad, named only; no ask and no open concern.	UPHELD
+724	call-log-rejection-reason	ANSWERED	Separate processes appending to one JSONL file lose rows	Item 208 closed: per-append file lock, PR #268 (0208-*.md:7).	UPHELD
+725	call-log-rejection-reason	RECORD	The earlier sweep took about 7.7 minutes per fixture	An estimate for a run since made (calibration run 2026-12-10). Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+726	call-log-rejection-reason	RECORD	Item 203 needed two fix rounds after review	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+727	call-log-rejection-reason	NEW 230	A custom ValueError from a model validator records an empty path	Known gap at 0203-*.md:44, but item 203 is closed, so it is no home -> item 230 (new, watching), with 728 and 761.	OVERTURN DUPLICATE->NEW 230; re-checked 0203 status closed, accepted
+728	call-log-rejection-reason	NEW 230	Not verified: _PROMPT_SUBKEYS covers every prompt skeleton; pydantic < 2.12	Not in item 203 (closed; grep _PROMPT_SUBKEYS finds only :42-44). Open, unverified -> item 230 (new, watching).	UPHELD
+729	call-log-rejection-reason	ANSWERED	analyzer.py is not on the gated-surface registry	Deliberate, with a reason: ACKNOWLEDGED_NOT_GATED['analyzer.py'] (scripts/enforcement/blast_radius.py:199-203).	UPHELD
+730	call-log-rejection-reason	ITEM 169	The witness paused the first Edit/Write after every hand-back and owner message	Item 169 (watching) collects the pause re-arming after subagent hand-backs (0169-witness-unobserved-non-human-prompt-shapes.md:52-66). Update appended.	UPHELD
+731	call-log-rejection-reason	RECORD	Free memory 2.23 GB at planning; the gate ran first time	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+732	call-log-rejection-reason	RECORD	Scratch only, not in the repo	Session record: scratch files in a session scratchpad, named only; no ask and no open concern.	UPHELD
+754	corpus-prompt-field-issuer	RECORD	The A/B does not show that item 202 helps or hurts	Recorded in evals/TUNING_LOG.md entry 2026-12-10.1. Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+755	corpus-prompt-field-issuer	ANSWERED	An open signal on extraction retries (4 of 8 vs 1 of 8)	The calibration run measured it: 0 extraction rejections in 132 first replies (item 140 resolution); 140 closed.	UPHELD
+756	corpus-prompt-field-issuer	DUPLICATE	The item 197 prose rule flags held-cert abbreviations and a plan figure	Already on item 197 (watching): 0197-*.md:43-44 (CPA, BLS, ACLS, '90 days').	UPHELD
+757	corpus-prompt-field-issuer	DUPLICATE	A judge reply that was not valid JSON scored one cell 0	Already on item 189: 0189-*.md:35 and :49 (judge parse failure recorded as score 0).	UPHELD
+758	corpus-prompt-field-issuer	DUPLICATE	q1-style handles reached shipped clarify.reasoning	Item 205 (open) is this concern (handles in clarify.reasoning).	UPHELD
+759	corpus-prompt-field-issuer	RECORD	The reviewer's conclusions on two edits were lost to compaction	The branch merged (item 202 closed). Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+760	corpus-prompt-field-issuer	NEW 231	Wiki omissions: code-module-map floor lacks docx_to_persona_html.py; route-surface	Still so: grep docx_to_persona_html docs/wiki/pages/code-module-map.md finds nothing (floor table at :71). -> item 231 (new, watching).	UPHELD
+761	corpus-prompt-field-issuer	NEW 230	No test pins the call-log row for a keyless client inside a parse loop	No home: item 203 closed and does not name it. -> item 230 (new, watching).	UPHELD
+762	corpus-prompt-field-issuer	ITEM 169	The witness pause re-arms on every hand-back and owner question	Item 169 (watching) collects the pause re-arming after subagent hand-backs (0169-witness-unobserved-non-human-prompt-shapes.md:52-66). Update appended.	UPHELD
+763	corpus-prompt-field-issuer	ANSWERED	block-merge-to-main blocks a merge of main into a feature branch	Item 210 closed: the guard places a merge by where it lands (PR #239).	UPHELD
+764	corpus-prompt-field-issuer	RECORD	The scratch A/B run directories are not kept	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+789	handoff-next-session	ANSWERED	Item 202 is unreviewed, ungated and has no A/B	Item 202 closed: built, A/B run (TUNING_LOG 2026-12-10.1), merged (0202 resolution).	UPHELD
+790	handoff-next-session	ANSWERED	The item 202 branch fails the wiki-freshness gate (76 vs 75)	Item 202's branch merged through the PR channel with the gate required (0202 resolution).	UPHELD
+791	handoff-next-session	ANSWERED	The implementer edited hardening.py and pdf_render.py unbriefed	Reviewed: 'The reviewer ran and its two findings were fixed' (source :759); item 202 closed.	UPHELD
+792	handoff-next-session	RECORD	Why item 202 must land before the calibration run	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+793	handoff-next-session	RECORD	Item 194's remaining parts not verified; read the item first	Item 194 states its parts' status itself (0194-*.md:19). Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+794	handoff-next-session	ANSWERED	Item 204 does not exist on main	It does now: docs/dev/work/items/0204-*.md (deferred).	UPHELD
+795	handoff-next-session	ANSWERED	block-merge-to-main blocked a merge of origin/main into a branch	Item 210 closed (PR #239).	UPHELD
+860	handoff-template-drift	RECORD	The owner's chat decisions of 2026-12-09	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+861	handoff-template-drift	RECORD	The run's prohibitions	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+862	handoff-template-drift	RECORD	Gate rules the run followed	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+863	handoff-template-drift	RECORD	The subagent pattern that worked	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+864	handoff-template-drift	DUPLICATE	Facts with no home: PR #216's red py3.13 check	Of item 46 (watching): 0046-*.md:111-113 counts PR #216 (run 48255618096, py3.13, green on attempt 2).	OVERTURN ANSWERED->DUPLICATE of item 46; re-checked 0046:111-113, accepted
+865	handoff-template-drift	RECORD	Scratch only, not in the repo	Session record: scratch files in a session scratchpad, named only; no ask and no open concern.	UPHELD
+876	corpus-count-retired	RECORD	Classifier friction, no bypass	Session record: hook or classifier friction, worked through with no bypass; the guards worked as designed.	UPHELD
+877	corpus-count-retired	RECORD	The item's own wording was slightly off; corrected	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+878	corpus-count-retired	RECORD	Scratch only, not in the repo	Session record: scratch files in a session scratchpad, named only; no ask and no open concern.	UPHELD
+893	capture-cleanup-demo-state	RECORD	The capture script was never run; nothing real touched	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+894	capture-cleanup-demo-state	DUPLICATE	Declared gaps of the capture script	Already on item 139 (watching): 0139-*.md:52 and :58 (SARTOR_HOME paths, case match, pre-existing demo state).	UPHELD
+895	capture-cleanup-demo-state	ITEM 139	Item 139's toml refs line numbers have drifted	Still so: 0139-*.md:10-11 cite capture_screenshots.py:408/:536; cleanup() is now at :593 (grep). Update appended.	UPHELD
+896	capture-cleanup-demo-state	RECORD	Scratch only, not in the repo	Session record: scratch files in a session scratchpad, named only; no ask and no open concern.	UPHELD
+910	console-smoke-cost-copy	RECORD	Hook and classifier friction, no bypass	Session record: hook or classifier friction, worked through with no bypass; the guards worked as designed.	UPHELD
+911	console-smoke-cost-copy	RECORD	An Edit old_string ending in a space can lose it; a test now pins it	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+912	console-smoke-cost-copy	RECORD	Built while the gate waited on memory	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+913	console-smoke-cost-copy	RECORD	Scratch only, not in the repo	Session record: scratch files in a session scratchpad, named only; no ask and no open concern.	UPHELD
+930	eval-keep-generated-text	ITEM 169	Hook friction, no bypass; witness paused after each hand-back	Item 169 (watching) collects the pause re-arming after subagent hand-backs (0169-witness-unobserved-non-human-prompt-shapes.md:52-66). Update appended.	UPHELD
+931	eval-keep-generated-text	RECORD	Tip gate run below the 2.5 GB rule on the owner's word	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+932	eval-keep-generated-text	RECORD	Scratch only, not in the repo	Session record: scratch files in a session scratchpad, named only; no ask and no open concern.	UPHELD
+950	specifics-check-nonbullet-lines	RECORD	Left true, not edited: three sites still read correctly	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+951	specifics-check-nonbullet-lines	ITEM 169	ruff-changed refused a commit (fixed); witness paused after hand-backs	Item 169 (watching) collects the pause re-arming after subagent hand-backs (0169-witness-unobserved-non-human-prompt-shapes.md:52-66). Update appended.	UPHELD
+952	specifics-check-nonbullet-lines	RECORD	Scratch only, not in the repo	Session record: scratch files in a session scratchpad, named only; no ask and no open concern.	UPHELD
+1096	item194-scope3	RECORD	Plan-gate friction, no bypass	Session record: hook or classifier friction, worked through with no bypass; the guards worked as designed.	UPHELD
+1097	item194-scope3	RECORD	The notification's exit code was the wrapper's	Lesson in memory reference-background-bash-kill-ceiling. Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+1098	item194-scope3	RECORD	The driver held the laptop awake in-process	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+1099	item194-scope3	RECORD	The working directory drifted after a cd	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+1100	item194-scope3	RECORD	The gate started with 1.21 GB free against a 1.00 GB floor	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+1101	item194-scope3	RECORD	Pyright hints on a scratch script and old test lines	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+1102	item194-scope3	RECORD	Scratch only, not in the repo	Session record: scratch files in a session scratchpad, named only; no ask and no open concern.	UPHELD
+1106	item194-findings-1-2	ANSWERED	The employer pool is accepted for v1	Owner answered 2026-10-29: accept for v1 (0194-*.md:31, :56).	UPHELD
+1107	item194-findings-1-2	DUPLICATE	The credential status check is a word list	Already on item 194 (open): 0194-*.md:66 'Declared gaps. The status check is a word list...'.	UPHELD
+1108	item194-findings-1-2	DUPLICATE	The entry cap is not checked before a paid request	Already on item 194: 0194-*.md:66 'The entry cap is checked by the gate's tests, not before a paid request'.	UPHELD
+1109	item194-findings-1-2	OWNER	Tighten the credential-year cap for the top tier? (logistics-driving-lead)	Observation is on item 194 (0194-*.md:64); the ask to the owner is not -> owner-lines.md.	OVERTURN proposed ITEM 194; not acted on: the brief sends owner asks to owner-lines.md; the observation stays on 0194:64
+1110	item194-findings-1-2	RECORD	A cost was quoted from a regex before the full matrix run	Session record; the lesson is in the named memory note; no ask and no open concern.	UPHELD
+1111	item194-findings-1-2	RECORD	The builder diff found 23 stale profiles, not 22	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+1112	item194-findings-1-2	RECORD	Three cells needed one rewrite	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+1113	item194-findings-1-2	ITEM 221	First gate attempt killed by the low-memory reaper	Another instance of item 221 (open). Update appended.	UPHELD
+1114	item194-findings-1-2	RECORD	A shell loop reported success from its own counter	Session record; the lesson is in the named memory note; no ask and no open concern.	UPHELD
+1115	item194-findings-1-2	RECORD	The working directory drifted after a cd	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+1116	item194-findings-1-2	RECORD	Two processes the session did not start were still running	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+1117	item194-findings-1-2	RECORD	Plan-gate friction, no bypass	Session record: hook or classifier friction, worked through with no bypass; the guards worked as designed.	UPHELD
+1118	item194-findings-1-2	RECORD	Scratch only, not in the repo	Session record: scratch files in a session scratchpad, named only; no ask and no open concern.	UPHELD
+1122	item194-scopes-1-2	RECORD	The gate's memory preflight refused three times; owner ran at the margin	The preflight worked as designed (scripts/gate.py _check_memory_preflight). Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+1123	item194-scopes-1-2	RECORD	A detached job inside a background Bash fires the notification at once	Session record; the lesson is in the named memory note; no ask and no open concern.	UPHELD
+1124	item194-scopes-1-2	RECORD	The first paid cell was paid for three times	Session record; the lesson is in the named memory note; no ask and no open concern.	UPHELD
+1125	item194-scopes-1-2	RECORD	Pyright reported _certification_problems undefined mid-edit	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+1126	item194-scopes-1-2	RECORD	Scratch only, not in the repo	Session record: scratch files in a session scratchpad, named only; no ask and no open concern.	UPHELD
+1130	earlier-sessions	RECORD	A pipe hid a failing mypy and a commit shipped it; fixed next commit	Lesson in memory reference-pytest-exit-through-pipe. Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+1131	earlier-sessions	RECORD	python -X utf8 does not reach child processes	Session record; the lesson is in the named memory note; no ask and no open concern.	UPHELD
+1132	earlier-sessions	DUPLICATE	verify-binary-on-path false-BLOCKed a commit message with an apostrophe	Already on item 53 (watching): 0053-*.md:38 (one apostrophe in a commit message, the same class).	UPHELD
+1133	earlier-sessions	ITEM 169	The witness paused edits four times; a hand-back re-arms it	Item 169 (watching) collects the pause re-arming after subagent hand-backs (0169-witness-unobserved-non-human-prompt-shapes.md:52-66). Update appended.	UPHELD
+1134	earlier-sessions	RECORD	A background notification reported exit 0 while the gate ran	Session record; the lesson is in the named memory note; no ask and no open concern.	UPHELD
+1135	earlier-sessions	RECORD	The sibling-repo conventions were not re-read this session	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+1136	earlier-sessions	RECORD	Pre-existing mypy annotation-unchecked notes	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+1137	earlier-sessions	RECORD	Scratch only, not in the repo	Session record: scratch files in a session scratchpad, named only; no ask and no open concern.	UPHELD
+1141	item182-session	RECORD	The sibling conventions came from a subagent	Step 3 has since been built (items 183, 193 closed). Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+1142	item182-session	RECORD	The dossier's tables were checked, not trusted	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+1143	item182-session	RECORD	Two Bash calls refused: classifier gave no verdict	Session record (what the session did, read, wrote or left); no ask and no open concern.	NOTE not acted on: harness-side classifier refusal; retry ran; no repo mechanism can reach it (stated in run log)
+1144	item182-session	RECORD	verify-binary-on-path blocks bare ruff/mypy; use python -m	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+1145	item182-session	ITEM 177	python -m scripts.check_doc_links fails; run it by path	Still so: ModuleNotFoundError check_doc_frontmatter (scripts/check_doc_links.py:91). A repo defect with no item; item 177 (open) collects these. Update appended.	NOTE acted on: RECORD->ITEM 177; re-checked the ModuleNotFoundError
+1146	item182-session	RECORD	Pyright unreachable-code hints in run_suite	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+1147	item182-session	RECORD	A blanket sed changed one correct timestamp; restored	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+1148	item182-session	RECORD	/wiki-lint not run as the command; structural checks by script	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+1149	item182-session	RECORD	run_suite names its result file to the second and appends	Session record; the lesson is in the named memory note; no ask and no open concern.	UPHELD
+1150	item182-session	RECORD	Scratch only, not in the repo	Session record: scratch files in a session scratchpad, named only; no ask and no open concern.	UPHELD
+1151	item182-session	RECORD	The wiki audit covered changed hunks only	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+1155	item181-session	RECORD	The first full-suite run overlapped edits; not evidence	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+1156	item181-session	RECORD	Spolia's files were uncommitted and moving when read	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+1157	item181-session	RECORD	The wiki audit covered changed hunks only	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+1158	item181-session	ITEM 177	evals/README.md still says four rubrics ship (seven do)	Still so: evals/README.md:141 'All four rubrics'; evals/rubrics/ holds 7 files. Item 177 has no such point (grep). Update appended.	UPHELD
+1159	item181-session	RECORD	Scratch only, not in the repo	Session record: scratch files in a session scratchpad, named only; no ask and no open concern.	UPHELD
+1160	item181-session	RECORD	Pre-existing Pyright hints in analyzer.py	Session record (what the session did, read, wrote or left); no ask and no open concern.	UPHELD
+1164	before-item181	ANSWERED	Stale remote-tracking refs: cause examined	Resolved in the line itself: git fetch --prune clears them; git branch -a lists none of the named refs now.	UPHELD
+1165	before-item181	RECORD	One Bash call refused: classifier gave no verdict	Session record (what the session did, read, wrote or left); no ask and no open concern.	NOTE not acted on: as 1143
+1166	before-item181	DUPLICATE	Unread sources listed in the design doc's 6.4 list	Of docs/dev/eval-redesign-design.md:720 'What the research did not settle'.	UPHELD
+1173	previous-handoff	ANSWERED	maintainer-lane step 2 gave the template as a bare name	Fixed: docs/dev/maintainer-lane.md:32 now gives docs/dev/AGENT_HANDOFF_TEMPLATE.md.	UPHELD
+1174	previous-handoff	ANSWERED	Two merged remote branches were reported	Resolved in the line itself; git branch -a lists neither now.	UPHELD
+1175	previous-handoff	DUPLICATE	capture-smoke failed three schedules; release.yml and docker.yml never ran	Of item 199 (open, capture-smoke never passed) and 0099-*.md:82 (release.yml shows no runs).	UPHELD
+1176	previous-handoff	ANSWERED	Empty worktree dir, a stash and a backup branch removed	Resolved in the line itself (owner approvals 2026-10-29); git stash list is empty and the branch is gone.	UPHELD
+1177	previous-handoff	ANSWERED	origin/fix/eval-results-test-leak still listed after merge	Explained by source :1164 (stale ref, fetch --prune); git branch -a no longer lists it.	UPHELD
+1178	previous-handoff	ANSWERED	check_docs_site_mermaid.py reads a prebuilt docs-site/out/	By design and stated: scripts/check_docs_site_mermaid.py:10,20-22 'runs after npm run build, against docs-site/out/'.	UPHELD
