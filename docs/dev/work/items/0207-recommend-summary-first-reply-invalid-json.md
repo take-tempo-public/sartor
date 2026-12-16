@@ -46,3 +46,69 @@ change needs its own branch and a `PROMPT_VERSION` bump.
 ### 2026-12-13 -- the owner's pick on the decisions page (`chore/board-picks-sweep`)
 
 Owner, decisions page, saved 2026-12-13 11:16 UTC: "Read the replies in a later run, then report". Owner, question dialog, 2026-12-13, on the picks saved after the session began: "Record all, do status changes (Recommended)". Recorded only. Nothing was read in this session.
+
+### 2026-12-16 -- free metadata read of the first replies (run `loop-2026-12-16`, unit `r207`, `docs/item-207-read-replies`)
+
+Owner, scope sitting 2026-12-15: "Free metadata read (Recommended)". No paid call was made, and no reply text
+was read: the call log keeps none. Source: `logs/llm_calls.jsonl` (4,605 rows, none torn, last written
+2026-12-13), first replies (`attempt == 1`) of `recommend_summary` and `recommend`. The tabulating script was a
+scratch file and is not committed; its output is quoted below. Status unchanged.
+
+**Observed.** Calibration run, `prompt_version` `2026-12-10.2`, 132 first replies per call:
+
+| | `recommend_summary` accepted | `recommend_summary` JSONDecodeError | `recommend` accepted | `recommend` JSONDecodeError | `recommend` ValidationError (handle leak) |
+|---|---|---|---|---|---|
+| Rows | 101 | 31 | 103 | 14 | 15 |
+| `stop_reason` | `end_turn` all | `end_turn` all | `end_turn` all | `end_turn` all | `end_turn` all |
+| `output_tokens` median (min to max) | 103 (74 to 197) | 156 (98 to 293) | 228 (93 to 311) | 293 (141 to 389) | 198 (108 to 304) |
+| Largest `output_tokens / max_tokens` (8192) | 0.024 | 0.036 | 0.038 | 0.047 | 0.037 |
+| `model` = `answered_model` | Haiku 4.5 snapshot, all | same | same | same | same |
+| Distinct `prompt_sha256` | 1 | 1 | 1 | 1 | 1 |
+| `input_tokens` median | 1117 | 1115 | 1784 | 1613 | 1602 |
+
+`thinking_tokens` is null and `service_tier` is `standard` on every row. Every rejected first reply was
+paired with its retry (same `run_id` and `trace_id`, 31 of 31 and 29 of 29); every retry was accepted (one
+`recommend` retry as `accepted_soft_leak`). Retry `output_tokens`: `recommend_summary_retry` median 25
+(25 to 166), `recommend_retry` median 167 (17 to 265).
+
+**The rejections sit almost entirely in the `pair--` fixtures** (the career-move pairs: a résumé for one
+role, a JD for another):
+
+| Call, `prompt_version` | `pair--` fixtures rejected | other fixtures rejected |
+|---|---|---|
+| `recommend_summary`, `2026-12-10.2` (JSONDecodeError) | 29 of 36 | 2 of 96 |
+| `recommend`, `2026-12-10.2` (JSONDecodeError) | 13 of 36 | 1 of 96 |
+| `recommend`, `2026-12-10.2` (ValidationError, handle leak) | 2 of 36 | 13 of 96 |
+| `recommend_summary`, `2026-10-17.2` (2026-11-01 subset; reason not recorded) | 3 of 4 | 0 of 32 |
+| `recommend`, `2026-10-17.2` (reason not recorded) | 2 of 4 | 3 of 32 |
+
+Pair and other fixtures both seed two top-level `summary_items` (read from every `seed.json` under
+`evals/golden/golden-v1/fixtures/`), so the number of variants offered is not what differs. The
+`recommend_summary` pair rejections include same-field step-ups (for example `pair--hr-senior-to-hr-lead`),
+not only field changes.
+
+**Ruled out by the metadata**
+
+- Truncation: no rejected reply stopped on `max_tokens`; the longest used 4.7% of it.
+- A different model answering: `answered_model` equals the pin on every row.
+- A different prompt per row: one `prompt_sha256` per call across accepted and rejected replies.
+- Thinking or a non-standard service tier.
+- "Is this new?": no. The 2026-11-01 subset run, at an earlier prompt version, shows the same concentration
+  in pair fixtures (3 of 4 against 0 of 32), though its rows carry no rejection reason.
+
+**Inferred from the code alone, not shown to be the cause.** `analyzer.py:_parse_or_retry` runs
+`json.loads(_strip_fences(raw), strict=False)`. `_strip_fences` (`analyzer.py:2467`) strips only a reply that
+is a single fenced block from start to end (`_FENCE_RE`, `analyzer.py:2464`, anchored `^…$`), and
+`strict=False` already tolerates raw control characters in strings. So a JSONDecodeError means the stripped
+reply was not exactly one JSON document: text before or after the JSON (including text outside a fence), two
+JSON objects, or malformed JSON such as an unescaped quote. A bare fence and raw newlines in strings are
+already tolerated, so neither alone would produce this error. The rejected `recommend_summary` replies are
+about 50 tokens longer than accepted ones at the median (156 against 103), which fits added prose but does not
+show it; the retry prompt asks for "no markdown fences, no commentary" and its replies are shorter still
+(median 25), so the retry is a different reply shape, not a clean control.
+
+**Still needs a paid probe.** What the rejected replies contain. The cheapest probe the data points to:
+first replies kept raw for the 36 `pair--` fixtures only, on `recommend_summary` (and `recommend`), at the
+current prompt. The item 140 probe cost "about $0.25 a pass" (above); this probe's cost was not estimated
+here. It needs the owner's spend approval. Still not known either: whether product use sees the same rate, or how often
+product use pairs a résumé with a JD for a different role.

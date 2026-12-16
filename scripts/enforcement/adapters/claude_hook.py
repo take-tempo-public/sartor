@@ -30,6 +30,7 @@ import importlib
 import json
 import os
 import sys
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -76,12 +77,13 @@ def dispatch(name: str, payload: dict[str, Any]) -> GuardResult:
     if module_name is None:
         raise SystemExit(f"claude_hook.py: unknown guard '{name}' (expected one of {_GUARD_NAMES})")
     module = importlib.import_module(module_name)
+    # Typed here because the module is imported by name: mypy 2.5 narrows a declared
+    # `result: GuardResult` back to `Any` when the value assigned is `Any`.
+    claude_check: Callable[..., GuardResult] = module.claude_check
     if name == "validate-context":
         repo_root = Path(os.environ.get("CLAUDE_PROJECT_DIR", "."))
-        result: GuardResult = module.claude_check(payload, repo_root)
-        return result
-    result = module.claude_check(payload)
-    return result
+        return claude_check(payload, repo_root)
+    return claude_check(payload)
 
 
 def main(argv: list[str]) -> int:
