@@ -3,7 +3,7 @@ schema = 1
 id = 225
 kind = "item"
 title = "Long unattended runs compact about once an hour; give each unit a fresh context that reads its state from a checked queue"
-status = "open"
+status = "watching"
 decision_owner = "user"
 branches = ["feat/run-queue-loop", "chore/handoff-ledger-shrink"]
 refs = [
@@ -119,3 +119,7 @@ The owner chose to build four mechanisms attended, before the next run. Item 233
 `gate --fast`; a pushed unit must reach `green` (`ci_wait` exit 0); units name `after`, so a park holds back only
 its dependents; one run-log entry file per unit. Status unchanged; the owner closes this item (owner line 3 of
 `docs/dev/handoffs/run-loop-2026-12-15.md`).
+
+### 2026-12-15 -- watching, by the owner's pick (`chore/run-brief-loop-2026-12-16`)
+
+Asked at the scope sitting for run `loop-2026-12-16` (session `0c15a064`, question dialog). The owner's pick, label: "Watching, after this run (Recommended)"; the option's text: "Move to watching now, and let this run's record count as the second measurement; close it at the next sitting if this run also shows no compaction." The label and the text differ on timing; this follows the text and moves it now. Status `open` to `watching`. The Open list above stays as written; run `loop-2026-12-16`'s compaction count is the second measurement.
