@@ -27,7 +27,7 @@
 # Pinned by digest, not by tag (OpenSSF Scorecard Pinned-Dependencies): a mutable
 # tag like `python:3.13-slim` can resolve to a different image on any rebuild. The tag
 # beside the digest keeps it readable and lets the `docker` entry in dependabot.yml bump it.
-FROM python:3.13-slim@sha256:eb43ff125d8d58d7449dcba7d336c23bcac412f526d861db493b9994d8010280 AS runtime
+FROM python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7 AS runtime
 
 ENV PIP_NO_CACHE_DIR=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
