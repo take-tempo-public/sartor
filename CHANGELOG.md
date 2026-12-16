@@ -13,6 +13,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed: Dependabot no longer proposes a new Python line for the Docker image (`chore/dependabot-python-minor-ignore`, item 218)
+
+- **Why.** The first PR from the `docker` entry (#277) moved `python:3.13-slim` to `3.15-slim`, grouped as "minor-patch". CI tests 3.11 to 3.13 and no PR check builds the image.
+- **What changed (CI config, no product change).** The entry ignores `python` minor and major updates, so it only refreshes the pinned line. Moving to a new Python is a hand edit of the `Dockerfile`.
+- **Not verified:** that Dependabot classes a docker tag change as semver-minor. Its next run shows it.
+
 ### Changed: the wiki freshness figure counts un-inspected files, through a coverage ledger (`feat/wiki-coverage-ledger`, item 98)
 
 - **Why.** Only a full wiki pass moves `docs/wiki/.last_ingest_sha`. The scoped pass each branch runs at close-out inspects its own slice and records that in `docs/wiki/log.md` prose, which no gate reads, so the freshness figure only grew between full passes. On `main` at `003aed45` it read 48 files, and the number could not say how many of them a scoped pass had already inspected.
