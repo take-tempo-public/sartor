@@ -88,6 +88,7 @@ with `.last_ingest_sha` = `63cad259` (223 commits behind `003aed45`).
 | 16 | `docs/dev/maintainer-lane.md:69` | no change (b1) | step 0 says to run a scoped pass and log "verified no-edit"; the command now says what a scoped pass writes. Whether step 0 should name the `record` subcommand is b2's call, with the template change. |
 | 17 | `docs/dev/AGENT_HANDOFF_TEMPLATE.md`, `scripts/verify_doc_template.py` | deferred to b2 | option 2, both gated; b2 extends this dossier before editing them. |
 | 18 | `CHANGELOG.md` [Unreleased] | update | user-visible tool output changes. |
+| 19 | `scripts/wiki_relevance.py` (`RELEVANT_OVERRIDES`) | update (after the run; the owner's choice of 2026-12-15: "follow your reccomendation for #98") | add `scripts/wiki_freshness.py`, which `docs/wiki/SCHEMA.md` now cites. Consumers: `scripts/wiki_freshness.py:66,165,491` (the count the merge guard and the reminder hook read; a change to this script now counts), `tests/test_wiki_relevance_classification.py` (requires the list to equal what the wiki cites), `tests/test_hook_witnesses.py:16` (imports `is_wiki_relevant`, asserts other paths). |
 
 ---
 
