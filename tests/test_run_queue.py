@@ -758,3 +758,50 @@ class TestHardeningCli:
         _write_gate_record(repo, scope=None)
         ok, text = rq.real_checks(repo).fast_gate_passed()
         assert ok, text
+
+
+class TestExportWritesNoAccountPath:
+    """Item 225 (2026-12-15): ``export`` wrote the plan's absolute path, account name
+    included, so ``block-personal-detail`` refused the run's close-out commit."""
+
+    def _export(self, repo: Path, tmp_path: Path, plan: Path, monkeypatch) -> tuple[str, dict]:
+        home = tmp_path / "home-acct"
+        monkeypatch.setenv("HOME", str(home))
+        monkeypatch.setenv("USERPROFILE", str(home))
+        units = tmp_path / "units.json"
+        units.write_text(json.dumps(_units()), encoding="utf-8")
+        argv = ["init", "--run", "r1", "--plan", str(plan), "--units-file", str(units)]
+        assert rq.main(argv, repo) == 0
+        assert rq.main(["export", "--run", "r1"], repo) == 0
+        text = (repo / "docs" / "dev" / "diagnosis" / "run-r1.queue.json").read_text("utf-8")
+        return text, json.loads(text)
+
+    def test_a_plan_under_home_is_written_with_a_tilde(
+        self, repo: Path, tmp_path: Path, monkeypatch
+    ) -> None:
+        plan = tmp_path / "home-acct" / ".claude" / "plans" / "p.md"
+        text, data = self._export(repo, tmp_path, plan, monkeypatch)
+        assert data["plan"] == "~/.claude/plans/p.md"
+        assert "home-acct" not in text
+        assert str(tmp_path) not in text
+        assert tmp_path.as_posix() not in text
+
+    def test_a_plan_under_the_repo_is_written_repo_relative(
+        self, repo: Path, tmp_path: Path, monkeypatch
+    ) -> None:
+        text, data = self._export(repo, tmp_path, repo / "docs" / "plan.md", monkeypatch)
+        assert data["plan"] == "docs/plan.md"
+        assert tmp_path.as_posix() not in text
+
+    def test_the_live_queue_keeps_the_absolute_path(
+        self, repo: Path, tmp_path: Path, monkeypatch
+    ) -> None:
+        plan = tmp_path / "home-acct" / "p.md"
+        self._export(repo, tmp_path, plan, monkeypatch)
+        assert rq.load(rq.runs_root(repo), "r1")["plan"] == str(plan)
+
+    def test_a_relative_or_outside_path_is_left_as_given(self, tmp_path: Path) -> None:
+        home, repo = tmp_path / "h", tmp_path / "r"
+        assert rq.portable_path("p.md", repo, home) == "p.md"
+        outside = (tmp_path / "x" / "p.md").as_posix()
+        assert rq.portable_path(outside, repo, home) == outside

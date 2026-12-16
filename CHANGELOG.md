@@ -13,6 +13,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed: the run-queue export no longer writes the account name (`fix/run-queue-export-plan-path`, item 225)
+
+- **Why.** `scripts/run_queue.py export` copied the plan's absolute path, so a plan under the home directory put the account name in a committed file, and `block-personal-detail` refused the run's close-out commit. The first run's export was edited by hand.
+- **What changed (developer tooling, no product change).** The export writes the plan path repo-relative when the plan sits in the repo and as `~/...` when it sits under the home directory. The live queue, which is untracked, keeps the absolute path.
+
 ### Fixed: the gate passes under mypy 2.5.0 (`fix/mypy-2-5-new-errors`)
 
 - **Why.** mypy 2.5.0 came out on 2026-12-16 and CI installed it (`pyproject.toml` allows `mypy>=1.10,<3.0`). It found two errors that 2.4.1 did not, so every pull request failed `gate: mypy .`.
