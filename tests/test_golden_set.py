@@ -1564,7 +1564,7 @@ class TestSuiteChecks:
 
     def test_an_unknown_profession_is_found(self, tmp_path: Path) -> None:
         root = _suite(tmp_path)
-        manifest = gs.load_manifest(root) | {"professions": {}}
+        manifest: dict[str, Any] = gs.load_manifest(root) | {"professions": {}}
         gs.write_manifest(root, manifest)
         assert any("not in the manifest" in p for p in gs.check_suite(root))
 
