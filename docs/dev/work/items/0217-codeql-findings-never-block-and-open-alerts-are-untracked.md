@@ -36,3 +36,9 @@ may be false; that is a reading to test in the triage, not a finding.
 ### 2026-12-13 -- filed on `chore/board-picks-sweep`
 
 Filed from item 200's point 2. Nothing built; the alert counts are five days old.
+
+### 2026-12-16 -- the alert counts, re-read (`chore/close-run-loop-2026-12-16`)
+
+The board-reduction run unit counted **311** open alerts, **48 high**, 38 medium and 225 with no security
+severity (`docs/dev/diagnosis/board-reduction-options-2026-12-16.md:66`). The count above, from 2026-12-08, was 276
+and 46. Not re-counted at this close-out. Status unchanged.

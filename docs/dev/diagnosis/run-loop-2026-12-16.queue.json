@@ -1,0 +1,187 @@
+{
+  "schema": 1,
+  "run": "loop-2026-12-16",
+  "plan": "~/.claude/plans/handoff-docs-dev-handoffs-run-stateful-seahorse-of-0c15a064-6ff1-4517-86b5-e82cbf0003d4.md",
+  "created": "2026-12-16T07:04:05Z",
+  "units": [
+    {
+      "id": "r194",
+      "branch": "docs/item-194-read-73-cells",
+      "title": "Read the 73 golden cells never read whole (item 194)",
+      "independent": false,
+      "after": [],
+      "status": "green",
+      "head": "cdabb4501a9ce70d3836128ad231dd6ff6b684d4",
+      "note": "ci-wait: GREEN (exit 0)",
+      "events": [
+        {
+          "ts": "2026-12-16T07:28:39Z",
+          "status": "active",
+          "note": "started by run_loop",
+          "head": null
+        },
+        {
+          "ts": "2026-12-16T07:59:26Z",
+          "status": "gated",
+          "note": "",
+          "head": "a8885cca91ed84393bedecc838edc7751a7231c4"
+        },
+        {
+          "ts": "2026-12-16T07:59:54Z",
+          "status": "pushed",
+          "note": "",
+          "head": "cdabb4501a9ce70d3836128ad231dd6ff6b684d4"
+        },
+        {
+          "ts": "2026-12-16T08:07:03Z",
+          "status": "green",
+          "note": "ci-wait: GREEN (exit 0)",
+          "head": "cdabb4501a9ce70d3836128ad231dd6ff6b684d4"
+        }
+      ],
+      "pr": 283
+    },
+    {
+      "id": "i209",
+      "branch": "fix/item-209-resume-only-banned-search",
+      "title": "Resume-only banned-phrase search and the four cell edits (item 209)",
+      "independent": false,
+      "after": [
+        "r194"
+      ],
+      "status": "parked",
+      "head": "bc6142af2aa07629d75026acc66a005b0c52453b",
+      "note": "Spill: the Interaction Design trap is in 2 cells, and a cell-only edit fails check_suite's fresh-build-of-facts and prose profile_sha256 invariants; correcting it needs facts/ux-design.json or the builder (and paid prose regeneration). Owner decision filed on item 209; entry i209.md @bc6142af.",
+      "events": [
+        {
+          "ts": "2026-12-16T08:07:14Z",
+          "status": "active",
+          "note": "started by run_loop",
+          "head": null
+        },
+        {
+          "ts": "2026-12-16T08:11:30Z",
+          "status": "parked",
+          "note": "Spill: the Interaction Design trap is in 2 cells, and a cell-only edit fails check_suite's fresh-build-of-facts and prose profile_sha256 invariants; correcting it needs facts/ux-design.json or the builder (and paid prose regeneration). Owner decision filed on item 209; entry i209.md @bc6142af.",
+          "head": "bc6142af2aa07629d75026acc66a005b0c52453b"
+        }
+      ]
+    },
+    {
+      "id": "xpath",
+      "branch": "fix/run-queue-export-plan-path",
+      "title": "The queue export writes no account path",
+      "independent": false,
+      "after": [],
+      "status": "green",
+      "head": "de3b90f0f619a69ef292eacf763407d6220e4348",
+      "note": "ci-wait: GREEN (exit 0)",
+      "events": [
+        {
+          "ts": "2026-12-16T08:11:39Z",
+          "status": "active",
+          "note": "started by run_loop",
+          "head": null
+        },
+        {
+          "ts": "2026-12-16T08:31:04Z",
+          "status": "gated",
+          "note": "",
+          "head": "ba3bca36d59c8e5727c6f9fec81262d31cb32268"
+        },
+        {
+          "ts": "2026-12-16T08:31:48Z",
+          "status": "pushed",
+          "note": "",
+          "head": "de3b90f0f619a69ef292eacf763407d6220e4348"
+        },
+        {
+          "ts": "2026-12-16T08:39:34Z",
+          "status": "green",
+          "note": "ci-wait: GREEN (exit 0)",
+          "head": "de3b90f0f619a69ef292eacf763407d6220e4348"
+        }
+      ],
+      "pr": 284
+    },
+    {
+      "id": "r207",
+      "branch": "docs/item-207-read-replies",
+      "title": "Free metadata read of the invalid first replies (item 207)",
+      "independent": false,
+      "after": [],
+      "status": "green",
+      "head": "43e062390f65b7aa0dc6609de556bbc5e721829a",
+      "note": "ci-wait: GREEN (exit 0)",
+      "events": [
+        {
+          "ts": "2026-12-16T08:39:42Z",
+          "status": "active",
+          "note": "started by run_loop",
+          "head": null
+        },
+        {
+          "ts": "2026-12-16T08:59:44Z",
+          "status": "gated",
+          "note": "",
+          "head": "45444658d95c7678ee7fbae75e29d21c1398a0a1"
+        },
+        {
+          "ts": "2026-12-16T09:00:32Z",
+          "status": "pushed",
+          "note": "",
+          "head": "43e062390f65b7aa0dc6609de556bbc5e721829a"
+        },
+        {
+          "ts": "2026-12-16T09:08:29Z",
+          "status": "green",
+          "note": "ci-wait: GREEN (exit 0)",
+          "head": "43e062390f65b7aa0dc6609de556bbc5e721829a"
+        }
+      ],
+      "pr": 285
+    },
+    {
+      "id": "board",
+      "branch": "docs/board-reduction-options",
+      "title": "Board-reduction options report",
+      "independent": false,
+      "after": [],
+      "status": "green",
+      "head": "0812dc84f33595aa0076b602aced3794482d3dfb",
+      "note": "ci-wait: GREEN (exit 0)",
+      "events": [
+        {
+          "ts": "2026-12-16T09:08:37Z",
+          "status": "active",
+          "note": "started by run_loop",
+          "head": null
+        },
+        {
+          "ts": "2026-12-16T09:29:23Z",
+          "status": "gated",
+          "note": "",
+          "head": "48a22778754cb1ea70e62d3c262d6788932acfb9"
+        },
+        {
+          "ts": "2026-12-16T09:30:04Z",
+          "status": "pushed",
+          "note": "",
+          "head": "0812dc84f33595aa0076b602aced3794482d3dfb"
+        },
+        {
+          "ts": "2026-12-16T09:37:50Z",
+          "status": "green",
+          "note": "ci-wait: GREEN (exit 0)",
+          "head": "0812dc84f33595aa0076b602aced3794482d3dfb"
+        }
+      ],
+      "pr": 286
+    }
+  ],
+  "card": {
+    "text": "board green, PR #286 (not merged). Options report: docs/dev/diagnosis/board-reduction-options-2026-12-16.md. No status changed. Item 34 was already closed 2026-12-14, so epic 36 is closable now. If all picks taken, open 23 -> 7 (17 without reclassifying owner-decision items as blocked; that choice is the owner's). Entry: docs/dev/diagnosis/run-loop-2026-12-16/board.md.",
+    "by": "board",
+    "ts": "2026-12-16T09:37:54Z"
+  }
+}

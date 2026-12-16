@@ -78,3 +78,10 @@ Owner's picks (question dialog, 2026-12-12): "Extraction returns education (Reco
 - **A side effect on roles, measured and not removed.** On the committed `pm-senior` résumé the call moved two roles' bulleted scope lines into the role intro in 1 of 8 calls with the old prompt, 8 of 8 with the first new arrangement and 5 of 12 with the committed one. Education was correct in all 34 calls of the new code. Table, method and spend (about $0.30 of the $2): `evals/TUNING_LOG.md`. **For the owner:** accept the shift, or take education out of this call (a second call, or a deterministic read of the parsed section).
 - **Not done.** No eval suite covers the call (its catalog entry waits on item 184). No `.docx` or `.pdf` résumé and no real résumé was run. Lines under an education entry (coursework) are not carried. Pending and retired skills still reach the prompt (`db/build_context.py`, the `Skill` query); not this item.
 - **Stays open:** the PR is the owner's to read and merge.
+
+### 2026-12-16 -- the PR above has merged (`chore/close-run-loop-2026-12-16`)
+
+PR #264 (`feat/education-import-review`) merged on 2026-12-14T01:35:24Z as `61716c5c` (`gh pr view 264`), so the
+line "the PR is the owner's to read and merge" above is out of date. The board-reduction report recommends closing
+(`docs/dev/diagnosis/board-reduction-options-2026-12-16.md:51`). The owner chose to leave that pick for a later
+sitting. Status unchanged.

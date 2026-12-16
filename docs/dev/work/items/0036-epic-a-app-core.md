@@ -3,7 +3,11 @@ schema = 1
 id = 36
 kind = "epic"
 title = "Final March epic A - main-app function + UX"
-status = "open"
+status = "closed"
+resolution = "Both children are closed: item 20 on 2026-08-09, item 34 on 2026-12-14. Closed on the owner's pick at the close-out of run loop-2026-12-16, 2026-12-16."
+verified_by = [
+  "tests/test_ux_stub_coverage.py::test_every_blueprint_binding_get_client_is_stubbed_in_the_ux_harness",
+]
 decision_owner = "agent"
 branches = ["epic/a-app-core"]
 refs = ["docs/dev/RELEASE_ARC.md"]
@@ -42,3 +46,10 @@ checked the lines marked "checked" below against the tree myself. No test was ru
   the fix to `7d3ff33e` (Epic A, sprint A3). Item 34's file was never updated to say so.
 - **For the owner:** item 34 can be closed with that test as its `verified_by`. Its status is not changed here: the
   pick asked for a report. With that, both children of this epic are done or tracked elsewhere (item 67).
+
+### 2026-12-16 -- closed on the owner's pick (`chore/close-run-loop-2026-12-16`)
+
+The board-reduction report (`docs/dev/diagnosis/board-reduction-options-2026-12-16.md:18-26`) found both children
+closed: item 20 on 2026-08-09, item 34 on 2026-12-14. At the run's morning close-out (session `dba396da`), the owner,
+asked which of the report's picks to act on, chose "Epic 36 only". Status `open` to `closed`, with item 34's test as
+`verified_by`.

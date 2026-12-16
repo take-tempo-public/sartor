@@ -3,7 +3,13 @@ schema = 1
 id = 225
 kind = "item"
 title = "Long unattended runs compact about once an hour; give each unit a fresh context that reads its state from a checked queue"
-status = "watching"
+status = "closed"
+resolution = "Each unit of a long run gets a fresh headless session that reads its state from the checked run queue (scripts/run_loop.py, scripts/run_queue.py). Second measurement, run loop-2026-12-16: 5 unit sessions, 0 compactions. Closed on the owner's pick, 2026-12-16."
+verified_by = [
+  "tests/test_run_loop.py",
+  "tests/test_run_queue.py",
+  "docs/dev/diagnosis/run-loop-2026-12-16.queue.json",
+]
 decision_owner = "user"
 branches = ["feat/run-queue-loop", "chore/handoff-ledger-shrink"]
 refs = [
@@ -123,3 +129,16 @@ its dependents; one run-log entry file per unit. Status unchanged; the owner clo
 ### 2026-12-15 -- watching, by the owner's pick (`chore/run-brief-loop-2026-12-16`)
 
 Asked at the scope sitting for run `loop-2026-12-16` (session `0c15a064`, question dialog). The owner's pick, label: "Watching, after this run (Recommended)"; the option's text: "Move to watching now, and let this run's record count as the second measurement; close it at the next sitting if this run also shows no compaction." The label and the text differ on timing; this follows the text and moves it now. Status `open` to `watching`. The Open list above stays as written; run `loop-2026-12-16`'s compaction count is the second measurement.
+
+### 2026-12-16 -- closed: the second measurement shows no compaction (`chore/close-run-loop-2026-12-16`)
+
+Run `loop-2026-12-16` ran 5 units, each in its own headless session (`logs/runs/loop-2026-12-16/loop.log`, 07:28Z to
+09:38Z). The count, taken at the morning close-out:
+- The 5 unit transcripts (`logs/runs/loop-2026-12-16/{r194,i209,xpath,r207,board}.jsonl`, sessions `2eefe2a1`,
+  `c5beccbc`, `aabf023e`, `967e83f6`, `1720bf2c`) hold **0** `compact_boundary` lines between them.
+- No `compacted` row exists for those 5 sessions in `docs/dev/ledger/` or in the spool `.claude/state/ledger/`.
+
+The run sitting's pick (session `0c15a064`): "close it at the next sitting if this run also shows no compaction."
+Asked again at this close-out (session `dba396da`), the owner's answer: "Close it (Recommended)". Status `watching` to
+`closed`. The run's exported record is `docs/dev/diagnosis/run-loop-2026-12-16.queue.json`. Not seen: the transcripts
+under `logs/` are untracked, so the count can be re-taken only on this machine.
