@@ -185,3 +185,18 @@ Owner, scope sitting 2026-12-16 (question dialog): "Narrow; list the rest (Rec.)
   (`callback_likelihood`, `clarification_quality` and `iteration_quality` have no row).
 - `evals/README.md:213` says `--subset full` "runs all four"; it runs all seven (`iteration_quality` only on fixtures
   with an iteration scenario).
+
+### 2026-12-17 -- the listed rest fixed (run `loop-2026-12-18`, unit u177b, `chore/run-loop-2026-12-18`)
+
+- **The six scripts import run as a module.** `tests/test_scripts_module_mode.py` imports each as `scripts.<name>` in
+  a fresh interpreter (an import, not a run: `project_docs_to_mdx` and `docs_move` write files, and
+  `check_docs_site_mermaid` needs a built site). Red first: 6 failed, each with `ModuleNotFoundError` (`doc_corpus`
+  for `check_doc_frontmatter` and `doc_lints`, `check_doc_frontmatter` for `check_doc_single_home`, `doc_registry` for
+  the other three). Each script now carries the guard `scripts/check_doc_links.py` carries (put `scripts/` on
+  `sys.path` only when `__package__` is set); the six pass, beside `tests/test_doc_links.py`. Path mode checked by hand:
+  `python scripts/check_doc_frontmatter.py` and `python scripts/doc_lints.py` exit 0, as do their `-m` forms.
+- **`evals/README.md`** now heads "The seven shipped rubrics", says `--subset full` grades every file in
+  `evals/rubrics/` (`_select_rubrics`), and has a row for `callback_likelihood`, `clarification_quality` and
+  `iteration_quality`, each from its rubric file's opening paragraph. The `--subset` row says `full` runs all seven
+  (`iteration_quality` only on fixtures with an iteration scenario).
+- **Status unchanged:** points 8, 9, 10, 12 and 13 remain the owner's.

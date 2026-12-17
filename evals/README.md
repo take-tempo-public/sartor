@@ -127,7 +127,9 @@ Every rubric has six sections:
 5. **Scoring scale** — 0–5 with concrete descriptions per band
 6. **Output format** — JSON shape the judge must produce, including allowed `failed_rules` slugs
 
-### The four shipped rubrics
+### The seven shipped rubrics
+
+`--subset full` grades every rubric file in `evals/rubrics/` (`evals/runner.py` `_select_rubrics`).
 
 | Rubric | What it scores |
 |---|---|
@@ -135,6 +137,9 @@ Every rubric has six sections:
 | [`keyword_coverage.md`](rubrics/keyword_coverage.md) | Did the JD's essential keywords appear in the generated resume? ATS systems gate on this first. |
 | [`ats_format.md`](rubrics/ats_format.md) | Is the generated resume's structure ATS-parseable (standard headings, plain bullets, no tables/columns, sane length)? |
 | [`tone.md`](rubrics/tone.md) | Does the cover letter match the prescribed VP-level voice (no throat-clearing, no banned phrases, three-paragraph structure)? |
+| [`callback_likelihood.md`](rubrics/callback_likelihood.md) | Would the generated resume earn a callback? Graded as a hiring manager's first skim, past the ATS keyword gate: does it make a vivid, credible impression? |
+| [`clarification_quality.md`](rubrics/clarification_quality.md) | Do the clarifying questions from the interview step between analyze and generate target real gaps between the resume and the JD, rather than being generic, redundant with the resume, or about gaps the analyzer never found? |
+| [`iteration_quality.md`](rubrics/iteration_quality.md) | Do the iteration interview's questions probe the current draft's own weaknesses: following up on recent edits and prior clarifications without re-asking them? Graded only on fixtures whose `expected.json` has `iteration_scenarios`. |
 
 ### Scoring convention
 
@@ -210,7 +215,7 @@ Key implementation details:
 | Flag | Meaning |
 |---|---|
 | `--suite synthetic\|real\|all\|anchor\|exploration\|golden-v1` | Which fixture directories to read. Default `synthetic`. `all` is `synthetic` plus `real`; it does not include `golden-v1`, which is up to 96 fixtures and is asked for by name. See [The golden set](#the-golden-set---suite-golden-v1). |
-| `--subset smoke\|full` | `smoke` runs only the `grounding` rubric (cheapest, most important signal); `full` runs all four. Default `full`. |
+| `--subset smoke\|full` | `smoke` runs only the `grounding` rubric (cheapest, most important signal); `full` runs all seven (`iteration_quality` only on fixtures with an iteration scenario). Default `full`. |
 | `--fixture NAME` | Override `--suite` to run a single named fixture. Looks in `synthetic/` first, then `real/`, then the `golden-v1` fixtures. |
 | `--out-dir PATH` | Override the default `evals/results/` output location. The run's JSONL and its `{timestamp}.texts/` directory both go there. |
 | `--prompt-overrides PATH` | Inject a candidate system prompt for this run only (A/B a prompt without editing `analyzer.py`). See [Candidate prompt overrides](#candidate-prompt-overrides---prompt-overrides) below. |

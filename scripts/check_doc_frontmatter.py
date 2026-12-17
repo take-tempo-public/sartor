@@ -37,6 +37,15 @@ import re
 import sys
 from pathlib import Path
 
+# The imports below are bare sibling imports: they resolve when `scripts/` is sys.path[0], as it
+# is for `python scripts/check_doc_frontmatter.py` and for the tests that put it there. Run as
+# `python -m scripts.check_doc_frontmatter`, sys.path[0] is the repo root instead, so put `scripts/` on
+# the path for that case only (item 177; the same guard as scripts/check_doc_links.py).
+if __package__:
+    _SCRIPTS_DIR = str(Path(__file__).resolve().parent)
+    if _SCRIPTS_DIR not in sys.path:
+        sys.path.insert(0, _SCRIPTS_DIR)
+
 from doc_corpus import DocCorpus
 from doc_registry import PUBLISHED, PUBLISHED_PATHS, Entry, is_record
 
