@@ -4064,3 +4064,11 @@ unfixed certification-requirement defect (item 194).
 **Coverage ledger:** one record, `--tip d7733966`: `scripts/gate.py` edited, the two run docs verified-no-edit. **Checkpoint:** not advanced (scoped pass).
 
 **Re-recorded at `b57cdde6`:** `docs/dev/unattended-runs.md` changed again after the record above (the sitting rule on other sessions); still cited by no page, so verified no-edit, one more coverage record.
+
+## 2026-12-16 — scoped close-out pass, `chore/run-loop-2026-12-17` (no page edited)
+
+**Mode:** scoped, the branch's own diff `29ca0bb8..b86c5ab5`. **Wiki-relevant paths** (`is_wiki_relevant()` over the diff): `docs/dev/unattended-runs.md`, `evals/README.md`, `scripts/check_doc_links.py`.
+
+**Verified no-edit:** no page names `unattended-runs`, `run_queue` or `run_loop` (grep over `docs/wiki/pages/`). `pages/eval-harness.md` cites `evals/README.md` at §"Interpreting results" and the `fixture_hash` row, and `pages/diagnostics-console.md` at §"How to read"; none cites the "Scoring convention" line that changed (four to seven rubrics), and no page states a rubric count. `pages/docs-information-architecture.md:51,55` describes what `check_doc_links.py` reads (the moved-paths map, `doc_corpus.py`), which the `sys.path` change for `python -m` does not touch. `scripts/wiki_cites.py --base HEAD`: 0 violations. No scribe or auditor ran.
+
+**Coverage ledger:** one record, `--tip b86c5ab5`, the three paths verified-no-edit. **Checkpoint:** not advanced (scoped pass).
