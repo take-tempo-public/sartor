@@ -3,8 +3,9 @@ schema = 1
 id = 217
 kind = "item"
 title = "CodeQL findings never block a merge, and the open alerts are untracked"
-status = "open"
+status = "blocked"
 decision_owner = "user"
+blocked_on = "the owner's two answers"
 branches = ["chore/board-picks-sweep"]
 refs = [
   ".github/workflows/codeql.yml",
@@ -12,7 +13,7 @@ refs = [
   "web_infra/security.py",
   "docs/dev/work/items/0200-ci-gaps-found-in-the-release-readiness-review.md",
 ]
-summary = "The required CodeQL checks pass when the scan completes; 276 open alerts on 2026-12-08, 46 high, none reviewed."
+summary = "The required CodeQL checks pass when the scan completes; 311 open alerts on 2026-12-17, 48 high, none reviewed."
 ```
 
 Split out of item 200 (point 2) on the owner's pick of 2026-12-13: "Split into three items".
@@ -42,3 +43,9 @@ Filed from item 200's point 2. Nothing built; the alert counts are five days old
 The board-reduction run unit counted **311** open alerts, **48 high**, 38 medium and 225 with no security
 severity (`docs/dev/diagnosis/board-reduction-options-2026-12-16.md:66`). The count above, from 2026-12-08, was 276
 and 46. Not re-counted at this close-out. Status unchanged.
+
+### 2026-12-17 -- blocked on the owner (run `loop-2026-12-18`, unit reclass)
+
+Status `open` to `blocked`, `blocked_on = "the owner's two answers"`, from the report's row (`docs/dev/diagnosis/board-reduction-options-2026-12-16.md:66`). The owner's answer 8 in the sitting of 2026-12-17 (plan of run `loop-2026-12-18`): "The report's list (Rec.)".
+
+Re-measured at run time: `gh api "repos/{owner}/{repo}/code-scanning/alerts?state=open&per_page=100" --paginate` returns **311** open alerts: **48 high**, 38 medium, 225 with no security severity, the same as the report's count of 2026-12-16. The summary now says 311 and 48.

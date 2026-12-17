@@ -3,8 +3,9 @@ schema = 1
 id = 206
 kind = "item"
 title = "There is no way to correct a record without rewriting it"
-status = "open"
+status = "blocked"
 decision_owner = "user"
+blocked_on = "the owner's pick of the two checks, or none"
 branches = ["chore/board-picks-2026-12"]
 refs = [
   "docs/dev/docs-ia-design.md",
@@ -103,3 +104,7 @@ The owner's pick of 2026-12-13 ("An errata file beside the records"), option A a
 a guard that refuses an edit to a record path (the record classes already exist as data,
 `scripts/doc_registry.py:is_record`; it needs an exemption for a record still being written on its own branch), and a check that each errata row's quoted words still occur at the named record.
 Status stays `open`, `decision_owner` stays `user`: which check, if any, is the owner's call.
+
+### 2026-12-17 -- blocked on the owner (run `loop-2026-12-18`, unit reclass)
+
+Status `open` to `blocked`, `blocked_on = "the owner's pick of the two checks, or none"`, from the report's row (`docs/dev/diagnosis/board-reduction-options-2026-12-16.md:61`). The owner's answer 8 in the sitting of 2026-12-17 (plan of run `loop-2026-12-18`): "The report's list (Rec.)". Unenforced until then (C-11), as the item says.

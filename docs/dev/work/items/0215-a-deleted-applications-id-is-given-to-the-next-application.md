@@ -3,8 +3,9 @@ schema = 1
 id = 215
 kind = "item"
 title = "A deleted application's id is given to the next application, and the id-keyed routes answer for whoever holds it"
-status = "open"
+status = "blocked"
 decision_owner = "user"
+blocked_on = "the owner's pick, before 1.1.0"
 branches = ["chore/board-picks-sweep"]
 refs = [
   "docs/dev/diagnosis/profile-delete-uncovered.md",
@@ -56,3 +57,7 @@ enumerated.
 `docs/dev/handoffs/run-queue-loop.md@0b449e16`:443 (session `9aa81270`): "Whether a stale handle could have reached another profile's application was not examined (item
 133 raised it; the dossier's I-2)." Item 133's resolution moved application id reuse here. Still not examined.
 Status unchanged.
+
+### 2026-12-17 -- blocked on the owner (run `loop-2026-12-18`, unit reclass)
+
+Status `open` to `blocked`, `blocked_on = "the owner's pick, before 1.1.0"`, from the report's row (`docs/dev/diagnosis/board-reduction-options-2026-12-16.md:64`). The owner's answer 8 in the sitting of 2026-12-17 (plan of run `loop-2026-12-18`): "The report's list (Rec.)".

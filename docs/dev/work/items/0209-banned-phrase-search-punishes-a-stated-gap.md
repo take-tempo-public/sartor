@@ -3,8 +3,9 @@ schema = 1
 id = 209
 kind = "item"
 title = "The banned-phrase search marks down a letter for honestly naming a skill the candidate lacks"
-status = "open"
+status = "blocked"
 decision_owner = "user"
+blocked_on = "the owner's decision on the two trap cells (handoff run-loop-2026-12-17.md part 1 line 2)"
 epic = 180
 branches = ["chore/board-picks-2026-12"]
 refs = [
@@ -89,3 +90,7 @@ changed in the same commit.
 
 **Owner decision needed:** correct the cells through the facts (a) or the builder (b), or another way. Detail and the
 probe's output: `docs/dev/diagnosis/run-loop-2026-12-16/i209.md`. Status unchanged.
+
+### 2026-12-17 -- blocked on the owner (run `loop-2026-12-18`, unit reclass)
+
+Status `open` to `blocked`, `blocked_on = "the owner's decision on the two trap cells (handoff run-loop-2026-12-17.md part 1 line 2)"`, from the report's row (`docs/dev/diagnosis/board-reduction-options-2026-12-16.md:63`). The owner's answer 8 in the sitting of 2026-12-17 (plan of run `loop-2026-12-18`): "The report's list (Rec.)". The report's text named branch `fix/item-209-resume-only-banned-search`, which was never cut; the run's brief (`docs/dev/diagnosis/run-loop-2026-12-18.md`, unit reclass) gives this wording instead.
