@@ -67,6 +67,18 @@ In short, from the entries:
 
 Added after the full gate (§4 step 1 allows only these lines and the export after it).
 
+`python -m scripts.gate` (full), started on `2af39f2a` with 2.79 GB free physical memory
+(`Win32_OperatingSystem.FreePhysicalMemory`):
+- non-UX: "5323 passed, 12 skipped, 1 xfailed in 490.29s";
+- UX: "222 passed, 5336 deselected in 564.78s"; pre-drain "2 stall(s) in 115 reach(es), 32.0 s waiting". The log
+  does not name the two tests; last night's gate had the same count, both in the tests that stall on purpose. Not
+  verified for this run; CI's `ci_wait` judges unintended stalls;
+- "gate: all steps passed."
+
+`gate --result`: "PASSED on this tree -- exit 0, failed step None, finished 2026-12-17T13:37:05-0800, HEAD 2af39f2".
+`mark closeout gated`: "closeout: gated @2af39f2a". The pull request number and the CI verdict are in the queue's
+`green` event and the card, not here: nothing is committed after the push.
+
 ## Stops and refusals
 
 - The item-87 witness paused the first Edit after the prompt once, and once more after the auditor's hand-back

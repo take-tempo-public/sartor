@@ -1,0 +1,133 @@
+{
+  "schema": 1,
+  "run": "loop-2026-12-18",
+  "plan": "~/.claude/plans/archive/20261217T175125Z-142537ca4cdd/1-let-s-review-and-synthetic-brooks-of-6156a759-c96b-49cb-9064-80e7757e4132.md",
+  "created": "2026-12-17T18:07:14Z",
+  "units": [
+    {
+      "id": "u177b",
+      "branch": "chore/run-loop-2026-12-18",
+      "title": "Item 177's rest: six scripts fail as python -m; evals/README.md rubric table and line 213",
+      "independent": false,
+      "after": [],
+      "status": "done",
+      "head": "f191d90067bc4f2ea00a635364fd9592f17b335e",
+      "note": "",
+      "events": [
+        {
+          "ts": "2026-12-17T19:42:29Z",
+          "status": "active",
+          "note": "started by run_loop",
+          "head": null
+        },
+        {
+          "ts": "2026-12-17T19:58:19Z",
+          "status": "done",
+          "note": "",
+          "head": "f191d90067bc4f2ea00a635364fd9592f17b335e"
+        }
+      ]
+    },
+    {
+      "id": "i264",
+      "branch": "chore/run-loop-2026-12-18",
+      "title": "PR #264's review findings: update_education flags, split import counts, institution cap; the seeded-school case as a test",
+      "independent": false,
+      "after": [],
+      "status": "done",
+      "head": "ee31cb800f773c8329f6062f55f093897775afa3",
+      "note": "",
+      "events": [
+        {
+          "ts": "2026-12-17T19:58:29Z",
+          "status": "active",
+          "note": "started by run_loop",
+          "head": null
+        },
+        {
+          "ts": "2026-12-17T20:45:14Z",
+          "status": "done",
+          "note": "",
+          "head": "ee31cb800f773c8329f6062f55f093897775afa3"
+        }
+      ]
+    },
+    {
+      "id": "motion",
+      "branch": "chore/run-loop-2026-12-18",
+      "title": "Reduced motion for the four smooth scrollIntoView sites in static/app.js",
+      "independent": false,
+      "after": [],
+      "status": "done",
+      "head": "72eb97dfcef49fe73602a46404b18cec01204ef4",
+      "note": "",
+      "events": [
+        {
+          "ts": "2026-12-17T20:45:26Z",
+          "status": "active",
+          "note": "started by run_loop",
+          "head": null
+        },
+        {
+          "ts": "2026-12-17T21:01:57Z",
+          "status": "done",
+          "note": "",
+          "head": "72eb97dfcef49fe73602a46404b18cec01204ef4"
+        }
+      ]
+    },
+    {
+      "id": "reclass",
+      "branch": "chore/run-loop-2026-12-18",
+      "title": "Board reclassification: the options report's ten owner-pick items to blocked",
+      "independent": false,
+      "after": [],
+      "status": "done",
+      "head": "7416d91ad34f6e455c597b64262f941fcf59fddf",
+      "note": "",
+      "events": [
+        {
+          "ts": "2026-12-17T21:02:08Z",
+          "status": "active",
+          "note": "started by run_loop",
+          "head": null
+        },
+        {
+          "ts": "2026-12-17T21:13:08Z",
+          "status": "done",
+          "note": "",
+          "head": "7416d91ad34f6e455c597b64262f941fcf59fddf"
+        }
+      ]
+    },
+    {
+      "id": "closeout",
+      "branch": "chore/run-loop-2026-12-18",
+      "title": "Land the night: CHANGELOG, wiki pass, record, handoff, gate, export, push, PR, green",
+      "independent": false,
+      "after": [],
+      "status": "gated",
+      "head": "2af39f2a3a573935e8786060ceec49c89ac91d08",
+      "note": "",
+      "events": [
+        {
+          "ts": "2026-12-17T21:13:24Z",
+          "status": "active",
+          "note": "started by run_loop",
+          "head": null
+        },
+        {
+          "ts": "2026-12-17T21:37:15Z",
+          "status": "gated",
+          "note": "",
+          "head": "2af39f2a3a573935e8786060ceec49c89ac91d08"
+        }
+      ]
+    }
+  ],
+  "card": {
+    "text": "reclass done at 7416d91a: items 107,171,199,201,206,207,209,215,216,217 open->blocked with blocked_on from board-reduction-options-2026-12-16.md:52-66 (209 uses the brief's wording; 207's row applies, #285 MERGED 2026-12-16T19:31:13Z). Re-measured: 171 = 20 open Dependabot PRs (summary corrected from 16); 217 = 311 open CodeQL alerts, 48 high/38 medium/225 none (summary corrected from 276/46). work_items check OK (237 files). Board: Open 10 / 10 ceiling | Blocked 14 | Deferred 13 | Watching 53 | Epics 7 | Closed 131. Fast gate: 'gate --result: PASSED on this tree -- exit 0, failed step None, finished 2026-12-17T13:13:00-0800, HEAD 7416d91'. Free memory at gate start 3.39 GB. Board-only change: nothing user-visible for CHANGELOG; no wiki-relevant code touched. Entry: docs/dev/diagnosis/run-loop-2026-12-18/reclass.md.",
+    "by": "reclass",
+    "ts": "2026-12-17T21:13:14Z"
+  }
+}
