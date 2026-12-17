@@ -141,6 +141,14 @@ session, and four changes follow from it. Run `loop-2026-12-17` is the first to 
   entry (`bc6142af`) had to be cherry-picked onto the close-out branch. On one shared branch a
   parked unit commits only its entry and leaves the tree clean for the next unit.
 
+What the third run showed (`loop-2026-12-17`, record in
+[`diagnosis/run-loop-2026-12-17/closeout.md`](diagnosis/run-loop-2026-12-17/closeout.md)): the
+written step order disagreed twice with what `run_queue.py` checks. u177 committed its entry after
+its fast gate and had to gate again, and the close-out had to commit its handoff before the full
+gate, because `run_log_paths` admits only the entry and the export after it. The owner's answer of
+2026-12-17 was "Docs-only reorder": [`run-unit-orientation.md`](run-unit-orientation.md) §4 now
+puts the entry (and a close-out's handoff) before the gate, and the check is unchanged.
+
 Unenforced: nothing checks that a run uses one branch, or that only the close-out edits the
 CHANGELOG. The plan-gate order a run branch needs is under "One approval covers one line of
 branches".

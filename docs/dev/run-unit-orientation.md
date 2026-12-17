@@ -74,7 +74,17 @@ repo-wide test it broke parked the next two units.
 Nothing else runs beside a gate (`unattended-runs.md`, "The build order"). The gate outlasts the
 tool's foreground limit, so:
 
-1. Commit first. Start the gate in the background, its output to a log file in your scratchpad.
+1. Commit first: the work **and your entry** (§5 step 1), written up to the gate. The gate binds
+   the commit it ran on, so the order is fixed by `run_queue.py`, not by taste:
+   - `mark done` checks the fast gate against HEAD. Nothing may be committed after a fast gate;
+     its result lines go in your card (§5 step 4), not the entry. Run loop-2026-12-17's u177
+     committed its entry after the gate and had to gate twice.
+   - Between a full gate and `mark pushed`, `run_log_paths` admits only your own entry and the
+     queue export. A `gated` unit may add the gate lines to its entry then, nothing else. A
+     close-out writes and commits its handoff **before** the full gate.
+
+   (Owner's answer, 2026-12-17: "Docs-only reorder"; the check itself is unchanged.) Then start
+   the gate in the background, its output to a log file in your scratchpad.
 2. Wait in the **foreground**: `python scripts/run_queue.py wait-gate <log>` (exit 0 passed, 1
    failed, 2 still running; repeat on 2). Never end your turn to wait for a notification.
 3. On a pass, mark the unit:
@@ -86,8 +96,9 @@ tool's foreground limit, so:
 
 1. `python scripts/run_queue.py entry <unit>` creates your own entry file,
    `docs/dev/diagnosis/run-<run>/<unit>.md`. Write in it what was done, the commits, the gate's
-   result lines, free memory at the gate's start, every stop and refusal, and what was **not**
-   seen. Commit it on your branch. Never edit the brief or another unit's entry.
+   result lines (a `gated` unit only; §4 step 1), free memory at the gate's start, every stop
+   and refusal, and what was **not** seen. Commit it on your branch **before the gate** (§4
+   step 1). Never edit the brief or another unit's entry.
 2. Push and open a pull request only if the plan's approval covers it, and only for a `gated`
    unit. Then `mark <unit> pushed`. It checks the remote tip, a clean tree, and that nothing but
    your own entry was committed after the gated commit (anything else needs a new gate).
