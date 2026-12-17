@@ -225,3 +225,9 @@ merged, closed, updated or commented on. `gh pr list --state open --author app/d
 
 **Still not observed:** whether Dependabot rebases a `BEHIND` PR on its own; `docker.yml`'s dispatch behaviour; the
 contents of the open alerts. Status unchanged; the build waits on the owner's answers to the table above.
+
+### 2026-12-16 -- the open count (`chore/close-run-loop-2026-12-16`)
+
+Open Dependabot PRs today: **20** (`gh pr list --state open --author app/dependabot`), against 16 in the summary
+and 19 in the board-reduction report of the same night (`docs/dev/diagnosis/board-reduction-options-2026-12-16.md:54`).
+Status unchanged. The report's `blocked` pick is left for a later sitting.

@@ -67,3 +67,25 @@ Asked in the item 194 walk-through (question dialog) whether the four golden cel
 ### 2026-12-13 -- the owner's pick on the decisions page (`chore/board-picks-sweep`)
 
 Owner, decisions page, saved 2026-12-13 11:20 UTC: "Hold with item 194". Owner, question dialog, 2026-12-13, on the picks saved after the session began: "Record all, do status changes (Recommended)". Recorded. It agrees with the owner's dialog answer of the same day in the entry above: the go for the four cell edits is given, and they are built later, before the freeze.
+
+### 2026-12-16 -- run loop-2026-12-16, unit `i209`: parked before any edit (`fix/item-209-resume-only-banned-search`)
+
+Nothing was built. The cell half cannot be done within the cells. Measured on `main` (`cf74a5fe`):
+- **The trap is in 2 cells, not 4.** Only `ux-design-entry` and `ux-design-mid` ban `(?i)Interaction\ design`, and all
+  four ux-design profiles hold that degree. The "four" above were four résumé hits across fixtures, pairs included.
+  This agrees with item 194's read of 2026-12-16.
+- **A cell cannot be corrected alone.** `evals/golden_set.py:build_profile` derives the trap from the facts' absent
+  skill (`:1927-1983`). That same skill feeds the posting's requirements and the clarifications. `check_suite` requires
+  each generated profile to equal a fresh build of its facts (`_check_cell_matches_facts`), and each prose file to name
+  its profile's hash (`provenance.profile_sha256`).
+
+  Probe on a temp copy, dropping the trap or changing the degree field in the two cells: both cells fail both checks.
+  The way through is the facts file (all four ux-design cells move) or the builder (the absent skill changes, so the
+  prose is regenerated, which is paid).
+
+The run's limit, "Narrow; park on any spill", parked it. The code half was held back with it: `evals/rubrics/grounding.md:15`
+tells the judge that the hits cover "the output" and not to search itself, so a résumé-only search needs that sentence
+changed in the same commit.
+
+**Owner decision needed:** correct the cells through the facts (a) or the builder (b), or another way. Detail and the
+probe's output: `docs/dev/diagnosis/run-loop-2026-12-16/i209.md`. Status unchanged.
