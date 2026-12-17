@@ -1,0 +1,109 @@
+{
+  "schema": 1,
+  "run": "loop-2026-12-17",
+  "plan": "~/.claude/plans/abstract-pondering-wall-of-dba396da-9b23-43f6-a88c-1b02f48dab8e.md",
+  "created": "2026-12-17T05:27:13Z",
+  "units": [
+    {
+      "id": "u177",
+      "branch": "chore/run-loop-2026-12-17",
+      "title": "Item 177's two live defects: check_doc_links module import, README rubric count",
+      "independent": false,
+      "after": [],
+      "status": "done",
+      "head": "482c62833c8b0ba5e1a0d3d369e46c276c038496",
+      "note": "",
+      "events": [
+        {
+          "ts": "2026-12-17T06:56:22Z",
+          "status": "active",
+          "note": "started by run_loop",
+          "head": null
+        },
+        {
+          "ts": "2026-12-17T07:16:45Z",
+          "status": "done",
+          "note": "",
+          "head": "482c62833c8b0ba5e1a0d3d369e46c276c038496"
+        }
+      ]
+    },
+    {
+      "id": "picks",
+      "branch": "chore/run-loop-2026-12-17",
+      "title": "Board picks: close 205 and file its remainder; 19 watching; 50 deferred",
+      "independent": false,
+      "after": [],
+      "status": "done",
+      "head": "e832880a6c06069082f794e73903bc4f51e9049b",
+      "note": "",
+      "events": [
+        {
+          "ts": "2026-12-17T07:16:58Z",
+          "status": "active",
+          "note": "started by run_loop",
+          "head": null
+        },
+        {
+          "ts": "2026-12-17T07:28:45Z",
+          "status": "done",
+          "note": "",
+          "head": "e832880a6c06069082f794e73903bc4f51e9049b"
+        }
+      ]
+    },
+    {
+      "id": "runsdoc",
+      "branch": "chore/run-loop-2026-12-17",
+      "title": "The second run's lessons in docs/dev/unattended-runs.md",
+      "independent": false,
+      "after": [],
+      "status": "done",
+      "head": "b86c5ab5f03ea6ccb24b3a321458fdb4feaf8e04",
+      "note": "",
+      "events": [
+        {
+          "ts": "2026-12-17T07:28:57Z",
+          "status": "active",
+          "note": "started by run_loop",
+          "head": null
+        },
+        {
+          "ts": "2026-12-17T07:38:17Z",
+          "status": "done",
+          "note": "",
+          "head": "b86c5ab5f03ea6ccb24b3a321458fdb4feaf8e04"
+        }
+      ]
+    },
+    {
+      "id": "closeout",
+      "branch": "chore/run-loop-2026-12-17",
+      "title": "Land the night: CHANGELOG, wiki pass, record, export, handoff, push, PR, green",
+      "independent": false,
+      "after": [],
+      "status": "gated",
+      "head": "fd5078ad3fff6e10205e7b8190bc5a84fdd5e6b7",
+      "note": "",
+      "events": [
+        {
+          "ts": "2026-12-17T07:38:28Z",
+          "status": "active",
+          "note": "started by run_loop",
+          "head": null
+        },
+        {
+          "ts": "2026-12-17T08:00:08Z",
+          "status": "gated",
+          "note": "",
+          "head": "fd5078ad3fff6e10205e7b8190bc5a84fdd5e6b7"
+        }
+      ]
+    }
+  ],
+  "card": {
+    "text": "runsdoc done @b86c5ab5. Fast gate PASSED on b86c5ab (finished 2026-12-16T23:38:11-0800; free memory 3.4 GB at start); entry committed before the gate, so its gate lines live here. unattended-runs.md: 'What the second run showed' paragraph under 'A second method' (4 lessons + unenforced line); loop-2026-12-16 got no table row (the table lists what stopped a run; it was not stopped); plan-gate order for a run branch added under 'One approval covers one line of branches'. closeout: no CHANGELOG line; unattended-runs.md is wiki-relevant. Not verified: 'loop starts units in queue order' was taken from the plan, not read in run_loop.py.",
+    "by": "runsdoc",
+    "ts": "2026-12-17T07:38:21Z"
+  }
+}

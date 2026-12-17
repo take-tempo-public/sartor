@@ -39,6 +39,21 @@ Four units on one branch, started by `scripts/run_loop.py` in queue order (times
 4. Full gate, `mark closeout gated`, `run_queue.py export`, push, pull request, `ci_wait`, `mark green`, `close`.
    The gate's lines and the PR are added below after the gate, as the last commit before the push.
 
+## Gate
+
+`python -m scripts.gate` (full), started on `fd5078ad` with 3.24 GB free physical memory:
+- non-UX: "5293 passed, 12 skipped in 557.23s";
+- UX: "221 passed, 5305 deselected in 501.58s"; pre-drain "2 stall(s) in 115 reach(es)", both in the tests that
+  stall on purpose (`test_diagnostic_p1_stalled_live_preview_iframe_vs_compose_reload_networkidle`,
+  `test_predrain_stall_is_bounded_and_swallowed`);
+- "gate: all steps passed."
+
+`gate --result`: "PASSED on this tree -- exit 0, failed step None, finished 2026-12-16T23:59:59-0800, HEAD fd5078a".
+`mark closeout gated`: "closeout: gated @fd5078ad". `run_queue.py export` then wrote
+`docs/dev/diagnosis/run-loop-2026-12-17.queue.json` (`closeout` at `gated`). This section and the export are the
+only commits after the gate. The pull request number and the CI verdict are in the queue's `green` event and the
+card, not here: nothing is committed after the push.
+
 ## Deviation from the plan, and why
 
 The plan (closeout step 5) and the brief say the handoff is written after the gate and committed with the entry and
