@@ -160,3 +160,28 @@ Two more repo defects found in the frozen lines, both still true on this branch.
 
 - `docs/dev/handoffs/run-queue-loop.md@0b449e16`:1158 (session `item181-session`): **`evals/README.md` still says four rubrics ship** (seven do) and gives contradictory cost figures; that is item 177 and was not touched.
 - `docs/dev/handoffs/run-queue-loop.md@0b449e16`:1145 (session `item182-session`): **`python -m scripts.check_doc_links` fails** with `ModuleNotFoundError: check_doc_frontmatter`; run it as `python scripts/check_doc_links.py`.
+
+### 2026-12-16 -- the two 2026-12-15 defects fixed, narrow (run `loop-2026-12-17`, unit u177, `chore/run-loop-2026-12-17`)
+
+Owner, scope sitting 2026-12-16 (question dialog): "Narrow; list the rest (Rec.)". Status unchanged: points 8, 9, 10,
+12 and 13 remain the owner's.
+
+- **`python -m scripts.check_doc_links` fixed.** Red first: `tests/test_doc_links.py::test_checker_runs_the_module_way`
+  failed with `ModuleNotFoundError: No module named 'check_doc_frontmatter'`; with the fix (`scripts/check_doc_links.py`
+  puts `scripts/` on `sys.path` only when `__package__` is set) it passes, beside the path-mode test.
+- **`evals/README.md:141` now says "All seven rubrics in `evals/rubrics/`".** The count is the loader's:
+  `evals/runner.py:1023` (`_select_rubrics`) globs every `*.md` in `evals/rubrics/`, and `full` returns all of them; the
+  directory holds seven. All seven files state "Scoring (0.0–5.0, one-decimal precision)", so the sentence's scale claim
+  holds for each.
+
+**The rest, listed and not fixed:**
+
+- Six more scripts import siblings bare and fail the same way run as a module (`python -m scripts.<name> --help`,
+  measured 2026-12-16): `check_doc_frontmatter` (no `doc_corpus`), `check_doc_single_home` (no
+  `check_doc_frontmatter`), `check_docs_site_mermaid` (no `doc_registry`), `doc_lints` (no `doc_corpus`), `docs_move`
+  (no `doc_registry`), `project_docs_to_mdx` (no `doc_registry`). The gate and CI run them by path
+  (`.github/workflows/docs-deploy.yml:70,114`), so none breaks a check today.
+- `evals/README.md:130` heads "The four shipped rubrics" and its table (lines 132 to 137) lists four of the seven
+  (`callback_likelihood`, `clarification_quality` and `iteration_quality` have no row).
+- `evals/README.md:213` says `--subset full` "runs all four"; it runs all seven (`iteration_quality` only on fixtures
+  with an iteration scenario).
