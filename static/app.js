@@ -964,8 +964,9 @@ async function uploadFile(file) {
     const bullets = data.bullets_created || 0;
     const altTitles = data.alternate_titles_created || 0;
     const skillsFound = data.skills_created || 0;
-    // Item 105: education entries the import stored for review.
-    const educationFound = data.education_created || 0;
+    // Item 105: education entries the import stored for review (item 236: the
+    // pending count, apart from `education_created`, which counts accepted rows).
+    const educationFound = data.education_pending || 0;
     const educationNote = educationFound
       ? ` ${educationFound} education entr${educationFound === 1 ? 'y' : 'ies'} to ` +
         'review in the Education section.'

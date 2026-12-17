@@ -43,6 +43,47 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
+_TRUE_STRINGS = frozenset({"true", "1"})
+_FALSE_STRINGS = frozenset({"false", "0"})
+
+
+def _parse_flag(value: object) -> bool | None:
+    """Read a JSON flag strictly: a boolean, 0/1, or "true"/"false"/"1"/"0" (case ignored).
+
+    Anything else is None, which the caller turns into a 400. Item 236: `bool("false")`
+    is True, so a string "false" used to set the flag.
+    """
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, int) and value in (0, 1):
+        return bool(value)
+    if isinstance(value, str):
+        lowered = value.strip().lower()
+        if lowered in _TRUE_STRINGS:
+            return True
+        if lowered in _FALSE_STRINGS:
+            return False
+    return None
+
+
+def _institution_too_long(institution: str) -> ResponseReturnValue | None:
+    """A 400 for an institution name over the cap, else None (item 236)."""
+    from onboarding.corpus_import import INSTITUTION_MAX_CHARS
+
+    if len(institution) > INSTITUTION_MAX_CHARS:
+        return (
+            jsonify(
+                {
+                    "error": (
+                        f"institution is {len(institution)} characters; "
+                        f"the limit is {INSTITUTION_MAX_CHARS}"
+                    )
+                }
+            ),
+            400,
+        )
+    return None
+
 
 # ---------------------------------------------------------------------------
 # Education
@@ -109,6 +150,9 @@ def create_education(username: str) -> ResponseReturnValue:
     institution = (data.get("institution") or "").strip()
     if not institution:
         return jsonify({"error": "institution is required"}), 400
+    too_long = _institution_too_long(institution)
+    if too_long is not None:
+        return too_long
 
     init_db()
     session = get_session()
@@ -151,9 +195,17 @@ def update_education(education_id: int) -> ResponseReturnValue:
     """Update an Education entry.
 
     Body accepts: institution, degree, field, start_date, end_date, notes,
-    display_order, is_active, is_pending_review (false accepts a row a résumé
-    import left for review). `source` is not accepted from a client. Ownership
-    check via _safe_username on the owning candidate.
+    display_order, is_active, is_pending_review. `source` is not accepted from a
+    client. Ownership check via _safe_username on the owning candidate.
+
+    The two flags take only the change the page offers (item 236):
+    `is_pending_review` false accepts a row a résumé import left for review;
+    any other change to either flag is a 400 (retire and reject are DELETE,
+    and nothing re-activates a retired row or sets a typed row pending). A flag
+    sent at its current value is allowed. Flags are read strictly
+    (`_parse_flag`), so the string "false" is false. A new institution name
+    over `INSTITUTION_MAX_CHARS` is a 400; the name sent back unchanged is not
+    checked, so a longer seeded summary row can still be edited.
     """
     from db.models import Candidate, Education
     from db.session import get_session, init_db
@@ -173,10 +225,30 @@ def update_education(education_id: int) -> ResponseReturnValue:
         ):
             return jsonify({"error": "Candidate validation failed"}), 403
 
+        # Flags first, so a refused flag change writes nothing else either.
+        for flag in ("is_active", "is_pending_review"):
+            if flag not in data:
+                continue
+            wanted = _parse_flag(data[flag])
+            if wanted is None:
+                return jsonify({"error": f"{flag} must be true or false"}), 400
+            current = bool(getattr(ed, flag))
+            if wanted == current:
+                continue
+            if flag == "is_pending_review" and current and not wanted:
+                continue  # accept: the one flag change the page offers
+            return jsonify(
+                {"error": f"{flag} cannot be changed to {str(wanted).lower()} here"}
+            ), 400
+
         if "institution" in data:
             institution = (data.get("institution") or "").strip()
             if not institution:
                 return jsonify({"error": "institution cannot be empty"}), 400
+            if institution != ed.institution:
+                too_long = _institution_too_long(institution)
+                if too_long is not None:
+                    return too_long
             ed.institution = institution
         if "degree" in data:
             ed.degree = data.get("degree") or None
@@ -188,10 +260,8 @@ def update_education(education_id: int) -> ResponseReturnValue:
             ed.end_date = data.get("end_date") or None
         if "notes" in data:
             ed.notes = data.get("notes") or None
-        if "is_active" in data:
-            ed.is_active = 1 if data["is_active"] else 0
-        if "is_pending_review" in data:
-            ed.is_pending_review = 1 if data["is_pending_review"] else 0
+        if "is_pending_review" in data and not _parse_flag(data["is_pending_review"]):
+            ed.is_pending_review = 0
         if "display_order" in data:
             try:
                 ed.display_order = int(data["display_order"])

@@ -307,7 +307,7 @@ def test_the_import_dry_run_counts_and_writes_nothing(review_app) -> None:
             report=report,
         )
         session.flush()
-        assert report.education_created == 1
+        assert report.education_pending == 1
         assert session.query(Education).count() == before
     finally:
         session.rollback()

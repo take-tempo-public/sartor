@@ -2,7 +2,7 @@
 
 Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-edited. Regenerate with `python -m scripts.work_items board --write`.
 
-**Open 19 / 10 ceiling -- OVER** | Blocked 5 | Deferred 13 | Watching 53 | Epics 7 | Closed 130
+**Open 20 / 10 ceiling -- OVER** | Blocked 5 | Deferred 13 | Watching 53 | Epics 7 | Closed 130
 
 ## Open
 
@@ -22,6 +22,7 @@ Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-e
 - **217** -- CodeQL findings never block a merge, and the open alerts are untracked (`user`) -- The required CodeQL checks pass when the scan completes; 276 open alerts on 2026-12-08, 46 high, none reviewed.
 - **221** -- The session harness stops a background gate for low memory: three unattended runs, no mechanism (`user`) -- The harness stopped a gate for low memory in the runs of 12-08, 12-09 and 12-13. A retry rule is agreed; no guard.
 - **224** -- A PR stacked on another branch gets no required checks, and its automatic move to main starts none; ci_wait then errors (exit 2) (`user`) -- PR on another branch gets no CI; its move to main starts none, so ci_wait exits 2. Close and reopen starts it.
+- **236** -- PR #264's review findings: update_education flags, split import counts, institution cap, seeded-school duplicate (`agent`) -- PR #264's four review findings; three fixed in run loop-2026-12-18, the seeded-school duplicate open.
 
 ## Blocked
 
