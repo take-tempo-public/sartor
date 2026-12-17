@@ -3,14 +3,14 @@ schema = 1
 id = 19
 kind = "epic"
 title = "UX-suite flakiness solution sprint - mode-C residual + newly observed instances"
-status = "open"
+status = "watching"
 resolution = "All 5 children closed 2026-07-31 (spanning 27-31): 27 already-fixed-before-filing (no code change); 28 not-reproduced (24-run campaign, owner-directed close); 29 mechanism observed + two-phase fix landed; 30 capability-proven mechanism + harness fix landed; 31 (last child) capability-proven mechanism + two-phase app+harness fix landed. Not one mechanism, as the original filing itself predicted -- five independent investigations, five different dispositions. Unblocks item 10's depends_on = [3, 6, 7, 9, 19] (still gated on 3/6/7/9)."
 decision_owner = "agent"
 guardrail = "Charter C-11 + the closure bar in scripts/work_items.py: a child of this epic can no longer be closed on prose alone, which is how 27/28/30 closed on weaker evidence than they claimed. Plus scripts/ci_wait.py exit 3, which is why child 30's recurrence was seen. The flake CLASS itself remains unguarded -- no mechanism prevents the next one, only the next premature closure."
 refs = [
   "docs/dev/diagnosis/ux-scroll-position-flake.md",
 ]
-summary = "Epic for the UX-suite flake candidates - not one mechanism. Reopened 2026-08-05; children 30 and 57 are watching."
+summary = "Epic for the UX-suite flake candidates, not one mechanism. Watching since 2026-12-17: no child open; 30, 57, 222 watch."
 ```
 
 Owner-directed 2026-07-28: "make sure you add any discoveries to the documentation of this
@@ -283,3 +283,12 @@ The owner chose "fix/* branch for item 30" from the three options in `docs/dev/d
 ### 2026-12-13 -- the owner's pick on the decisions page (`chore/board-picks-sweep`)
 
 Owner, decisions page, saved 2026-12-13 11:21 UTC: "Keep open, item 30 fix next". Owner, question dialog, 2026-12-13, on the picks saved after the session began: "Record all, do status changes (Recommended)". Recorded only. Item 30's fix is not in this session's approved plan and was not started.
+
+### 2026-12-17 -- set to `watching` on `chore/run-loop-2026-12-17` (unattended run, unit `picks`)
+
+Owner, scope sitting of 2026-12-16 (session `dba396da`), question dialog: "19 watching, 50 deferred". This reverses
+the 2026-12-13 pick "Keep open, item 30 fix next". The row is `docs/dev/diagnosis/board-reduction-options-2026-12-16.md:47`.
+
+Re-checked on this branch with `grep '^status'` over the files carrying `epic = 19`: 27, 28, 29, 31 `closed`; 30, 57,
+222 `watching`. No child is open. The epic keeps its `guardrail`, which `watching` allows for a reopened item. Item
+30's fix, if it is taken up, would reopen the epic.

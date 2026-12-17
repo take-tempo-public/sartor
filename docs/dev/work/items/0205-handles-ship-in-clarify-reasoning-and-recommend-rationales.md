@@ -3,9 +3,13 @@ schema = 1
 id = 205
 kind = "item"
 title = "Internal handles still ship in clarify reasoning and recommend rationales"
-status = "open"
+status = "closed"
+resolution = "The deterministic strip (hardening.strip_prose_handles) runs inside clarify, clarify_iteration and recommend_bullets, so every caller gets clean text. The model still writing handles is item 235, the owner's."
+verified_by = [
+  "tests/test_handle_strip.py::TestTheCallsReturnCleanText (all 3 fail with the wiring replaced by identity, pass with it; run loop-2026-12-17, unit picks)",
+]
 decision_owner = "agent"
-branches = ["chore/board-picks-2026-12", "fix/handle-strip"]
+branches = ["chore/board-picks-2026-12", "fix/handle-strip", "chore/run-loop-2026-12-17"]
 refs = [
   "docs/dev/diagnosis/eval-calibration-run.md",
   "docs/dev/work/items/0140-llm-output-leaks-bullet-ids-and-invents-letter-date.md",
@@ -61,3 +65,18 @@ Left open: the model still writes the handles, so `recommend` still pays a retry
 eval leak report now counts the cleaned `clarify.reasoning` and recommend rationales (the call log still records
 each rationale the guard rejected). Changing the model's behaviour needs a prompt change
 and a paid probe, which is the owner's call.
+
+### 2026-12-17 -- closed on `chore/run-loop-2026-12-17` (unattended run, unit `picks`)
+
+Owner, scope sitting of 2026-12-16 (session `dba396da`), question dialog: "Close 205 + file remainder", and for the
+test, "Write it, red first (Rec.)". The row is `docs/dev/diagnosis/board-reduction-options-2026-12-16.md:60`.
+
+No new test was needed: the three tests in `tests/test_handle_strip.py::TestTheCallsReturnCleanText` already go
+through `analyzer.clarify`, `analyzer.clarify_iteration` and `analyzer.recommend_bullets`. Run with
+`analyzer._strip_clarify_reasoning` and `analyzer._strip_shown_handles` replaced by identity functions (a scratch
+script that patches the module, so no production file changed; the wiring is the calls at `analyzer.py:3273`, `:3411`
+and `:4421`): `3 failed`, each an `AssertionError` showing the handle still in the text (`'Design reviews (b301)
+fit.' == 'Design reviews fit.'`). Run unpatched: `3 passed`.
+
+The remainder (the model still writes the handles; `recommend` pays a retry when a rationale leaks) is filed as item
+235, `deferred` on a paid before-and-after probe of a prompt change.

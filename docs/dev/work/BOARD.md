@@ -2,12 +2,11 @@
 
 Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-edited. Regenerate with `python -m scripts.work_items board --write`.
 
-**Open 22 / 10 ceiling -- OVER** | Blocked 5 | Deferred 11 | Watching 53 | Epics 7 | Closed 129
+**Open 19 / 10 ceiling -- OVER** | Blocked 5 | Deferred 13 | Watching 53 | Epics 7 | Closed 130
 
 ## Open
 
 - **7** -- PX-46 selective memory consolidation (`user`) -- Memory consolidation: 85 deleted, 16 trimmed, 12 merged, index rebuilt; further deletions await owner approval.
-- **50** -- C-7 and C-10 are enforced by Claude Code hooks only - the clauses do not travel to other agents or an extracted governance package (`user`) -- C-7 and C-10's guards are not routed by git_hook.py, so only Claude Code enforces them; prose binds other agents.
 - **98** -- Wiki freshness measures checkpoint-staleness, not page-staleness: scoped close-outs never credit the checkpoint, and agents report commit counts instead of the gate's figure (`agent`) -- Drift only grows between full ingests; agents report commits, not the gate. Build: coverage ledger + generated figure.
 - **105** -- Corpus import produced bullets and skills but no education entries (`agent`) -- Built: the import stores education for review. Open PR; a measured side effect on roles awaits the owner.
 - **107** -- First run offers no account-naming step; the account is named after the email address (`agent`) -- Traced: an address in the username field becomes the profile name. The picked naming step needs a new flow.
@@ -16,7 +15,6 @@ Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-e
 - **177** -- Repo defects and gaps found while sweeping memory for item 7 (`agent`) -- Sweep found a threaded-server contradiction, a wrong gate.py item path, README min_* claims and stale counts.
 - **199** -- The monthly capture-smoke workflow has never passed: it needs an Anthropic API key and the repo has none (`user`) -- capture-smoke failed all 5 scheduled runs (no API key). Schedule stopped 2026-12-13 until the owner decides.
 - **201** -- A one-time repair for candidate profile rows that went stale before item 130's fix (`user`) -- Rows stale before item 130's fix are repaired only when Settings is saved again; whether to repair once is undecided.
-- **205** -- Internal handles still ship in clarify reasoning and recommend rationales (`agent`) -- Handles in clarify.reasoning (40 of 132 cells) and in recommend rationales (15 of 132 first replies, one shipped).
 - **206** -- There is no way to correct a record without rewriting it (`user`) -- Records are never rewritten, yet item 129 needed a correction and got a one-time edit. Owner wants a standing way.
 - **207** -- recommend_summary returns invalid JSON on about a quarter of first replies (`user`) -- 31 of 132 recommend_summary and 14 of 132 recommend first replies were invalid JSON; retries passed; replies unread.
 - **215** -- A deleted application's id is given to the next application, and the id-keyed routes answer for whoever holds it (`user`) -- SQLite reuses a deleted application id; 21 routes answer by id alone. Stopping it is a migration: decide before 1.1.0.
@@ -40,12 +38,14 @@ Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-e
 - **41** -- Domain-vocabulary library for Compose drafting (`user`) -- Local lexicons (design, SWE, business, startup) so Compose drafting uses the JD domain's language and conventions. [blocked on: post-1.1.0 - owner scheduled this for 1.1.x investigation, not the Final March]
 - **42** -- Template-format investigation - dotx/mht import, locked exact-preview ATS set (`user`) -- Investigate dotx/mht as import formats and lock a small set of bullet-proof ATS templates with exact-preview fidelity. [blocked on: post-1.1.0 - owner scheduled a template epic for a 1.1.x sprint]
 - **43** -- Approved-fonts list expansion beyond Arial/Calibri/Georgia (`user`) -- v1.1.0 ships an approved-fonts list of Arial, Calibri, Georgia (sprint B2); verified additions considered later. [blocked on: post-1.1.0 - additions only after per-font ATS verification, owner-gated]
+- **50** -- C-7 and C-10 are enforced by Claude Code hooks only - the clauses do not travel to other agents or an extracted governance package (`user`) -- C-7 and C-10's guards are not routed by git_hook.py, so only Claude Code enforces them; prose binds other agents. [blocked on: the governance-extraction decision, which waits on item 97 (blocked)]
 - **113** -- Triage the 18 out-of-scope findings from the pre-Epic-C console UX audit (UX-23, UX-25..UX-41) (`user`) -- 18 console UX findings outside Epic C (6 major, 12 minor) await triage; UX-22 is item 112; UX-24 joined C1b. [blocked on: owner triage after Epic C lands: which findings become items, which fold into a later epic, which are dropped]
 - **114** -- commands/bench.md doesn't explicitly call out the new error_message/error_type fields (`agent`) -- bench.md already summarizes error rows generically; naming error_message/error_type explicitly is a nice-to-have. [blocked on: low value until logs/llm_calls.jsonl accumulates real status="error" rows with the new fields; revisit once there is real data to summarize]
 - **176** -- Fold the still-useful facts from memory that have no repo home into the docs that should hold them (`user`) -- 44 memory files hold facts with no repo home, plus leftovers of 69 deleted ones; fold them into docs. [blocked on: owner chose on 2026-10-18 to defer these 44 fold-ins to a later session; nothing here is started]
 - **204** -- Optional: align education and certificates with the JSON Resume fields (`user`) -- Education and certificates map to JSON Resume loosely (swapped area/studyType, unstored fields); optional alignment. [blocked on: owner chose on 2026-12-10 to write this up as an optional future item and not build it with item 202]
 - **220** -- The eval judge sends no cache marker: the graded material is paid for in full on every rubric (`user`) -- judge_grade was 84% of Haiku input tokens since 2026-12-10 and caches none of it. Restructuring needs calibration. [blocked on: the owner's call: it changes the judge request, so it needs a calibration check and a paid run]
 - **223** -- Move the database path into Config, so a test app is isolated by construction (`user`) -- Item 219's point 5: the database path lives outside Config, so test isolation rests on a fixture, not on construction. [blocked on: the owner's go-ahead for a product change to db/session.py, which needs a C-10 consumer list first]
+- **235** -- The model still writes internal handles in clarify reasoning and recommend rationales (`user`) -- Handles are stripped after parsing (item 205), but the model still writes them, so recommend pays a retry per leak. [blocked on: the owner's approval of a paid before-and-after probe of a prompt change (item 140's probe cost $0.87)]
 
 ## Watching
 
@@ -105,9 +105,9 @@ Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-e
 
 ## Epics
 
-### 19 -- UX-suite flakiness solution sprint - mode-C residual + newly observed instances (open)
+### 19 -- UX-suite flakiness solution sprint - mode-C residual + newly observed instances (watching)
 
-Epic for the UX-suite flake candidates - not one mechanism. Reopened 2026-08-05; children 30 and 57 are watching.
+Epic for the UX-suite flake candidates, not one mechanism. Watching since 2026-12-17: no child open; 30, 57, 222 watch.
 
 - **27** -- Mode C scroll residual: wizard smooth-scroll races refreshCorpus's baseline capture (`agent`) -- Mode C residual (~17%/attempt): _wizardRender smooth-scroll races refreshCorpus's scroll baseline read.
 - **28** -- O-13: loadComposition scroll-restore call site fails once, untested by O-10/O-11 (`agent`) -- O-13: test_compose_reload_preserves_scroll_position failed once at loadComposition, a call site O-10/O-11 don't cover.
@@ -173,7 +173,7 @@ Build the eval redesign (design doc section 9): steps 1-10 are items 181-190, st
 - **197** -- The fabricated-specifics check skips non-bullet lines and false-flags a true derived tenure in a bullet (`agent`) -- compute_fabricated_specifics reads bullets only, and flags a true years figure derived from dates.
 - **209** -- The banned-phrase search marks down a letter for honestly naming a skill the candidate lacks (`user`) -- Grounding 2.50 with a banned-phrase hit, 4.77 without. Owner picked: search the résumé only and fix 4 cells.
 
-## Closed (129)
+## Closed (130)
 
 - 1 -- Quality gate unrunnable by an agent in one shot (2026-07-28, chore/work-item-tracking: root cause found (real ~30min runtime, no mystery kill); -n auto lands for the non-UX tier in scripts/gate.py, cutting it substantially; UX-tier flakiness confirmed as this project's pre-existing, CI-accepted (--reruns 2) characteristic, not a new problem, and deliberately left un-parallelized.)
 - 6 -- PX-39 real-corpus Sonnet-5 baseline (Closed 2026-07-28 (docs/pipeline-truth-and-era4-baseline) with a different deliverable than filed: the analyze+generate split-pair metric this item planned has no subject anymore, because fix/compose-frozen-composition (merged 2026-07-06, one day into this era) retired generate() from the dominant real-corpus path. Defined a new Era 4 in PERFORMANCE_HISTORY.md instead (total LLM wall-clock+cost per application per run_id): frozen path n=13 p50=109.3s $0.2508, legacy path n=2 (86.2s/163.9s, no p50 published). Zero new spend, 128 records copied from owner's E2E clone. Also found the wizard-rail gap that lets a user reach legacy generate() by accident (filed as a new item) and the check_refinement_scope untelemetered-call gap (filed as a new item).)
@@ -294,6 +294,7 @@ Build the eval redesign (design doc section 9): steps 1-10 are items 181-190, st
 - 200 -- CI gaps found in the 2026-12-08 release-readiness review that no branch has taken (Split on the owner's pick of 2026-12-13 into item 216 (CI runs on Linux only), item 217 (CodeQL findings never block; open alerts untracked) and item 218 (Docker base digest never updated). Points 4 and 5 were already recorded elsewhere.)
 - 202 -- The career_corpus block the product prompts read carries no field of study and no certification issuer (The product prompts are shown the stored field of study and certification issuer in corpus mode (fix/corpus-prompt-field-issuer, PROMPT_VERSION 2026-12-10.1). A paid A/B of 16 runs showed no composite change. Closed on the owner's pick of 2026-12-13.)
 - 203 -- The call log records that a model reply was rejected and retried, but not why (A rejected call-log row records the error class, the guard and, for a handle leak, the field path and handles (built 2026-12-10); 94 real rows carry the field. Closed at the owner's direction on 2026-12-11. The two unexamined observations moved to item 212.)
+- 205 -- Internal handles still ship in clarify reasoning and recommend rationales (The deterministic strip (hardening.strip_prose_handles) runs inside clarify, clarify_iteration and recommend_bullets, so every caller gets clean text. The model still writing handles is item 235, the owner's.)
 - 208 -- Separate processes appending to the call log lose and tear rows (analyzer._emit_call_log takes a lock on the log file for each append (fix/call-log-append-lock). Gated locally on Windows with the later-run picks and merged as PR #268 (bd68f3c4). Closed on the owner's pick 2026-12-14. Not decided by this close: whether eval runs may now go wider than one worker (a paid run).)
 - 210 -- block-merge-to-main judges the word main, not where a merge lands (The guard places a merge by where it lands (PR #239, merged 2026-12-11). Closed at the owner's direction on 2026-12-11. One known way past it is item 211; the over-blocks the fix added are still to be discussed with the owner.)
 - 211 -- Merge guard: a line continuation in a shell-fed heredoc hides an expansion from its merge (The guard joins continued lines in a heredoc body before placing a merge (PR #242, merged 2026-12-11). Closed at the owner's direction on 2026-12-11. Three other ways to split a command across heredoc lines were not probed and are not covered by this close.)
