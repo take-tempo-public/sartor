@@ -91,7 +91,9 @@ unit, and each one reads the run's state from files, does one unit, records it, 
   terminal, not from a Claude session, whose idle background shells the harness can stop. It
   launches `claude -p` per unit with `--permission-mode auto --permission-prompts none`, logs to
   `logs/runs/<run>/`, and stops when the queue says nothing may start, when a session fails or
-  times out, or when a unit ends without a status. Its exit codes are in its docstring.
+  times out, or when a unit ends without a status. Before each unit it runs a preflight on the
+  plan approval and refuses (exit 6) a unit that could not edit under it (see "One approval
+  covers one line of branches"). Its exit codes are in its docstring.
 - **What a unit does** is [`run-unit-orientation.md`](run-unit-orientation.md), the same for
   every unit. Each unit starts with the queue's view in its session-start block.
 - **The sitting is the same,** plus the unit list: one unit per branch, or per phase of a branch
@@ -108,6 +110,54 @@ unit, and each one reads the run's state from files, does one unit, records it, 
   loop starts, and one entry file per unit, `docs/dev/diagnosis/run-<run>/<unit>.md`
   (`run_queue.py entry`). Branches never append to the same file, which is what made
   2026-12-15's morning merges conflict.
+- **The monitor** is optional: a read-only Claude session that reports every 30 minutes, set up
+  below.
+
+### The monitor: a read-only status report every 30 minutes
+
+Runs `loop-2026-12-16` and `loop-2026-12-17` were watched this way. The monitor runs in its own
+git worktree, `C:/Dev/sartor-monitor` (a detached checkout of `main`), so its hooks and any
+compaction write into that tree, not the one the units gate in. Its prompt forbids every write;
+it reads only the queue, the loop's log, git and the PR list.
+
+1. Check the setup, then start the loop from its own terminal:
+   `python scripts/run_loop.py --run <run> --dry-run` (last line `preflight: ok`), then
+   `python scripts/run_loop.py --run <run>`.
+2. In a second terminal: `cd C:\Dev\sartor-monitor`, `git checkout --detach main`, then `claude`.
+   Close the previous run's monitor session first; a fresh one carries no old context. If the
+   worktree does not exist, create it from the main clone:
+   `git worktree add --detach ../sartor-monitor main`.
+3. Paste the prompt below as the first message, with `<run>` replaced by the run id (such as
+   `loop-2026-12-18`) everywhere. The first report comes about 30 minutes later; to get one at
+   once, send "run a status check now".
+
+```text
+/loop 30m You are a READ-ONLY status reporter for the unattended run <run>. You run in the worktree C:/Dev/sartor-monitor; the run itself is in C:/Dev/sartor. Every unit of this run works on ONE branch, chore/run-<run>, and only the last unit (closeout) pushes and opens a PR. Hard rules: do not consume or act on any handoff; do not use Edit, Write, NotebookEdit, EnterPlanMode or ExitPlanMode at all (not even for scratch files); do not commit, check out, stash, push, pull, or run any gate, test or script other than the commands below; do not start, stop, restart or mark any unit or the loop. If anything looks wrong, REPORT it, never fix it. Each check, run only these (Bash):
+1. date "+%Y-%m-%d %H:%M %Z" and date -u "+%H:%MZ"
+2. python scripts/run_queue.py show --run <run>
+3. tail -5 /c/Dev/sartor/logs/runs/<run>/loop.log
+4. ls -t /c/Dev/sartor/logs/runs/<run>/*.jsonl | head -1   (the newest unit stream), then: tail -c 2500 <that file>   (read only the last tool call or text)
+5. python -c "from scripts.gate import _available_memory_gb as f; print(round(f(),2))"
+6. git -C /c/Dev/sartor status --short and git -C /c/Dev/sartor branch --show-current   (report only)
+7. git -C /c/Dev/sartor log --oneline -3 chore/run-<run>   (the run's latest commits)
+8. tasklist //FI "IMAGENAME eq claude.exe" //NH   (confirm the unit session is alive)
+9. gh pr list --state open --head chore/run-<run>   (the closeout PR, once it exists)
+Report format, at most 10 lines, starting with the time line:
+TIME <local> (<UTC>)
+Queue: one line per unit that is not pending (id status), plus "next: <id>"
+Loop: the last loop.log line
+Active unit: what it is doing now, in one sentence, and how long it has run
+Memory: <GB> free
+Tree: branch (expected chore/run-<run> while a unit runs), and clean / what changed
+Commits: the run branch's newest commit
+PR: number and CI state of the closeout PR, or "not yet"
+Alerts: any park, stop, preflight refusal, hook refusal, "PLAN RETIRED", "STALE", permission denial, memory stop, gate failure, a unit past 120 minutes, or loop exit; otherwise "none"
+If loop.log shows the loop has stopped, say so first with its exit reason, give each unit's final status and the PR, then use CronList and CronDelete to cancel this job. Do not report again after that.
+```
+
+The prompt assumes a run on one branch named `chore/run-<run>`, the shape since
+`loop-2026-12-17`. Unenforced: the read-only rules are the prompt's words, not a permission
+setting, and nothing checks that a monitor is running.
 
 What the first real run showed (`loop-2026-12-15`, record in
 [`diagnosis/run-loop-2026-12-15.md`](diagnosis/run-loop-2026-12-15.md)): no unit compacted and no
@@ -174,10 +224,11 @@ Read these before trusting any rule below. They are the evidence; this page is t
 | 2026-12-08 | [`diagnosis/overnight-run-2026-12-08.md`](diagnosis/overnight-run-2026-12-08.md) | The session harness stopped package 3's gate: "stopped because the system is running low on memory". Free memory read 1.70 GB afterwards. Branches 3 to 5 waited for the owner. |
 | 2026-12-09 | [`diagnosis/unattended-run-2026-12-09.md`](diagnosis/unattended-run-2026-12-09.md) | The same stop, about a minute after a gate started with 2.82 GB free. The gate process outlived its wrapper and finished red. A later gate started at 2.21 GB and was not stopped: its default tier ran to the end and failed on one real test. |
 | 2026-12-13 | [`handoffs/later-run-picks.md`](handoffs/later-run-picks.md) | The same stop on the second of three stacked branches. Branches 2 and 3 were committed without a gate and not pushed. |
+| `loop-2026-12-18`, attempt 1 | [`diagnosis/run-loop-2026-12-18.md`](diagnosis/run-loop-2026-12-18.md), "Attempt 1" | Not memory: "PLAN RETIRED" at the first unit's first Write, 1.1 minutes in, nothing changed. The run branch had no commit of its own, so the brief's merge made it read as merged. The run-start commit and `run_loop.py`'s preflight now cover it. |
 
 Three things follow, and this method is built on them:
 
-- **The memory stop is the normal way a run ends early.** It is on record in all three runs.
+- **The memory stop is the normal way a run ends early.** It is on record in the first three runs.
 - **Free memory at the start does not predict it.** A gate was stopped at 2.82 GB and another
   ran unstopped from 2.21 GB. Two readings are a small sample. A start threshold above the gate's own floor delays work and is not
   shown to prevent anything.
@@ -234,11 +285,25 @@ to the branch where it resolved #284's conflict, retired when #284 merged, and a
 needed.
 
 For a run on one branch the order at the sitting is: cut the brief's branch from `main` and land
-the brief through its pull request, but **before merging it**, cut the run branch from the
-brief's head and make the main session's first edit there (a memory file outside the repo is
-enough), and check that the stamp names the run branch. Then merge the brief. The run branch
-then holds the brief's commits, which are on `main` once it merges, so the run's pull request
-shows only the run's own.
+the brief through its pull request, but **before merging it**:
+
+1. cut the run branch from the brief's head;
+2. **commit a run-start commit on it** (the session's own ledger file, or
+   `git commit --allow-empty -m "chore(runs): start run <run>"`);
+3. make the main session's first edit there (a memory file outside the repo is enough) and
+   check that the stamp names the run branch;
+4. then merge the brief.
+
+The run branch then holds the brief's commits, which are on `main` once it merges, so the run's
+pull request shows only the run's own. **The run-start commit is not optional.** The gate counts
+a branch as merged once `main` holds its tip; a run branch with no commit of its own has its tip
+in `main` the moment the brief merges, and the approval retires at the first unit's first Write.
+That is how run `loop-2026-12-18`'s first attempt stopped 1.1 minutes in, while
+`loop-2026-12-17`'s run branch survived on its start commit `26cf3a11`. **Enforced:**
+`scripts/run_loop.py`'s preflight refuses to launch a unit whose branch has no commit beyond
+`main`, has no live approval, or carries a stamp the gate would not honour (exit 6, the unit left
+`pending`). Run `python scripts/run_loop.py --run <run> --dry-run` before leaving: its last line
+is `preflight: ok` or the refusal.
 
 ## The build order
 
