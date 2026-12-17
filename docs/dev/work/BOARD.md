@@ -2,7 +2,7 @@
 
 Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-edited. Regenerate with `python -m scripts.work_items board --write`.
 
-**Open 20 / 10 ceiling -- OVER** | Blocked 5 | Deferred 13 | Watching 53 | Epics 7 | Closed 130
+**Open 20 / 10 ceiling -- OVER** | Blocked 5 | Deferred 13 | Watching 53 | Epics 7 | Closed 131
 
 ## Open
 
@@ -174,7 +174,7 @@ Build the eval redesign (design doc section 9): steps 1-10 are items 181-190, st
 - **197** -- The fabricated-specifics check skips non-bullet lines and false-flags a true derived tenure in a bullet (`agent`) -- compute_fabricated_specifics reads bullets only, and flags a true years figure derived from dates.
 - **209** -- The banned-phrase search marks down a letter for honestly naming a skill the candidate lacks (`user`) -- Grounding 2.50 with a banned-phrase hit, 4.77 without. Owner picked: search the résumé only and fix 4 cells.
 
-## Closed (130)
+## Closed (131)
 
 - 1 -- Quality gate unrunnable by an agent in one shot (2026-07-28, chore/work-item-tracking: root cause found (real ~30min runtime, no mystery kill); -n auto lands for the non-UX tier in scripts/gate.py, cutting it substantially; UX-tier flakiness confirmed as this project's pre-existing, CI-accepted (--reruns 2) characteristic, not a new problem, and deliberately left un-parallelized.)
 - 6 -- PX-39 real-corpus Sonnet-5 baseline (Closed 2026-07-28 (docs/pipeline-truth-and-era4-baseline) with a different deliverable than filed: the analyze+generate split-pair metric this item planned has no subject anymore, because fix/compose-frozen-composition (merged 2026-07-06, one day into this era) retired generate() from the dominant real-corpus path. Defined a new Era 4 in PERFORMANCE_HISTORY.md instead (total LLM wall-clock+cost per application per run_id): frozen path n=13 p50=109.3s $0.2508, legacy path n=2 (86.2s/163.9s, no p50 published). Zero new spend, 128 records copied from owner's E2E clone. Also found the wizard-rail gap that lets a user reach legacy generate() by accident (filed as a new item) and the check_refinement_scope untelemetered-call gap (filed as a new item).)
@@ -306,3 +306,4 @@ Build the eval redesign (design doc section 9): steps 1-10 are items 181-190, st
 - 225 -- Long unattended runs compact about once an hour; give each unit a fresh context that reads its state from a checked queue (Each unit of a long run gets a fresh headless session that reads its state from the checked run queue (scripts/run_loop.py, scripts/run_queue.py). Second measurement, run loop-2026-12-16: 5 unit sessions, 0 compactions. Closed on the owner's pick, 2026-12-16.)
 - 232 -- The generated wiki-freshness line is recomputed with today's relevance rules, not the commit's (At `consumed`, a doc unchanged since its last `generated` record is not checked for the line again.)
 - 233 -- The headless loop let a unit finish unchecked, a pushed unit skip CI, and one park end the run (done needs gate --fast; a pushed unit must reach green (ci_wait); after-dependencies; per-unit logs.)
+- 237 -- The app's own smooth scrolls ignored prefers-reduced-motion (One helper, `_scrollBehavior()`, returns 'auto' under `prefers-reduced-motion: reduce`; all five sites use it.)

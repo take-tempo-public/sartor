@@ -706,7 +706,7 @@ function goHome() {
   onUserSelect();                       // no-user branch = deselect + landing reset (sync)
   _landingTab().then(name => {
     _activateTab(name);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: _scrollBehavior() });
   });
 }
 
@@ -3467,7 +3467,7 @@ async function runIterateClarify() {
     // only after the synchronous render above, covering both the questions and
     // the "no follow-up questions surfaced" branches.
     const iterArea = document.getElementById('iterateClarifyArea');
-    if (iterArea) iterArea.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (iterArea) iterArea.scrollIntoView({ behavior: _scrollBehavior(), block: 'start' });
     setStatus('QUESTIONS READY');
     _announce(`${lastIterateClarifyQuestions.length} iteration question${lastIterateClarifyQuestions.length === 1 ? '' : 's'} ready for review.`);
   } catch (e) {
@@ -6453,6 +6453,15 @@ Element.prototype.scrollIntoView = function (...args) {
   return _scrollRestoreNative.scrollIntoView.apply(this, args);
 };
 
+// Item 237 — the behavior for every scroll this app makes on its own: 'auto'
+// (instant) when the person asks for reduced motion, else 'smooth'. Read per
+// call, so a change of the setting applies to the next scroll. Writing the
+// string 'smooth' as a call's behavior bypasses this;
+// tests/test_reduced_motion_scroll_sites.py refuses one.
+function _scrollBehavior() {
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+}
+
 const SCROLL_RESTORE_STABLE_TICKS = 4;
 const SCROLL_RESTORE_MAX_MS = 3000;
 
@@ -6752,14 +6761,14 @@ function scrollToFirstPending() {
     const flag = document.querySelector('.corpus-row-flag.pending');
     if (flag) {
       const card = flag.closest('.corpus-card');
-      if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (card) card.scrollIntoView({ behavior: _scrollBehavior(), block: 'start' });
     }
     return;
   }
   const card = document.getElementById(`corpus-exp-${firstPending.id}`);
   if (!card) return;
   if (!card.classList.contains('expanded')) toggleCorpusCard(firstPending.id);
-  card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  card.scrollIntoView({ behavior: _scrollBehavior(), block: 'start' });
 }
 
 // KW2 — corpus-wide "accept all pending". Clears is_pending_review across
@@ -7873,7 +7882,7 @@ function _wizardRender(opts) {
   // move a viewport the user has explicitly taken elsewhere; every other
   // caller passes nothing and keeps the scroll-to-active-panel behavior.
   if (active && !(opts && opts.scroll === false)) {
-    active.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    active.scrollIntoView({ behavior: _scrollBehavior(), block: 'start' });
   }
   _fireWizardTourStop();  // KW3: first time this step's panel is shown
 }
