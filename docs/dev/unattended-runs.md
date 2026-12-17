@@ -119,6 +119,32 @@ mechanism (dossier [`blast-radius/run-loop-hardening.md`](blast-radius/run-loop-
 - A park ended the run at the first unit not marked independent: `after`.
 - Three branches appended to one log: the per-unit entries.
 
+What the second run showed (`loop-2026-12-16`, its "Run record" in
+[`diagnosis/run-loop-2026-12-16.md`](diagnosis/run-loop-2026-12-16.md)): five units from 07:28Z to
+09:38Z, four `green` and one parked, and no compaction. Nothing stopped it, so it has no row in the
+table under "What the records show", which lists what stopped a run. Its morning still cost a whole
+session, and four changes follow from it. Run `loop-2026-12-17` is the first to use them:
+- **One branch and one pull request per run.** Each unit pushed its own branch from `main`, so the
+  morning held four run pull requests, then a fix (#287) and the close-out. `main`'s protection is
+  strict, so each pull request after a merge needs a branch update and a fresh CI run before it can
+  merge: six CI waits, one after another. Now the units commit in order to one run branch and one
+  pull request carries the run. The cost is the one already named under "Other ways to run" for a
+  pull request per stack: one red check holds back the whole night.
+- **An overnight close-out unit, last in the queue.** The loop starts units in queue order, so a
+  close-out placed last runs whatever the others ended as. It writes the run record, exports the
+  queue, writes the handoff, pushes, opens the pull request and waits for `ci_wait` exit 0. It
+  never merges; the owner merges in the morning.
+- **The CHANGELOG is written once, by the close-out.** #284 and #287 each added an entry, and they
+  conflicted (`1683cf93`). Units write no CHANGELOG line; their cards tell the close-out what to
+  write.
+- **A parked unit's record rides the shared branch.** i209 parked on a branch of its own, so its
+  entry (`bc6142af`) had to be cherry-picked onto the close-out branch. On one shared branch a
+  parked unit commits only its entry and leaves the tree clean for the next unit.
+
+Unenforced: nothing checks that a run uses one branch, or that only the close-out edits the
+CHANGELOG. The plan-gate order a run branch needs is under "One approval covers one line of
+branches".
+
 What the rehearsal showed (two toy units,
 [`diagnosis/run-rehearsal-loop-2026-12-14.md`](diagnosis/run-rehearsal-loop-2026-12-14.md)):
 every hook fired in each unit, a full gate ran and was waited on inside the headless session, and
@@ -195,7 +221,16 @@ write by the main session on a branch stamps it, including a file outside the re
 subagent's edit stamps it only when no stamp exists, and never moves one (since 2026-12-15). So make the first edit on the
 next branch before merging the one before it, or the merge retires the approval with nobody
 there to give another. The run of 2026-12-14 caught this one step short of the merge; its
-log has the detail.
+log has the detail. The morning close-out of `loop-2026-12-16` did not: its approval was bound
+to the branch where it resolved #284's conflict, retired when #284 merged, and a second plan was
+needed.
+
+For a run on one branch the order at the sitting is: cut the brief's branch from `main` and land
+the brief through its pull request, but **before merging it**, cut the run branch from the
+brief's head and make the main session's first edit there (a memory file outside the repo is
+enough), and check that the stamp names the run branch. Then merge the brief. The run branch
+then holds the brief's commits, which are on `main` once it merges, so the run's pull request
+shows only the run's own.
 
 ## The build order
 

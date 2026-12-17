@@ -13,6 +13,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed: the doc-link check runs as a module, and the eval README counts seven rubrics (`chore/run-loop-2026-12-17`, item 177)
+
+- **Why.** `python -m scripts.check_doc_links` stopped with `ModuleNotFoundError: No module named 'check_doc_frontmatter'`, while `python scripts/check_doc_links.py` passed. `evals/README.md` said "All four rubrics" share the 0.0–5.0 scale; `evals/rubrics/` holds seven, and the runner loads them all.
+- **What changed (developer tooling and docs, no product change).** `scripts/check_doc_links.py` puts `scripts/` on `sys.path` when run as a module, and `tests/test_doc_links.py::test_checker_runs_the_module_way` runs it that way. The README's scoring sentence says seven. Six other scripts with the same bare sibling import, and two more stale "four" lines in the README, are listed on item 177, not fixed.
+
 ### Fixed: the run-queue export no longer writes the account name (`fix/run-queue-export-plan-path`, item 225)
 
 - **Why.** `scripts/run_queue.py export` copied the plan's absolute path, so a plan under the home directory put the account name in a committed file, and `block-personal-detail` refused the run's close-out commit. The first run's export was edited by hand.

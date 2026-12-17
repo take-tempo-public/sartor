@@ -2,7 +2,8 @@
 schema = 1
 id = 50
 kind = "item"
-status = "open"
+status = "deferred"
+blocked_on = "the governance-extraction decision, which waits on item 97 (blocked)"
 decision_owner = "user"
 title = "C-7 and C-10 are enforced by Claude Code hooks only - the clauses do not travel to other agents or an extracted governance package"
 refs = [
@@ -86,3 +87,11 @@ alone would be the exact non-compliance C-11 was adopted the same day to forbid.
 ### 2026-12-13 -- the owner's pick on the decisions page (`feat/first-run-account-name`)
 
 Owner, decisions page, saved 2026-12-13 07:14 UTC: "Keep open". Recorded only: owner, question dialog, 2026-12-12, on picks that ask for work outside this run's four branches, "Record only (Recommended)". Nothing was done on this item in this run.
+
+### 2026-12-17 -- set to `deferred` on `chore/run-loop-2026-12-17` (unattended run, unit `picks`)
+
+Owner, scope sitting of 2026-12-16 (session `dba396da`), question dialog: "19 watching, 50 deferred". This reverses
+the 2026-12-13 pick "Keep open". The row is `docs/dev/diagnosis/board-reduction-options-2026-12-16.md:49`: the harm
+this item names lands at extraction, and extraction waits on item 97, whose status is `blocked` (checked on this
+branch). The two guards are still not routed by `scripts/enforcement/adapters/git_hook.py`; nothing changed in the
+code.

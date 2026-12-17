@@ -138,7 +138,7 @@ Every rubric has six sections:
 
 ### Scoring convention
 
-All four rubrics use the same **0.0–5.0 scale with one-decimal precision** (since 2026-05-09 / `schema_version: 2`). The anchor bands are unchanged from the prior integer scale; rubrics now invite the judge to emit fractional scores between bands when the work sits on a boundary.
+All seven rubrics in `evals/rubrics/` use the same **0.0–5.0 scale with one-decimal precision** (since 2026-05-09 / `schema_version: 2`). The anchor bands are unchanged from the prior integer scale; rubrics now invite the judge to emit fractional scores between bands when the work sits on a boundary.
 
 | Score | Meaning |
 |---|---|

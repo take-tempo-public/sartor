@@ -59,3 +59,22 @@ def test_no_broken_cross_document_links_or_cites() -> None:
         "fix the target (or, if the target is genuinely ambiguous, resolve it by hand "
         "and note the decision) rather than skipping this gate:\n" + output
     )
+
+
+def test_checker_runs_the_module_way() -> None:
+    """`python -m scripts.check_doc_links` runs the same check and exits 0 (item 177).
+
+    The script's sibling imports were bare (`from check_doc_frontmatter import ...`), which
+    resolve only when `scripts/` is `sys.path[0]`, as it is for `python scripts/check_doc_links.py`.
+    Run as a module, the import failed with `ModuleNotFoundError` before any check ran.
+    """
+    result = subprocess.run(
+        [sys.executable, "-m", "scripts.check_doc_links"],
+        cwd=str(REPO_ROOT),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    output = result.stdout + result.stderr
+    assert result.returncode == 0, "python -m scripts.check_doc_links failed:\n" + output
+    assert "no broken links or cites" in output, output
