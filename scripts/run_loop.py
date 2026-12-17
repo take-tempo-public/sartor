@@ -105,7 +105,9 @@ def preflight(repo: Path, branch: str, env: Mapping[str, str]) -> str | None:
     edit. ``CLAUDE_PROJECT_DIR`` is set to ``repo``: the units are sessions in this clone, so
     their approval is this project's.
     """
-    from scripts.enforcement import plan_gate
+    # The module, not the package: this depends on plan_gate alone, and the package spelling
+    # counts as importing scripts/enforcement/__init__.py (tests/test_blast_radius_classification.py).
+    import scripts.enforcement.plan_gate as plan_gate
 
     ref = f"refs/heads/{branch}"
     if _git_ok(repo, "show-ref", "--verify", "--quiet", ref).returncode != 0:
