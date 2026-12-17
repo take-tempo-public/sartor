@@ -47,6 +47,15 @@ from collections.abc import Iterator, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 
+# The imports below are bare sibling imports: they resolve when `scripts/` is sys.path[0], as it
+# is for `python scripts/docs_move.py` and for the tests that put it there. Run as
+# `python -m scripts.docs_move`, sys.path[0] is the repo root instead, so put `scripts/` on
+# the path for that case only (item 177; the same guard as scripts/check_doc_links.py).
+if __package__:
+    _SCRIPTS_DIR = str(Path(__file__).resolve().parent)
+    if _SCRIPTS_DIR not in sys.path:
+        sys.path.insert(0, _SCRIPTS_DIR)
+
 from doc_registry import is_record
 
 REPO_ROOT = Path(__file__).resolve().parent.parent

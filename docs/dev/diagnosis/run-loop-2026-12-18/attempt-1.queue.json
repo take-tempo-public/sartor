@@ -1,0 +1,77 @@
+{
+  "schema": 1,
+  "run": "loop-2026-12-18",
+  "plan": "~/.claude/plans/1-let-s-review-and-synthetic-brooks-of-6156a759-c96b-49cb-9064-80e7757e4132.md",
+  "created": "2026-12-17T15:46:30Z",
+  "units": [
+    {
+      "id": "u177b",
+      "branch": "chore/run-loop-2026-12-18",
+      "title": "Item 177's rest: six scripts fail as python -m; evals/README.md rubric table and line 213",
+      "independent": false,
+      "after": [],
+      "status": "stopped",
+      "head": "35a5cdfdf36e9d9184019bc28c94e44623a12a82",
+      "note": "Plan gate refused the first Write: 'PLAN RETIRED: branch chore/run-loop-2026-12-18 has already merged (or no longer exists)'. The run branch has no commit of its own; its HEAD 35a5cdfd is an ancestor of main (brief merged as 5a1981db, #291), so check-plan-approved retires the approval. Every unit hits this. Needs the owner: a new plan approval (ExitPlanMode) on the run branch. The plan's 'first edit there (memory file)' was not a commit, so it did not keep the branch unmerged. Nothing changed; tree clean; red test drafted, not written (six -m failures reproduced: ModuleNotFoundError doc_corpus/check_doc_frontmatter/doc_registry).",
+      "events": [
+        {
+          "ts": "2026-12-17T17:50:39Z",
+          "status": "active",
+          "note": "started by run_loop",
+          "head": null
+        },
+        {
+          "ts": "2026-12-17T17:51:39Z",
+          "status": "stopped",
+          "note": "Plan gate refused the first Write: 'PLAN RETIRED: branch chore/run-loop-2026-12-18 has already merged (or no longer exists)'. The run branch has no commit of its own; its HEAD 35a5cdfd is an ancestor of main (brief merged as 5a1981db, #291), so check-plan-approved retires the approval. Every unit hits this. Needs the owner: a new plan approval (ExitPlanMode) on the run branch. The plan's 'first edit there (memory file)' was not a commit, so it did not keep the branch unmerged. Nothing changed; tree clean; red test drafted, not written (six -m failures reproduced: ModuleNotFoundError doc_corpus/check_doc_frontmatter/doc_registry).",
+          "head": "35a5cdfdf36e9d9184019bc28c94e44623a12a82"
+        }
+      ]
+    },
+    {
+      "id": "i264",
+      "branch": "chore/run-loop-2026-12-18",
+      "title": "PR #264's review findings: update_education flags, split import counts, institution cap; the seeded-school case as a test",
+      "independent": false,
+      "after": [],
+      "status": "pending",
+      "head": null,
+      "note": "",
+      "events": []
+    },
+    {
+      "id": "motion",
+      "branch": "chore/run-loop-2026-12-18",
+      "title": "Reduced motion for the four smooth scrollIntoView sites in static/app.js",
+      "independent": false,
+      "after": [],
+      "status": "pending",
+      "head": null,
+      "note": "",
+      "events": []
+    },
+    {
+      "id": "reclass",
+      "branch": "chore/run-loop-2026-12-18",
+      "title": "Board reclassification: the options report's ten owner-pick items to blocked",
+      "independent": false,
+      "after": [],
+      "status": "pending",
+      "head": null,
+      "note": "",
+      "events": []
+    },
+    {
+      "id": "closeout",
+      "branch": "chore/run-loop-2026-12-18",
+      "title": "Land the night: CHANGELOG, wiki pass, record, handoff, gate, export, push, PR, green",
+      "independent": false,
+      "after": [],
+      "status": "pending",
+      "head": null,
+      "note": "",
+      "events": []
+    }
+  ],
+  "card": null
+}

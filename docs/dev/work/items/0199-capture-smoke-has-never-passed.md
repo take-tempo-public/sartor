@@ -3,8 +3,9 @@ schema = 1
 id = 199
 kind = "item"
 title = "The monthly capture-smoke workflow has never passed: it needs an Anthropic API key and the repo has none"
-status = "open"
+status = "blocked"
 decision_owner = "user"
+blocked_on = "the owner's pick of the three"
 refs = [
   ".github/workflows/capture-smoke.yml",
   "scripts/capture_screenshots.py:209-241",
@@ -55,3 +56,7 @@ would still fail without a key. **Left stale on purpose:** the docstring of `scr
 line 44) still says "monthly cron + manual workflow_dispatch". It was not edited because the schedule may come back
 when this item is decided; correct it then, whichever way the decision goes. The item stays open: the three choices
 above (a key, a key-free path, or no schedule for good) are still the owner's.
+
+### 2026-12-17 -- blocked on the owner (run `loop-2026-12-18`, unit reclass)
+
+Status `open` to `blocked`, `blocked_on = "the owner's pick of the three"`, from the report's row (`docs/dev/diagnosis/board-reduction-options-2026-12-16.md:58`). The owner's answer 8 in the sitting of 2026-12-17 (plan of run `loop-2026-12-18`): "The report's list (Rec.)".

@@ -215,8 +215,10 @@ def test_main_dry_run_launches_nothing(
     _init(repo, _THREE)
     monkeypatch.chdir(repo)
     monkeypatch.setattr("scripts.run_loop.shutil.which", lambda _n: "claude")
+    monkeypatch.setattr("scripts.run_loop.preflight", lambda *_a: None)
     assert rl.main(["--run", "r1", "--dry-run"]) == 0
-    assert "Unit: u1" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert "Unit: u1" in out and "preflight: ok" in out
     assert (
         json.loads((rq.runs_root(repo) / "r1" / "queue.json").read_text())["units"][0]["status"]
         == "pending"
@@ -309,3 +311,153 @@ def test_a_park_skips_its_dependents_and_runs_later_independent_units(repo: Path
     launcher = _session(root, {"u1": ("parked", 0), "u3": ("done", 0)})
     assert _run(repo, launcher) == 3
     assert _statuses(root) == ["parked", "pending", "done"]
+
+
+# --------------------------------------------------------------------------- run loop-2026-12-18
+# Attempt 1 stopped 1.1 min in: the run branch had no commit of its own, so once the brief merged
+# the plan gate read it as merged and retired the approval at the first unit's first Write
+# (`logs/runs/loop-2026-12-18/loop.log`, "PLAN RETIRED"). The preflight refuses that, and the
+# other approval states a unit cannot edit under, before any unit is launched.
+
+
+def _git(repo: Path, *argv: str) -> str:
+    out = subprocess.run(  # noqa: S603 - fixed argv
+        ["git", "-C", str(repo), *argv], check=True, capture_output=True, text=True
+    )
+    return out.stdout.strip()
+
+
+def _approve(repo: Path, plans: Path, branch: str | None) -> dict[str, str]:
+    """A live approval for `repo` in a test plans dir, stamped to `branch` (None: no stamp)."""
+    from scripts.enforcement import plan_gate
+
+    env = {plan_gate.PLANS_DIR_ENV: str(plans), "CLAUDE_PROJECT_DIR": str(repo)}
+    state = plan_gate._State(env)
+    plans.mkdir(parents=True, exist_ok=True)
+    state.marker.write_text(str(plans / "plan.md") + "\n", encoding="utf-8")
+    if branch is not None:
+        base = _git(repo, "rev-parse", "main")
+        state.stamp.write_text(f"branch={branch}\nbase={base}\n", encoding="utf-8")
+    return env
+
+
+def _run_branch(repo: Path, *, own_commit: bool) -> None:
+    """`chore/run-x` cut from `main`; with `own_commit`, one commit main does not hold."""
+    _git(repo, "branch", "chore/run-x", "main")
+    if own_commit:
+        _git(repo, "checkout", "-q", "chore/run-x")
+        _git(repo, "commit", "-q", "--allow-empty", "-m", "start run")
+        _git(repo, "checkout", "-q", "main")
+
+
+def test_preflight_passes_a_run_branch_with_its_own_commit_and_a_live_stamp(
+    repo: Path, tmp_path: Path
+) -> None:
+    _run_branch(repo, own_commit=True)
+    env = _approve(repo, tmp_path / "plans", "chore/run-x")
+    assert rl.preflight(repo, "chore/run-x", env) is None
+
+
+def test_preflight_passes_with_no_stamp_yet(repo: Path, tmp_path: Path) -> None:
+    """The unit's first edit binds the stamp; no stamp is not a refusal."""
+    _run_branch(repo, own_commit=True)
+    env = _approve(repo, tmp_path / "plans", None)
+    assert rl.preflight(repo, "chore/run-x", env) is None
+
+
+def test_preflight_refuses_a_branch_with_no_commit_of_its_own(repo: Path, tmp_path: Path) -> None:
+    """The loop-2026-12-18 case: the run branch's tip is already in main."""
+    _run_branch(repo, own_commit=False)
+    env = _approve(repo, tmp_path / "plans", "chore/run-x")
+    why = rl.preflight(repo, "chore/run-x", env)
+    assert why is not None and "no commit of its own" in why
+
+
+def test_preflight_refuses_a_missing_branch(repo: Path, tmp_path: Path) -> None:
+    env = _approve(repo, tmp_path / "plans", None)
+    why = rl.preflight(repo, "chore/run-x", env)
+    assert why is not None and "does not exist" in why
+
+
+def test_preflight_refuses_with_no_live_approval(repo: Path, tmp_path: Path) -> None:
+    _run_branch(repo, own_commit=True)
+    from scripts.enforcement import plan_gate
+
+    env = {plan_gate.PLANS_DIR_ENV: str(tmp_path / "plans"), "CLAUDE_PROJECT_DIR": str(repo)}
+    why = rl.preflight(repo, "chore/run-x", env)
+    assert why is not None and "no live plan approval" in why
+
+
+def test_preflight_refuses_a_stamp_on_another_branch(repo: Path, tmp_path: Path) -> None:
+    _run_branch(repo, own_commit=True)
+    env = _approve(repo, tmp_path / "plans", "chore/other")
+    why = rl.preflight(repo, "chore/run-x", env)
+    assert why is not None and "chore/other" in why
+
+
+def test_preflight_refuses_a_stamp_the_gate_would_retire(repo: Path, tmp_path: Path) -> None:
+    """Stamped to the right branch, but merged into main past the stamp's base."""
+    _run_branch(repo, own_commit=True)
+    env = _approve(repo, tmp_path / "plans", "chore/run-x")
+    _git(repo, "merge", "-q", "--no-ff", "-m", "merge", "chore/run-x")
+    why = rl.preflight(repo, "chore/run-x", env)
+    assert why is not None
+
+
+def test_a_preflight_refusal_launches_nothing_and_leaves_the_unit_pending(repo: Path) -> None:
+    root = _init(repo, _THREE)
+    launcher = _session(root, {})
+    code = rl.run_loop(
+        repo,
+        "r1",
+        max_units=10,
+        unit_timeout_seconds=60,
+        model="opus",
+        claude="claude",
+        launcher=launcher,
+        preflight=lambda _b: "the approval would be retired",
+    )
+    assert code == 6
+    assert launcher.calls == []  # type: ignore[attr-defined]
+    assert _statuses(root) == ["pending", "pending", "pending"]
+    log = (repo / "logs" / "runs" / "r1" / "loop.log").read_text(encoding="utf-8")
+    assert "stop: preflight: unit u1 (feat/a): the approval would be retired" in log
+
+
+def test_the_preflight_runs_before_every_unit(repo: Path) -> None:
+    """main can move mid-run; each unit is checked just before its launch."""
+    root = _init(repo, _THREE)
+    seen: list[str] = []
+
+    def check(branch: str) -> str | None:
+        seen.append(branch)
+        return "late refusal" if len(seen) == 2 else None
+
+    code = rl.run_loop(
+        repo,
+        "r1",
+        max_units=10,
+        unit_timeout_seconds=60,
+        model="opus",
+        claude="claude",
+        launcher=_session(root, {"u1": ("done", 0)}),
+        preflight=check,
+    )
+    assert code == 6
+    assert seen == ["feat/a", "feat/b"]
+    assert _statuses(root) == ["done", "pending", "pending"]
+
+
+def test_main_dry_run_prints_a_preflight_refusal(
+    repo: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    _init(repo, _THREE)
+    monkeypatch.chdir(repo)
+    monkeypatch.setattr("scripts.run_loop.shutil.which", lambda _n: "claude")
+    monkeypatch.setenv("SARTOR_PLANS_DIR", str(tmp_path / "plans"))
+    assert rl.main(["--run", "r1", "--dry-run"]) == 6
+    out = capsys.readouterr().out
+    assert "preflight" in out and "does not exist" in out

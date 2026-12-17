@@ -3,8 +3,9 @@ schema = 1
 id = 207
 kind = "item"
 title = "recommend_summary returns invalid JSON on about a quarter of first replies"
-status = "open"
+status = "blocked"
 decision_owner = "user"
+blocked_on = "a paid probe, the owner's spend"
 branches = ["chore/board-picks-2026-12"]
 refs = [
   "docs/dev/diagnosis/eval-calibration-run.md",
@@ -112,3 +113,7 @@ first replies kept raw for the 36 `pair--` fixtures only, on `recommend_summary`
 current prompt. The item 140 probe cost "about $0.25 a pass" (above); this probe's cost was not estimated
 here. It needs the owner's spend approval. Still not known either: whether product use sees the same rate, or how often
 product use pairs a résumé with a JD for a different role.
+
+### 2026-12-17 -- blocked on the owner (run `loop-2026-12-18`, unit reclass)
+
+Status `open` to `blocked`, `blocked_on = "a paid probe, the owner's spend"`, from the report's row (`docs/dev/diagnosis/board-reduction-options-2026-12-16.md:62`). The owner's answer 8 in the sitting of 2026-12-17 (plan of run `loop-2026-12-18`): "The report's list (Rec.)". The report made this conditional on PR #285 merging; `gh pr view 285 --json state,mergedAt` gives `MERGED`, `2026-12-16T19:31:13Z`, so its row applies.

@@ -206,7 +206,8 @@ def test_stage_3_an_upload_writes_roles_skills_and_a_pending_education_row(trace
     body = response.get_json()
     assert body["experiences_created"] == 1
     assert body["skills_created"] == 2
-    assert body["education_created"] == 1
+    assert body["education_pending"] == 1
+    assert body["education_created"] == 0
     assert before == {"experience": 0, "skill": 0, "education": 0}
     assert _row_counts() == {"experience": 1, "skill": 2, "education": 1}
     assert _education_rows() == [("State University", "B.A. Economics", 1, 1, "imported")]
@@ -214,7 +215,7 @@ def test_stage_3_an_upload_writes_roles_skills_and_a_pending_education_row(trace
     # The same résumé again: nothing new to review.
     again = _upload()
     assert again.status_code == 201, again.get_json()
-    assert again.get_json()["education_created"] == 0
+    assert again.get_json()["education_pending"] == 0
     assert _row_counts()["education"] == 1
 
     # Rejected, then uploaded a third time: the row stays rejected and is not offered again.
@@ -225,7 +226,7 @@ def test_stage_3_an_upload_writes_roles_skills_and_a_pending_education_row(trace
         session.close()
     assert client.delete(f"/api/education/{row_id}").status_code == 200
     third = _upload()
-    assert third.get_json()["education_created"] == 0
+    assert third.get_json()["education_pending"] == 0
     assert _education_rows() == [("State University", "B.A. Economics", 0, 0, "imported")]
 
 

@@ -3,8 +3,9 @@ schema = 1
 id = 171
 kind = "item"
 title = "Dependabot PRs pile up unmerged: design a merge policy per update class, majors included"
-status = "open"
+status = "blocked"
 decision_owner = "user"
+blocked_on = "the owner's picks from the 2026-12-14 options table"
 branches = ["chore/dependabot-triage-item"]
 refs = [
   ".github/dependabot.yml",
@@ -20,7 +21,7 @@ refs = [
   "docs/dev/work/items/0099-*.md",
   "docs/dev/work/items/0051-*.md",
 ]
-summary = "16 Dependabot PRs open, oldest 2026-07-13; nothing acts on green ones. Design the per-class merge policy."
+summary = "20 Dependabot PRs open on 2026-12-17, oldest 2026-07-13; nothing acts on green ones. Design the per-class merge policy."
 ```
 
 **Asked by the owner, 2026-10-16**, after a read-only board review. The owner asked for an item
@@ -231,3 +232,9 @@ contents of the open alerts. Status unchanged; the build waits on the owner's an
 Open Dependabot PRs today: **20** (`gh pr list --state open --author app/dependabot`), against 16 in the summary
 and 19 in the board-reduction report of the same night (`docs/dev/diagnosis/board-reduction-options-2026-12-16.md:54`).
 Status unchanged. The report's `blocked` pick is left for a later sitting.
+
+### 2026-12-17 -- blocked on the owner (run `loop-2026-12-18`, unit reclass)
+
+Status `open` to `blocked`, `blocked_on = "the owner's picks from the 2026-12-14 options table"`, from the report's row (`docs/dev/diagnosis/board-reduction-options-2026-12-16.md:54`). The owner's answer 8 in the sitting of 2026-12-17 (plan of run `loop-2026-12-18`): "The report's list (Rec.)".
+
+Re-measured at run time: `gh pr list --state open --author app/dependabot --limit 200` lists **20** open PRs (the report counted 19 on 2026-12-16; the summary said 16), the oldest created 2026-07-13T18:40:02Z. The summary now says 20.

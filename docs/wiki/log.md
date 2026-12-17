@@ -4072,3 +4072,23 @@ unfixed certification-requirement defect (item 194).
 **Verified no-edit:** no page names `unattended-runs`, `run_queue` or `run_loop` (grep over `docs/wiki/pages/`). `pages/eval-harness.md` cites `evals/README.md` at §"Interpreting results" and the `fixture_hash` row, and `pages/diagnostics-console.md` at §"How to read"; none cites the "Scoring convention" line that changed (four to seven rubrics), and no page states a rubric count. `pages/docs-information-architecture.md:51,55` describes what `check_doc_links.py` reads (the moved-paths map, `doc_corpus.py`), which the `sys.path` change for `python -m` does not touch. `scripts/wiki_cites.py --base HEAD`: 0 violations. No scribe or auditor ran.
 
 **Coverage ledger:** one record, `--tip b86c5ab5`, the three paths verified-no-edit. **Checkpoint:** not advanced (scoped pass).
+
+## 2026-12-17 — scoped close-out pass, `chore/run-loop-2026-12-18` (one cite re-anchored)
+
+**Mode:** scoped, the branch's own diff `35a5cdfd..7416d91a` (`git diff main...HEAD`). **Wiki-relevant paths** (`is_wiki_relevant()` over the diff): `blueprints/corpus/career_assets.py`, `blueprints/corpus/curation.py`, `onboarding/corpus_import.py`, `static/app.js`, `evals/README.md`, `docs/dev/unattended-runs.md`, and the six scripts `scripts/check_doc_frontmatter.py`, `check_doc_single_home.py`, `check_docs_site_mermaid.py`, `doc_lints.py`, `docs_move.py`, `project_docs_to_mdx.py`.
+
+**Edited:** `pages/education-degree-field-rendering.md`, the "Institution-less entries" paragraph: the cite `blueprints/corpus/career_assets.py:104-106` re-anchored to `:150-152` (create) and `:245-247` (edit). The anchor was already stale on `main` (the create check sat at line 111), and this branch's item-236 edits moved it again. `wiki_cites.py` does not check a line range written in prose, so it passed both before and after (item 178's class). Edited by the orchestrator, no scribe: a re-anchor, no new sentence.
+
+**Verified no-edit:**
+- `pages/career-corpus.md` (Education & certifications) and `pages/importing-your-experience.md` cite `_insert_pending_education`, `career_assets.py` and the `curation.py` ingest route for the review flow (accept, reject, soft-retire); none states which flag changes the update route allows, the import report's counts, or an institution length, so the stricter flags, `education_pending` and the 200-character cap contradict nothing there.
+- `pages/frontend-wizard.md:155-158` describes `switchTopTab`'s raw scroll cancel, which the reduced-motion helper `_scrollBehavior()` does not touch; no page names the smooth `scrollIntoView` sites.
+- `pages/eval-harness.md:121-122` says `--subset full` runs every rubric in `evals/rubrics/` via `_select_rubrics`, which agrees with the README's new rubric table and `--subset` row; no page states a rubric count.
+- `pages/code-module-map.md:156-160` and `pages/docs-information-architecture.md` describe what the six scripts do, not how they are invoked; the `__package__`-guarded `sys.path` line changes neither.
+- No page names `unattended-runs`, `run_queue` or `run_loop` (grep over `docs/wiki/pages/`).
+
+**Catches, kept apart:**
+- **Cite check** (`wiki_cites --base HEAD --strict-removed`): "OK (0 violation(s), 0 removed cite(s) listed)".
+- **Auditor** (Sonnet `wiki-grounding-auditor`, fresh context, the re-anchored paragraph): 6 SUPPORTED / 0 DRIFTED / 0 UNSUPPORTED. It also reported that `docs/dev/diagnosis/b1-education-render.md:352-353` carries the same stale anchors (`:104-106`, `:168-172`); that file is a record, not rewritten here.
+- **Review** (orchestrator): the stale anchor itself, found by reading the paragraph against the moved code.
+
+**Coverage ledger:** one record, `--tip 7416d91a`: `career_assets.py` edited, the rest verified-no-edit. **Checkpoint:** not advanced (scoped pass).

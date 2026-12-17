@@ -2,26 +2,18 @@
 
 Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-edited. Regenerate with `python -m scripts.work_items board --write`.
 
-**Open 19 / 10 ceiling -- OVER** | Blocked 5 | Deferred 13 | Watching 53 | Epics 7 | Closed 130
+**Open 10 / 10 ceiling** | Blocked 14 | Deferred 13 | Watching 53 | Epics 7 | Closed 131
 
 ## Open
 
 - **7** -- PX-46 selective memory consolidation (`user`) -- Memory consolidation: 85 deleted, 16 trimmed, 12 merged, index rebuilt; further deletions await owner approval.
 - **98** -- Wiki freshness measures checkpoint-staleness, not page-staleness: scoped close-outs never credit the checkpoint, and agents report commit counts instead of the gate's figure (`agent`) -- Drift only grows between full ingests; agents report commits, not the gate. Build: coverage ledger + generated figure.
 - **105** -- Corpus import produced bullets and skills but no education entries (`agent`) -- Built: the import stores education for review. Open PR; a measured side effect on roles awaits the owner.
-- **107** -- First run offers no account-naming step; the account is named after the email address (`agent`) -- Traced: an address in the username field becomes the profile name. The picked naming step needs a new flow.
 - **145** -- Stdlib launcher (doctor/install/up/down/status/logs/update/open) + per-OS pushbutton wrappers (`agent`) -- Owner pre-launch requirement (2026-08-16), unfiled till now: stdlib launcher, two backends, per-OS one-click wrappers.
-- **171** -- Dependabot PRs pile up unmerged: design a merge policy per update class, majors included (`user`) -- 16 Dependabot PRs open, oldest 2026-07-13; nothing acts on green ones. Design the per-class merge policy.
 - **177** -- Repo defects and gaps found while sweeping memory for item 7 (`agent`) -- Sweep found a threaded-server contradiction, a wrong gate.py item path, README min_* claims and stale counts.
-- **199** -- The monthly capture-smoke workflow has never passed: it needs an Anthropic API key and the repo has none (`user`) -- capture-smoke failed all 5 scheduled runs (no API key). Schedule stopped 2026-12-13 until the owner decides.
-- **201** -- A one-time repair for candidate profile rows that went stale before item 130's fix (`user`) -- Rows stale before item 130's fix are repaired only when Settings is saved again; whether to repair once is undecided.
-- **206** -- There is no way to correct a record without rewriting it (`user`) -- Records are never rewritten, yet item 129 needed a correction and got a one-time edit. Owner wants a standing way.
-- **207** -- recommend_summary returns invalid JSON on about a quarter of first replies (`user`) -- 31 of 132 recommend_summary and 14 of 132 recommend first replies were invalid JSON; retries passed; replies unread.
-- **215** -- A deleted application's id is given to the next application, and the id-keyed routes answer for whoever holds it (`user`) -- SQLite reuses a deleted application id; 21 routes answer by id alone. Stopping it is a migration: decide before 1.1.0.
-- **216** -- Every CI job runs on Linux: there is no Windows or macOS test job (`user`) -- ci.yml has no Windows or macOS job, though the launcher targets all three. Wanted before 1.1.0?
-- **217** -- CodeQL findings never block a merge, and the open alerts are untracked (`user`) -- The required CodeQL checks pass when the scan completes; 276 open alerts on 2026-12-08, 46 high, none reviewed.
 - **221** -- The session harness stops a background gate for low memory: three unattended runs, no mechanism (`user`) -- The harness stopped a gate for low memory in the runs of 12-08, 12-09 and 12-13. A retry rule is agreed; no guard.
 - **224** -- A PR stacked on another branch gets no required checks, and its automatic move to main starts none; ci_wait then errors (exit 2) (`user`) -- PR on another branch gets no CI; its move to main starts none, so ci_wait exits 2. Close and reopen starts it.
+- **236** -- PR #264's review findings: update_education flags, split import counts, institution cap, seeded-school duplicate (`agent`) -- PR #264's four review findings; three fixed in run loop-2026-12-18, the seeded-school duplicate open.
 
 ## Blocked
 
@@ -30,6 +22,15 @@ Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-e
 - **8** -- Compose-time rewrite latitude - the 'generate but don't invent' dial (`user`) -- Design doc landed (COMPOSE_REWRITE_DIAL.md); nothing built yet - read it before touching refinement/grounding code. [depends on: 6] [blocked on: evidence-gated on the PX-39 real-corpus run producing a comparison; owner has now excluded the Microsoft JD from that run]
 - **97** -- Owner direction: evaluate moving chain orchestration OUT of sartor to an external, user-configurable task system, with sartor syncing its dev mapping to it (`user`) -- Orchestration may belong outside the project; sartor's job becomes keeping ARC/CHECKLIST/ledger/BOARD in sync. [blocked on: owner design decision — this is a strategic redirect the owner raised; the tool choice and the scope of any sync layer are the owner's]
 - **99** -- install.md documents two distribution paths that have never been published (`agent`) -- install.md documents a GHCR image and a PyPI wheel that have never been published; every documented path fails. [depends on: 3] [blocked on: item 3: the owner-only GitHub settings that publishing needs (owner's pick, decisions page, 2026-12-13)]
+- **107** -- First run offers no account-naming step; the account is named after the email address (`agent`) -- Traced: an address in the username field becomes the profile name. The picked naming step needs a new flow. [blocked on: the design sitting, with the owner present]
+- **171** -- Dependabot PRs pile up unmerged: design a merge policy per update class, majors included (`user`) -- 20 Dependabot PRs open on 2026-12-17, oldest 2026-07-13; nothing acts on green ones. Design the per-class merge policy. [blocked on: the owner's picks from the 2026-12-14 options table]
+- **199** -- The monthly capture-smoke workflow has never passed: it needs an Anthropic API key and the repo has none (`user`) -- capture-smoke failed all 5 scheduled runs (no API key). Schedule stopped 2026-12-13 until the owner decides. [blocked on: the owner's pick of the three]
+- **201** -- A one-time repair for candidate profile rows that went stale before item 130's fix (`user`) -- Rows stale before item 130's fix are repaired only when Settings is saved again; whether to repair once is undecided. [blocked on: the owner's pick: repair once at start-up, or wait for the next Settings save]
+- **206** -- There is no way to correct a record without rewriting it (`user`) -- Records are never rewritten, yet item 129 needed a correction and got a one-time edit. Owner wants a standing way. [blocked on: the owner's pick of the two checks, or none]
+- **207** -- recommend_summary returns invalid JSON on about a quarter of first replies (`user`) -- 31 of 132 recommend_summary and 14 of 132 recommend first replies were invalid JSON; retries passed; replies unread. [blocked on: a paid probe, the owner's spend]
+- **215** -- A deleted application's id is given to the next application, and the id-keyed routes answer for whoever holds it (`user`) -- SQLite reuses a deleted application id; 21 routes answer by id alone. Stopping it is a migration: decide before 1.1.0. [blocked on: the owner's pick, before 1.1.0]
+- **216** -- Every CI job runs on Linux: there is no Windows or macOS test job (`user`) -- ci.yml has no Windows or macOS job, though the launcher targets all three. Wanted before 1.1.0? [blocked on: the owner's answer: which OS, which tier, before 1.1.0 or not]
+- **217** -- CodeQL findings never block a merge, and the open alerts are untracked (`user`) -- The required CodeQL checks pass when the scan completes; 311 open alerts on 2026-12-17, 48 high, none reviewed. [blocked on: the owner's two answers]
 
 ## Deferred
 
@@ -171,9 +172,9 @@ Build the eval redesign (design doc section 9): steps 1-10 are items 181-190, st
 - **195** -- The eval judge is given no current date, so it counts tenure to its own sense of now (`agent`) -- Fixed (PR #214): as_of + a code claims report for golden cases; true claim suspected 0 of 12.
 - **196** -- The judge's source résumé drops the study field and the certification issuer, so true details read as invented (`user`) -- Fixed (PR #223): the corpus rendering the judge reads carries the field of study and the certification issuer.
 - **197** -- The fabricated-specifics check skips non-bullet lines and false-flags a true derived tenure in a bullet (`agent`) -- compute_fabricated_specifics reads bullets only, and flags a true years figure derived from dates.
-- **209** -- The banned-phrase search marks down a letter for honestly naming a skill the candidate lacks (`user`) -- Grounding 2.50 with a banned-phrase hit, 4.77 without. Owner picked: search the résumé only and fix 4 cells.
+- **209** -- The banned-phrase search marks down a letter for honestly naming a skill the candidate lacks (`user`) -- Grounding 2.50 with a banned-phrase hit, 4.77 without. Owner picked: search the résumé only and fix 4 cells. [blocked on: the owner's decision on the two trap cells (handoff run-loop-2026-12-17.md part 1 line 2)]
 
-## Closed (130)
+## Closed (131)
 
 - 1 -- Quality gate unrunnable by an agent in one shot (2026-07-28, chore/work-item-tracking: root cause found (real ~30min runtime, no mystery kill); -n auto lands for the non-UX tier in scripts/gate.py, cutting it substantially; UX-tier flakiness confirmed as this project's pre-existing, CI-accepted (--reruns 2) characteristic, not a new problem, and deliberately left un-parallelized.)
 - 6 -- PX-39 real-corpus Sonnet-5 baseline (Closed 2026-07-28 (docs/pipeline-truth-and-era4-baseline) with a different deliverable than filed: the analyze+generate split-pair metric this item planned has no subject anymore, because fix/compose-frozen-composition (merged 2026-07-06, one day into this era) retired generate() from the dominant real-corpus path. Defined a new Era 4 in PERFORMANCE_HISTORY.md instead (total LLM wall-clock+cost per application per run_id): frozen path n=13 p50=109.3s $0.2508, legacy path n=2 (86.2s/163.9s, no p50 published). Zero new spend, 128 records copied from owner's E2E clone. Also found the wizard-rail gap that lets a user reach legacy generate() by accident (filed as a new item) and the check_refinement_scope untelemetered-call gap (filed as a new item).)
@@ -305,3 +306,4 @@ Build the eval redesign (design doc section 9): steps 1-10 are items 181-190, st
 - 225 -- Long unattended runs compact about once an hour; give each unit a fresh context that reads its state from a checked queue (Each unit of a long run gets a fresh headless session that reads its state from the checked run queue (scripts/run_loop.py, scripts/run_queue.py). Second measurement, run loop-2026-12-16: 5 unit sessions, 0 compactions. Closed on the owner's pick, 2026-12-16.)
 - 232 -- The generated wiki-freshness line is recomputed with today's relevance rules, not the commit's (At `consumed`, a doc unchanged since its last `generated` record is not checked for the line again.)
 - 233 -- The headless loop let a unit finish unchecked, a pushed unit skip CI, and one park end the run (done needs gate --fast; a pushed unit must reach green (ci_wait); after-dependencies; per-unit logs.)
+- 237 -- The app's own smooth scrolls ignored prefers-reduced-motion (One helper, `_scrollBehavior()`, returns 'auto' under `prefers-reduced-motion: reduce`; all five sites use it.)

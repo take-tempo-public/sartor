@@ -3,8 +3,9 @@ schema = 1
 id = 107
 kind = "item"
 title = "First run offers no account-naming step; the account is named after the email address"
-status = "open"
+status = "blocked"
 decision_owner = "agent"
+blocked_on = "the design sitting, with the owner present"
 branches = ["docs/first-run-account-naming-finding", "feat/first-run-account-name"]
 refs = ["onboarding/corpus_import.py", "docs/walkthrough.md"]
 summary = "Traced: an address in the username field becomes the profile name. The picked naming step needs a new flow."
@@ -90,3 +91,7 @@ Asked in a question dialog whether to build the new flow or take the smaller cha
 **Built: small change 4.** After a create, the page selects the name in the server's answer, not the name as typed (`static/app.js`, `createUser`). Red first: with the trace test's last two assertions turned around, `1 failed, 2 passed in 53.91s`; after the fix, with the neighbouring first-run and profile tests, `14 passed in 26.56s`. Evidence: `docs/dev/diagnosis/created-profile-selection.md`.
 
 **Not built:** the naming flow (waits for the design sitting) and small changes 1 to 3 (not chosen). An email address in the username field still becomes the profile name. Status unchanged.
+
+### 2026-12-17 -- blocked on the owner (run `loop-2026-12-18`, unit reclass)
+
+Status `open` to `blocked`, `blocked_on = "the design sitting, with the owner present"`, from the report's row (`docs/dev/diagnosis/board-reduction-options-2026-12-16.md:52`). The owner's answer 8 in the sitting of 2026-12-17 (plan of run `loop-2026-12-18`): "The report's list (Rec.)".

@@ -63,6 +63,12 @@ CONFIGS_DIR = sartor_home.data_path("configs")
 OUTPUT_DIR = sartor_home.data_path("output")
 RESUMES_DIR = sartor_home.data_path("resumes")
 
+# Item 236: the longest education institution name a user write may store (the
+# create and update routes in blueprints/corpus/career_assets.py, and a résumé
+# import). The config `education_summary` row is exempt: it holds the whole Settings
+# summary by design (docs/dev/blast-radius/run-loop-2026-12-18.md, Deferred 1).
+INSTITUTION_MAX_CHARS = 200
+
 
 # ---------------------------------------------------------------------------
 # Dry-run result reporting
@@ -84,7 +90,11 @@ class ImportReport:
     skills_skipped: int = 0
     certifications_created: int = 0
     certifications_skipped: int = 0
+    # Item 236: `education_created` counts accepted rows (the config
+    # `education_summary` path); `education_pending` counts rows a résumé import
+    # stored for review. Disjoint: they were one number before.
     education_created: int = 0
+    education_pending: int = 0
     education_skipped: int = 0
     clarifications_created: int = 0
     clarifications_skipped: int = 0
@@ -119,6 +129,7 @@ class ImportReport:
         self.certifications_created += other.certifications_created
         self.certifications_skipped += other.certifications_skipped
         self.education_created += other.education_created
+        self.education_pending += other.education_pending
         self.education_skipped += other.education_skipped
         self.clarifications_created += other.clarifications_created
         self.clarifications_skipped += other.clarifications_skipped
@@ -911,6 +922,13 @@ def _insert_pending_education(
         institution = (entry.get("institution") or "").strip()
         if not institution:
             continue
+        if len(institution) > INSTITUTION_MAX_CHARS:
+            # Item 236: not stored; the upload still stores its roles and skills.
+            report.errors.append(
+                f"Education entry not stored: institution is {len(institution)} characters "
+                f"(limit {INSTITUTION_MAX_CHARS}): {institution[:60]}…"
+            )
+            continue
         key = _education_key(institution, entry.get("degree"), entry.get("field"))
         if key in seen:
             report.education_skipped += 1
@@ -932,7 +950,7 @@ def _insert_pending_education(
                 )
             )
             next_order += 1
-        report.education_created += 1
+        report.education_pending += 1
 
 
 def _insert_pending_skills(
@@ -1081,7 +1099,8 @@ def _format_report(report: ImportReport, *, dry_run: bool) -> str:
         f"({'created' if report.candidate_created else 'updated'})",
         f"{prefix}Skills:         created={report.skills_created:3d}, skipped={report.skills_skipped:3d}",
         f"{prefix}Certifications: created={report.certifications_created:3d}, skipped={report.certifications_skipped:3d}",
-        f"{prefix}Education:      created={report.education_created:3d}, skipped={report.education_skipped:3d}",
+        f"{prefix}Education:      created={report.education_created:3d}, "
+        f"pending={report.education_pending:3d}, skipped={report.education_skipped:3d}",
         f"{prefix}Clarifications: created={report.clarifications_created:3d}, "
         f"skipped={report.clarifications_skipped:3d} "
         f"(scanned {report.context_files_scanned} context files)",

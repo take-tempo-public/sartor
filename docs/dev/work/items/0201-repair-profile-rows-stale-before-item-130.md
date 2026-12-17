@@ -3,8 +3,9 @@ schema = 1
 id = 201
 kind = "item"
 title = "A one-time repair for candidate profile rows that went stale before item 130's fix"
-status = "open"
+status = "blocked"
 decision_owner = "user"
+blocked_on = "the owner's pick: repair once at start-up, or wait for the next Settings save"
 refs = [
   "docs/dev/work/items/0130-profile-edits-never-reach-candidate-row.md",
   "docs/dev/diagnosis/profile-edits-reach-ai.md",
@@ -59,3 +60,7 @@ leftovers of deleted profiles or demo rows was not looked at.
 
 **For the owner, now with a number:** repair once at start-up (copy config to row for every profile, the same copy a
 Settings save makes), or leave it to the next Settings save. Not designed here. Status unchanged.
+
+### 2026-12-17 -- blocked on the owner (run `loop-2026-12-18`, unit reclass)
+
+Status `open` to `blocked`, `blocked_on = "the owner's pick: repair once at start-up, or wait for the next Settings save"`, from the report's row (`docs/dev/diagnosis/board-reduction-options-2026-12-16.md:59`). The owner's answer 8 in the sitting of 2026-12-17 (plan of run `loop-2026-12-18`): "The report's list (Rec.)".

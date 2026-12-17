@@ -3,8 +3,9 @@ schema = 1
 id = 216
 kind = "item"
 title = "Every CI job runs on Linux: there is no Windows or macOS test job"
-status = "open"
+status = "blocked"
 decision_owner = "user"
+blocked_on = "the owner's answer: which OS, which tier, before 1.1.0 or not"
 branches = ["chore/board-picks-sweep"]
 refs = [
   ".github/workflows/ci.yml",
@@ -36,3 +37,7 @@ Filed from item 200's point 1. Nothing built.
 `docs/dev/handoffs/run-queue-loop.md@0b449e16`:559 (session `e265219a`), item 133's unfixed points: "the case-variant name check was not verified on macOS". Item 133
 closed without it; a macOS CI job would be what checks it (`blueprints/users.py:164`, `safe.casefold()`). Status
 unchanged.
+
+### 2026-12-17 -- blocked on the owner (run `loop-2026-12-18`, unit reclass)
+
+Status `open` to `blocked`, `blocked_on = "the owner's answer: which OS, which tier, before 1.1.0 or not"`, from the report's row (`docs/dev/diagnosis/board-reduction-options-2026-12-16.md:65`). The owner's answer 8 in the sitting of 2026-12-17 (plan of run `loop-2026-12-18`): "The report's list (Rec.)".

@@ -24,8 +24,19 @@ Exit codes: 0 every unit finished its work (the run is then closed, so the sessi
 stops printing it), or the unit cap was reached with a unit still able to start; 3 the queue
 says nothing may start (a stop, or a park every remaining unit depends on), the run left
 active so the next session sees it; 4 a unit's session failed (non-zero exit or timeout); 5 a
-unit ended without a final status (still active, or pushed with no CI verdict); 2 a usage or
-setup error.
+unit ended without a final status (still active, or pushed with no CI verdict); 6 the preflight
+refused the next unit, which is left ``pending`` and was never launched; 2 a usage or setup
+error.
+
+**The preflight** (``preflight``) runs before each unit is launched, so a unit never starts
+under an approval it cannot edit with. Run loop-2026-12-18's first attempt stopped 1.1 minutes
+in: its run branch had no commit of its own, so once the brief merged, the plan gate read the
+branch as merged and retired the approval at the unit's first Write ("PLAN RETIRED",
+``logs/runs/loop-2026-12-18/loop.log``). It refuses a missing branch, a branch with no commit
+beyond ``main``, no live approval, and a stamp the gate would not honour for this branch. The
+last two use ``scripts/enforcement/plan_gate.py``'s own state and ``_should_archive``, so the
+check and the gate read the same thing. Stated limit (C-0): it reads the approval when a unit
+starts; ``main`` moving while a unit runs is caught only at the next unit.
 
 **Permissions are passed, not inherited.** Each unit runs with ``--permission-mode auto`` and
 ``--permission-prompts none`` (``build_argv``). Relying on the clone's settings failed in the
@@ -45,11 +56,12 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import os
 import shutil
 import subprocess
 import sys
 import time
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -69,6 +81,63 @@ PROMPT = (
 
 #: Launch seam: ``(argv, log_path, timeout_seconds) -> exit code, or None on timeout``.
 Launcher = Callable[[list[str], Path, float], "int | None"]
+
+#: Preflight seam: ``(branch) -> None to launch, or the reason not to``.
+Preflight = Callable[[str], "str | None"]
+
+
+def _git_ok(repo: Path, *args: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(  # noqa: S603 - fixed argv, local git only
+        ["git", "-C", str(repo), *args],  # noqa: S607
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        check=False,
+    )
+
+
+def preflight(repo: Path, branch: str, env: Mapping[str, str]) -> str | None:
+    """None when a unit on ``branch`` can edit under the live plan approval; else why not.
+
+    Each refusal is a state in which the plan gate (``scripts/enforcement/plan_gate.py``) would
+    block the unit's first Edit or Write, read before the unit is launched instead of at that
+    edit. ``CLAUDE_PROJECT_DIR`` is set to ``repo``: the units are sessions in this clone, so
+    their approval is this project's.
+    """
+    # The module, not the package: this depends on plan_gate alone, and the package spelling
+    # counts as importing scripts/enforcement/__init__.py (tests/test_blast_radius_classification.py).
+    import scripts.enforcement.plan_gate as plan_gate
+
+    ref = f"refs/heads/{branch}"
+    if _git_ok(repo, "show-ref", "--verify", "--quiet", ref).returncode != 0:
+        return f"branch {branch!r} does not exist; cut it before starting the loop"
+    count = _git_ok(repo, "rev-list", "--count", f"refs/heads/main..{ref}")
+    if count.returncode != 0:
+        return f"could not count {branch!r}'s own commits: {count.stderr.strip()}"
+    if count.stdout.strip() == "0":
+        return (
+            f"branch {branch!r} has no commit of its own beyond main: once main holds its tip, "
+            "the plan gate reads it as merged and retires the approval at the unit's first "
+            "edit (run loop-2026-12-18, attempt 1). Commit a run-start commit on it first"
+        )
+    state = plan_gate._State({**env, "CLAUDE_PROJECT_DIR": str(repo)})
+    if not state.marker.is_file():
+        return "no live plan approval for this project: approve the run's plan (ExitPlanMode)"
+    lines = [*plan_gate._read_lines(state.stamp), "", ""]
+    stamped = lines[0].removeprefix("branch=")
+    base = lines[1].removeprefix("base=")
+    if not stamped:
+        return None  # the unit's first edit binds the stamp to its branch
+    if stamped != branch:
+        return (
+            f"the approval is stamped to {stamped!r}, not {branch!r}: a unit's edit would "
+            "reconcile that branch first. Make the main session's first edit on the run branch"
+        )
+    gitdir = repo / ".git"
+    if plan_gate._should_archive(str(repo), gitdir, "main", branch, base):
+        return f"the plan gate would retire the approval: {branch!r} has merged into main"
+    return None
 
 
 #: The owner's pick for unattended units (2026-12-15); see ``build_argv``.
@@ -142,6 +211,7 @@ def run_loop(
     model: str,
     claude: str,
     launcher: Launcher = launch,
+    preflight: Preflight | None = None,
 ) -> int:
     root = rq.runs_root(repo)
     out_dir = repo / "logs" / "runs" / run
@@ -152,6 +222,10 @@ def run_loop(
         if picked is None:
             return _end(root, run, queue, reason, loop_log)
         uid = picked["id"]
+        refusal = preflight(picked["branch"]) if preflight is not None else None
+        if refusal is not None:
+            _say(loop_log, f"stop: preflight: unit {uid} ({picked['branch']}): {refusal}")
+            return 6
         rq.start(queue, uid, note="started by run_loop")
         rq.save(root, queue)
         log_path = out_dir / f"{uid}.jsonl"
@@ -225,14 +299,19 @@ def main(argv: Sequence[str] | None = None) -> int:
     if claude is None:
         print("run_loop: 'claude' is not on PATH", file=sys.stderr)
         return 2
+
+    def check(branch: str) -> str | None:
+        return preflight(repo, branch, os.environ)
+
     if args.dry_run:
         picked, reason = rq.next_unit(rq.load(root, run))
-        print(
-            build_argv(claude, run, picked["id"], args.model)
-            if picked
-            else f"nothing to run: {reason}"
-        )
-        return 0
+        if picked is None:
+            print(f"nothing to run: {reason}")
+            return 0
+        print(build_argv(claude, run, picked["id"], args.model))
+        refusal = check(picked["branch"])
+        print(f"preflight: {'ok' if refusal is None else 'REFUSED: ' + refusal}")
+        return 0 if refusal is None else 6
     return run_loop(
         repo,
         run,
@@ -240,6 +319,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         unit_timeout_seconds=args.unit_timeout_minutes * 60,
         model=args.model,
         claude=claude,
+        preflight=check,
     )
 
 
