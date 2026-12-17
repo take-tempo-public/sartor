@@ -16,6 +16,8 @@ from typing import Any
 
 import pytest
 
+from tests._controls import control
+
 _TYPED = "Typed University"
 _PENDING = "Pending Institute"
 _REJECTED = "Rejected College"
@@ -309,6 +311,7 @@ def test_ingest_answer_carries_education_pending(findings_app) -> None:
 
 @pytest.mark.xfail(
     strict=True,
+    raises=AssertionError,
     reason=(
         "item 236 finding 1, not fixed by the owner's answer '3 fixes, park the 4th': a school "
         "already inside a seeded Settings summary row is offered again by a résumé import"
@@ -330,8 +333,9 @@ def test_seeded_summary_school_is_not_offered_again(tmp_path, findings_app) -> N
     )
     session = get_session()
     try:
-        import_candidate_from_config("dana", session, configs_dir=configs)
+        seeded = import_candidate_from_config("dana", session, configs_dir=configs)
         session.commit()
+        control(seeded.education_created == 1, f"the summary row was not seeded: {seeded}")
         report = ImportReport()
         _insert_pending_education(
             [
@@ -351,4 +355,6 @@ def test_seeded_summary_school_is_not_offered_again(tmp_path, findings_app) -> N
         session.rollback()
     finally:
         session.close()
+    control(not report.errors, f"the import call reported errors: {report.errors}")
+    # The invariant: the school is already in the seeded row, so it is skipped, not offered.
     assert report.education_skipped == 1
