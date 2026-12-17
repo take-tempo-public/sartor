@@ -53,3 +53,8 @@ The board-reduction report (`docs/dev/diagnosis/board-reduction-options-2026-12-
 closed: item 20 on 2026-08-09, item 34 on 2026-12-14. At the run's morning close-out (session `dba396da`), the owner,
 asked which of the report's picks to act on, chose "Epic 36 only". Status `open` to `closed`, with item 34's test as
 `verified_by`.
+
+The close-out gate then failed on `tests/test_work_items.py::TestRealBacklogDeferralEpic::test_epic_a_item_is_a_real_open_epic`
+(`assert 'closed' != 'closed'`), a consumer of this epic's status that was not listed before the change. The test
+existed to keep the `BOARD_DEFERRAL.md` marker honest, and that marker is gone. The owner, asked, chose
+"Tie test to marker (Recommended)": the check now runs only while the marker exists, like its sibling test.

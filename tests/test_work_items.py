@@ -857,10 +857,13 @@ class TestRealBacklogDeferralEpic:
     deferral -- so `test_real_deferral_marker_names_epic_a_and_verifies` skips
     when there is no marker to bridge-test; it never asserted "a marker must
     exist," only "IF one exists, it must be honest." `test_epic_a_item_is_a_real_open_epic`
-    below is unconditional: it checks item 36's own state directly and never
-    touches the marker file, so it is unaffected either way."""
+    below follows the same rule: item 36 must stay a non-closed epic only while a
+    marker exists to rely on it. Epic 36 was closed on the owner's pick on
+    2026-12-16 (both children closed), with no marker present."""
 
     def test_epic_a_item_is_a_real_open_epic(self) -> None:
+        if not work_items_module._BOARD_DEFERRAL_PATH.is_file():
+            pytest.skip("no active BOARD_DEFERRAL.md marker -- epic 36 may be closed")
         items, errors = structural_errors(_REPO_ROOT / "docs" / "dev" / "work" / "items")
         assert errors == []
         epic_a = items[36]
