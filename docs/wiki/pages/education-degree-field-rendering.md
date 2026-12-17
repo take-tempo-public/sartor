@@ -124,7 +124,7 @@ name/position boundary and re-parses it, moving `studyType`'s value into the
 entirely; post-fix it survives, re-keyed (`docs/dev/diagnosis/b1-education-render.md:F1`,
 lines 326–350) `[synthesis]`. The shape is not reachable from the product's own
 forms today (the corpus rejects empty `institution` at create/edit per
-`blueprints/corpus/career_assets.py:104-106`), and fixing it would require
+`blueprints/corpus/career_assets.py:150-152` and `:245-247`), and fixing it would require
 changing `_split_h3_header`'s shared fallback, which serves `work`/`project`
 entries too — deliberately left for a separate work item per diagnosis lines
 355–360 `[synthesis]`.

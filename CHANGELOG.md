@@ -13,10 +13,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed: reviewing imported education is stricter, and the import says how many entries wait for review (`chore/run-loop-2026-12-18`, item 236)
+
+- **Why.** Three findings from PR #264's review (`docs/dev/blast-radius/education-import-review.md:134-146`). The education update route accepted any `is_active` / `is_pending_review` value, so a rejected entry could be switched back on or a typed entry marked pending, and it read the string `"false"` as true. The import message counted entries waiting for review from `education_created`, which mixed them with accepted ones. An institution name had no length limit.
+- **What changed.**
+  - Updating an education entry refuses (400) any flag change the page does not offer. Accepting a pending entry is the one change allowed. Retiring an entry goes through delete, as the page already does. Flags are read strictly: `"false"` is false, and a value that is not a boolean, `0`/`1` or one of those as text is a 400.
+  - The import report has a new `education_pending` count, and `education_created` now counts accepted entries only. The Corpus page's import message reads the pending count.
+  - An institution name over 200 characters is refused with a message when you create an entry or change its name, and a résumé import skips such an entry and lists it among the import errors.
+- **Not fixed.** A profile seeded from the Settings education text holds the whole summary in one entry, so an imported school is offered again. A strict expected-failure test holds the case, and item 236 holds the options.
+
+### Fixed: the app's own scrolls are instant when the system asks for reduced motion (`chore/run-loop-2026-12-18`, item 237)
+
+- **Why.** Five scrolls in `static/app.js` always animated, whatever the system's `prefers-reduced-motion` setting: the wizard step, the iteration questions, two in the Corpus pending list, and the logo's return home.
+- **What changed.** One helper picks `'auto'` under `prefers-reduced-motion: reduce` and `'smooth'` otherwise, read on each call, at all five sites. A browser test checks the wizard site both ways, and a source test fails if a literal smooth behavior comes back.
+
+### Changed: the headless loop refuses to start a unit the plan gate would block (`chore/run-loop-2026-12-18`)
+
+- **Why.** Run `loop-2026-12-18`'s first attempt stopped 1.1 minutes in: the run branch had no commit of its own, so once the brief merged, the plan gate read the branch as merged and retired the approval at the first unit's first Write.
+- **What changed (developer tooling, no product change).** `scripts/run_loop.py` runs a preflight before each unit and exits 6, the unit left `pending`, on a missing branch, a branch with no commit beyond `main`, no live approval, or a stamp the gate would not honour. It reads the plan gate's own state. `--dry-run` prints the result. `docs/dev/unattended-runs.md` names the run-start commit in the sitting order.
+
 ### Fixed: the doc-link check runs as a module, and the eval README counts seven rubrics (`chore/run-loop-2026-12-17`, item 177)
 
 - **Why.** `python -m scripts.check_doc_links` stopped with `ModuleNotFoundError: No module named 'check_doc_frontmatter'`, while `python scripts/check_doc_links.py` passed. `evals/README.md` said "All four rubrics" share the 0.0–5.0 scale; `evals/rubrics/` holds seven, and the runner loads them all.
-- **What changed (developer tooling and docs, no product change).** `scripts/check_doc_links.py` puts `scripts/` on `sys.path` when run as a module, and `tests/test_doc_links.py::test_checker_runs_the_module_way` runs it that way. The README's scoring sentence says seven. Six other scripts with the same bare sibling import, and two more stale "four" lines in the README, are listed on item 177, not fixed.
+- **What changed (developer tooling and docs, no product change).** `scripts/check_doc_links.py` puts `scripts/` on `sys.path` when run as a module, and `tests/test_doc_links.py::test_checker_runs_the_module_way` runs it that way. The README's scoring sentence says seven. Six other scripts with the same bare sibling import, and two more stale "four" lines in the README, were listed on item 177; run `loop-2026-12-18` (`chore/run-loop-2026-12-18`) fixed them the same way, with `tests/test_scripts_module_mode.py`.
 
 ### Fixed: the run-queue export no longer writes the account name (`fix/run-queue-export-plan-path`, item 225)
 
