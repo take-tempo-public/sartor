@@ -250,6 +250,60 @@ and the model A/B $60, confirmed before each starts. No cap covers the second ed
 second education call's place in the order, and one card for each limit and each deferred item. Run A's brief waits on
 `a2-227` and the limit cards, because run A does those closes.
 
+## Round 2 picks, 2026-12-18
+
+Read from the store after the owner asked for a review of the updated answers. All 47 `a2-*` cards hold a pick, saved
+between 17:55 and 18:40 UTC. Quoted as saved.
+
+**Questions and confirmations:** `a2-calib` "Adopt the rule; both modes once in run C"; `a2-subscription` "Do the study
+in run B and report"; `a2-judge` "Those two candidates; 4.5 once as the baseline, then removed"; `a2-227` "Block on
+error, with the message and the malformed-input tests"; `a2-tabhelp` "Description, guide links and assistant button"
+(note: "the documentation (not the local md, the web based documentation) has a search. this should be sufficient for
+search for v1 along with the in-app assistant link"); `a2-16` "Keep as bring-your-own, with the message and the guide";
+`a2-199` "Key-free monthly check, real capture by hand at release"; `a2-105` "Run B and C, $3 cap"; `a2-testers`
+"Confirm: public from the start, install check gates the cut".
+
+**A later note on the first-round card `a1-16`** (18:42 UTC, after the `a2-16` pick): "need more information about this
+to make decision. is this included in the git? how do we get real fixtures without pii? should this be a local,
+end-user application only?" Checked: `.gitignore:67` ignores `evals/fixtures/real/*`, and `git ls-files` shows only
+`.gitkeep` tracked there. The answers go to the owner in chat; the `a2-16` pick stands unless the owner changes it.
+
+**The paid-run rule the owner adopted (`a2-calib`):** no full paid run starts until its inputs are frozen (cells read
+and fixed; rubric, judge and prompts settled), and each full run's brief names what would make its results stale.
+
+**Limits, one by one.** "Accept as a limit": 48, 64, 67, 70, 73, 81, 83, 221, and handoff lines 7 and 47, 9, 17, 55,
+58 and 59. "Fix before the alpha": 49, 58, 178, and handoff lines 37, 38, 44, 45; also 74, whose note reads "not sure
+which of the selections match your recommendation, but follow the recommended text", so the reload is accepted and the
+missing test is added.
+
+**Deferred, one by one.** "Pull in before the alpha": 5, 41, 50, 51, 61, 88, 90, 92, 168, 204. "Keep deferred until
+alpha feedback": 4, 24, 42, 43, 71 (with 84 and 97), 114, 230.
+
+**What these picks add to the runs** (a proposal until the owner confirms the open points below):
+
+| Run | Added |
+|---|---|
+| A | Guard isolation that blocks on error, with malformed-input tests (227); the handoff stamp's commit check (line 44) and a warning when a stamped handoff is edited (58); a stricter wiki line-cite check (178); the temp-file litter fix (49); a time limit on the browser-test job (48, accepted with that line) |
+| B | The second education call (105); the subscription judge study; the paid-run rule written into `docs/dev/unattended-runs.md` |
+| D | 74's missing test; profile-delete messages and leftovers (line 37); example-named profiles in another letter case (line 38); 90's import check; 92's bullet fonts, with a before-and-after review; the bring-your-own guide and message for the real suite (16); 88's end-to-end template test |
+| E | 61's upgrade tests, before 215's migration |
+| F | Tab-level help: description, guide links, assistant button |
+| M | The key-free screenshot check (199) |
+| New, unplaced | 5, 41, 50, 51, 168, 204 and handoff line 45: each needs a scope answer from the owner first |
+
+**Open points these picks generate**, put to the owner on 2026-12-18:
+
+1. Item 50 waits on item 97, which stays deferred. Pulling 50 in means deciding its own open question now: a commit-time
+   check for the evidence and consumer-list rules, for agents other than Claude Code.
+2. Item 41 (field vocabulary) is a feature with no design; the owner scheduled it after 1.1.0 on 2026-08-04.
+3. Item 51 needs a budget figure; the data so far is ten shards, last collected 2026-12-11.
+4. Item 168 needs a measurement design and may spend.
+5. Item 204 changes stored fields: a migration and a consumer list.
+6. Item 5 needs a reproduction first.
+7. Handoff line 45 (a shell write to a tracked file is seen by no guard) has no known complete mechanism.
+8. Item 107's flow and item 145's design calls are drafted by the agent for the owner's confirmation, before runs D
+   and K.
+
 ## What changes on approval
 
 - The owner's picks are recorded in this doc on this branch, and the run-A brief is written beside it. One pull
