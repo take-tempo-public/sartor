@@ -1,0 +1,203 @@
+# The alpha-readiness program, 2026-12-17
+
+> **Status:** a proposal for the owner, with the owner's picks pending on the decisions page. No item's status was changed here.
+> **Branch:** `docs/alpha-readiness-program`, cut from `main` at `c0c0942d` (run `loop-2026-12-18` merged as PR #292).
+
+---
+
+## What this is
+
+The owner asked for a review of every open item and every owner line in the latest handoff, and for a set of long runs
+that closes all of them before the `1.1.0-alpha.1` cut. The aim, in the owner's words: "a robust complete app with
+little maintenance until receiving feedback", from the front end to the evaluations, for users and for developers,
+with a strong alpha test at the end.
+
+**Read from `main` at `c0c0942d`.** The board header read `Open 10 / 10 ceiling | Blocked 14 | Deferred 13 | Watching 53
+| Epics 7 | Closed 131` (`docs/dev/work/BOARD.md:5`). Every item file whose status is not `closed` was read for its
+header and latest update, and the 69 numbered lines of `docs/dev/handoffs/run-loop-2026-12-18.md` part 1 were mapped.
+
+**How it was checked, and what was not.** Three read-only reviewer subagents (Sonnet) each took a share of the items
+and checked each one against the code at `c0c0942d`: product-side items, developer-tooling items, and the evaluation
+items with the handoff lines. Their findings carry `path:line` evidence, but **they are the reviewers' reports, not
+mine, except where this doc says "checked"**. One was checked by hand: item 59, where
+`corpus_to_json_resume.py:217-220` confirms that a role intro comes only from a chosen variant, with "No auto-fallback
+to the legacy exp.summary". Every other finding is to be re-checked by the run that acts on it, before it acts.
+
+## The sitting
+
+The owner decides on the "Sartor board decisions" page (address and how to read the store: the memory note
+`reference-board-decisions-page`). It was refreshed on 2026-12-17 to version `1797552341-0444`, with 59 cards whose ids
+start `a1-`, in seven sections: the runs, evaluations, spend caps, product, release, developer tooling and batch closes.
+Picks are read with `db_list` on collection `picks`. The 2026-12-13 picks stay in the store; their cards are retired
+from view.
+
+**A contradiction to settle at the sitting.** The 2026-12-13 card about a first name in a performance measurement file
+holds the pick "Leave it", and its note says the name "should not be taken and should be cleaned up (with an exception
+if necessary) to get us to release readiness". The note and the pick disagree. Card `a1-privacy` asks it again, with
+the full-name and account-path lines (16 and 40) beside it.
+
+## The run sequence
+
+One branch and one pull request a run, sequential, each merged by the owner on `ci_wait` exit 0 (card `a1-merge`). The
+order is card `a1-order`'s proposal. Spend is "none" unless named; every paid step runs attended under the paid
+ladder, against the caps the spend cards set.
+
+| Run | Contents | Spend | Waits on |
+|---|---|---|---|
+| Sitting | The decisions page | none | — |
+| **A. Developer friction** | Guards that false-block or go quiet (53, 226, 227, 229, 234); the pause after each subagent hand-back (169); local-green, CI-red (52, narrowly); `ci_wait` delivery faults and stacked pull requests (79, 224); the board header (82); a fail-closed stub guard for browser tests (77); the audit 47; handoff line 46's closing check; line 49's one-line `threaded=True`; `run_queue.py card` keeps every card (owner answer, 2026-12-17: "Yes, keep all cards (Rec.)"); the batch closes and accepts; filing the handoff lines that have no item | none | `a1-guards`, `a1-227`, `a1-206`, `a1-small`, the batch cards |
+| **B. Evaluation prep** | Item 209's code half (résumé-only search and the rubric sentence); builder fixes, tests first, for the fault classes picked; the freeze code and its git-history check; the synthetic-set consumer list, re-derived; a tier membership proposal; step 4's run-size flags if `a1-52` allows; item 184's scope gains the `generate` and `generate_cover_letter` single-call evals; item 137's `depends_on` and `blocked_on` made consistent | none | `a1-209`, `a1-c1` to `a1-c6`, `a1-52` |
+| **C. Evaluation paid, attended** | 207 and 235 checks and their prompt changes; 220's judge restructure; regeneration of the picked cells; calibration in both modes; tiers confirmed; `eval_catalog measure --write`; retire `evals/fixtures/synthetic/`; freeze `golden-v1` (closes 194) | caps `a1-cap-regen`, `a1-cap-calib`, `a1-cap-probes` | run B |
+| **D. Product correctness** | 59, 63, 68, 69, 91, 228, 236; item 107's three small changes, and its full flow if designed at the sitting; pending and retired skills reaching the prompt (line 26); the Edit drawer help bubble (line 27); 201's one-time repair if picked; 105 closed if its side effect is accepted | none | the product cards |
+| **E. Concurrency** (`fix/*`, evidence first) | Item 177 point 12, context reads outside the lock on a threaded server; the Save-during-draft race (line 68); 215's id reuse; 223's database path in the configuration if pulled forward | none | `a1-threaded`, `a1-race`, `a1-215`, `a1-223` |
+| **F. Console UX** | Item 113's six majors and the triage of its twelve minors; 197's narrower rule, help wording and browser check; 72's pending count; 60's copy | none | `a1-113`, `a1-197`, `a1-72` |
+| **G, H, I. Evaluation steps 4, 5, 6** | Items 184, 185, 186, one run each, in order; the deterministic checks first (they block the cut, owner decision 2, 2026-10-20) | `a1-cap-steps` | run C (the freeze) |
+| **J. Evaluation steps 7 to 10** | 187, 188, 190; 189 attended with the judge pick; the model move off Haiku 4.5 (137) | `a1-cap-model` | run I; `a1-later`, `a1-judge`, `a1-137` |
+| **K. Launcher** | Item 145's branches 2 and 3, and the container recall index (its H2); Windows and macOS CI jobs (216) | none | `a1-145`, `a1-216` |
+| **L. Security and dependencies** | 217's high alerts and PR #264's CodeQL alerts (line 22); GitHub's vulnerability notice (line 20); 171's policy, starting with the ruff finding that turns the pip group red | none | `a1-217`, `a1-171` |
+| **M. Release readiness** | A full wiki pass and an audit of item 178's pages (and 231); the compliance witness; a fresh clone on three systems; the licence and wording check (line 61); the privacy scrub (lines 16 and 40, and the 2026-12-13 note above); the user-docs onboarding audit; screenshots and 199's key-free import if picked; memory (7, 176); the **alpha test plan**: user, developer and evaluation flows; the board at zero open | none | `a1-privacy`, `a1-7`, `a1-licence`, `a1-testers`, `a1-199` |
+| **Owner** | Item 3's console steps, from a checklist run M prepares; then the cut (item 10) | — | everything above |
+
+Epic 19 (flaky browser tests) is on item 10's `depends_on`. Card `a1-19` proposes closing it before the cut if none of
+items 30, 57 or 222 recurs across these runs.
+
+## Every open item
+
+"Run" is where the work lands. "Reviewer" marks a finding the reviewers reported and nobody re-checked; "checked"
+marks one checked by hand for this doc. A disposition here is a proposal until its card is picked.
+
+### Fix before the alpha
+
+| Item | What | Run | Evidence |
+|---|---|---|---|
+| 52 | The landed tree is never the tree the gate examined; narrow fix: a Linux type check and an untracked-file refusal | A | reviewer: `scripts/gate.py:414-420`, `:101` |
+| 53 | False block on a quote inside a heredoc | A | reviewer reproduced it; `scripts/enforcement/shell_split.py:46-66` |
+| 77 | Nothing stops a browser test reaching a paid call without stubs | A | reviewer: `tests/ux/conftest.py` has no such guard |
+| 79 | `ci_wait` delivery faults end in exit 2 | A | reviewer: `scripts/ci_wait.py:388`, `:414-418` |
+| 82 | The board header mixes two populations | A | reviewer: `scripts/work_items.py:442-443` |
+| 169 | The pause re-arms after every subagent hand-back | A | reviewer: `interrogative_witness.py:77`; seen five times in this session |
+| 224 | A stacked pull request gets no checks | A | reviewer: `.github/workflows/ci.yml:3-7` |
+| 226 | Commit guards miss a renamed and edited file | A | reviewer: `scripts/enforcement/gitutil.py:68-80` |
+| 227 | One guard's exception silences the others | A | reviewer: `bash_dispatcher.py`, `claude_hook.py:74-86` |
+| 229 | Three heredoc split forms unprobed in the merge guard | A | reviewer: probe only |
+| 234 | A compaction row lands in another branch's tree | A | reviewer: `ledger_spool.py:55-59` |
+| 47 | Sibling scroll-spy tests never audited | A | reviewer: an audit, then close |
+| 194 | Golden-v1: fault classes, calibration, tiers, retire synthetic, freeze | B, C | item file; manifest still `draft` (reviewer) |
+| 209 | The banned-phrase search marks down an honest gap | B, C | item file |
+| 207 | A quarter of one call's first replies are invalid JSON | C | item file |
+| 220 | The judge request caches nothing (pulled forward) | C | item file |
+| 235 | The model writes internal handles (pulled forward) | C | item file |
+| 59 | The role Summary box writes a field no résumé reads | D | **checked**: `corpus_to_json_resume.py:217-220`; reviewer: `static/app.js:5687`, `:6258` |
+| 63 | The busy banner blocks nothing | D | reviewer: `static/app.js:6158`, `:6161`; `style.css:1698-1716` |
+| 68 | The step 5 lock names the wrong recovery | D | reviewer: `static/app.js:7768-7771` |
+| 69 | A pending intro reaches the draft prompt | D | reviewer: `blueprints/applications.py:2865-2875` |
+| 91 | A GPA renders in one persona of four | D | reviewer: only `classic.html:136` |
+| 107 | First run names the account after the email | D | reviewer: `templates/index.html:154`, `static/app.js:455-456` |
+| 201 | Stale profile rows before item 130's fix | D | item file (measured 1 of 4) |
+| 228 | A new run keeps the old application handle | D | reviewer: `static/app.js:655-686` |
+| 236 | A Settings school is offered again at import | D | strict xfail at `tests/test_education_review_findings.py:312` (reviewer) |
+| 105 | The import's side effect on roles; close on the owner's answer | D | item file |
+| 177 | Point 12 (the threaded read race) in E; points 8, 10, 13 in D | D, E | reviewer: `static/app.js:2789`, `diagnostics-run-cancel.md:75` |
+| 215 | A deleted application's id is reused | E | reviewer: `db/models.py:763`, no `autoincrement` |
+| 223 | The database path outside the configuration (pulled forward) | E | item file |
+| 113 | 18 console findings never triaged (pulled forward) | F | item file |
+| 197 | The fabricated-specifics check and its tile | F | item file |
+| 72 | Pipeline rows lost their pending marker | F | reviewer: `static/app.js:364-380` |
+| 184, 185, 186 | Evaluation steps 4 to 6 | G, H, I | item files |
+| 187, 188, 189, 190 | Evaluation steps 7 to 10 (pulled forward) | J | item files |
+| 137 | The model review: the move off Haiku 4.5 (pulled forward) | J | item file |
+| 145 | The launcher | K | item file |
+| 216 | No Windows or macOS CI job | K | item file |
+| 217 | CodeQL alerts unreviewed and never blocking | L | item file (311 open, 48 high, re-measured 2026-12-17) |
+| 171 | Dependabot policy | L | item file; reviewer: the pip group is red on a ruff finding at `onboarding/corpus_import.py:906` |
+| 7, 176 | Memory clean-up and its fold-ins | M | item files |
+| 199 | The screenshot workflow needs a key | M | item file |
+| 231 | Two wiki pages omit facts | M | reviewer |
+| 99 | Install docs describe unpublished paths | owner, with 3 | item file |
+| 3, 10, 40 | The console steps, the cut, the release epic | owner | item files |
+| 16 | `--suite real` has no fixtures | D | reviewer: only `seed.json` under `evals/fixtures/real/` |
+| 98 | One stale guard message, then close | A | reviewer: `block_merge_to_main.py:225-231` |
+| 19 | Close before the cut if no flake recurs | M | item file |
+| 180 | The evaluation epic closes with 190 | J | item file |
+
+### Close as already fixed (card `a1-b-fixed`)
+
+| Item | Reviewer's evidence |
+|---|---|
+| 2 | `scripts/doc_lints.py:77` excludes the two folders, as the item required |
+| 46 | The control holds the file half-written (`tests/test_hardening.py:1702-1743`, `1cec6823`); no recurrence since |
+| 56 | `scripts/enforcement/plan_gate.py:229-241` unlinks pointers before `mkdir` |
+| 60 | `static/app.js:4224-4228` appends the retired count |
+| 65 | The coverage ledger (`scripts/wiki_freshness.py:112-235`) is the coverage-shaped answer |
+| 85 | Compacted ledger rows carry `trigger: "auto"` since 2026-10-10; one stale comment to fix |
+| 139 | `scripts/capture_screenshots.py:708` runs clean-up in `try/finally` |
+| 218 | `.github/dependabot.yml:82-94` has the docker entry; PR #280 is its first bump |
+
+### Accept as documented limits (card `a1-b-limits`)
+
+48, 49, 58, 64, 67, 70, 73, 74, 81, 83, 178 (with a pre-tag audit of its pages) and 221. The reviewers' reasons: none
+reaches a user, each fails closed or is disclosed, or the fix costs more than the risk. One correction for item 74: the
+test file it cites does not exist (reviewer).
+
+### Deferred until alpha feedback (card `a1-b-defer`)
+
+4, 5, 24, 41, 42, 43, 50, 51, 61, 71, 84, 88, 90, 92, 97, 114, 168, 204, 230. These are template and font work, the
+citation viewer, vocabulary, governance strategy, test-architecture precision, and checks that need alpha data. None is
+a defect a tester would hit, by the reviews.
+
+### Watching, folded into epic 19's close
+
+30, 57, 222: single sightings, watched for a second.
+
+## The handoff lines
+
+`docs/dev/handoffs/run-loop-2026-12-18.md` part 1, by line number.
+
+| Lines | Where they go |
+|---|---|
+| 1 | Run A (the card fix, answered) |
+| 2, 4, 8, 29 | `a1-209` and `a1-c1` to `a1-c6`, runs B and C |
+| 3 | Settled except closing 7 and 105: `a1-7`, `a1-105` |
+| 5, 13, 19, 42 | `a1-order-prompt`, run C |
+| 6 | Item 234, run A |
+| 7, 9, 17, 37, 38, 44, 45, 47, 55, 58, 59 | Accepted as limits (`a1-b-limits`) |
+| 10, 34, 67 | Memory, run M (`a1-7`) |
+| 12 | Item 224, run A |
+| 14 | Item 206, `a1-206` |
+| 15, 20, 22 | Run L |
+| 16, 39, 40 | `a1-privacy`, run M |
+| 18 | One eval worker until a measured need (accepted) |
+| 24 | Epic 19, `a1-19` |
+| 25 | `a1-105` |
+| 26, 27 | New items, run D |
+| 28 | `a1-107` |
+| 30 | `a1-215`, run E |
+| 31 | `a1-216`, `a1-217`; 218 closes as fixed |
+| 32 | `a1-201` |
+| 33 | `a1-177` and `a1-threaded` |
+| 35, 56 | `a1-199`; `--purge-demo` gets a guard in run M |
+| 43 | Item 46 closes as fixed |
+| 46 | New item, run A |
+| 48, 60, 62, 63 | Runs G to J |
+| 49 | One line, run A |
+| 50 | `a1-197` |
+| 51 | Kept as now unless step 9 needs the replies |
+| 52 | `a1-52` |
+| 53, 54 | `a1-3`, the owner |
+| 57 | `a1-145`, run K |
+| 61 | `a1-licence`, run M |
+| 64 | One batch at the sitting's end |
+| 65 | Item 52, run A |
+| 66 | Items 168 (deferred), 178 (accepted), 65 (fixed) |
+| 68 | New item, run E |
+| 69 | The owner's call; it touches a gated surface |
+| 11, 21, 23 (its scroll part), 36 (its settled picks), 41 | Settled: dropped (`a1-b-drop`) |
+
+## What changes on approval
+
+- The owner's picks are recorded in this doc on this branch, and the run-A brief is written beside it. One pull
+  request carries both, and the branch's handoff and close-out happen then.
+- `docs/dev/RELEASE_ARC.md`, the Final March's epic E, gains a pointer to this program once card `a1-order` is picked.
+  The arc changes only with the owner's sign-off, so this branch does not edit it yet.
+- Each run re-checks the reviewers' evidence for its own items before it acts. A finding that no longer holds goes
+  back to the owner, not into a fix.
