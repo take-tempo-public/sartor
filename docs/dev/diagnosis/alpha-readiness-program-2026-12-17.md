@@ -371,6 +371,32 @@ install guide, `release.yml` and item 145's launcher all assume a name that inst
 **Round 4** is on the same page, three cards: `a4-name` (the finding above), `a4-145-data` (the owner's question
 answered, with a backup command proposed), `a4-41` (four approaches to field vocabulary). None blocks run A.
 
+## Round 4 picks and the PyPI project compared, 2026-12-18
+
+Round 4, read from the store, saved 19:28 to 19:30 UTC: `a4-145-data` "Separate, container default, with backup and
+restore"; `a4-41` "(a) and (c) together" (the prompt instruction in run B, and a measure of field-standard language);
+`a4-name` no pick, note: "we will need to review options. let's walk the options together".
+
+Owner, chat, 2026-12-18: "that sartor is not mine and looks to be very similar. i'm not chaning the name."
+
+**The other project, as observed on 2026-12-18** (PyPI's JSON for the name, the public GitHub API for the repository
+its metadata links, its `docs/BRIEF.md` and `docs/SPEC.md`, and the files inside its `0.3.1` wheel; nothing was run):
+
+- Its repository was created `2026-11-22T02:33:47Z`; 25 commits from `2026-11-22T02:31:53Z` to `2026-11-23T07:56:48Z`;
+  PyPI uploads `0.0.1` on 2026-11-22 to `0.3.1` on 2026-11-23. Not a fork; MIT.
+- Its `docs/SPEC.md` says: "PyPI name `sartor` verified available 2026-11-22 (also npm and" its own GitHub path.
+- This repository: first commit `ce150e03` on 2026-04-10; renamed to Sartor in `e20e12f5` on 2026-07-02; the public
+  GitHub repository created `2026-07-09T22:43:10Z`; tags to `v1.0.9` (2026-07-11); never uploaded to PyPI.
+- The wheel holds 19 Python files, 6,535 lines: a Typer command line, a FastAPI local page, two model providers. A
+  search of it for names particular to this repository (`_safe_username`, `context_set`, `grounding_overlap`,
+  `PROMPT_VERSION`, `clarif`, `corpus`, `cover letter`, `Flask`, the earlier product name, this repository's GitHub
+  path) found none; the one hit on the earlier product name is a command-line library call.
+- **Not established:** whether its author knew of this repository. Nothing read shows copied code or text. The shared
+  parts are the name, the Latin gloss, the subject, and the no-invention and local-data claims.
+
+**What follows whichever way the name is settled:** PyPI holds one project per name, so this package cannot be
+uploaded as `sartor` while that project exists. The options are walked with the owner; none is chosen.
+
 ## What changes on approval
 
 - The owner's picks are recorded in this doc on this branch, and the run-A brief is written beside it. One pull
