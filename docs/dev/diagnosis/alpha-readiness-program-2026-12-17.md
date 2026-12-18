@@ -397,6 +397,55 @@ its metadata links, its `docs/BRIEF.md` and `docs/SPEC.md`, and the files inside
 **What follows whichever way the name is settled:** PyPI holds one project per name, so this package cannot be
 uploaded as `sartor` while that project exists. The options are walked with the owner; none is chosen.
 
+## The alpha's install method, decided 2026-12-18
+
+Owner, chat, 2026-12-18, in order: "my main users are not technical. this has to be ridiculsouly easy and simple to
+install and use"; "let's assume those OS floors. we cant use pypi for this, so what is the github only install method
+that is dead simple. preference for running in a container and keeping things simple that way"; and, on the method
+put to them, "let's run with this for the alpha".
+
+**What was decided:**
+
+- **Floors:** macOS 13 and Windows 10. A system below the floor is refused with one message.
+- **No PyPI.** Everything is fetched from GitHub: the image from GitHub's container registry, and one starter file
+  per system attached to each release.
+- **One install, the container.** The starter finds or helps install a container engine (Podman Desktop is the one
+  pointed at), fetches the image by version, creates the data volume, takes the API key once and keeps it in the data
+  folder, starts the app and opens the browser. It also stops, updates, backs up and restores.
+- **The gate for the cut:** one non-technical person installs on Windows and one on a Mac, unaided, with the owner
+  watching. If the engine step stops them, a bundled installer is the next piece of work. This replaces the
+  three-system install check in `a2-testers`.
+
+**Earlier picks this supersedes or changes** (the picks stay quoted above; none is rewritten):
+
+| Pick | Now |
+|---|---|
+| `a3-145-pip` "Always a private environment" | Superseded: there is no native install in the alpha |
+| `a3-145-bare` (what typing `sartor` does) | Superseded for users: the starter is the entry. A source clone is unchanged |
+| `a4-145-data` "Separate, container default, with backup and restore" | Container only; backup and restore stay, in the starter |
+| `a3-145-index` "Ship the index without measuring" | Stands: the index is built into the image |
+| `a3-145-charter` "Amend the clause, same module, same test" | To re-check in run K: a starter outside the app may need no amendment |
+| `a3-145-name`, `a4-name` | The lookup is done; PyPI is not used. Contacting the other project's author is still open |
+| `a1-3` (the owner's console steps) | The PyPI publisher setup drops out; the registry and release steps stay |
+| Item 145's design (launcher package, two backends, three wrappers) | Rewritten in run K around the starter |
+
+**What follows, not yet done:**
+
+- `.github/workflows/release.yml` publishes to PyPI on a `v*` tag push (read 2026-12-18, the `publish` job). That job
+  must be removed or disabled before any tag, and the workflow must attach the starter files and checksums to the
+  GitHub release. Release workflows are not touched without the owner; run K asks.
+- `docs/user/install.md` loses its PyPI sections and its source install stops being "the path that works today" once
+  an image is published.
+- **Read on 2026-12-18 from Electron's published documentation, for the record:** current Electron needs macOS 13 or
+  later because Chromium dropped macOS 12, the same cause as the PDF failure in item 100. No Chromium-based path
+  supports macOS 12 going forward. That is what the macOS floor rests on.
+- **Not tested:** Podman Desktop's own install on Windows and on macOS 13 or later; rootless Podman; the image as CI
+  builds it; Docker.
+
+**Round 5** is on the page, cards `a5-*`: signing the starter files, whether Linux gets a starter for the alpha,
+whether to contact the other project's author, and whether the Windows and macOS CI you picked in round 1 is still
+wanted now that users run one Linux image.
+
 ## What changes on approval
 
 - The owner's picks are recorded in this doc on this branch, and the run-A brief is written beside it. One pull
