@@ -193,6 +193,63 @@ a defect a tester would hit, by the reviews.
 | 69 | The owner's call; it touches a gated surface |
 | 11, 21, 23 (its scroll part), 36 (its settled picks), 41 | Settled: dropped (`a1-b-drop`) |
 
+## The owner's picks, 2026-12-18
+
+Read from the page's store (`db_list`, collection `picks`) on 2026-12-18, after the owner said "choices made". The
+picks were saved between 15:49 and 17:42 UTC. Each is quoted as saved. A note is the owner's text, quoted; it arrived
+through a tool, so anything it asks beyond the card's choices is confirmed with the owner before it is acted on.
+"(rec.)" marks a pick that matches the card's recommendation.
+
+**Picks that differ from the recommendation, and what each changes:**
+
+| Card | Pick | What it changes |
+|---|---|---|
+| `a1-59` | "Make the box save as a variant" | Run D keeps the Summary box and makes it write a role-intro variant |
+| `a1-68` | "Reason code from the server" | A payload change: consumers enumerated first (C-10), run D |
+| `a1-105` | "A second short call for education" | A new LLM call kind: a `PROMPT_VERSION` bump, a catalog entry, a paid before-and-after check; it must land before the calibration |
+| `a1-107` | "Full flow only" | No small changes first; the flow's design is drafted for the owner's confirmation before run D |
+| `a1-113` | "All eighteen fixed" | Run F grows; it may split in two |
+| `a1-177` | "Also build tab-level help". Note: "tab level help would be searchable links to documentation and the assistant?" | A design question back to the owner (round 2) |
+| `a1-227` | "Isolate and block on error". Note: "this one we need to discuss pros/cons to decide" | Discussed, then confirmed in round 2 |
+| `a1-testers` | "Public alpha from the start" | Item 3, the privacy scrub and the CodeQL triage must all be done before the cut |
+| `a1-b-limits` | "Show me each first" | Each limit becomes its own card (round 2) |
+| `a1-b-defer` | "Pull some in (note which)". Note: "need to review these to know which" | Each deferred item becomes its own card (round 2) |
+
+**No pick yet:** `a1-16` (note: "need more information about this to make decision") and `a1-199` (note: "let's discuss
+this for best method"). Both are re-asked in round 2.
+
+**Notes on picks that match the recommendation:**
+
+- `a1-cap-calib`, "$60, both modes". Note: "review this. why did we previously run assemble if it needs run again? did
+  more cells change? if so, run both, but we need to get better at planning these paid runs or find a way to have them
+  run on our subscription for these instead of the API. review this one and all like it."
+- `a1-cap-model`, "$60, confirm each". Note: "same as note aboout evals above. is it possible to manually run these
+  using the subscritpion instead of the API?"
+- `a1-judge`, "Decide at step 9 with the measurement". Note: "sonnet 5.5 or haiku 5.5, but retire 4.5".
+
+**Every other pick matches its recommendation (rec.):** `a1-order` "As proposed"; `a1-merge` "Keep it: I merge each
+morning"; `a1-19` "Close before the cut if nothing recurs"; `a1-209` "(a) Change the degree field in the facts file";
+`a1-c1`, `a1-c3`, `a1-c4`, `a1-c5` "Fix and regenerate"; `a1-c2` "Measure, fix and regenerate"; `a1-c6` "Fix the ones
+not already redone"; `a1-order-prompt` "All three before calibration"; `a1-52` "Yes, code first, paid runs after the
+freeze"; `a1-tiers` "Agent proposes, I confirm here"; `a1-effort` "Keep medium"; `a1-later` "All four before the
+alpha"; `a1-137` "Before the alpha"; `a1-197` "Narrow, apply, check, close"; `a1-cap-regen` "$12"; `a1-cap-probes`
+"$5"; `a1-cap-steps` "$10 a step"; `a1-63` "Advisory wording"; `a1-91` "Show it in all four"; `a1-236` "Containment
+match"; `a1-215` "Migrate to stop reuse"; `a1-201` "Repair once at start-up"; `a1-skills` "File and fix in run D";
+`a1-race` "Reproduce and fix in run E"; `a1-threaded` "Audit and fix in run E"; `a1-72` "Restore it"; `a1-3` "During
+run M, from a checklist"; `a1-216` "Windows and macOS, required once stable"; `a1-217` "Triage, then block new high";
+`a1-171` "Fix ruff, clear by class, then that policy"; `a1-145` "In the alpha; agent drafts, I confirm"; `a1-privacy`
+"Scrub all, leave history alone"; `a1-7` "As recommended"; `a1-licence` "Read and check in run M"; `a1-guards` "Yes,
+all, test first"; `a1-206` "A guard on record paths"; `a1-small` "All in run A"; `a1-223` "Pull into run E";
+`a1-b-fixed` "Close all"; `a1-b-file` "File them in run A"; `a1-b-drop` "Drop them".
+
+**The spend caps these picks set** (each a ceiling the agent stops at, every paid step attended): cell regeneration
+$12; calibration $60 for both modes; the two small checks $5; evaluation steps 4 to 6 $10 a step; the judge comparison
+and the model A/B $60, confirmed before each starts. No cap covers the second education call's check yet (round 2).
+
+**Round 2** is on the same page, cards `a2-*`: the two unpicked cards, the three notes that ask a question, the
+second education call's place in the order, and one card for each limit and each deferred item. Run A's brief waits on
+`a2-227` and the limit cards, because run A does those closes.
+
 ## What changes on approval
 
 - The owner's picks are recorded in this doc on this branch, and the run-A brief is written beside it. One pull
