@@ -342,6 +342,35 @@ line 45 answers so we can unblock". What that settles, from the table put to the
   rule keys on the branch name, so a fix on a branch not named `fix/` is not caught by either half; the plan gate and
   the interrogative pause have no commit-time form.
 
+## Round 3 picks, 2026-12-18
+
+Read from the store after the owner asked for the remaining opens. Saved between 18:53 and 19:05 UTC; quoted as saved.
+
+- `a3-50-where` "Both: local hook and pull-request check"; `a3-50-who` "Required for everyone"; `a3-45` "Commit-time
+  check, plan-gate gap stated as a limit". **Run A's brief is unblocked.**
+- `a3-107-flow` "By rule, empty when unsure"; `a3-107-guard` "Refuse '@' now and build the rename tool before the
+  alpha" (differs from the recommendation: the rename tool joins run D).
+- `a3-145-bare` "Start when installed; check and advise when not"; `a3-145-pip` "Always a private environment";
+  `a3-145-charter` "Amend the clause, same module, same test"; `a3-145-name` "Agent looks it up".
+- `a3-145-index` "Ship the index without measuring" (differs). Note: "the assistant is a key feature and must perform
+  as good as it possibly can with every install type".
+- `a3-41` "Keep it in: draft a design for me first". Note: "the goal here is not to match the job description language
+  too closely, but to match industry standard language for the job field and title. present ideas as to how to
+  approach this efficiently with defferred as a remaining option".
+- `a3-145-data`: no pick. Note: "i lean towards separate with container being the default. what are the consequences
+  of the file sbeing saved in the container. how does a user move a file form the container to their loca file system
+  for editing or viewing?"
+
+**The PyPI lookup the owner asked for** (`curl https://pypi.org/pypi/sartor/json`, 2026-12-18, HTTP 200): the name
+`sartor` is taken. Latest version `0.3.1`; five releases, `0.0.1` uploaded `2026-11-22T02:37:16` to `0.3.1` uploaded
+`2026-11-23T07:57:12`. Its summary begins "Privacy-first resume tailoring: your evidence in, a tailored resume out".
+Its repository link names a GitHub account other than this repository's `origin`. Whether that account is the owner's
+is **not known**. `pyproject.toml:6-7` names this package `sartor` at `1.0.9`. If the project is not the owner's, the
+install guide, `release.yml` and item 145's launcher all assume a name that installs other software.
+
+**Round 4** is on the same page, three cards: `a4-name` (the finding above), `a4-145-data` (the owner's question
+answered, with a backup command proposed), `a4-41` (four approaches to field vocabulary). None blocks run A.
+
 ## What changes on approval
 
 - The owner's picks are recorded in this doc on this branch, and the run-A brief is written beside it. One pull
