@@ -304,6 +304,44 @@ alpha feedback": 4, 24, 42, 43, 71 (with 84 and 97), 114, 230.
 8. Item 107's flow and item 145's design calls are drafted by the agent for the owner's confirmation, before runs D
    and K.
 
+## The owner's go-ahead on the scope recommendations, 2026-12-18
+
+Owner, chat, 2026-12-18, after the round 2 report: "go ahead on the recommendations and present me with item 50 and
+line 45 answers so we can unblock". What that settles, from the table put to the owner in that report:
+
+- **Item 51:** the flake data is collected through runs A to K and the budget is set in run L.
+- **Item 168:** a free measurement, replaying the three logged passes where review caught what the auditor passed.
+- **Item 204:** run E, with the other migration, after a consumer list.
+- **Item 5:** reproduce first in run B; fix only if it still fails.
+- **Item 50 and handoff line 45:** one commit-time check for both. Its shape is the owner's, asked in round 3.
+- **Item 41:** the recommendation was to reconsider pulling it in. That is not read as an answer; it is asked again
+  in round 3 (`a3-41`).
+
+**Round 3** is on the same page, cards `a3-*`, 12 of them:
+
+- `a3-50-where`, `a3-50-who`, `a3-45`: the commit-time check. Run A's brief waits on these three.
+- `a3-41`: field vocabulary, deferred again or designed.
+- `a3-107-flow`, `a3-107-guard`: the first-run naming flow, drafted for run D.
+- `a3-145-bare`, `a3-145-pip`, `a3-145-data`, `a3-145-charter`, `a3-145-name`, `a3-145-index`: the launcher's open
+  design calls, drafted for run K.
+
+**The commit-time check as proposed** (read from code on 2026-12-18, not built):
+
+- `scripts/enforcement/adapters/git_hook.py` routes seven guards at `pre-commit`; `require_evidence_before_fix` and
+  `require_consumer_enumeration` are not among them (item 50's `## Observed`, still true).
+- Both guards' decisions already live in functions that take a file path and read the branch themselves
+  (`scripts/enforcement/guards/require_evidence_before_fix.py`, `decide`; `require_consumer_enumeration.py`,
+  `decide`), so a `git_precommit_check` for each loops the staged paths through the same decision. No rule is
+  restated.
+- The pull-request half extends `scripts/enforcement/ci_backstop.py`, which CI's `quality` job already runs
+  (`.github/workflows/ci.yml:66`), to judge the pull request's changed files against its head branch name.
+- `tests/test_enforcement_coverage.py` and `docs/governance/enforcement.md` §"Enforcement reach" both pin the present
+  gap, so both change in the same commit.
+- **Limits, stated:** the check judges a finished change, so the ordering C-7 and C-10 ask for (write it down first)
+  is not enforced outside Claude Code; the local hook binds only a clone with `core.hooksPath` set; the fix-branch
+  rule keys on the branch name, so a fix on a branch not named `fix/` is not caught by either half; the plan gate and
+  the interrogative pause have no commit-time form.
+
 ## What changes on approval
 
 - The owner's picks are recorded in this doc on this branch, and the run-A brief is written beside it. One pull
