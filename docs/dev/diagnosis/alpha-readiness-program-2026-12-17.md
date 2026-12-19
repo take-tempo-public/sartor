@@ -1,6 +1,6 @@
 # The alpha-readiness program, 2026-12-17
 
-> **Status:** a proposal for the owner, with the owner's picks pending on the decisions page. No item's status was changed here.
+> **Status:** the owner's picks are recorded below and the revised program was approved as a plan on 2026-12-18. No item's status was changed here; the runs do that.
 > **Branch:** `docs/alpha-readiness-program`, cut from `main` at `c0c0942d` (run `loop-2026-12-18` merged as PR #292).
 
 ---
@@ -37,6 +37,8 @@ if necessary) to get us to release readiness". The note and the pick disagree. C
 the full-name and account-path lines (16 and 40) beside it.
 
 ## The run sequence
+
+**Superseded on 2026-12-18** by "The program as revised" below; kept as the 2026-12-17 proposal.
 
 One branch and one pull request a run, sequential, each merged by the owner on `ci_wait` exit 0 (card `a1-merge`). The
 order is card `a1-order`'s proposal. Spend is "none" unless named; every paid step runs attended under the paid
@@ -444,6 +446,69 @@ put to them, "let's run with this for the alpha".
 
 **Round 5** is on the page, cards `a5-*`: signing the starter files, whether Linux gets a starter for the alpha, and whether the Windows and macOS CI you picked in round 1 is still
 wanted now that users run one Linux image.
+
+## The program as revised, 2026-12-18 (current)
+
+The owner approved this revision as a plan on 2026-12-18. It replaces the run table under "The run sequence" above,
+which stays as the record of what was proposed on 2026-12-17. Run A1's brief is
+`docs/dev/diagnosis/run-loop-2026-12-19.md`.
+
+### The owner's answers at the planning session (question dialogs, 2026-12-18)
+
+- **First run:** "Developer friction first".
+- **Signing:** "i will not pay for the apple developer fee. we need a method that a user can install themselves
+  without the grace of apple or anyone else". Then, on the method proposed: "One pasted line, then an icon
+  (Recommended)". No signing, no fees.
+- **Linux:** "Yes, same one-line install (Recommended)".
+- **CI systems:** "Starter tests and the image check only (Recommended)". This replaces the round 1 pick on item 216.
+- **Earlier, in chat:** the note to the other project's author is not part of this project. It is removed from the
+  doc and the page (`3942c694`), and nothing in this plan touches it.
+
+### The install method, as decided
+
+1. The install page shows one line per system. The person pastes it into Terminal (macOS, Linux) or PowerShell
+   (Windows) and presses Enter. A pasted line fetches the starter without the "downloaded" flag that triggers the
+   system's block. **Not tested yet**; the install run proves it on real machines.
+2. The starter checks the system floor, finds or installs a container engine (Podman; Podman Desktop's installer on
+   Windows and macOS, the package manager on Linux), fetches the image by version from GitHub's registry, creates the
+   data volume, takes the API key once into the data folder, starts the app and opens the browser.
+3. It puts a Sartor icon on the desktop. From then on the icon starts the app; the starter also stops, updates, backs
+   up and restores.
+4. CI: one required check that the image builds, starts and makes a PDF; each starter tested on its own system, with
+   the engine stubbed where a runner cannot run one.
+5. **The gate for the cut:** one non-technical person on Windows and one on a Mac install unaided while the owner
+   watches. If the engine step stops them, a bundled installer becomes the next piece of work.
+
+### The revised run sequence
+
+One branch and one pull request a run, in this order, each merged by the owner on `ci_wait` exit 0. Run A is split in
+three because the picks roughly tripled it, and the last run did five units in a night. Sizes are estimates.
+
+| Run | Contents | Spend |
+|---|---|---|
+| **A1. Board and small tooling** | Close as fixed: 2, 46, 56, 60, 65, 85, 139, 218, and 98 after its wording fix. Close as accepted limits: 48 (with a job time limit), 67, 70, 73, 81, 83, 221. File the handoff lines with no item (20, 22, 26, 27, 46, 61, 68); drop the settled lines. Small fixes: 82, 224, 79, 47, line 46's closing check, line 49, the run-queue card history, 49's temp-file litter. Write the paid-run rule into `docs/dev/unattended-runs.md`. | none |
+| **A2. Guards** | 53, 226, 229, 234, 169; 227 as isolate and block on error, with a named message and a malformed-input test for every guard; 206's guard on record paths; 77's stub guard for browser tests. Each with a failing test first. | none |
+| **A3. Commit-time check and the gate** | Items 50 and line 45: the two rules at `pre-commit` and in the pull-request check, required for everyone, with the limits stated; `enforcement.md`, the coverage test and one paragraph in `CONTRIBUTING.md`. 52's narrow fix. Line 44's stamp check; 58's warning; 178's quoted-text check for wiki line cites. | none |
+| **K1. Install proof** | The starters for Windows, macOS and Linux; backup and restore; the index built into the image; the image check and starter tests in CI; item 145 and item 216 rewritten; the install guide rewritten without PyPI. Ends with an **attended** real-machine test on the owner's Windows machine. The release workflow's PyPI job is changed only with the owner present. | none |
+| **B. Evaluation prep** | 209's code half; builder fixes for the six fault classes; the freeze code; the synthetic-set consumer list; the tier proposal; step 4's run-size flags; the second education call (105); the field-vocabulary instruction and its measure (41); item 5's reproduction; the subscription-judge study (free); 184's scope and 137's frontmatter. | none |
+| **C. Evaluation paid, attended** | 207 and 235 checks and prompt changes; 220; 105's check; cell regeneration; calibration in both modes, once, under the paid-run rule; tiers confirmed; retire the synthetic set; freeze `golden-v1` (closes 194). | caps: $12, $60, $5, $3 |
+| **D1. Product correctness** | 59, 63, 68 (consumer list first), 69, 91, 228 with 64, 236; pending and retired skills in the prompt; the Edit drawer help; 201; 177 points 8, 10, 13; 74's test; delete messages and leftovers (line 37); example-named profiles (line 38); 90's import check; the bring-your-own guide for the real suite (16). | none |
+| **D2. First run and documents** | 107's naming flow (name read by rule, `@` refused) and the rename tool for existing profiles; 92's bullet fonts with a before-and-after review; 88's end-to-end template test. | none |
+| **E. Concurrency and data** (`fix/*`, evidence first) | 61's upgrade tests first; 177 point 12; the Save race; 215's migration; 204's migration; 223. | none |
+| **F1, F2. Console UX** | 113's six majors, then its twelve minors; 197; 72; tab-level help (description, guide links, assistant button). | none |
+| **G, H, I. Evaluation steps 4 to 6** | 184, 185, 186, one run each. | $10 a step |
+| **J. Evaluation steps 7 to 10** | 187, 188, 190; 189 attended (Haiku 5.5 against Sonnet 5.5, Haiku 4.5 once as baseline); 137's model move. | $60, confirmed each |
+| **L. Security and dependencies** | 217 and PR #264's alerts; the vulnerability notice; 171 from the ruff finding; 51's budget from the data collected since run A1; 168's free replay. | none |
+| **M. Release readiness** | Full wiki pass and 231; compliance witness; licences; the privacy scrub; the onboarding audit; 199's key-free monthly check; memory (7, 176); the alpha test plan; epic 19's close; item 3's checklist without PyPI. | none |
+| **K2. Install test** (attended) | The two-person install test. Then the owner's console steps and the cut. | none |
+
+**Every unattended run is watched by the read-only monitor** in its own worktree, as the last three runs were: the
+setup and prompt are in `docs/dev/unattended-runs.md`, "The monitor: a read-only status report every 30 minutes". Each
+run's brief names the run id to put in that prompt, and each sitting includes starting it.
+
+Seventeen runs, where the earlier table had thirteen. K1 sits straight after the A runs because it is the largest
+unknown and its real-machine test needs the owner. Still deferred until alpha feedback: 4, 24, 42, 43, 71, 84, 97,
+114, 230.
 
 ## What changes on approval
 
