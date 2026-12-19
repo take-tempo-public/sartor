@@ -425,7 +425,7 @@ put to them, "let's run with this for the alpha".
 | `a4-145-data` "Separate, container default, with backup and restore" | Container only; backup and restore stay, in the starter |
 | `a3-145-index` "Ship the index without measuring" | Stands: the index is built into the image |
 | `a3-145-charter` "Amend the clause, same module, same test" | To re-check in run K: a starter outside the app may need no amendment |
-| `a3-145-name`, `a4-name` | The lookup is done; PyPI is not used. Contacting the other project's author is still open |
+| `a3-145-name`, `a4-name` | The lookup is done; PyPI is not used |
 | `a1-3` (the owner's console steps) | The PyPI publisher setup drops out; the registry and release steps stay |
 | Item 145's design (launcher package, two backends, three wrappers) | Rewritten in run K around the starter |
 
@@ -442,8 +442,7 @@ put to them, "let's run with this for the alpha".
 - **Not tested:** Podman Desktop's own install on Windows and on macOS 13 or later; rootless Podman; the image as CI
   builds it; Docker.
 
-**Round 5** is on the page, cards `a5-*`: signing the starter files, whether Linux gets a starter for the alpha,
-whether to contact the other project's author, and whether the Windows and macOS CI you picked in round 1 is still
+**Round 5** is on the page, cards `a5-*`: signing the starter files, whether Linux gets a starter for the alpha, and whether the Windows and macOS CI you picked in round 1 is still
 wanted now that users run one Linux image.
 
 ## What changes on approval
