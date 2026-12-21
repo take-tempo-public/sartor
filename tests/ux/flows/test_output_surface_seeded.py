@@ -2,8 +2,9 @@
 
 Covers the v1.0.5 output surface (WYSIWYG preview = download) by reusing the
 just-shipped prior-app-resume feature: seed an already-generated application
-(run + a context file carrying `last_generated_json_resume`), click the prior
-app → "Resume in wizard" → Step 6, and assert the styled résumé renders in
+(run + a context file carrying `last_generated_json_resume`), open the prior
+app's detail modal (by JS, not a click: item 73) → "Resume in wizard" → Step 6,
+and assert the styled résumé renders in
 the preview iframe and the download control is present.
 
 No LLM and no generate machinery (no doc render, no ATS, no nested Chromium):

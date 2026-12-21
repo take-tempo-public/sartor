@@ -264,6 +264,10 @@ def drift_count(repo_root: Path = REPO_ROOT, sha: str | None = None) -> int | No
     false-positive gate trips before this filter existed
     (`docs/dev/diagnosis/wiki-freshness-relevance-classification.md`).
 
+    **Known limit (item 81, accepted 2026-12-18):** a deleted wiki-relevant path counts
+    exactly like an added or changed one. It leaves the figure only when a coverage record
+    lists it with `blob: null` (an inspected deletion) or the checkpoint moves past it.
+
     None as for `coverage`.
     """
     cov = coverage(repo_root, sha)

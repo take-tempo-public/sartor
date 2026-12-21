@@ -924,7 +924,8 @@ Key invariants:
   body. Absent → the legacy Sonnet `generate()` call fires instead. The
   wizard can't get there: Step 5 stays locked until the server reports a
   frozen composition (`static/app.js:7094`). Only a direct
-  `POST /api/generate` reaches the legacy branch (item 67, watching).
+  `POST /api/generate` reaches the legacy branch (item 67, accepted as a limit
+  on 2026-12-18).
 
 ---
 

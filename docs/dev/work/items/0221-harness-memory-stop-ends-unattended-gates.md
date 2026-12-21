@@ -3,9 +3,9 @@ schema = 1
 id = 221
 kind = "item"
 title = "The session harness stops a background gate for low memory: three unattended runs, no mechanism"
-status = "open"
+status = "closed"
 decision_owner = "user"
-branches = ["feat/unattended-run-method"]
+branches = ["feat/unattended-run-method", "chore/run-loop-2026-12-19"]
 refs = [
   "docs/dev/unattended-runs.md",
   "docs/dev/diagnosis/overnight-run-2026-12-08.md",
@@ -16,6 +16,8 @@ refs = [
   "scripts/gate.py",
 ]
 summary = "The harness stopped a gate for low memory in the runs of 12-08, 12-09 and 12-13. A retry rule is agreed; no guard."
+closure_exception = "owner, 2026-12-18 -- accepted as a limit, no fix. Round 2 card for this item: \"Accept as a limit\" (docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md, 'Round 2 picks, 2026-12-18', 'Limits, one by one'; the doc does not print that card's id). Round 1 card `a1-b-limits`: \"Show me each first\". C-11: no mechanism stops the harness's stop; the two proposed limit only what a stop leaves behind, and the owner accepted that."
+resolution = "Accepted as a limit: no mechanism stops the harness's low-memory stop. The retry rule in docs/dev/unattended-runs.md is now stated there as unenforced and accepted."
 ```
 
 Filed on 2026-12-14 from the review of the unattended-run method. It is a recurrence (charter C-11): the same stop is
@@ -91,3 +93,11 @@ Quoted from `docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`, which qu
 - `a1-b-limits` (round 1, "The owner's picks, 2026-12-18"): "Show me each first". Each limit became its own card in round 2. This item is on the card's list ("Accept as documented limits").
 - Its round 2 card (round 2, "Round 2 picks, 2026-12-18", "Limits, one by one"): "Accept as a limit".
 - **Run:** A1, close as an accepted limit (unit `limits`), per the revised run sequence ("The program as revised, 2026-12-18 (current)").
+
+### 2026-12-20 -- closed as an accepted limit (run `loop-2026-12-19`, unit `limits`)
+
+The owner's pick on this item's round 2 card: "Accept as a limit" (`docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`, "Round 2 picks, 2026-12-18", "Limits, one by one"; the doc does not print the card's id). Round 1 card `a1-b-limits`: "Show me each first". Both recorded on this item by unit `picks`. Evidence: `docs/dev/diagnosis/run-loop-2026-12-19/limits.md`.
+
+- `docs/dev/unattended-runs.md`, "When the harness stops a gate for low memory", now ends with an "Unenforced, and accepted as a limit" paragraph naming this item. The rule itself was already there.
+- Charter C-11, stated: this item is a recurrence closed with no mechanism. Nothing in the repo can stop the harness's stop, and the two mechanisms proposed here (both under "Proposed, not adopted") only limit what a stop leaves behind. The owner's pick accepts that.
+- `decision_owner` is `user`: closed on the owner's pick quoted above.

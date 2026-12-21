@@ -380,6 +380,11 @@ A mechanism in the repo for this machine's memory is out of scope by the owner's
 [`handoffs/chore-agent-doc-drift.md`](handoffs/chore-agent-doc-drift.md): the cause is the
 shared laptop. So this page proposes no change to the gate.
 
+**Unenforced, and accepted as a limit.** No guard checks this rule, and nothing in the repo can
+stop the harness's stop; the two mechanisms item 221 proposed limit only what a stop leaves
+behind (both under "Proposed, not adopted"). The owner accepted that as a limit on 2026-12-18,
+and item 221 is closed on it.
+
 ## The run log
 
 One file per run, `docs/dev/diagnosis/unattended-run-<date>.md`, appended as each step

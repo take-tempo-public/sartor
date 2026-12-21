@@ -24,7 +24,14 @@ class PriorAppsPage(BasePage):
     """
 
     def open_detail(self, app_id: int) -> None:
-        """Open an application's detail modal directly, by id."""
+        """Open an application's detail modal directly, by id.
+
+        **Known limit (item 73, accepted 2026-12-18):** this calls the page's JS, so a
+        test that opens the modal here (directly or through `resume_application`) does
+        not cover the click into it. Two tests click a Pipeline row instead:
+        `test_20260707_recruiter_roster_pipeline.py::test_pipeline_board_groups_by_status_and_switches_candidate`
+        and, for a retired row only, `test_20261208_pipeline_show_retired.py`.
+        """
         self.page.evaluate("(id) => _showApplicationDetail(id)", app_id)
         self.page.wait_for_selector(PriorApps.MODAL, state="visible", timeout=DEFAULT_TIMEOUT_MS)
 
@@ -43,10 +50,11 @@ class PriorAppsPage(BasePage):
         btn.click()
 
     def resume_application(self, app_id: int) -> None:
-        """Navigate card → detail modal → 'Resume in wizard' to rehydrate the wizard.
+        """Open the detail modal, then click 'Resume in wizard' to rehydrate the wizard.
 
-        Rehydrates at the application's FURTHEST step with data — Step 1 (analyze)
-        through Step 6 (download), not only Step 6 (#4 robustness).
+        The modal opens by JS, not a click (see `open_detail`). Rehydrates at the
+        application's FURTHEST step with data — Step 1 (analyze) through Step 6
+        (download), not only Step 6 (#4 robustness).
         """
         self.open_detail(app_id)
         self.resume()
