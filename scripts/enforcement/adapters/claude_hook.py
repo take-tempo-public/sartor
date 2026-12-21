@@ -86,6 +86,43 @@ def dispatch(name: str, payload: dict[str, Any]) -> GuardResult:
     return claude_check(payload)
 
 
+def run_guards(order: tuple[str, ...], payload: object) -> list[GuardResult]:
+    """Run every guard in ``order``, each isolated: one guard's exception is that guard's block.
+
+    Item 227 (the owner's picks ``a1-227`` and ``a2-227``): a dispatcher that let a guard's
+    exception escape skipped every guard after it and exited 1, which the harness reads as a
+    non-blocking error, so the call went ahead. A guard that cannot decide now refuses. The
+    message names the guard, its module and the exception class, never the exception's text,
+    which can quote the payload. A payload that is not a JSON object reaches no guard.
+
+    The cost of the pick, stated: a guard with a bug refuses every call its matcher sees until
+    the guard is fixed. The owner's ``!`` prompt commands do not pass through PreToolUse hooks,
+    so ``! git checkout -- <module>`` is the one-step repair the message names.
+    """
+    if not isinstance(payload, dict):
+        return [
+            GuardResult.block(
+                f"BLOCKED (dispatcher): the hook payload is not a JSON object "
+                f"(got {type(payload).__name__}), so no guard can decide it (item 227)."
+            )
+        ]
+    results: list[GuardResult] = []
+    for name in order:
+        try:
+            results.append(dispatch(name, payload))
+        except Exception as exc:  # item 227: any guard error is that guard's block
+            module = _GUARD_MODULES.get(name, "").replace(".", "/") + ".py"
+            results.append(
+                GuardResult.block(
+                    f"BLOCKED ({name}): the guard raised {type(exc).__name__}, so it could not "
+                    "decide, and a guard that cannot decide refuses (item 227).",
+                    f"The guard is {module}. If it is broken, the owner can revert it from the "
+                    f"prompt with `! git checkout -- {module}`, which no hook sees.",
+                )
+            )
+    return results
+
+
 def main(argv: list[str]) -> int:
     """CLI entry point: `argv[1]` is the guard name, stdin is the PreToolUse payload."""
     if len(argv) != 2:

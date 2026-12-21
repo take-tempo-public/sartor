@@ -62,8 +62,12 @@ _GUARD_ORDER: tuple[str, ...] = (
 
 
 def run_all(payload: dict[str, Any]) -> list[GuardResult]:
-    """Run every guard in `_GUARD_ORDER` against `payload`; never short-circuits."""
-    return [claude_hook.dispatch(name, payload) for name in _GUARD_ORDER]
+    """Run every guard in `_GUARD_ORDER` against `payload`; never short-circuits.
+
+    Each guard runs isolated (item 227): a guard that raises is a block naming it, and every
+    guard after it still runs (`claude_hook.run_guards`).
+    """
+    return claude_hook.run_guards(_GUARD_ORDER, payload)
 
 
 def main(argv: list[str]) -> int:
