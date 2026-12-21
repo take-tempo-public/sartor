@@ -110,3 +110,7 @@ That is the hook exiting 1 on a traceback, which the harness reads as a non-bloc
   call, so the error path writes no file there.
 - The live hooks run from this tree, so this session's own Bash and edit calls passed through the new runner from
   the moment it was written; none was refused.
+- Mutation check (a detached worktree of `65b148b2` in the scratch folder, removed after; one mutant at a time in
+  `run_guards`, the new test file run with `-x`): an error made an allow, the not-an-object check removed, the
+  exception's text put in the message, the guard's name dropped from it, and a `break` after the first error. **All
+  five killed.**
