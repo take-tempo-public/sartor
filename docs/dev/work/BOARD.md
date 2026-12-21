@@ -2,7 +2,7 @@
 
 Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-edited. Regenerate with `python -m scripts.work_items board --write`.
 
-**Open 8 / 10 ceiling** | Blocked 29 | Deferred 13 | Watching 43 | Epics 7 | Closed 152
+**Open 8 / 10 ceiling** | Blocked 29 | Deferred 13 | Watching 44 | Epics 7 | Closed 152
 
 ## Open
 
@@ -90,6 +90,7 @@ Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-e
 - **238** -- GitHub's vulnerability notice and the open Dependabot pull requests have not been looked into (`user`) -- 44 open Dependabot alerts (6 critical, 15 high) and 20 open Dependabot PRs; none triaged. Run L.
 - **239** -- PR #264 merged with CodeQL red: six new alerts, two of them errors, never looked at (`agent`) -- CodeQL check run 151230252899 on #264: two assert-with-side-effect errors in tests, four unused globals. Run L.
 - **243** -- The DDaT ladders and the OGL v3.0 text are unread, and live prose uses the O*NET name in the possessive (`agent`) -- Read the other DDaT ladders and the OGL text before relying on them; check the O*NET possessive rule and its 5 uses.
+- **246** -- run-unit-orientation.md says to start the gate "in the background" and names no method; n1-baseline-pipeline.md names one and forbids the harness's background mode (`agent`) -- Two pages a unit reads disagree on how to launch the gate; the orientation should cite the one method.
 
 ## Epics
 

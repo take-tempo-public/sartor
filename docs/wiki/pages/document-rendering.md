@@ -211,10 +211,12 @@ off-list font escapes `[synthesis]`.
 ## `.pdf` — Playwright Chromium
 
 [`pdf_render.py:render_pdf`](../../../pdf_render.py) renders the JSON Resume dict
-through a Jinja2 HTML template + persona CSS, writes the result to a temp file in the
-template's own directory (so the relative `<link href="...css">` resolves under
-Chromium's file:// same-origin), and prints via headless Chromium `page.pdf()`
-(Letter, fixed margins). The HTML companion (the `.html` sibling of the `.docx`) is
+through a Jinja2 HTML template + persona CSS to a string, opens the template's own
+`file://` URL in headless Chromium, then replaces that document with the rendered HTML
+via `page.set_content`, which keeps the URL (so the relative `<link href="...css">`
+resolves against the template's folder), and prints via `page.pdf()` (Letter, fixed
+margins). No file is written beside the template; it once wrote a `tmp*.html` there,
+which a killed render left behind (item 49). The HTML companion (the `.html` sibling of the `.docx`) is
 resolved by
 [`docx_to_persona_html.py:resolve_companion_html`](../../../docx_to_persona_html.py),
 which generates the companion lazily when absent AND regenerates it when a

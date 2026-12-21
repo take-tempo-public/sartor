@@ -4092,3 +4092,27 @@ unfixed certification-requirement defect (item 194).
 - **Review** (orchestrator): the stale anchor itself, found by reading the paragraph against the moved code.
 
 **Coverage ledger:** one record, `--tip 7416d91a`: `career_assets.py` edited, the rest verified-no-edit. **Checkpoint:** not advanced (scoped pass).
+
+## 2026-12-20 — scoped close-out pass, `chore/run-loop-2026-12-19` (three passages edited)
+
+**Mode:** scoped, the branch's own diff `origin/main...HEAD` (`4ce70185`, whose tree is `2fad5753`'s, to `d0c0aa2a`). **Wiki-relevant paths** (`is_wiki_relevant()` over the diff, 12): `app.py`, `blueprints/generation.py`, `hardening.py`, `pdf_render.py`, `scripts/ci_wait.py`, `scripts/wiki_freshness.py`, `scripts/work_items.py`, `docs/dev/architecture.md`, `docs/dev/run-unit-orientation.md`, `docs/dev/tooling.md`, `docs/dev/unattended-runs.md`, `docs/dev/work/SCHEMA.md`.
+
+**Edited** (by the orchestrator, no scribe):
+- `pages/document-rendering.md`, `.pdf` section: it said `render_pdf` writes the rendered HTML to a temp file in the template's folder. False since item 49 (`pdf_render.py:render_pdf` now opens the template's `file://` URL and `set_content`s the HTML; no file is written). Rewritten to the new mechanism.
+- `pages/code-module-map.md`, the `scripts/work_items.py` row: added item 242's rule for closing a `decision_owner = "user"` item and its grandfather set, and item 82's one header population; three symbol cites added. Unit `tools1` left this row for this pass.
+- `pages/code-module-map.md`, the `scripts/ci_wait.py` row: added item 224's non-`main` base (exit 4) and item 79's read retries; three symbol cites added. Unit `tools2` left this row for this pass.
+
+**Verified no-edit:**
+- No page cites a line of any of the 12 files (a scratch map of every `path:line` cite through the diff's hunks found none); the wiki cites them by symbol.
+- `pages/diagnostics-console.md:319-321` says Flask's `run()` defaults `threaded=True`: still true; `app.py` now also names it.
+- `pages/context-set-contract.md` and `pages/iteration-audit-chain.md` describe `hardening.py:context_transaction`'s behaviour, not the docstring sentence about `app.run` that changed.
+- `blueprints/generation.py` and `docs/dev/architecture.md` changed docstrings and one status word about the legacy direct `POST /api/generate` path; no page describes that path's status (grep for "legacy fallback", "direct POST").
+- `pages/docs-information-architecture.md` cites `docs/dev/tooling.md` as the roster a doc must match; the sixth over-block bullet changes no roster.
+- No page names `run-unit-orientation`, `unattended-runs`, `run_queue` or `wiki_freshness` (grep over `docs/wiki/pages/`); `consistency-tracks-enforcement.md`'s closure-bar paragraph is a dated measurement of the escalations, and item 242 does not contradict it.
+
+**Catches, kept apart:**
+- **Cite check** (`wiki_cites --base HEAD --strict-removed`): "OK (0 violation(s), 0 removed cite(s) listed)", before and after the correction.
+- **Auditor** (Sonnet `wiki-grounding-auditor`, fresh context, the three passages): 13 SUPPORTED / 0 DRIFTED / 1 UNSUPPORTED. The UNSUPPORTED: "Each read-only `gh` call is tried up to three times": the `gh pr checks --watch` call in `ci_wait.py:_run` does not go through `_gh_read`. Confirmed by grep (five `_gh_read(` sites; the watch is a raw `subprocess.run`), narrowed to the five captured reads, and re-audited by a second fresh auditor: 6 SUPPORTED / 0 / 0.
+- **Review** (orchestrator): the stale temp-file sentence in `document-rendering.md`, found by reading the page against item 49's diff; and a looser first wording of the correction ("re-entered until the deadline"), tightened to "run again while a required check is unsettled, up to the deadline" before the re-audit.
+
+**Coverage ledger:** one record, `--tip d0c0aa2a`: `pdf_render.py`, `scripts/ci_wait.py`, `scripts/work_items.py` and `docs/dev/work/SCHEMA.md` edited, the rest verified-no-edit. **Checkpoint:** not advanced (scoped pass).

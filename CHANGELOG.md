@@ -13,6 +13,43 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed: rendering a PDF no longer writes a temporary file into the template's folder (`chore/run-loop-2026-12-19`, item 49)
+
+- **Why.** `pdf_render.render_pdf` wrote the rendered page as a `tmp*.html` file beside the template, so its relative stylesheet link resolved, and deleted it afterwards. A render killed before the delete left the file in `personas/bundled/`, where it showed up as an untracked file.
+- **What changed.** The browser opens the template's own file and the rendered page is put in place in memory, which keeps the template's address, so the stylesheet still loads and no file is written. Old and new code gave the same words, positions and fonts on all four bundled templates. Two tests: no file appears in the template's folder, and a real-browser render still applies the template's stylesheet.
+- **Not changed.** `render_cover_letter_pdf` still writes a temporary `.html`, to the system's temporary folder.
+
+### Changed: `ci_wait` retries a failed `gh` read, prints safely, and names a pull request whose base is not `main` (`chore/run-loop-2026-12-19`, items 79 and 224)
+
+- **Why.** One failed `gh` read (a TLS error, say) ended the wait at once with exit 2, and a log line the console could not encode turned a red check into exit 2 as well (item 79). A pull request stacked on another branch gets no CI, because `ci.yml` runs only for a base of `main`, and `ci_wait` watched it anyway (item 224).
+- **What changed (developer tooling, no product change).** Every read-only `gh` call is tried three times, 5 seconds apart, with one line printed per retry. Output goes through UTF-8 with unencodable characters replaced. A pull request whose base is not `main` gets one line naming the base and a new exit code, 4 ("NOT GREEN - base is not main"), with no watch. The last line keeps its shape, `ci-wait: <VERDICT> (exit N)`, and `run_queue.py` reads exit 4 as not green. A test ties the expected base to `ci.yml`'s trigger.
+- **Not changed.** The workflow's triggers (item 224's other half, the owner's). A pull request whose base was moved to `main` after it opened still ends in exit 2 when `gh` reports no required checks. `docs/dev/maintainer-lane.md` and the handoff template still list the exits without 4; the close-out's pull request always targets `main`.
+
+### Changed: the merge guard's stale-wiki block says what clears it (`chore/run-loop-2026-12-19`, item 98)
+
+- **Why.** The block said "N file(s) stale vs HEAD" and told the reader to advance `docs/wiki/.last_ingest_sha`. The figure is the un-inspected count, and a scoped wiki pass clears it with a coverage record, which does not move that checkpoint.
+- **What changed (developer tooling, no product change).** `scripts/wiki_freshness.py` holds one sentence, `CLEAR_HINT`: a scoped `/wiki-self-update` plus `python scripts/wiki_freshness.py record`, or a full pass that advances `.last_ingest_sha`. The CLI's STALE line and `block-merge-to-main`'s wiki block both use it, and the block now reads "N un-inspected wiki-relevant file(s) since the last full ingest". When the guard fires is unchanged.
+- **Not changed.** The commit-time reminder still says "changed since the last ingest" (item 245).
+
+### Changed: the board header counts one population, and closing a user-owned item needs the owner's word (`chore/run-loop-2026-12-19`, items 82 and 242)
+
+- **Why.** `BOARD.md`'s header counted Open and Closed over every item file and the other statuses over top-level items only, so the counts did not add up (item 82). `python -m scripts.work_items check` accepted a close of an item whose `decision_owner` is the owner with a bare `verified_by` (item 242).
+- **What changed (developer tooling, no product change).** Every status count in the header is over every file. A closed item owned by the owner needs a `closure_exception`, or a `## Updates` line that holds the word "owner" and a quoted string. Seven earlier closes that do not meet it are listed by number and pinned by a test. `docs/dev/work/SCHEMA.md` states both rules.
+- **Known limit.** The check sees that a quote was written beside the word "owner", not that the owner said it.
+
+### Changed: the browser CI job stops after 30 minutes (`chore/run-loop-2026-12-19`, item 48)
+
+- **Why.** The UX / a11y / PDF job had no time limit, so a hung run would hold the runner for GitHub's 360-minute default. Thirty green runs from 2026-12-16 to 2026-12-21 took 6.2 to 9.6 minutes, median 7.0; the one unexplained slow run on record took 14m49s.
+- **What changed (CI config, no product change).** `timeout-minutes: 30` on that job, with its reason in a comment. `tests/test_ci_workflow_timeouts.py` fails if the limit goes or leaves its bounds.
+
+### Changed: smaller tooling and records from run `loop-2026-12-19` (`chore/run-loop-2026-12-19`)
+
+- **What changed (developer tooling and docs, no product change).**
+  - `scripts/run_queue.py` keeps every unit's card. `show` prints them all, oldest first; the session-start view still prints the newest one only. A queue file written before this still loads.
+  - `app.py` passes `threaded=True` to `app.run`. That is Flask's default for `Flask.run` already, so nothing changes; a test fails if `app.py` stops naming it, and another if Flask drops the default.
+  - The owner's picks of 2026-12-18 are recorded on the 77 items they name. Fifteen items are closed: eight already fixed (2, 46, 56, 60, 65, 85, 139, 218), each with its test seen failing when the fix is undone, and seven accepted as limits (48, 67, 70, 73, 81, 83, 221), each limit now written where a reader meets it. Items 47, 49, 79, 82, 98 and 242 are closed by the fixes above; 47 by an audit and a test that fails on a new unaudited spy clear. Eight items are filed (238 to 245).
+  - `docs/dev/tooling.md` lists a sixth harmless `block-merge-to-main` refusal, which the owner accepted on 2026-12-18. `docs/dev/unattended-runs.md` has the owner's rule for paid runs, "Paid runs: freeze the inputs first", labelled unenforced.
+
 ### Fixed: reviewing imported education is stricter, and the import says how many entries wait for review (`chore/run-loop-2026-12-18`, item 236)
 
 - **Why.** Three findings from PR #264's review (`docs/dev/blast-radius/education-import-review.md:134-146`). The education update route accepted any `is_active` / `is_pending_review` value, so a rejected entry could be switched back on or a typed entry marked pending, and it read the string `"false"` as true. The import message counted entries waiting for review from `education_created`, which mixed them with accepted ones. An institution name had no length limit.
@@ -70,7 +107,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Why.** Only a full wiki pass moves `docs/wiki/.last_ingest_sha`. The scoped pass each branch runs at close-out inspects its own slice and records that in `docs/wiki/log.md` prose, which no gate reads, so the freshness figure only grew between full passes. On `main` at `003aed45` it read 48 files, and the number could not say how many of them a scoped pass had already inspected.
 - **What changed (developer tooling, no product change).** A scoped pass now appends a record to `docs/wiki/coverage.jsonl` with `python scripts/wiki_freshness.py record`: the paths it inspected, each verdict (`edited` / `verified-no-edit`) and each path's blob at the inspected commit, read by the tool. `scripts/wiki_freshness.py` prints `N relevant / M covered / K un-inspected`, and the merge gate and the commit reminder use K. A path stays covered while its content matches a record, so a later edit makes it count again. A ledger line that does not parse covers nothing (so the merge gate counts every path) and makes the CLI exit 1. `.last_ingest_sha` stays the full-pass anchor.
 - **The handoff's drift figure is generated, never typed.** `python scripts/wiki_freshness.py --json` and `--line` print the figure at one commit (`--at`, default `HEAD`), read from git alone: the anchor and the ledger as committed there. The handoff template asks for that line in "What just landed", through a new `<!-- generated-line: wiki-freshness -->` marker. `scripts/verify_doc_template.py` recomputes the line at the commit it names and refuses a handoff whose line is missing, edited, doubled or measured at another commit than its stamp or carried by a doc with no stamp, and one that types a drift figure anywhere else (`N commits behind` beside the wiki, `N un-inspected`, `N file(s) changed since the last ingest`). Run over the 214 committed handoffs, that last check hits 2 lines, both real typed figures. Handoffs stamped before the marker are checked against their own template and are not asked for the line. At `--event consumed`, a handoff unchanged since its last `generated` event is not checked for the line again: it passed then, and the check applies the current relevance rules, so a later rule change would otherwise refuse it (item 232).
-- **Not changed yet.** The ledger starts empty, so the figure was 48 / 0 / 48 when this was built, the same 48 as before; the wiki now cites `scripts/wiki_freshness.py`, so that script counts as wiki-relevant too. The merge guard's and the reminder's wording still say "changed since the last ingest". A paraphrased figure ("about fifty files out of date") passes the check.
+- **Not changed yet.** The ledger starts empty, so the figure was 48 / 0 / 48 when this was built, the same 48 as before; the wiki now cites `scripts/wiki_freshness.py`, so that script counts as wiki-relevant too. The merge guard's and the reminder's wording still say "changed since the last ingest"; run `loop-2026-12-19` (`chore/run-loop-2026-12-19`) changed the guard's, and the reminder's is item 245. A paraphrased figure ("about fifty files out of date") passes the check.
 
 ### Added: Dependabot watches the Docker base image (`chore/dependabot-docker-entry`, item 218)
 
