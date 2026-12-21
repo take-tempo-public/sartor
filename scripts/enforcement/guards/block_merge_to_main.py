@@ -88,12 +88,18 @@ segment by its command word:
   * anything else -- interpreters (`bash -c`, `python`), `eval`, `xargs`, `sudo`, a brace
     group -- gets the raw regexes on that segment, widened to allow global options.
 
-Heredoc bodies are cut out before splitting and always get the raw regexes, since a body may
-be executed by whatever reads it. A command the splitter cannot model (`$(...)`, backticks,
-subshells, an unclosed heredoc) gets the raw regexes on the whole text, as before. So the
-parser can stop over-blocking only where the text is provably an argument to a command that
+Heredoc bodies are cut out before splitting and get the raw regexes, since a body may be
+executed by whatever reads it. The one exception (item 229, run `a2-guards`): in a line where
+every segment is a text-only command or a `cd`/`pushd`/`popd` and no `$(` or backtick runs
+(`_runs_nothing`), a body is only text and is not judged, unless its delimiter is unquoted and
+it holds a `$(` or a backtick, which the shell runs whatever reads the body. Before that, the
+word `cd` anywhere in a body fed to `cat` made the place unknown and blocked a later merge line,
+even in prose. A command the splitter cannot model (`$(...)`, backticks, subshells, an unclosed
+heredoc) gets the raw regexes on the whole text, as before. So the parser can stop
+over-blocking only where the text is provably an argument to, or the input of, a command that
 cannot execute it; everywhere it is unsure, it fails closed. **Known limit (C-0):** a heredoc
-body that merely *mentions* a merge to main (Python source, prose) still blocks.
+body fed to something that can run it (a shell, Python) that merely *mentions* a merge to main
+(Python source, prose) still blocks.
 
 **Judged by where the merge lands, not by the word `main` (item 210, `fix/merge-guard-direction`).**
 A parsed `git merge` used to block whenever an argument contained `main`, wherever it ran, and
@@ -190,8 +196,10 @@ _MSYS_DRIVE_RE = re.compile(r"^/([A-Za-z])(?=/|$)")
 # short on purpose. `sed` (GNU `e`), `awk` (`system()`), `find -exec` and `xargs` CAN execute,
 # so they are absent and get the raw regexes.
 _TEXT_ONLY_COMMANDS = frozenset(
-    {"grep", "egrep", "fgrep", "rg", "echo", "printf", "cat", "head", "tail", "wc", "less"}
+    {"grep", "egrep", "fgrep", "rg", "echo", "printf", "cat", "head", "tail", "wc", "less", "tee"}
 )
+# What the shell runs inside an unquoted heredoc body (`<<EOF`, not `<<'EOF'`), whatever reads it.
+_BODY_SUBSTITUTION_RE = re.compile(r"\$\(|`")
 
 # git global options that consume the NEXT word as their value (`git -C <path> merge`).
 # Others (`--no-pager`, `-P`, `--git-dir=<x>`) are a single word.
@@ -366,31 +374,32 @@ class _Verdict:
                 self.push_main = True
 
 
-def _cut_heredocs(command: str) -> tuple[str, list[str]] | None:
-    """`(command_without_heredoc_bodies, bodies)`, or `None` if a heredoc never closes.
+def _cut_heredocs(command: str) -> tuple[str, list[tuple[str, bool]]] | None:
+    """`(command_without_heredoc_bodies, [(body, delimiter_quoted), ...])`, or `None` if a
+    heredoc never closes.
 
     Quote-unaware on purpose: a `<<WORD` inside quotes is taken for a heredoc too. That only
-    moves lines into a body, and every body gets the raw regexes, so a mistake here can add a
-    block but never remove one.
+    moves lines into a body, and a body is skipped only in a line that runs nothing
+    (`_runs_nothing`), so a mistake here can add a block but never remove one.
     """
     if "<<" not in command:
         return command, []
     kept: list[str] = []
-    bodies: list[str] = []
-    pending: list[tuple[bool, str]] = []  # (strip_tabs, delimiter), in order
+    bodies: list[tuple[str, bool]] = []
+    pending: list[tuple[bool, str, bool]] = []  # (strip_tabs, delimiter, quoted), in order
     body: list[str] = []
     for line in command.split("\n"):
         if pending:
-            strip_tabs, delimiter = pending[0]
+            strip_tabs, delimiter, quoted = pending[0]
             if (line.lstrip("\t") if strip_tabs else line) == delimiter:
-                bodies.append("\n".join(body))
+                bodies.append(("\n".join(body), quoted))
                 body = []
                 pending.pop(0)
             else:
                 body.append(line)
             continue
         for match in _HEREDOC_RE.finditer(line):
-            pending.append((match.group(1) == "-", match.group(3)))
+            pending.append((match.group(1) == "-", match.group(3), bool(match.group(2))))
         kept.append(_HEREDOC_RE.sub("", line))
     if pending:
         return None
@@ -480,6 +489,32 @@ def _judge_segment(segment: str, verdict: _Verdict) -> None:
         verdict.raw(segment)  # an unknown global option may have hidden the subcommand
 
 
+def _runs_nothing(segments: list[str]) -> bool:
+    """True if no segment can run a command: each is a text-only command or a `cd`/`pushd`/
+    `popd`, read as `_judge_segment` reads it, with no `$(` or backtick the shell would run and
+    no variable assignment in front (one can make a text command run things).
+
+    Item 229's seventh over-block: in such a line a heredoc body is only text, so it is not
+    judged. One segment that can run anything (`bash`, `sh x.sh`, `python`, `git`, a pipe into
+    one of them, an unparsed segment) and every body is judged as before.
+    """
+    for segment in segments:
+        tokens = tokenize(segment)
+        if tokens is None or _has_substitution(segment):
+            return False
+        if tokens and _ENV_ASSIGN_RE.match(tokens[0]):
+            # An assignment can make a text command run things (`LESSOPEN='|bash %s' less`).
+            return False
+        while tokens and tokens[0].lstrip("\\") in _COMMAND_PREFIXES:
+            tokens.pop(0)
+        if not tokens:
+            continue
+        word = tokens[0].lstrip("\\")
+        if "\\" in word or word not in _TEXT_ONLY_COMMANDS | _DIRECTORY_COMMANDS:
+            return False
+    return True
+
+
 def _judge(command: str, invocation_cwd: str) -> _Verdict:
     verdict = _Verdict(invocation_cwd)
     cut = _cut_heredocs(command)
@@ -487,7 +522,12 @@ def _judge(command: str, invocation_cwd: str) -> _Verdict:
     if cut is None or split is None:
         verdict.raw(command)
         return verdict
-    for body in cut[1]:
+    inert = _runs_nothing(split[0])
+    for body, quoted in cut[1]:
+        # Item 229: a body read only by text commands, in a line that runs nothing, is text. An
+        # unquoted body still runs its `$(` and backticks whatever reads it, so it stays judged.
+        if inert and (quoted or _BODY_SUBSTITUTION_RE.search(body) is None):
+            continue
         verdict.raw(body, heredoc_body=True)
     for segment in split[0]:
         _judge_segment(segment, verdict)
