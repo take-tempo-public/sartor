@@ -50,3 +50,12 @@ in prose. Its own heredoc append was refused that way, and it wrote the file wit
 forms are ways past the guard; that one is the reverse, a harmless command refused. Recorded here because both come
 from how the guard reads a heredoc, and run A2 (guards) owns both. Whether to accept it as a limit or fix it is the
 owner's, and is on the close-out handoff `docs/dev/handoffs/run-loop-2026-12-19.md`, part 1. No status change.
+
+### 2026-12-21 -- the owner's decision: this item's probes inform the over-block (branch `docs/run-a2-brief`)
+
+The owner's decision on the seventh over-block (handoff part 1, line 3): **let this item's probes inform it**, rather
+than accept or fix it now. Run `a2-guards` unit `heredoc229` (brief `docs/dev/diagnosis/run-a2-guards.md`) probes this
+item's forms and the over-block together, on a throwaway repository, then applies the rule written in the brief: **fix the
+over-block only if every true positive still blocks and no split form newly passes; otherwise accept it as a limit** and
+document it in `docs/dev/tooling.md`, "What `block-merge-to-main` refuses that is harmless", beside the sixth. Until then it
+is neither accepted nor fixed; write such text with the Edit or Write tool. No status change.
