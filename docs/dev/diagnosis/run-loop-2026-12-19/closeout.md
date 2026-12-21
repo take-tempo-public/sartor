@@ -76,6 +76,11 @@ In short, from the entries:
 5. Then the full gate, `mark closeout gated`, the gate lines below, `run_queue.py export`, push, pull request,
    `ci_wait`, `mark green`.
 
+## Gate
+
+Free memory just before the full gate: 2.8 GB (`scripts.gate._available_memory_gb`). The result lines are added
+below after the gate (orientation §4 step 1 allows only them and the queue export after it).
+
 ## Found while reading, not acted on
 
 - **The brief's `a1-b-drop` list is not the program doc's.** The brief lists handoff lines 11, 21, 23's scroll part,
