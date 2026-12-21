@@ -62,3 +62,27 @@ Quoted from `docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`, which qu
 
 - `a1-236` (round 1, "The owner's picks, 2026-12-18"): "Containment match" (rec.).
 - **Run:** D1, per the revised run sequence ("The program as revised, 2026-12-18 (current)").
+
+### 2026-12-20 -- for the owner: unit i264 refused one case wider than its brief (run `loop-2026-12-19`, unit `file`)
+
+The owner's pick `a1-b-file` "File them in run A" (quoted from `docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`,
+line 245) covers the lines of `docs/dev/handoffs/run-loop-2026-12-18.md` that no item holds; its part 3 has this one:
+"i264 went one step wider than the brief, stated in its entry: a PUT that retires an education row (`is_active`
+false) is refused too; the page retires with DELETE. The owner may want to know; nothing to decide unless it is wrong."
+
+The entry, `docs/dev/diagnosis/run-loop-2026-12-18/i264.md:28-32`: in `update_education`
+(`blueprints/corpus/career_assets.py`), "the only change allowed is `is_pending_review` true → false (accept); every
+other flag change is a 400 checked before any field is written. A PUT retire (`is_active` false) is refused too: the
+page retires with DELETE, which also clears the review flag. This is one step wider than the brief's two named cases".
+
+Read at `ddb7e65a`, so the owner can judge it:
+
+- The page's own calls are a PUT `{ is_pending_review: false }` (accept, `static/app.js:5038`), DELETE for retire and
+  reject (`:5054`, `:5183`) and a PUT of the edit form (`:5168`). None sends `is_active`, so the page is not affected.
+- What it changes: a direct API caller can no longer retire, or un-retire, an education row by PUT. DELETE
+  (`career_assets.py:283-308`, `is_active = 0`) is the only way to retire.
+- It differs from the certification route beside it, whose PUT still sets `is_active` from the body
+  (`career_assets.py:446-447`).
+
+Nothing to decide unless the owner wants the PUT retire back (or the certification route made the same). No status
+change.

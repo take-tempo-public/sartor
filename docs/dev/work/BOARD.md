@@ -2,7 +2,7 @@
 
 Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-edited. Regenerate with `python -m scripts.work_items board --write`.
 
-**Open 9 / 10 ceiling** | Blocked 14 | Deferred 13 | Watching 39 | Epics 7 | Closed 146
+**Open 9 / 10 ceiling** | Blocked 17 | Deferred 13 | Watching 43 | Epics 7 | Closed 146
 
 ## Open
 
@@ -30,6 +30,9 @@ Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-e
 - **215** -- A deleted application's id is given to the next application, and the id-keyed routes answer for whoever holds it (`user`) -- SQLite reuses a deleted application id; 21 routes answer by id alone. Stopping it is a migration: decide before 1.1.0. [blocked on: the owner's pick, before 1.1.0]
 - **216** -- Every CI job runs on Linux: there is no Windows or macOS test job (`user`) -- ci.yml has no Windows or macOS job, though the launcher targets all three. Wanted before 1.1.0? [blocked on: the owner's answer: which OS, which tier, before 1.1.0 or not]
 - **217** -- CodeQL findings never block a merge, and the open alerts are untracked (`user`) -- The required CodeQL checks pass when the scan completes; 311 open alerts on 2026-12-17, 48 high, none reviewed. [blocked on: the owner's two answers]
+- **240** -- Pending and retired skills still reach the prompt (`user`) -- build_context's Skill query has no is_active / is_pending_review filter, so unaccepted and retired skills reach the LLM. [blocked on: run D1 (product correctness), per the revised program; not started in run A1]
+- **241** -- The Edit drawer has no help bubble (`user`) -- #editDrawer is a settings-drawer that _initHelp would accept, but _HELP_REGISTRY has no editDrawer entry. [blocked on: run D1 (product correctness), per the revised program; not started in run A1]
+- **244** -- Save and continue during an in-flight arrival draft locks Generate with a message blaming the user (`agent`) -- A draft landing after the freeze stales the approval; Generate then blames the user for a change they did not make. [blocked on: run E (concurrency, a fix/* branch, evidence first), per the revised program; not started in run A1]
 
 ## Deferred
 
@@ -88,6 +91,10 @@ Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-e
 - **230** -- The call-log rejection field: an untested keyless row, unverified subkey coverage, and a nameless validator error (`agent`) -- Item 203's rejection field: no test for a keyless row, unchecked subkey coverage, no guard name on a ValueError.
 - **231** -- Two wiki pages omit facts a session saw: the deterministic floor table and route-surface (`agent`) -- code-module-map's deterministic-floor table lacks docx_to_persona_html.py; route-surface misses two users.py behaviours.
 - **234** -- A PreCompact ledger row lands in whatever tree the session shares, on another session's branch (`user`) -- An idle session's compaction wrote a tracked ledger row into a tree on another branch; a gate there goes STALE.
+- **238** -- GitHub's vulnerability notice and the open Dependabot pull requests have not been looked into (`user`) -- 44 open Dependabot alerts (6 critical, 15 high) and 20 open Dependabot PRs; none triaged. Run L.
+- **239** -- PR #264 merged with CodeQL red: six new alerts, two of them errors, never looked at (`agent`) -- CodeQL check run 151230252899 on #264: two assert-with-side-effect errors in tests, four unused globals. Run L.
+- **242** -- work_items check accepts an agent closing an item whose decision owner is the user (`agent`) -- The closure bar reads verified_by or closure_exception and never decision_owner; a bare close of a user item passes.
+- **243** -- The DDaT ladders and the OGL v3.0 text are unread, and live prose uses the O*NET name in the possessive (`agent`) -- Read the other DDaT ladders and the OGL text before relying on them; check the O*NET possessive rule and its 5 uses.
 
 ## Epics
 
