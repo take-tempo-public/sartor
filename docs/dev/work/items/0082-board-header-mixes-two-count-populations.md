@@ -3,13 +3,19 @@ schema = 1
 id = 82
 kind = "item"
 title = "BOARD.md's header line mixes two different item populations across its four counts"
-status = "watching"
+status = "closed"
 decision_owner = "user"
+branches = ["chore/run-loop-2026-12-19"]
 refs = [
   "scripts/work_items.py:437-438",
   "docs/dev/handoffs/pre-epic-b-intermediate-steps.md",
+  "docs/dev/diagnosis/run-loop-2026-12-19/tools1.md",
 ]
 summary = "open_count sums ALL items; the other three counts sum top-level only -- one header line, two populations, undisclosed."
+verified_by = [
+  "tests/test_work_items.py::TestRenderBoard::test_header_counts_one_population_every_file",
+]
+resolution = "Every status count in BOARD.md's header is now over every file (epics and their children included), so the five add up to the file count."
 ```
 
 **The bug.** `scripts/work_items.py:437-438`:
@@ -72,3 +78,23 @@ cost the incoming handoff its own clean number.
 Filed after reconciling the incoming handoff's own unresolved watching-count
 discrepancy; root cause confirmed by reading `render_board()` directly, not
 inferred from the count mismatch alone.
+
+### 2026-12-20 -- fixed and closed (run `loop-2026-12-19`, unit `tools1`)
+
+The owner's word for this close, the run's scope: "All nine, as briefed (Rec.)" (question dialog, 2026-12-20).
+Quoted from the run's approved plan, "Owner's answers", answer 2. The brief's unit `tools1`, step 1: "Close 82 with
+the test as `verified_by`". Item 82 is on the program's run A1 row ("Small fixes: 82, ...",
+`docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`). No round 1 card was mapped to this item by unit `picks`
+(`a1-small` "All in run A" names no items in the doc), so the pick is not cited.
+
+- **The population chosen: every file.** This item's recommendation ("`open` matching all items is arguably the more
+  useful figure since the 10-item WIP ceiling is meant to reflect true total load"); it also leaves the `Open` and
+  `Closed` figures unchanged, and the five status counts add up to the number of item files. The rendered sections
+  still list an epic's children only inside the epic.
+- **The header moved** (measured, `board --write`): from `Open 9 | Blocked 17 | Deferred 13 | Watching 43 | Epics 7 |
+  Closed 146` to `Open 9 | Blocked 28 | Deferred 13 | Watching 47 | Epics 7 | Closed 147`. Blocked and Watching now
+  include the epics and their children (Watching would be 48 over every file; this item's own close takes one to
+  Closed). Measured before item 242 closed in the same unit; the committed board reads `Watching 46 | Closed 148`.
+- **Red first.** `test_header_counts_one_population_every_file` at `4bbd4e06`: `AssertionError: **Open 3 / 10
+  ceiling** | Blocked 1 | Deferred 0 | Watching 1 | Epics 2 | Closed 2` (expected `Blocked 2 | Deferred 1 | Watching
+  3`). Passes after the change. Evidence: `docs/dev/diagnosis/run-loop-2026-12-19/tools1.md`.

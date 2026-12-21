@@ -2,7 +2,7 @@
 
 Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-edited. Regenerate with `python -m scripts.work_items board --write`.
 
-**Open 9 / 10 ceiling** | Blocked 17 | Deferred 13 | Watching 43 | Epics 7 | Closed 146
+**Open 9 / 10 ceiling** | Blocked 28 | Deferred 13 | Watching 46 | Epics 7 | Closed 148
 
 ## Open
 
@@ -75,7 +75,6 @@ Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-e
 - **78** -- Unattributed billed alice/draft_summary row in llm_calls.jsonl, 2026-07-28 -- source unresolved, leading hypothesis unverified (`user`) -- One alice/draft_summary billed row predates the fixed test and doesn't match its token shape -- source unresolved.
 - **79** -- scripts/ci_wait.py crashed twice in one session on wrapper faults -- correct verdict, failed delivery, exit 2 indistinguishable from a real bug (`agent`) -- ci_wait's verdict was right twice but delivery crashed on encoding + TLS faults, both requiring a manual re-run.
 - **80** -- Merging to main while a long-running PR is open goes stale under strict branch protection -- sequencing guidance, not a defect (`agent`) -- Dependabot merges staled Epic A's open PR under strict:true, costing an update-branch cycle plus ~6 min CI.
-- **82** -- BOARD.md's header line mixes two different item populations across its four counts (`user`) -- open_count sums ALL items; the other three counts sum top-level only -- one header line, two populations, undisclosed.
 - **84** -- Build the N=1 baseline of the proposed chain-orchestration pipeline, pending owner authorization (`user`) -- implementer->refuter->judge->closer as a Workflow script, N=1; provably >= robust as today's process per the design.
 - **88** -- Integration coverage for the four companion-resolution call sites (3 preview routes + PDF render) (`agent`) -- The 3 preview routes + _render_pdf_from_json pass the refreshed companion; today only a manual grep verifies it.
 - **90** -- Institution-less/name-less markdown emitter ambiguity misroutes fields on round-trip (work, education, projects alike) (`agent`) -- A first-field-less entry emits ambiguous markdown that misroutes on re-parse; the fix spans three entry kinds.
@@ -93,7 +92,6 @@ Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-e
 - **234** -- A PreCompact ledger row lands in whatever tree the session shares, on another session's branch (`user`) -- An idle session's compaction wrote a tracked ledger row into a tree on another branch; a gate there goes STALE.
 - **238** -- GitHub's vulnerability notice and the open Dependabot pull requests have not been looked into (`user`) -- 44 open Dependabot alerts (6 critical, 15 high) and 20 open Dependabot PRs; none triaged. Run L.
 - **239** -- PR #264 merged with CodeQL red: six new alerts, two of them errors, never looked at (`agent`) -- CodeQL check run 151230252899 on #264: two assert-with-side-effect errors in tests, four unused globals. Run L.
-- **242** -- work_items check accepts an agent closing an item whose decision owner is the user (`agent`) -- The closure bar reads verified_by or closure_exception and never decision_owner; a bare close of a user item passes.
 - **243** -- The DDaT ladders and the OGL v3.0 text are unread, and live prose uses the O*NET name in the possessive (`agent`) -- Read the other DDaT ladders and the OGL text before relying on them; check the O*NET possessive rule and its 5 uses.
 
 ## Epics
@@ -166,7 +164,7 @@ Build the eval redesign (design doc section 9): steps 1-10 are items 181-190, st
 - **197** -- The fabricated-specifics check skips non-bullet lines and false-flags a true derived tenure in a bullet (`agent`) -- compute_fabricated_specifics reads bullets only, and flags a true years figure derived from dates.
 - **209** -- The banned-phrase search marks down a letter for honestly naming a skill the candidate lacks (`user`) -- Grounding 2.50 with a banned-phrase hit, 4.77 without. Owner picked: search the résumé only and fix 4 cells. [blocked on: the owner's decision on the two trap cells (handoff run-loop-2026-12-17.md part 1 line 2)]
 
-## Closed (146)
+## Closed (148)
 
 - 1 -- Quality gate unrunnable by an agent in one shot (2026-07-28, chore/work-item-tracking: root cause found (real ~30min runtime, no mystery kill); -n auto lands for the non-UX tier in scripts/gate.py, cutting it substantially; UX-tier flakiness confirmed as this project's pre-existing, CI-accepted (--reruns 2) characteristic, not a new problem, and deliberately left un-parallelized.)
 - 2 -- Wordmark sweep owed on docs/wiki/ and docs/dev/reviews/ (Closed on the owner's pick a1-b-fixed: the wordmark lint excludes docs/wiki/ and docs/dev/reviews/ as this item required. The sweep itself stays opportunistic.)
@@ -211,6 +209,7 @@ Build the eval redesign (design doc section 9): steps 1-10 are items 181-190, st
 - 73 -- PriorAppsPage.open_detail() coverage-mode shift -- four test files went from UI-click to direct-JS-invocation with zero diff (Accepted as a limit: open_detail() opens the detail modal by JS, not a click. Stated in its docstring (ui_pages/prior_apps.py) with the two tests that do click in; two stale docstrings that still described a click were corrected.)
 - 75 -- Retired roles reach the A3 draft_experience_summaries prompt -- frozen snapshot never intersected against live is_active (Both consumers of _build_experience_summary_targets (the A3 route and evals/corpus_drafting_probe.py) now pass a live active_exp_ids set (same query shape as the gap-fill lane's cand_exp_ids); the helper skips frozen-snapshot roles not in it, and the 'mirrors exactly' docstring was fixed in the same change, never alone. Diagnosis: docs/dev/diagnosis/retired-roles-a3-prompt.md.)
 - 81 -- wiki_freshness.py counts a deleted file as drift identically to a new one (Accepted as a limit: a deleted wiki-relevant path counts as drift until a coverage record lists it with blob null or the checkpoint moves past it. Stated in drift_count's docstring (scripts/wiki_freshness.py).)
+- 82 -- BOARD.md's header line mixes two different item populations across its four counts (Every status count in BOARD.md's header is now over every file (epics and their children included), so the five add up to the file count.)
 - 83 -- Consolidate the ad hoc nohup+redirect+poll gate-launch pattern into one canonical utility (Accepted as a limit: no canonical gate launcher is built. The prose method in docs/dev/n1-baseline-pipeline.md stands, now saying so; on the headless loop run_queue.py wait-gate does the waiting.)
 - 85 -- PreCompact payload's trigger field reads 'unknown' in 100% of historical ledger rows despite correct code handling (Real PreCompact payloads now carry trigger: every compacted row since 2026-10-10 reads auto. The stale comment in claude_context_hook.py is corrected.)
 - 86 -- Four stale load-bearing claims in extraction/governance docs reconciled to HEAD (Four claims verified stale against HEAD and reconciled at their canonical home per governance-extraction-design.md's own cite-don't-re-fix rule (single-home): (1) EXTRACTION.md's recall/ 'design-only, not committed' -> committed + boundary-lint green (tests/test_recall_boundary.py, 5/5 verified this session); (2) EXTRACTION.md's 'compliance agent does not exist yet' -> points at agents/compliance-witness.md + commands/compliance-witness.md (shipped 4e8b1df, Sprint 7.7); (3) governance-extraction-design.md Sec5's portable-enforcement-core framed as pending -> status note added, past tense, pointing at enforcement.md as canonical (migration landed 2026-07-08 on feat/portable-enforcement-core); (4) enforcement.md's 'CI latent until the git remote activates' -> corrected in place (canonical home) -- live branch protection verified via gh api, 6 required contexts, strict:true; AGENTS.md's live-CI description was already correct, needed no edit. Two bonus same-class findings folded in: enforcement.md's stale '4 required checks' -> 6; kit-adoption-design.md's header blockquote contradicting its own DOC-STATUS banner, and a matching 'no remote' claim in its temporal map, both reconciled to point at the DOC-STATUS/enforcement.md instead of re-asserting. Also retired a Callback->Sartor rename survivor found in the same file (EXTRACTION.md:114, product sense, per doc-style-guide.md Sec1).)
@@ -314,3 +313,4 @@ Build the eval redesign (design doc section 9): steps 1-10 are items 181-190, st
 - 232 -- The generated wiki-freshness line is recomputed with today's relevance rules, not the commit's (At `consumed`, a doc unchanged since its last `generated` record is not checked for the line again.)
 - 233 -- The headless loop let a unit finish unchecked, a pushed unit skip CI, and one park end the run (done needs gate --fast; a pushed unit must reach green (ci_wait); after-dependencies; per-unit logs.)
 - 237 -- The app's own smooth scrolls ignored prefers-reduced-motion (One helper, `_scrollBehavior()`, returns 'auto' under `prefers-reduced-motion: reduce`; all five sites use it.)
+- 242 -- work_items check accepts an agent closing an item whose decision owner is the user (work_items check refuses a closed user item unless it has a closure_exception or a ## Updates line quoting the owner.)

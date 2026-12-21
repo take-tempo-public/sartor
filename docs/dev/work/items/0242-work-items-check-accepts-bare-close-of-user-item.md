@@ -3,7 +3,7 @@ schema = 1
 id = 242
 kind = "item"
 title = "work_items check accepts an agent closing an item whose decision owner is the user"
-status = "watching"
+status = "closed"
 decision_owner = "agent"
 branches = ["chore/run-loop-2026-12-19"]
 refs = [
@@ -12,6 +12,10 @@ refs = [
   "docs/dev/diagnosis/run-loop-2026-12-19.md",
 ]
 summary = "The closure bar reads verified_by or closure_exception and never decision_owner; a bare close of a user item passes."
+verified_by = [
+  "tests/test_work_items_closure_bar.py::TestRuleCAUserOwnedCloseCarriesTheOwnersWord",
+]
+resolution = "work_items check refuses a closed user item unless it has a closure_exception or a ## Updates line quoting the owner."
 ```
 
 Filed on 2026-12-20 on `chore/run-loop-2026-12-19` (unattended run `loop-2026-12-19`, unit `file`), by the owner's
@@ -40,3 +44,21 @@ every close this run made and refuses a bare one. A test first, red.
 ## Updates
 
 ### 2026-12-20 -- filed on `chore/run-loop-2026-12-19` (unit `file`)
+
+### 2026-12-20 -- built and closed (run `loop-2026-12-19`, unit `tools1`)
+
+`decision_owner = "agent"`, so this close needs no owner's word. Evidence: `docs/dev/diagnosis/run-loop-2026-12-19/tools1.md`.
+
+- **The rule** (`scripts/work_items.py`, `parse_file`, after the C-11 bar): a `status = "closed"`,
+  `decision_owner = "user"` item needs a `closure_exception`, or a line under `## Updates` that holds the word
+  `owner` and a double-quoted string once inline code spans are removed (`_updates_quote_the_owner`). Removing code
+  spans is what keeps `` `decision_owner = "user"` `` from counting as a quote.
+- **Set from this run's closes.** Every user-owned close of this run passes: `closes` 56, 65, 218 by the line quoting
+  `a1-b-fixed` "Close all"; `limits` 67, 73, 81, 83, 221 by `closure_exception`; item 82 (this unit) by its entry
+  quoting the scope answer. A bare `verified_by` close is refused (test).
+- **Grandfathered once:** the earlier user-owned closes whose Updates quote no one, 35, 45, 87, 94, 125, 138, 196
+  (`_OWNER_CLOSE_GRANDFATHERED`, pinned by a test). Not rewritten (`docs/dev/record-errata.md` governs records).
+- **Red first** at `4bbd4e06`: the bare close, the code-span quote and the quote outside `## Updates` each failed
+  `AssertionError: []` (no error raised). Pass after the change.
+- **Known limit (C-0):** the check sees that a quote was written beside the word owner, not that the owner said it.
+  An agent can still write a false quote; it can no longer close a user item by saying nothing.

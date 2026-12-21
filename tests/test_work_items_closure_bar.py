@@ -16,7 +16,11 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from scripts.work_items import _CLOSURE_BAR_GRANDFATHERED, structural_errors
+from scripts.work_items import (
+    _CLOSURE_BAR_GRANDFATHERED,
+    _OWNER_CLOSE_GRANDFATHERED,
+    structural_errors,
+)
 from tests.test_work_items import _item_text, _write_item
 
 _REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -24,6 +28,10 @@ _REPO_ROOT = Path(__file__).resolve().parent.parent
 # A closed item's id must be outside the grandfather set for the bar to bind it.
 _UNGRANDFATHERED = 9001
 assert _UNGRANDFATHERED not in _CLOSURE_BAR_GRANDFATHERED
+
+# Item 242's rule has its own grandfather set.
+_UNGRANDFATHERED_OWNER = 9002
+assert _UNGRANDFATHERED_OWNER not in _OWNER_CLOSE_GRANDFATHERED
 
 
 def _errors_for(tmp_path: Path, text: str, filename: str) -> list[str]:
@@ -155,6 +163,111 @@ class TestGrandfatherListIsClosed:
         on_disk = {int(p.name[:4]) for p in items_dir.glob("[0-9][0-9][0-9][0-9]-*.md")}
         missing = sorted(_CLOSURE_BAR_GRANDFATHERED - on_disk)
         assert not missing, f"grandfathered ids with no item file: {missing}"
+
+
+class TestRuleCAUserOwnedCloseCarriesTheOwnersWord:
+    """Item 242: an agent may not close a `decision_owner = "user"` item on its own say-so.
+
+    The close carries the owner's word: a `closure_exception`, or a `verified_by` beside an
+    Updates entry that quotes the owner (the shapes run `loop-2026-12-19` used: unit `limits`
+    by exception, unit `closes` by a test plus an entry quoting the owner's pick).
+    """
+
+    _VERIFIED = (
+        'resolution = "Fixed."\n'
+        'verified_by = ["tests/test_hardening.py::test_reader_never_observes_a_partial_file"]\n'
+    )
+
+    def _errors(self, tmp_path: Path, *, extra: str, body: str, owner: str = "user") -> list[str]:
+        text = _item_text(
+            id=_UNGRANDFATHERED_OWNER,
+            status="closed",
+            decision_owner=owner,
+            extra=extra,
+            body=body,
+        )
+        return _errors_for(tmp_path, text, f"{_UNGRANDFATHERED_OWNER:04d}-example.md")
+
+    def test_bare_verified_by_close_of_a_user_item_is_rejected(self, tmp_path: Path) -> None:
+        body = "\nBody.\n\n## Updates\n\n### 2026-12-20 -- closed\n\nThe test passes.\n"
+        errors = self._errors(tmp_path, extra=self._VERIFIED, body=body)
+        assert any("the owner's word" in e for e in errors), errors
+
+    def test_closure_exception_carries_the_owners_word(self, tmp_path: Path) -> None:
+        extra = (
+            'resolution = "Accepted as a limit."\n'
+            'closure_exception = "owner, 2026-12-18 -- accepted as a limit"\n'
+        )
+        errors = self._errors(tmp_path, extra=extra, body="\nBody.\n")
+        assert not any("the owner's word" in e for e in errors), errors
+
+    def test_verified_by_beside_an_entry_quoting_the_owner_passes(self, tmp_path: Path) -> None:
+        """Unit `closes`' shape (items 56, 65, 218), quoted pick and all."""
+        body = (
+            "\nBody.\n\n## Updates\n\n### 2026-12-20 -- closed (unit `closes`)\n\n"
+            'The owner\'s pick `a1-b-fixed`: "Close all" (the program doc).\n'
+        )
+        errors = self._errors(tmp_path, extra=self._VERIFIED, body=body)
+        assert not any("the owner's word" in e for e in errors), errors
+
+    def test_a_quote_inside_a_code_span_is_not_the_owners_word(self, tmp_path: Path) -> None:
+        """`decision_owner = "user"` names the owner and holds a quote; it quotes no one."""
+        body = (
+            "\nBody.\n\n## Updates\n\n### 2026-12-20 -- closed\n\n"
+            '- `decision_owner = "user"`: closed by the agent, the owner not asked.\n'
+        )
+        errors = self._errors(tmp_path, extra=self._VERIFIED, body=body)
+        assert any("the owner's word" in e for e in errors), errors
+
+    def test_an_owner_quote_outside_the_updates_section_does_not_count(
+        self, tmp_path: Path
+    ) -> None:
+        body = (
+            '\nThe owner said "look at this" when filing it.\n\n## Updates\n\n'
+            "### 2026-12-20 -- closed\n\nThe test passes.\n"
+        )
+        errors = self._errors(tmp_path, extra=self._VERIFIED, body=body)
+        assert any("the owner's word" in e for e in errors), errors
+
+    def test_an_agent_owned_item_is_untouched(self, tmp_path: Path) -> None:
+        errors = self._errors(tmp_path, extra=self._VERIFIED, body="\nBody.\n", owner="agent")
+        assert not any("the owner's word" in e for e in errors), errors
+
+    def test_an_open_user_item_is_untouched(self, tmp_path: Path) -> None:
+        text = _item_text(id=_UNGRANDFATHERED_OWNER, status="open", decision_owner="user")
+        errors = _errors_for(tmp_path, text, f"{_UNGRANDFATHERED_OWNER:04d}-example.md")
+        assert errors == [], errors
+
+    def test_grandfathered_id_is_not_bound(self, tmp_path: Path) -> None:
+        grandfathered = min(_OWNER_CLOSE_GRANDFATHERED)
+        text = _item_text(
+            id=grandfathered,
+            status="closed",
+            decision_owner="user",
+            extra=self._VERIFIED,
+        )
+        errors = _errors_for(tmp_path, text, f"{grandfathered:04d}-example.md")
+        assert not any("the owner's word" in e for e in errors), errors
+
+    def test_owner_close_grandfather_membership_is_pinned_exactly(self) -> None:
+        """The user-owned closes made before this rule whose Updates quote no one.
+
+        Each was read on 2026-12-20 (run `loop-2026-12-19`, unit `tools1`); several carry the
+        owner's word in another form (a resolution, an entry with no quote, no `## Updates`
+        heading). A new close cannot be waved through by appending its id here without this
+        test saying so.
+        """
+        assert sorted(_OWNER_CLOSE_GRANDFATHERED) == [35, 45, 87, 94, 125, 138, 196]
+
+    def test_every_owner_close_grandfathered_id_is_a_closed_user_item(self) -> None:
+        items_dir = _REPO_ROOT / "docs" / "dev" / "work" / "items"
+        items, _errors = structural_errors(items_dir)
+        wrong = sorted(
+            i
+            for i in _OWNER_CLOSE_GRANDFATHERED
+            if i not in items or items[i].status != "closed" or items[i].decision_owner != "user"
+        )
+        assert not wrong, f"grandfathered ids that are not closed user items: {wrong}"
 
 
 class TestTheRealBacklogSatisfiesTheBar:
