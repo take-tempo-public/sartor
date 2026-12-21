@@ -182,6 +182,23 @@ class TestWikiFreshnessMain:
         assert result.returncode == 1
         assert "STALE" in result.stdout
 
+    def test_stale_line_names_what_clears_it_today(self, tmp_path: Path) -> None:
+        """Item 98: a scoped pass's coverage record clears the block without moving the
+        checkpoint, so the STALE line names `record`, not only a checkpoint advance."""
+        repo, _sha = _make_repo_with_wiki(
+            tmp_path, drift_file_count=_wiki_freshness.BLOCK_THRESHOLD
+        )
+        result = subprocess.run(  # noqa: S603 - static, trusted argv
+            [sys.executable, str(CHECKER)],
+            cwd=str(repo),
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert result.returncode == 1
+        assert "python scripts/wiki_freshness.py record" in result.stdout
+        assert "to advance docs/wiki/.last_ingest_sha before merging" not in result.stdout
+
 
 def _commit_files(repo: Path, files: dict[str, str | None], message: str) -> str:
     """Write (or, for a None body, delete) each file, commit, return the new HEAD sha."""
@@ -708,6 +725,7 @@ class TestCheckDocLine:
             "- the wiki's 64-commit window",
             "- still 12 un-inspected after the pass",
             "- the guard said 30 file(s) stale vs HEAD",
+            "- the guard said docs/wiki/ has 30 un-inspected wiki-relevant file(s)",
         ],
     )
     def test_a_hand_typed_figure_is_refused(self, tmp_path: Path, typed: str) -> None:
@@ -790,6 +808,5 @@ def test_this_repos_wiki_is_fresh_enough_to_merge() -> None:
     output = result.stdout + result.stderr
     assert result.returncode == 0, (
         "scripts/wiki_freshness.py reports the wiki is stale past the merge-blocking "
-        "threshold — run /wiki-self-update (or /wiki-ingest) to advance "
-        "docs/wiki/.last_ingest_sha before merging to main:\n" + output
+        "threshold (its output below says what clears it):\n" + output
     )

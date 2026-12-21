@@ -41,8 +41,9 @@ would otherwise be ALLOWED (not targeting main, or targeting main with
 `scripts/wiki_freshness.check()` against the invoking worktree and blocks if
 the drift is past `wiki_freshness.BLOCK_THRESHOLD`. Deliberately **not**
 bypassed by `CLAUDE_CONFIRM_MERGE=1` — that token confirms the merge *target*,
-not doc freshness; the only way through is running `/wiki-self-update` (or
-`/wiki-ingest`) to genuinely advance the checkpoint, mirroring the
+not doc freshness; the only way through is lowering the un-inspected count
+(item 98): a scoped `/wiki-self-update` pass that records its coverage, or a
+full pass that advances the checkpoint (`wiki_freshness.CLEAR_HINT`), mirroring the
 `DOC-STATUS` gate's no-escape-hatch design. Silent (allows) when there is no
 real ingest baseline yet — same "sentinel = not an error" rule
 the `wiki-freshness-reminder` hook already uses.
@@ -138,6 +139,7 @@ from scripts.enforcement.gitutil import git_branch
 from scripts.enforcement.guards.result import GuardResult
 from scripts.enforcement.shell_split import split_top_level, tokenize
 from scripts.wiki_freshness import BLOCK_THRESHOLD as _WIKI_BLOCK_THRESHOLD
+from scripts.wiki_freshness import CLEAR_HINT as _WIKI_CLEAR_HINT
 from scripts.wiki_freshness import check as _wiki_freshness_check
 
 _CONFIRM_TOKEN = "CLAUDE_CONFIRM_MERGE=1"  # noqa: S105 - not a credential; the literal escape-hatch token this guard's command-string parser matches
@@ -222,13 +224,13 @@ def _wiki_freshness_result(invocation_cwd: str) -> GuardResult | None:
     if ok:
         return None
     return GuardResult.block(
-        "BLOCKED (block-merge-to-main): docs/wiki/ is "
-        f"{drift} file(s) stale vs HEAD (>= the {_WIKI_BLOCK_THRESHOLD}-file "
+        f"BLOCKED (block-merge-to-main): docs/wiki/ has {drift} un-inspected wiki-relevant "
+        f"file(s) since the last full ingest (>= the {_WIKI_BLOCK_THRESHOLD}-file "
         "merge=publish threshold — see scripts/wiki_freshness.py).",
-        "Run /wiki-self-update (bounded Haiku diff-pass) or /wiki-ingest (full cold pass) "
-        "to advance docs/wiki/.last_ingest_sha before merging to main.",
+        _WIKI_CLEAR_HINT,
         "Not bypassed by CLAUDE_CONFIRM_MERGE=1 (that token confirms the merge target, "
-        "not doc freshness); /wiki-lint prints the drift report.",
+        "not doc freshness); python scripts/wiki_freshness.py prints the relevant / covered "
+        "/ un-inspected figures, /wiki-lint the drift report.",
     )
 
 

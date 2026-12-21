@@ -662,6 +662,21 @@ class TestBlockMergeToMainUnit:
         assert result.blocked, "a direct push to main republishes — stale wiki must block"
         assert "wiki" in " ".join(result.messages).lower()
 
+    def test_stale_wiki_block_names_what_clears_it_today(self, tmp_path: Path) -> None:
+        """Item 98: the block counts UN-INSPECTED paths, and a scoped pass's coverage record
+        clears it without moving `.last_ingest_sha`. The message must say so, and must not
+        send the reader to advance the checkpoint as the only way through."""
+        repo = _make_repo(tmp_path, "push_confirm_stale_wiki_words", "main")
+        _add_wiki_checkpoint(repo, drift_file_count=WIKI_BLOCK_THRESHOLD)
+        result = block_merge_to_main.decide(
+            "CLAUDE_CONFIRM_MERGE=1 git push origin main", str(repo)
+        )
+        assert result.blocked
+        text = " ".join(result.messages)
+        assert f"{WIKI_BLOCK_THRESHOLD} un-inspected" in text
+        assert "python scripts/wiki_freshness.py record" in text
+        assert "to advance docs/wiki/.last_ingest_sha before merging" not in text
+
     def test_wiki_freshness_allows_confirm_hatch_when_fresh(self, tmp_path: Path) -> None:
         repo = _make_repo(tmp_path, "merge_confirm_fresh_wiki", "main")
         _add_wiki_checkpoint(repo, drift_file_count=1)

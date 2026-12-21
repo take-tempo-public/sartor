@@ -29,9 +29,10 @@ uses for its non-blocking post-commit nudge, through `drift_count()` here.
      `BLOCK_THRESHOLD` — this is the actual "merge = publish" enforcement point, since a
      merge to `main` is the moment the site would republish a stale wiki. Unlike the
      `CLAUDE_CONFIRM_MERGE=1` escape hatch (which confirms the merge *target*), this check has
-     no bypass token — the only way through is running `/wiki-self-update` (or `/wiki-ingest`)
-     to genuinely advance the checkpoint, matching the `DOC-STATUS` gate's no-escape-hatch
-     design.
+     no bypass token — the only way through is lowering the un-inspected count below: a scoped
+     `/wiki-self-update` pass that records its coverage (`record`), or a full pass that advances
+     the checkpoint (`CLEAR_HINT` says both, for the CLI and the guard alike), matching the
+     `DOC-STATUS` gate's no-escape-hatch design.
 
 **What the figure counts (item 98 option 1, the coverage ledger).** `.last_ingest_sha` is the
 full-pass anchor and only a full pass (`/wiki-ingest`, a full `/wiki-self-update`) moves it.
@@ -73,6 +74,17 @@ _SHA_RE = re.compile(r"[0-9a-f]{40}")
 # ordinary branch-scale drift (a single lane touches tens of files, not 75+) and comfortably
 # below the historical 119-434 file drift this gate exists to catch before it recurs.
 BLOCK_THRESHOLD = 75
+
+#: What clears a block, said once for the CLI's STALE line and the merge guard's message
+#: (item 98). A scoped pass records its coverage and leaves `.last_ingest_sha` alone; a full
+#: pass moves the anchor. Either one lowers the un-inspected count `check()` reads.
+CLEAR_HINT = (
+    "To clear it: run a scoped /wiki-self-update over the branch's diff and record what it "
+    "inspected with python scripts/wiki_freshness.py record (commands/wiki-self-update.md "
+    "step 8), which counts those paths as covered without moving the checkpoint; or run a "
+    "full pass (/wiki-ingest, or /wiki-self-update over the .last_ingest_sha..HEAD window), "
+    "which advances docs/wiki/.last_ingest_sha."
+)
 
 
 def _run_git(args: list[str], cwd: Path) -> subprocess.CompletedProcess[str]:
@@ -612,9 +624,7 @@ def main(argv: list[str] | None = None) -> int:
     else:
         print(
             f"wiki_freshness: STALE — {figures} (>= {BLOCK_THRESHOLD}-file block threshold). "
-            "Run /wiki-self-update (bounded Haiku diff-pass) or /wiki-ingest (full cold pass) "
-            "to advance docs/wiki/.last_ingest_sha before merging to main; /wiki-lint for the "
-            "drift report."
+            f"{CLEAR_HINT} /wiki-lint for the drift report."
         )
     if cov.ledger_error is not None:
         print(
