@@ -120,6 +120,13 @@ over up to 30 CI runs).
   edit holding a newline escape). Both were my command's form, not the run's machinery; I made each change with the
   Edit tool, the hook's own named way through. Nothing was bypassed.
 - The `interrogative-witness` paused the first Edit once; re-run as designed.
+- **Fast gate, attempt 1, FAILED** at `3689dc69` (2.54 GB free at its start): `1 failed, 5358 passed, 12 skipped,
+  1 xfailed in 546.03s`, `gate: FAILED at `pytest -m "not ux" -n auto` (exit 1)`. The one failure was my new test:
+  `tests/test_tree_walk_gate.py::test_every_walk_in_tests_and_scripts_is_listed_with_its_exact_count`,
+  `unlisted or wrong count: {'tests/test_scroll_spy_clear_sites.py': 1}` (it walked `tests/` with `rglob`).
+  Fixed: it takes its files from `tests._repo_files.repo_files(".py")`, which also lists untracked files, so the
+  mutation check still fails it (re-run, same `AssertionError` as above); `tests/test_tree_walk_gate.py` passes.
+  Second attempt below, in the card.
 
 ## Not seen, not done
 

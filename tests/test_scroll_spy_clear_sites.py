@@ -13,6 +13,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+from tests._repo_files import repo_files
+
 _TESTS = Path(__file__).resolve().parent
 _CLEAR = re.compile(r"__scrollSpy\s*=\s*\[\]")
 
@@ -39,8 +41,10 @@ _DEF = re.compile(r"^(?:async\s+)?def\s+(\w+)")
 def _clear_sites() -> set[tuple[str, str | None]]:
     """Each clear, keyed by its file and the top-level function it sits in."""
     sites: set[tuple[str, str | None]] = set()
-    for path in sorted(_TESTS.rglob("*.py")):
-        if path == Path(__file__).resolve():
+    # git-listed files (tracked and untracked, not ignored), so a linked worktree under
+    # .claude/worktrees is never read (tests/test_tree_walk_gate.py).
+    for path in sorted(repo_files(".py")):
+        if not path.is_relative_to(_TESTS) or path == Path(__file__).resolve():
             continue
         enclosing: str | None = None
         for line in path.read_text(encoding="utf-8").splitlines():
