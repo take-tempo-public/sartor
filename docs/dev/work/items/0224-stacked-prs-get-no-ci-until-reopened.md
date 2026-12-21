@@ -78,3 +78,14 @@ moved to `main` with no CI run since the move. That one still ends in exit 2, be
 answers `no required checks reported on the '<branch>' branch`, which `_gh_checks` does not take as the "no checks
 yet" state (it matches `no checks reported` only). Reading it as that state would make the wait run to the
 30-minute deadline (exit 8) where it now stops after item 79's two retries (about 10 s); that trade is the rest of option 4 and was not made here.
+
+### 2026-12-21 -- the close-out docs edit approved (branch `docs/run-a2-brief`)
+
+The owner approved adding exit 4 to the close-out steps' list of `ci_wait` exits: `docs/dev/maintainer-lane.md:79` (step
+4) and its verbatim copy `docs/dev/AGENT_HANDOFF_TEMPLATE.md:375-380`, which list 0, 3, 1, 8 and 2 and not 4 (handoff
+`docs/dev/handoffs/run-loop-2026-12-19.md`, part 1, line 2). It is scheduled as unit `exit4docs` of run `a2-guards`
+(brief `docs/dev/diagnosis/run-a2-guards.md`): the template is a gated surface, so the unit writes its consumer dossier
+first, and `tests/test_close_out_copies_in_step.py` keeps the two copies identical. Exit 4 cannot reach the close-out flow
+itself, whose pull request always targets `main`; the edit makes the list true for a stacked pull request.
+
+**Still open, for the owner:** the choice among options 1 to 3, and the #270 case, as above. No status change.
