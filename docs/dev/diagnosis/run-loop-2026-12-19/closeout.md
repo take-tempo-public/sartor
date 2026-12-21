@@ -81,6 +81,17 @@ In short, from the entries:
 Free memory just before the full gate: 2.8 GB (`scripts.gate._available_memory_gb`). The result lines are added
 below after the gate (orientation §4 step 1 allows only them and the queue export after it).
 
+`python -m scripts.gate` (full), started on `cd05b338`:
+- non-UX: "5362 passed, 12 skipped, 1 xfailed in 570.02s (0:09:30)";
+- UX: "222 passed, 5375 deselected in 725.67s (0:12:05)"; pre-drain "2 stall(s) in 115 reach(es), 23.1 s waiting".
+  The log does not name the two tests; the last two runs' gates had the same count. CI's `ci_wait` judges unintended
+  stalls;
+- "gate: all steps passed."
+
+`gate --result`: "PASSED on this tree -- exit 0, failed step None, finished 2026-12-20T23:09:44-0800, HEAD cd05b33".
+`mark closeout gated`: "closeout: gated @cd05b338". The pull request number and the CI verdict are in the queue's
+`green` event and the card, not here: nothing is committed after the push.
+
 ## Found while reading, not acted on
 
 - **The brief's `a1-b-drop` list is not the program doc's.** The brief lists handoff lines 11, 21, 23's scroll part,

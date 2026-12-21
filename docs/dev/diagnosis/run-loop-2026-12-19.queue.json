@@ -1,0 +1,257 @@
+{
+  "schema": 1,
+  "run": "loop-2026-12-19",
+  "plan": "~/.claude/plans/handoff-docs-dev-handoffs-alph-proud-cerf-of-bbbff93d-d4ea-4f21-89d6-8512af44f8e4.md",
+  "created": "2026-12-21T03:16:56Z",
+  "units": [
+    {
+      "id": "picks",
+      "branch": "chore/run-loop-2026-12-19",
+      "title": "Record the owner's picks of 2026-12-18 on their items (no status changes)",
+      "independent": false,
+      "after": [],
+      "status": "done",
+      "head": "223050dba0ae8e153857f6a7497f9d0d05357fae",
+      "note": "",
+      "events": [
+        {
+          "ts": "2026-12-21T03:32:06Z",
+          "status": "active",
+          "note": "started by run_loop",
+          "head": null
+        },
+        {
+          "ts": "2026-12-21T03:54:20Z",
+          "status": "done",
+          "note": "",
+          "head": "223050dba0ae8e153857f6a7497f9d0d05357fae"
+        }
+      ]
+    },
+    {
+      "id": "closes",
+      "branch": "chore/run-loop-2026-12-19",
+      "title": "Close what is already fixed (a1-b-fixed): items 2, 46, 56, 60, 65, 85, 139, 218",
+      "independent": false,
+      "after": [
+        "picks"
+      ],
+      "status": "done",
+      "head": "80730320da95fdf82a3e9ecc821f2d5f885f5873",
+      "note": "",
+      "events": [
+        {
+          "ts": "2026-12-21T03:54:31Z",
+          "status": "active",
+          "note": "started by run_loop",
+          "head": null
+        },
+        {
+          "ts": "2026-12-21T04:17:17Z",
+          "status": "done",
+          "note": "",
+          "head": "80730320da95fdf82a3e9ecc821f2d5f885f5873"
+        }
+      ]
+    },
+    {
+      "id": "limits",
+      "branch": "chore/run-loop-2026-12-19",
+      "title": "Close what the owner accepted as a limit: 48, 67, 70, 73, 81, 83, 221; ci.yml browser-job timeout; merge guard's sixth over-block documented",
+      "independent": false,
+      "after": [
+        "picks"
+      ],
+      "status": "done",
+      "head": "ddb7e65ad9fcb882f499d67d8a4e2c161f39cfea",
+      "note": "",
+      "events": [
+        {
+          "ts": "2026-12-21T04:17:34Z",
+          "status": "active",
+          "note": "started by run_loop",
+          "head": null
+        },
+        {
+          "ts": "2026-12-21T04:39:12Z",
+          "status": "done",
+          "note": "",
+          "head": "ddb7e65ad9fcb882f499d67d8a4e2c161f39cfea"
+        }
+      ]
+    },
+    {
+      "id": "file",
+      "branch": "chore/run-loop-2026-12-19",
+      "title": "File handoff lines 20, 22, 26, 27, 46, 61, 68 (a1-b-file); Updates on items 237 and 236",
+      "independent": false,
+      "after": [
+        "closes",
+        "limits"
+      ],
+      "status": "done",
+      "head": "4bbd4e06b42f2e7e7793a9574baffc930dc2f38a",
+      "note": "",
+      "events": [
+        {
+          "ts": "2026-12-21T04:39:29Z",
+          "status": "active",
+          "note": "started by run_loop",
+          "head": null
+        },
+        {
+          "ts": "2026-12-21T04:55:43Z",
+          "status": "done",
+          "note": "",
+          "head": "4bbd4e06b42f2e7e7793a9574baffc930dc2f38a"
+        }
+      ]
+    },
+    {
+      "id": "tools1",
+      "branch": "chore/run-loop-2026-12-19",
+      "title": "Item 82 board header population; work_items check refuses a bare agent close of a user-owned item",
+      "independent": false,
+      "after": [
+        "file"
+      ],
+      "status": "done",
+      "head": "be4c2b5bf324f5ed311d3b5462a5a11e1e5171c1",
+      "note": "",
+      "events": [
+        {
+          "ts": "2026-12-21T04:56:00Z",
+          "status": "active",
+          "note": "started by run_loop",
+          "head": null
+        },
+        {
+          "ts": "2026-12-21T05:18:37Z",
+          "status": "done",
+          "note": "",
+          "head": "be4c2b5bf324f5ed311d3b5462a5a11e1e5171c1"
+        }
+      ]
+    },
+    {
+      "id": "tools2",
+      "branch": "chore/run-loop-2026-12-19",
+      "title": "Item 79 ci_wait gh-read retries and console-safe prints; item 224 non-main base reported in one line",
+      "independent": false,
+      "after": [],
+      "status": "done",
+      "head": "4a1475e646c5382b577dcaa9266bcc56cb0218ad",
+      "note": "",
+      "events": [
+        {
+          "ts": "2026-12-21T05:18:52Z",
+          "status": "active",
+          "note": "started by run_loop",
+          "head": null
+        },
+        {
+          "ts": "2026-12-21T05:37:30Z",
+          "status": "done",
+          "note": "",
+          "head": "4a1475e646c5382b577dcaa9266bcc56cb0218ad"
+        }
+      ]
+    },
+    {
+      "id": "tools3",
+      "branch": "chore/run-loop-2026-12-19",
+      "title": "Item 47 scroll-spy audit; item 49 tmp html; app.py threaded=True; run_queue card history (show all, replay newest)",
+      "independent": false,
+      "after": [],
+      "status": "done",
+      "head": "7549198e90e88e7eb56cdcff6fe43d8689354bb3",
+      "note": "",
+      "events": [
+        {
+          "ts": "2026-12-21T05:37:50Z",
+          "status": "active",
+          "note": "started by run_loop",
+          "head": null
+        },
+        {
+          "ts": "2026-12-21T06:15:51Z",
+          "status": "done",
+          "note": "",
+          "head": "7549198e90e88e7eb56cdcff6fe43d8689354bb3"
+        }
+      ]
+    },
+    {
+      "id": "wiki98",
+      "branch": "chore/run-loop-2026-12-19",
+      "title": "Item 98 merge-guard message; the paid-run rule (a2-calib) in unattended-runs.md",
+      "independent": false,
+      "after": [
+        "closes"
+      ],
+      "status": "done",
+      "head": "d0c0aa2a0973d48aed077b92cf6b1205359b13f0",
+      "note": "",
+      "events": [
+        {
+          "ts": "2026-12-21T06:16:07Z",
+          "status": "active",
+          "note": "started by run_loop",
+          "head": null
+        },
+        {
+          "ts": "2026-12-21T06:36:10Z",
+          "status": "done",
+          "note": "",
+          "head": "d0c0aa2a0973d48aed077b92cf6b1205359b13f0"
+        }
+      ]
+    },
+    {
+      "id": "closeout",
+      "branch": "chore/run-loop-2026-12-19",
+      "title": "Land the night: CHANGELOG, wiki pass, record, handoff, gate, export, push, PR, green. Never a merge",
+      "independent": false,
+      "after": [],
+      "status": "gated",
+      "head": "cd05b338b13b55478896a3f322fdca4e39f0030c",
+      "note": "",
+      "events": [
+        {
+          "ts": "2026-12-21T06:36:22Z",
+          "status": "active",
+          "note": "started by run_loop",
+          "head": null
+        },
+        {
+          "ts": "2026-12-21T07:09:53Z",
+          "status": "gated",
+          "note": "",
+          "head": "cd05b338b13b55478896a3f322fdca4e39f0030c"
+        }
+      ]
+    }
+  ],
+  "card": {
+    "text": "wiki98 done at d0c0aa2. Item 98 closed: scripts/wiki_freshness.py CLEAR_HINT (scoped pass + 'python scripts/wiki_freshness.py record', or a full pass that advances .last_ingest_sha) is now used by the CLI STALE line and by block_merge_to_main.py's wiki block, which says 'N un-inspected wiki-relevant file(s) since the last full ingest' (was 'stale vs HEAD' + 'advance .last_ingest_sha'). Only the message changed; check()/threshold untouched. Two tests red first (failure lines in the entry); _TYPED_FIGURES still catches the new shape (case added). Item 245 FILED (blocked, run A2+): the reminder hook (wiki_reminder_hook.py:57-66) still says 'changed since the last ingest' - not edited, one-guard-file limit. Paid-run rule (a2-calib) added to docs/dev/unattended-runs.md as 'Paid runs: freeze the inputs first', labelled unenforced, with what would enforce it. Board: Open 8 / 10. Fast gate: 'gate --result: PASSED on this tree -- exit 0, failed step None, finished 2026-12-20T22:35:54-0800, HEAD d0c0aa2'; 5362 passed, 12 skipped, 1 xfailed in 568 s; 2.84 GB free at start. FOR CLOSEOUT: scripts/wiki_freshness.py is wiki-relevant (wiki pass); CHANGELOG: the guard/CLI block text changed. Entry: docs/dev/diagnosis/run-loop-2026-12-19/wiki98.md.",
+    "by": "wiki98",
+    "ts": "2026-12-21T06:36:09Z"
+  },
+  "cards": [
+    {
+      "text": "tools2 done at 4a1475e: item 79 fixed and closed (ci_wait: every read-only gh call tried 3x, 5 s apart, via _gh_read; main sets stdout/stderr UTF-8 errors=replace). Item 224: a non-main base prints one line naming it and exits 4 (EXIT_BASE_NOT_MAIN, NOT GREEN - base is not main), no watch; last line unchanged in shape (verdict_line), run_queue reads 4 as not green (test); CI_BASE pinned to ci.yml by a drift test; workflow untouched; 224 stays open with an Updates entry. NOT built: #270's own case (base already moved to main, gh --required says 'no required checks reported', still exit 2, now after ~10 s of retries) - on item 224. FOR CLOSEOUT: scripts/ci_wait.py is wiki-relevant (wiki pass); maintainer-lane.md:79 + AGENT_HANDOFF_TEMPLATE.md:380 (gated, tied by test_close_out_copies_in_step) still list exits 0,1,2,3,8 without 4 - deferred to the owner, do not edit mid-run. run-unit-orientation.md 5.3.4 now lists exit 4 among the parking exits. Fast gate: 'gate --result: PASSED on this tree -- exit 0, failed step None, finished 2026-12-20T21:37:09-0800, HEAD 4a1475e'; 5347 passed, 12 skipped, 1 xfailed in 515 s; 2.92 GB free at start. Entry: docs/dev/diagnosis/run-loop-2026-12-19/tools2.md.",
+      "by": "tools2",
+      "ts": "2026-12-21T05:37:29Z"
+    },
+    {
+      "text": "tools3 done at 7549198. Item 49 fixed+closed: render_pdf (pdf_render.py) wrote tmp*.html beside the template; now goto(template file URL) + set_content, no file written; CSS still resolves (real-Chromium test), old/new PDFs identical words/positions/fonts on all 4 bundled templates. Item 47 closed: code-read audit, two siblings have the clear/baseline-on-exit shape but neither can change its verdict; nothing fixed; tests/test_scroll_spy_clear_sites.py fails on any new unaudited clear. app.py: app.run(..., threaded=True). NOTE: the brief called it Werkzeug's default; it is not (run_simple defaults False) - it is Flask.run's default (setdefault True, Flask 3.1.3), which is what app.run uses, so no behaviour change and the unit did not park; hardening.py docstring updated. run_queue: card appends to 'cards' (card kept = newest for older readers), show prints all oldest first, hook replay newest only; old one-card queue loads (test); orientation 1.1 updated. Fast gate attempt 1 FAILED on my own new test (rglob vs test_tree_walk_gate), fixed; attempt 2: 'gate --result: PASSED on this tree -- exit 0, failed step None, finished 2026-12-20T22:15:35-0800, HEAD 7549198'; 5359 passed, 12 skipped, 1 xfailed in 666 s; 2.10 GB free at start. FOR CLOSEOUT: app.py and pdf_render.py are wiki-relevant (wiki pass). Entry: docs/dev/diagnosis/run-loop-2026-12-19/tools3.md.",
+      "by": "tools3",
+      "ts": "2026-12-21T06:15:50Z"
+    },
+    {
+      "text": "wiki98 done at d0c0aa2. Item 98 closed: scripts/wiki_freshness.py CLEAR_HINT (scoped pass + 'python scripts/wiki_freshness.py record', or a full pass that advances .last_ingest_sha) is now used by the CLI STALE line and by block_merge_to_main.py's wiki block, which says 'N un-inspected wiki-relevant file(s) since the last full ingest' (was 'stale vs HEAD' + 'advance .last_ingest_sha'). Only the message changed; check()/threshold untouched. Two tests red first (failure lines in the entry); _TYPED_FIGURES still catches the new shape (case added). Item 245 FILED (blocked, run A2+): the reminder hook (wiki_reminder_hook.py:57-66) still says 'changed since the last ingest' - not edited, one-guard-file limit. Paid-run rule (a2-calib) added to docs/dev/unattended-runs.md as 'Paid runs: freeze the inputs first', labelled unenforced, with what would enforce it. Board: Open 8 / 10. Fast gate: 'gate --result: PASSED on this tree -- exit 0, failed step None, finished 2026-12-20T22:35:54-0800, HEAD d0c0aa2'; 5362 passed, 12 skipped, 1 xfailed in 568 s; 2.84 GB free at start. FOR CLOSEOUT: scripts/wiki_freshness.py is wiki-relevant (wiki pass); CHANGELOG: the guard/CLI block text changed. Entry: docs/dev/diagnosis/run-loop-2026-12-19/wiki98.md.",
+      "by": "wiki98",
+      "ts": "2026-12-21T06:36:09Z"
+    }
+  ]
+}
