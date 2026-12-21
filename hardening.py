@@ -2640,8 +2640,8 @@ def context_transaction(path: Path) -> Iterator[dict[str, Any]]:
       hazard — disappears structurally rather than by vigilance.
 
     The server **is threaded**, so this lock is load-bearing today. `app.py`'s
-    `app.run(...)` passes no `threaded` argument, but Flask's `Flask.run()` does
-    `options.setdefault("threaded", True)` (Flask 3.0.0 through the installed 3.1.3),
+    `app.run(...)` names `threaded=True`, which is also what Flask's `Flask.run()` does
+    by default, `options.setdefault("threaded", True)` (Flask 3.0.0 through the installed 3.1.3),
     and the Dockerfile's `CMD ["sartor", "--host", "0.0.0.0"]` reaches the same call via
     the console script. Observed, not inferred:
     `tests/test_production_server_concurrency.py` answers a full request while another

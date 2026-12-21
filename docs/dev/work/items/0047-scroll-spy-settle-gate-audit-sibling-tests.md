@@ -3,13 +3,19 @@ schema = 1
 id = 47
 kind = "item"
 title = "Audit sibling scroll-spy tests for the same settle-gate hole item 44 fixed"
-status = "watching"
+status = "closed"
 decision_owner = "agent"
+branches = ["chore/run-loop-2026-12-19"]
 refs = [
   "tests/ux/regression/test_20260708_busy_states_and_chip.py",
   "docs/dev/diagnosis/ux-scroll-spy-overlapping-refresh.md",
+  "docs/dev/diagnosis/run-loop-2026-12-19/tools3.md",
 ]
-summary = "Item 44's fix landed in one shared helper; other tests reasoning about spy events after a clear were not audited."
+summary = "Audited: no sibling has a settle-gate hole that can change its result; every spy clear is pinned by a test."
+verified_by = [
+  "tests/test_scroll_spy_clear_sites.py::test_every_scroll_spy_clear_was_audited",
+]
+resolution = "2026-12-20, run loop-2026-12-19 unit tools3: code-read audit of every spy clear and every -fired count. Two siblings have the gate shape (clear or baseline on refreshCorpus-exit), neither can change its verdict; nothing fixed. A test now fails on any new clear nobody audited."
 ```
 
 Filed 2026-08-04 from `fix/ux-scroll-spy-overlapping-refresh`, as the "Still open" item its
@@ -73,3 +79,31 @@ n≤30 is weak evidence of absence, not proof. It also cannot see anything about
 grep-and-read audit above would check. **The audit this item asks for is still not
 done** — this update narrows "which sibling should you check first if one starts
 flaking" from 19 candidates to effectively none observed so far, nothing more.
+
+### 2026-12-20 -- the audit, done; closed (run `loop-2026-12-19`, unit `tools3`)
+
+The code-read half, by the item's own method: grep `tests/` for `__scrollSpy = []` and for counts of
+`_restoreScrollY-fired`, and for each ask whether the event the gate opens on is provably later than every record
+it needs drained. Line numbers are in `tests/ux/regression/test_20260708_busy_states_and_chip.py` at `4a1475e6`.
+
+- `test_scroll_spy_hooks_fire_for_known_perturbers` (`:1831-1835`): **has the gate shape**, it clears on
+  `refreshCorpus-exit` only, so the tab click's `-fired` record can land after the clear. **It cannot change the
+  verdict.** The only `-fired` assertion reads `fired[-1]` (`:1864`); the leaked record's `requestAnimationFrame`
+  was requested before the test's own `refreshCorpus()` ran, and rAF callbacks run in request order, so the leak can
+  land only before the test's own record. Every other record it counts is written inside the invocation, before
+  `-exit`.
+- `test_restore_scroll_y_loses_to_post_restore_growth` (`:1364-1368`): **has the gate shape**, its baseline waits
+  for `-exit` plus 150 ms. It counts no records; a late restore could only move the page, and its next act,
+  `window.scrollTo(0, 300)`, bumps `_scrollInterruptGen` (`static/app.js:6435-6447`), which voids every pending
+  restore tick (`static/app.js:6484`).
+- `test_settle_gate_clears_the_timeline_without_leaking_a_pending_restore` (`:1995`) and
+  `test_scroll_spy_attributes_overlapping_refresh_corpus_calls` (`:2078`): the helper; no hole.
+- The other spy reads (`:852`, `:971`, `:1114`, `:1242`, `:1697`) wait for a `scrollIntoView` record to exist and
+  count nothing.
+
+Nothing was fixed: no sibling was shown to need the wider gate, which is this item's own rule. No red test exists
+for a hole that cannot change a verdict; that is said, not worked around. **The guard:**
+`tests/test_scroll_spy_clear_sites.py` pins the set of audited clears, and fails on a new one (seen: a throwaway
+`tests/ux/_mut47/test_mut.py` holding one clear gave `AssertionError: a scroll-spy clear nobody audited:
+[('ux/_mut47/test_mut.py', 'test_x')]`; removed). It pins clears only, not a baseline that waits on `-exit` as the
+second test above does. Full record: `docs/dev/diagnosis/run-loop-2026-12-19/tools3.md`.

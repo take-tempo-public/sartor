@@ -227,6 +227,57 @@ class TestCardAndRender:
         assert len(rq.render(queue)) < rq.MAX_CARD_CHARS + 1_000
 
 
+class TestCardHistory:
+    """Owner, 2026-12-17: "Yes, keep all cards (Rec.)"; answer 4 of 2026-12-20: "show = all;
+    replay = newest (Rec.)". A card used to overwrite the one before it."""
+
+    def test_every_card_is_kept_in_order(self, queue: dict) -> None:
+        rq.set_card(queue, "first card", by="u1")
+        rq.set_card(queue, "second card", by="u2")
+        assert [c["text"] for c in queue["cards"]] == ["first card", "second card"]
+        assert [c["by"] for c in queue["cards"]] == ["u1", "u2"]
+        # The single newest card stays where a reader of the old shape looks for it.
+        assert queue["card"]["text"] == "second card"
+
+    def test_the_default_view_prints_the_newest_card_only(self, queue: dict) -> None:
+        rq.set_card(queue, "first card", by="u1")
+        rq.set_card(queue, "second card", by="u2")
+        text = rq.render(queue)
+        assert "second card" in text and "Card from u2" in text
+        assert "first card" not in text
+
+    def test_the_full_view_prints_every_card_oldest_first(self, queue: dict) -> None:
+        rq.set_card(queue, "first card", by="u1")
+        rq.set_card(queue, "second card", by="u2")
+        text = rq.render(queue, all_cards=True)
+        assert "first card" in text and "second card" in text
+        assert text.index("first card") < text.index("second card")
+
+    def test_a_queue_written_before_the_history_still_loads(self, tmp_path: Path) -> None:
+        old = rq.new_queue("r1", "plan.md", _units())
+        old.pop("cards", None)
+        old["card"] = {"text": "the only card", "by": "u0", "ts": "2026-12-19T00:00:00Z"}
+        rq.save(tmp_path, old)
+        queue = rq.load(tmp_path, "r1")
+        assert "the only card" in rq.render(queue)
+        assert "the only card" in rq.render(queue, all_cards=True)
+        rq.set_card(queue, "the next card", by="u1")
+        assert [c["text"] for c in queue["cards"]] == ["the only card", "the next card"]
+
+    def test_show_prints_every_card(
+        self, repo: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        units = tmp_path / "units.json"
+        units.write_text(json.dumps(_units()), encoding="utf-8")
+        rq.main(["init", "--run", "r1", "--plan", "p.md", "--units-file", str(units)], repo)
+        assert rq.main(["card", "first card", "--by", "u1"], repo) == 0
+        assert rq.main(["card", "second card", "--by", "u2"], repo) == 0
+        capsys.readouterr()
+        assert rq.main(["show"], repo) == 0
+        out = capsys.readouterr().out
+        assert out.index("first card") < out.index("second card")
+
+
 class TestWaitForGate:
     def test_pass_fail_and_still_running(self, tmp_path: Path) -> None:
         log = tmp_path / "gate.log"

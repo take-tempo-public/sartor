@@ -17,9 +17,10 @@ end. Never start a second unit.
 
 ## 1. Orient (read only)
 
-1. `python scripts/run_queue.py show`. The session-start hook printed the same view; read it
-   again, it may have changed. Your unit is the one marked **Active** (the loop started it), and
-   the **card** is the note the unit before you left.
+1. `python scripts/run_queue.py show`. The session-start hook printed the same queue with the
+   newest card only; read it again, it may have changed. Your unit is the one marked **Active**
+   (the loop started it). `show` prints every **card**, the notes the units before you left,
+   oldest first; the last is from the unit just before you.
 2. The approved plan the queue names: read its owner's answers, what the approval covers, the
    method and stop rules, what is not in the run, and your unit's own section. Not the rest.
 3. `git status` and `git log --oneline -8`. The tree must be clean; if it is not, stop (step 6).
