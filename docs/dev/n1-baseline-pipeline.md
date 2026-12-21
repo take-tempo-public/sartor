@@ -204,8 +204,10 @@ therefore runs in two stages bracketing the main-loop gate:
    the union of agents' reported writes must cover it exactly. An unreported
    tracked file means the run drifted; stop and look.
 3. **Gate #1 — in the main loop, literally this, no variants** (item 83's six
-   findings F1–F13 are the graveyard of variants; that item is the future
-   consolidation, not yet built):
+   findings F1–F13 are the graveyard of variants; the one canonical launcher it
+   proposed is not built: the owner accepted the prose method as a limit on
+   2026-12-18, and the item is closed. On the headless loop the waiting half is
+   `python scripts/run_queue.py wait-gate <log>`):
    `nohup python -m scripts.gate > gate1.log 2>&1 &` from a **foreground**
    call; wait on the gate's **own terminal line** —
    `until grep -qE "^gate: (all steps passed|FAILED)" gate1.log; do sleep 20; done`

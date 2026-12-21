@@ -209,6 +209,12 @@ jobs:
     # unlabeled PR forever.
     name: UX / a11y / PDF (Playwright, py3.12)
     runs-on: ubuntu-latest
+    # Item 48, accepted as a limit with a job time limit (2026-12-18): one green run took
+    # 14m49s against a ~5 min baseline and was never explained. 30 green runs on
+    # 2026-12-16..21 took 6.2-9.6 min (median 7.0), so 30 clears the outlier twice over
+    # while a hung run stops here, not at GitHub's 360-min default.
+    # Pinned by tests/test_ci_workflow_timeouts.py.
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
 

@@ -3,15 +3,19 @@ schema = 1
 id = 139
 kind = "item"
 title = "capture_screenshots leaves its demo user behind: cleanup skips on failure, and DB rows always persist"
-status = "watching"
+status = "closed"
 decision_owner = "agent"
-branches = ["feat/docs-assets-enforcement"]
+branches = ["feat/docs-assets-enforcement", "chore/run-loop-2026-12-19"]
 refs = [
-  "scripts/capture_screenshots.py:408",
-  "scripts/capture_screenshots.py:536",
+  "scripts/capture_screenshots.py:706-709",
+  "tests/test_capture_cleanup.py",
   "docs/dev/blast-radius/docs-assets-enforcement.md",
 ]
 summary = "cleanup() runs only on success; demo DB rows are never removed, so a stale import blocks later runs."
+verified_by = [
+  "tests/test_capture_cleanup.py::TestCreatedStateIsRemoved::test_failure_removes_everything_created_and_the_body_error_escapes",
+]
+resolution = "main() runs the capture in try/finally, and a run deletes only what it created (fix/capture-cleanup-demo-state)."
 ```
 
 **Observed (2026-10-01, `feat/docs-assets-enforcement`, D4 step 4):**
@@ -79,3 +83,18 @@ The `refs` lines have drifted. Still so on this branch: `refs` cite `scripts/cap
 `:536`; `cleanup()` is now defined at `:593` and called at `:687` and `:709`. Not edited here. Status unchanged.
 
 - `docs/dev/handoffs/run-queue-loop.md@0b449e16`:895 (session `capture-cleanup-demo-state`): **Item 139's toml `refs` line numbers have drifted** (`:408` and `:536`, now about `:411` and `:542` and shifted again); not edited.
+
+### 2026-12-20 -- the owner's picks of 2026-12-18 recorded (run `loop-2026-12-19`, unit `picks`)
+
+Quoted from `docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`, which quotes each pick as saved on the decisions page; the page itself was not read here. "(rec.)" marks a pick the doc lists as matching the card's recommendation. No status change in this unit.
+
+- `a1-b-fixed` (round 1, "The owner's picks, 2026-12-18"): "Close all" (rec.). This item is on the card's list ("Close as already fixed").
+- **Run:** A1, close as fixed (unit `closes`), per the revised run sequence ("The program as revised, 2026-12-18 (current)").
+
+### 2026-12-20 -- closed (run `loop-2026-12-19`, unit `closes`)
+
+The owner's pick `a1-b-fixed`: "Close all" (`docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`, "Close as already fixed"; recorded on this item by unit `picks`). Re-read at `223050db`. Where a bullet says the test fails, that was run with the fix mutated out in memory (the repo untouched). Evidence: `docs/dev/diagnosis/run-loop-2026-12-19/closes.md`, "Item 139".
+
+- With the `try/finally` replaced by the pre-fix sequence (cleanup only after success), the test fails for both an exception and a Ctrl-C (`2 failed, 3 passed`).
+- Not seen: a real capture run (it needs paid calls). The open limits in the 2026-12-10 entry stand.
+- `refs` corrected: `:408` and `:536` had drifted, as the 2026-12-15 entry noted.

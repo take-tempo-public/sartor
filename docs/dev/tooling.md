@@ -96,9 +96,10 @@ the allow-lists.
 
 ### What `block-merge-to-main` refuses that is harmless
 
-The guard blocks when it cannot tell where a merge lands. On a feature branch that refuses five
-spellings that would have been safe. The owner accepted all five on 2026-12-11: each has a
-one-step way round, and narrowing the guard is how items 210 and 211 opened.
+The guard blocks when it cannot tell where a merge lands. On a feature branch that refuses six
+spellings that would have been safe. The owner accepted the first five on 2026-12-11 and the
+sixth on 2026-12-18: each has a one-step way round, and narrowing the guard is how items 210 and
+211 opened.
 
 - **A merge after something that can move**, such as `tar -C out -xf a.tar && git merge origin/main`
   (also `cd`, `--git-dir`, `GIT_DIR=`). Anything that can move makes the place unknown for the
@@ -113,9 +114,14 @@ one-step way round, and narrowing the guard is how items 210 and 211 opened.
   merge as its own command.
 - **In a heredoc fed to a shell, a prose line that ends in a backslash and holds a `$`, before a
   `git merge` line.** The same joining. Way round: don't end a prose line with a backslash.
+- **A merge after a `cd` or `git -C` to a path holding `~`, `*`, `?` or `$`**, such as
+  `cd ~/src` or a Windows short name like `C:/PROGRA~1`. The guard cannot read such a path from
+  the text, so it treats the place as `main`. A plain path is followed and allowed. Way round:
+  spell the path out in full, or run the merge as its own command.
 
 Measured in [`diagnosis/merge-guard-direction.md`](diagnosis/merge-guard-direction.md) and
-[`diagnosis/merge-guard-heredoc-continuation.md`](diagnosis/merge-guard-heredoc-continuation.md).
+[`diagnosis/merge-guard-heredoc-continuation.md`](diagnosis/merge-guard-heredoc-continuation.md);
+the sixth in [`diagnosis/run-loop-2026-12-19/limits.md`](diagnosis/run-loop-2026-12-19/limits.md).
 
 Plan approval (`check-plan-approved`) runs inside the Edit/Write dispatcher, but it is not a
 `guards/` module ([`plan_gate.py`](../../scripts/enforcement/plan_gate.py) is Claude-only:

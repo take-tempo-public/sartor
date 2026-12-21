@@ -3,13 +3,15 @@ schema = 1
 id = 98
 kind = "item"
 title = "Wiki freshness measures checkpoint-staleness, not page-staleness: scoped close-outs never credit the checkpoint, and agents report commit counts instead of the gate's figure"
-status = "open"
+status = "closed"
 decision_owner = "agent"
-branches = ["epic/b-render-ats"]
+branches = ["epic/b-render-ats", "feat/wiki-coverage-ledger", "chore/run-loop-2026-12-19"]
 refs = [
   "scripts/wiki_freshness.py",
   "scripts/wiki_relevance.py",
+  "scripts/enforcement/guards/block_merge_to_main.py",
   "docs/wiki/.last_ingest_sha",
+  "docs/wiki/coverage.jsonl",
   "docs/wiki/log.md",
   "commands/wiki-self-update.md",
   "docs/dev/AGENT_HANDOFF_TEMPLATE.md",
@@ -17,6 +19,12 @@ refs = [
   "docs/dev/handoffs/feat-ats-conformance-b2-landed.md",
 ]
 summary = "Drift only grows between full ingests; agents report commits, not the gate. Build: coverage ledger + generated figure."
+verified_by = [
+  "tests/test_wiki_freshness_gate.py::TestCoverageLedger::test_recorded_path_is_covered",
+  "tests/test_enforcement_core.py::TestBlockMergeToMainUnit::test_stale_wiki_block_names_what_clears_it_today",
+  "tests/test_wiki_freshness_gate.py::TestWikiFreshnessMain::test_stale_line_names_what_clears_it_today",
+]
+resolution = "Options 1 and 3 built (coverage ledger, generated figure); the merge guard's and the CLI's block text now name the un-inspected count and the scoped pass's record. The reminder's wording is item 245."
 ```
 
 **Owner direction (2026-08-15, design-sprint sync):** "1 & 3 it is. add it to the board and we
@@ -113,3 +121,13 @@ Built option 2. The dossier `docs/dev/blast-radius/wiki-coverage-ledger.md` gain
 - **Tests.** The new tests were red first. A mutation check of the new code ran against them; the run log entry has the result.
 
 Still open: the merge guard's and the reminder's wording (a guard that governs the run, so not edited in it); a paraphrased figure passes; no ledger record has been written yet, so the coverage path has not run on a real scoped pass. Status stays `open`.
+
+### 2026-12-20 -- the block message reworded; closed (run `loop-2026-12-19`, unit `wiki98`)
+
+The owner's picks: `a1-guards` "Yes, all, test first", and the program's run A1 row, "98 after its wording fix" (`docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`, lines 243 and 489). Evidence: `docs/dev/diagnosis/run-loop-2026-12-19/wiki98.md`.
+
+- **What clears the block today** (read from `scripts/wiki_freshness.py`, `check()` and `_cover`): the un-inspected count falls below 75 through a scoped pass's coverage record (`python scripts/wiki_freshness.py record`, `commands/wiki-self-update.md` step 8), or a full pass that advances `.last_ingest_sha`.
+- **The fix.** `scripts/wiki_freshness.py` gains `CLEAR_HINT`, which says both. The merge guard's block (`block_merge_to_main.py`, `_wiki_freshness_result`) and the CLI's STALE line both use it, and the guard now says "{N} un-inspected wiki-relevant file(s) since the last full ingest" instead of "file(s) stale vs HEAD". The two module docstrings that said "the only way through is ... to genuinely advance the checkpoint" now say the same.
+- **Red first.** The two tests in `verified_by` failed on the unchanged tree: `assert '75 un-inspected' in 'BLOCKED (block-merge-to-main): docs/wiki/ is 75 file(s) stale vs HEAD ...'` and `assert 'python scripts/wiki_freshness.py record' in 'wiki_freshness: STALE ... to advance docs/wiki/.last_ingest_sha before merging to main ...'`.
+- **The original complaint no longer holds.** Item 65 closed on 2026-12-20 (unit `closes`) on the same mechanism: with `_cover` covering nothing, `test_recorded_path_is_covered` fails (`assert (3, 0, 3) == (3, 2, 1)`). `docs/wiki/coverage.jsonl` now holds 4 records from scoped passes, so the "no record has been written yet" above no longer holds. At `7549198e` the CLI read `63 relevant / 13 covered / 50 un-inspected`.
+- **Left, and where it lives.** The reminder hook's wording (the dossier's site 7) is item 245, not edited here: the run's limits allow one guard file. A paraphrased drift figure in a handoff still passes `check_doc_line`; `scripts/wiki_freshness.py` states that limit at `_TYPED_FIGURES` (C-0), so it is not filed again.

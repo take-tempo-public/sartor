@@ -3,9 +3,9 @@ schema = 1
 id = 218
 kind = "item"
 title = "The Docker base image digest is never updated: dependabot.yml has no docker entry"
-status = "watching"
+status = "closed"
 decision_owner = "user"
-branches = ["chore/board-picks-sweep"]
+branches = ["chore/board-picks-sweep", "chore/run-loop-2026-12-19"]
 refs = [
   "Dockerfile:27-30",
   ".github/dependabot.yml",
@@ -13,6 +13,11 @@ refs = [
   "docs/dev/work/items/0171-dependabot-merge-policy-and-major-bumps.md",
 ]
 summary = "Dockerfile says Dependabot bumps the base digest; dependabot.yml has no docker ecosystem, so nothing does."
+verified_by = [
+  "tests/test_dependabot_config.py",
+  "PR #280 (dependabot/docker/python-168d3a5): Dependabot's first digest refresh from the docker entry",
+]
+resolution = "dependabot.yml has a weekly docker entry holding the 3.13 line (#276, #279), and Dependabot opened its first digest bump from it (PR #280)."
 ```
 
 Split out of item 200 (point 3) on the owner's pick of 2026-12-13: "Split into three items".
@@ -63,3 +68,19 @@ Owner's direction (2026-12-15): "yes, do the Dependabot python minor-version ign
 ### 2026-12-15 -- watching, by the owner's pick (`chore/run-brief-loop-2026-12-16`)
 
 Asked at the scope sitting for run `loop-2026-12-16` (session `0c15a064`, question dialog). The owner: "Watching (Recommended)". The entry is built and merged (#276), the Python line is held (#279), and #277 (python 3.15) was closed 2026-12-16T04:02Z (`gh pr view 277`). What is left can only come with time: confirm, in a few weeks, that Dependabot opens a digest refresh for the pinned 3.13 line. Status `open` to `watching`.
+
+### 2026-12-20 -- the owner's picks of 2026-12-18 recorded (run `loop-2026-12-19`, unit `picks`)
+
+Quoted from `docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`, which quotes each pick as saved on the decisions page; the page itself was not read here. "(rec.)" marks a pick the doc lists as matching the card's recommendation. No status change in this unit.
+
+- `a1-b-fixed` (round 1, "The owner's picks, 2026-12-18"): "Close all" (rec.). This item is on the card's list ("Close as already fixed").
+- **Run:** A1, close as fixed (unit `closes`), per the revised run sequence ("The program as revised, 2026-12-18 (current)").
+
+### 2026-12-20 -- closed (run `loop-2026-12-19`, unit `closes`)
+
+The owner's pick `a1-b-fixed`: "Close all" (`docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`, "Close as already fixed"; recorded on this item by unit `picks`). Re-read at `223050db`. Where a bullet says the test fails, that was run with the fix mutated out in memory (the repo untouched). Evidence: `docs/dev/diagnosis/run-loop-2026-12-19/closes.md`, "Item 218".
+
+- With the docker entry removed from a copy of the config, 2 of the 4 tests fail.
+- Newly seen (the 2026-12-15 entry listed it as not seen): `gh pr view 280`, `chore(deps): bump python from eb43ff1 to 168d3a5`, author `app/dependabot`, opened 2026-12-16T04:02:41Z, `OPEN`. Not merged here; this run makes no Dependabot merge.
+- Still not seen: an image built from a bumped base. No PR check builds one (item 171).
+- `decision_owner = "user"`: closed on the owner's pick quoted above.

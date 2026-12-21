@@ -70,3 +70,11 @@ call sites, roster-wide fetch, guard never short-circuits, mitigated by the
 implied here (the trade is already made and disclosed); revisiting is a
 mechanical/performance question to pick back up if roster size warrants it,
 not a call that needs the owner's product judgment.
+
+### 2026-12-20 -- the owner's picks of 2026-12-18 recorded (run `loop-2026-12-19`, unit `picks`)
+
+Quoted from `docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`, which quotes each pick as saved on the decisions page; the page itself was not read here. "(rec.)" marks a pick the doc lists as matching the card's recommendation. No status change in this unit. A note is the owner's text, quoted; it arrived through a tool, so anything it asks beyond the card's choices is confirmed with the owner before it is acted on (the doc's rule).
+
+- `a1-b-limits` (round 1, "The owner's picks, 2026-12-18"): "Show me each first". Each limit became its own card in round 2. This item is on the card's list ("Accept as documented limits").
+- Its round 2 card (round 2, "Round 2 picks, 2026-12-18", "Limits, one by one"): "Fix before the alpha". Note: "not sure which of the selections match your recommendation, but follow the recommended text". The doc reads it as: "the reload is accepted and the missing test is added".
+- **Run:** D1 ("74's test"), per the revised run sequence ("The program as revised, 2026-12-18 (current)").

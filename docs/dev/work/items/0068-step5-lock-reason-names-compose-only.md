@@ -56,3 +56,10 @@ structured reason code is the right trade is a product-voice decision — hence
 
 Deferred out of the item-20 sprint, which recorded it in the commit message as filed not
 fixed. No `epic` pointer set, matching items 63–67.
+
+### 2026-12-20 -- the owner's picks of 2026-12-18 recorded (run `loop-2026-12-19`, unit `picks`)
+
+Quoted from `docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`, which quotes each pick as saved on the decisions page; the page itself was not read here. "(rec.)" marks a pick the doc lists as matching the card's recommendation. No status change in this unit.
+
+- `a1-68` (round 1, "The owner's picks, 2026-12-18"): "Reason code from the server" (differs). The doc: "A payload change: consumers enumerated first (C-10), run D".
+- **Run:** D1 ("68 (consumer list first)"), per the revised run sequence ("The program as revised, 2026-12-18 (current)").

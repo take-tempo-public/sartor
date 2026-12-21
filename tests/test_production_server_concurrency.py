@@ -161,3 +161,41 @@ def test_production_entry_point_serves_concurrent_requests(
         "a full request got no answer while another connection was half-sent: "
         f"the production server serializes requests\n{log.read_text('utf-8')}"
     )
+
+
+def test_app_run_names_threaded_true() -> None:
+    """`app.py` writes `threaded=True` at its `app.run(...)` call.
+
+    Flask's `Flask.run()` already sets it (`options.setdefault("threaded", True)`), so this
+    changes no behaviour; it puts the setting where a reader of `app.py` sees it. Werkzeug's
+    own `run_simple` defaults to `threaded=False`, which is how the repo once read the
+    server as single-threaded (`docs/dev/diagnosis/threaded-server-claim.md`).
+    """
+    import ast
+
+    tree = ast.parse((REPO_ROOT / "app.py").read_text(encoding="utf-8"))
+    calls = [
+        node
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Attribute)
+        and node.func.attr == "run"
+        and isinstance(node.func.value, ast.Name)
+        and node.func.value.id == "app"
+    ]
+    assert len(calls) == 1, f"expected one app.run(...) call in app.py, found {len(calls)}"
+    threaded = [kw.value for kw in calls[0].keywords if kw.arg == "threaded"]
+    assert len(threaded) == 1, "app.py's app.run(...) does not name `threaded`"
+    assert isinstance(threaded[0], ast.Constant) and threaded[0].value is True, (
+        f"app.py's app.run(...) passes threaded={ast.unparse(threaded[0])}, not True"
+    )
+
+
+def test_flask_run_defaults_threaded_true() -> None:
+    """The installed Flask still defaults `threaded` to True in `Flask.run()`, which is why
+    writing `threaded=True` in `app.py` changed nothing. If a Flask release drops the
+    default, this says so before anyone reasons from the old one."""
+    import inspect
+
+    src = inspect.getsource(Flask.run)
+    assert 'options.setdefault("threaded", True)' in src

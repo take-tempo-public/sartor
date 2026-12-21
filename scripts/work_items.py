@@ -128,6 +128,37 @@ _CLOSURE_BAR_GRANDFATHERED = frozenset(
     {1, 6, 11, 12, 13, 14, 15, 17, 21, 22, 26, 27, 28, 29, 31, 32, 33, 35, 44}
 )
 
+#: Item 242's rule (a closed `decision_owner = "user"` item carries the owner's word) is
+#: grandfathered once, for the user-owned closes made before it (2026-12-20, run
+#: `loop-2026-12-19`, unit `tools1`) whose `## Updates` quote no one. Most carry the owner's
+#: word in another form (a resolution, an unquoted entry, `###` entries with no `## Updates`
+#: heading); rewriting closed records to fit a later rule is not done here
+#: (`docs/dev/record-errata.md`). **This list is closed**, pinned by
+#: `tests/test_work_items_closure_bar.py`, the same shape as the C-11 list above.
+_OWNER_CLOSE_GRANDFATHERED = frozenset({35, 45, 87, 94, 125, 138, 196})
+
+_CODE_SPAN_RE = re.compile(r"`[^`\n]*`")
+_OWNER_WORD_RE = re.compile(r"\bowner\b", re.IGNORECASE)
+_QUOTED_RE = re.compile(r'"[^"\n]{2,}"|\u201c[^\u201d\n]{2,}\u201d')
+
+
+def _updates_quote_the_owner(file_text: str) -> bool:
+    """True if a line of the `## Updates` section names the owner and quotes words.
+
+    Inline code spans are removed first, so `decision_owner = "user"` (which names the owner
+    and holds a quote) quotes no one. A deterministic stand-in for "an entry quotes the
+    owner": it checks that a quote was written, not that the owner said it (C-0).
+    """
+    _head, sep, updates = file_text.partition("\n## Updates")
+    if not sep:
+        return False
+    for line in updates.splitlines():
+        line = _CODE_SPAN_RE.sub("", line)
+        if _OWNER_WORD_RE.search(line) and _QUOTED_RE.search(line):
+            return True
+    return False
+
+
 _FILENAME_RE = re.compile(r"^(\d{4})-[a-z0-9]+(?:-[a-z0-9]+)*\.md$")
 _FRONTMATTER_OPEN = "```toml"
 _FRONTMATTER_CLOSE = "```"
@@ -209,7 +240,8 @@ def parse_file(path: Path) -> ParsedFile:
     if name_match is None:
         errors.append(f"{rel}: filename does not match NNNN-slug.md")
 
-    toml_text = _split_frontmatter(path.read_text(encoding="utf-8"))
+    file_text = path.read_text(encoding="utf-8")
+    toml_text = _split_frontmatter(file_text)
     if toml_text is None:
         errors.append(f"{rel}: does not open with a ```toml fenced frontmatter block")
         return ParsedFile(rel=rel, item_id=None, item=None, errors=errors)
@@ -321,6 +353,23 @@ def parse_file(path: Path) -> ParsedFile:
             f"artifact (a test path, a gate, a guard, or a CI run id) — or a "
             f"`closure_exception` naming the owner who accepted the closure without one "
             f"(charter C-11)"
+        )
+
+    # Item 242: an agent may not close an item whose decision is the owner's on its own
+    # say-so. A `verified_by` proves the fix; it does not show the owner agreed to close.
+    if (
+        status == "closed"
+        and decision_owner == "user"
+        and item_id is not None
+        and item_id not in _OWNER_CLOSE_GRANDFATHERED
+        and not closure_exception
+        and not _updates_quote_the_owner(file_text)
+    ):
+        errors.append(
+            f'{rel}: closing a decision_owner = "user" item needs the owner\'s word: a '
+            f"`closure_exception` naming the owner, or an entry under `## Updates` that "
+            f"quotes the owner (a line naming the owner with their words in double quotes, "
+            f"outside a code span)"
         )
 
     # An item carrying a `resolution` while NOT closed was closed once and reopened. C-11
@@ -439,8 +488,14 @@ def render_board(items: dict[int, Item]) -> str:
     for kids in children_of.values():
         kids.sort(key=lambda i: i.id)
 
-    open_count = sum(1 for i in items.values() if i.status == "open")
-    status_counts = {s: sum(1 for i in top_level if i.status == s) for s in _STATUS_ORDER}
+    # Item 82: every status count in the header is over ONE population, every file (epics
+    # and an epic's children included), so the five status counts add up to the number of
+    # files and any recount reproduces the line. The sections below still list an epic's
+    # children only inside the epic; the header is a count, not a listing.
+    status_counts = {
+        s: sum(1 for i in items.values() if i.status == s) for s in (*_STATUS_ORDER, "closed")
+    }
+    open_count = status_counts["open"]
     closed_items = sorted((i for i in items.values() if i.status == "closed"), key=lambda i: i.id)
 
     ceiling_flag = "" if open_count <= _WIP_CEILING else " -- OVER"

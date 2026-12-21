@@ -310,3 +310,11 @@ Owner, decisions page, saved 2026-12-13 11:26 UTC: "Mark blocked on the evaluati
 `docs/dev/handoffs/run-queue-loop.md@0b449e16`:467 (session `9aa81270`): "Item 137's Finding 3 says '0 write, 0 read on 119 rows' for eval extraction; this look counted
 437 short rows over all dates and did not reconcile the two counts (different date ranges and populations)." Not
 reconciled since. Status unchanged.
+
+### 2026-12-20 -- the owner's picks of 2026-12-18 recorded (run `loop-2026-12-19`, unit `picks`)
+
+Quoted from `docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`, which quotes each pick as saved on the decisions page; the page itself was not read here. "(rec.)" marks a pick the doc lists as matching the card's recommendation. No status change in this unit.
+
+- `a1-137` (round 1, "The owner's picks, 2026-12-18"): "Before the alpha" (rec.).
+- `a2-judge` (round 2, "Round 2 picks, 2026-12-18"): "Those two candidates; 4.5 once as the baseline, then removed". The 2026-12-18 handoff reads it onto this item: "Haiku 4.5 is retired (`a2-judge`)".
+- **Run:** B ("137's frontmatter") and J ("137's model move"), per the revised run sequence ("The program as revised, 2026-12-18 (current)").

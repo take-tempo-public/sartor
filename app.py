@@ -503,7 +503,13 @@ def main(argv: list[str] | None = None) -> None:
         app.config["IDLE_TRACKER"] = tracker
         if is_reload_child or not debug_mode:
             instance.start_idle_monitor(tracker, shutdown_fn)
-    app.run(host=args.host, debug=debug_mode, port=args.port)
+    # threaded=True is what Flask's `Flask.run()` already sets by default
+    # (`options.setdefault("threaded", True)`, Flask 3.0.0 through the installed
+    # 3.1.3), so naming it changes nothing; it is written here so a reader of this
+    # call sees it. Werkzeug's own `run_simple` defaults to False, which is how the
+    # server was once misread as single-threaded. Pinned by
+    # tests/test_production_server_concurrency.py.
+    app.run(host=args.host, debug=debug_mode, port=args.port, threaded=True)
 
 
 if __name__ == "__main__":

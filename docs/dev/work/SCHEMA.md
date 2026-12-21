@@ -82,6 +82,14 @@ things nobody verified. **The list is closed** —
 exactly, so adding an id requires editing that test in the same diff. New closures get no
 grandfathering; that is the entire point.
 
+**A closed `decision_owner = "user"` item carries the owner's word** (item 242): a
+`closure_exception`, or a line under `## Updates` that names the owner and quotes their words
+in double quotes, outside an inline code span. A `verified_by` alone shows the fix, not that the
+owner agreed to close. The check sees that a quote was written, not that the owner said it
+(C-0). Grandfathered once, for the earlier user-owned closes whose Updates quote no one:
+`scripts/work_items._OWNER_CLOSE_GRANDFATHERED`, pinned by
+`tests/test_work_items_closure_bar.py`.
+
 **Item files carry no `<!-- provenance -->` HTML comment stamp.** The
 frontmatter already carries the file's own identity; a second, differently-shaped
 metadata block on the same file is redundant. This document does carry one, per
@@ -126,6 +134,8 @@ full CLI) enforces, over every file in `docs/dev/work/items/`:
 - an epic is not `closed` while any child is non-terminal (open, blocked,
   deferred, or watching)
 - `closed` requires a non-empty `resolution`
+- `closed` with `decision_owner = "user"` requires a `closure_exception` or an Updates line
+  quoting the owner (the "owner's word" paragraph above; grandfathered ids excepted)
 - `blocked` or `deferred` requires a non-empty `blocked_on`
 - `decision_owner` is present and is exactly `"user"` or `"agent"`
 - `status` is one of the five defined values
@@ -153,7 +163,9 @@ correct; state this explicitly rather than let it surprise on discovery.
 items occupy no active slot) — the same number charter **W-1.4** already uses
 for the ~8–10 reduction-sprint threshold, so the two stay in agreement rather
 than drifting into two different ceilings for the same concern. `BOARD.md`
-prints the count against the ceiling. Advisory only — exceeding it never
+prints the count against the ceiling. Every status count in the header line counts
+the same population, every file (epics and an epic's children included), so the
+five add up to the number of item files (item 82). Advisory only — exceeding it never
 fails `check` or the gate; it is a prompt to flag a reduction sprint, per the
 existing W-1.4 convention.
 

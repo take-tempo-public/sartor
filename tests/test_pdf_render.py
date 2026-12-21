@@ -614,3 +614,122 @@ class TestCoverLetterPdfRenderEndToEnd:
         assert "Hiring Manager, Test Co" in full_text
         assert "Stamped this exact cover-letter sentence into a PDF." in full_text
         assert "Roundtrip Candidate" in full_text
+
+
+# -------------------------------------------------------------------
+# Item 49: render_pdf must leave nothing in the template's folder
+# -------------------------------------------------------------------
+
+
+class _ListingBrowserFake:
+    """A stand-in for ``sync_playwright()`` that records the template folder's
+    listing at every browser step, so a file that exists there only DURING a
+    render (and is cleaned up afterwards) is still seen. Item 49: a render that
+    was killed mid-way left ``personas/bundled/tmp*.html`` behind."""
+
+    def __init__(self, folder):
+        self.folder = folder
+        self.listings: list[tuple[str, list[str]]] = []
+
+    def _snap(self, step):
+        self.listings.append((step, sorted(p.name for p in self.folder.iterdir())))
+
+    def __call__(self):
+        return self
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+    @property
+    def chromium(self):
+        return self
+
+    def launch(self, args=None):
+        return self
+
+    def new_page(self):
+        return self
+
+    def close(self):
+        pass
+
+    def goto(self, url, wait_until=None):
+        self._snap("goto")
+
+    def set_content(self, html, wait_until=None):
+        self._snap("set_content")
+
+    def pdf(self, path, **kwargs):
+        self._snap("pdf")
+        from pathlib import Path
+
+        Path(path).write_bytes(b"%PDF-fake")
+
+
+class TestRenderPdfLeavesTemplateFolderAlone:
+    def test_no_file_appears_in_the_bundled_folder_during_a_render(
+        self, classic_template_path, tmp_path, monkeypatch
+    ):
+        import playwright.sync_api
+
+        from pdf_render import render_pdf
+
+        folder = classic_template_path.parent
+        before = sorted(p.name for p in folder.iterdir())
+        fake = _ListingBrowserFake(folder)
+        monkeypatch.setattr(playwright.sync_api, "sync_playwright", fake)
+
+        render_pdf(
+            {"basics": {"name": "Item Fortynine"}},
+            html_template_path=classic_template_path,
+            output_pdf_path=tmp_path / "out.pdf",
+        )
+
+        assert fake.listings, "the fake browser was never driven; nothing was checked"
+        for step, listing in fake.listings:
+            assert listing == before, (
+                f"a file appeared in {folder} at the browser's {step!r} step: "
+                f"{sorted(set(listing) - set(before))}"
+            )
+        assert sorted(p.name for p in folder.iterdir()) == before
+
+
+@pytest.mark.slow
+@pytest.mark.skipif(
+    not _chromium_available(),
+    reason="Chromium not installed — run `python -m playwright install chromium`",
+)
+class TestRenderPdfStillAppliesTheTemplatesCss:
+    def test_relative_stylesheet_is_applied(self, tmp_path):
+        """The template's ``<link href="x.css">`` resolves against the
+        template's own folder. The marker text exists only in the CSS, so it
+        reaches the PDF only if the stylesheet loaded."""
+        import pdfplumber
+
+        from pdf_render import render_pdf
+
+        folder = tmp_path / "persona"
+        folder.mkdir()
+        (folder / "x.css").write_text(
+            'body::after { content: "CSSMARKERFORTYNINE"; }\n', encoding="utf-8"
+        )
+        html = folder / "x.html"
+        html.write_text(
+            '<!doctype html><html><head><link rel="stylesheet" href="x.css"></head>'
+            "<body><p>{{ basics.name }}</p></body></html>\n",
+            encoding="utf-8",
+        )
+        output = tmp_path / "out.pdf"
+        render_pdf(
+            {"basics": {"name": "Item Fortynine"}},
+            html_template_path=html,
+            output_pdf_path=output,
+        )
+        with pdfplumber.open(str(output)) as pdf:
+            text = "\n".join((page.extract_text() or "") for page in pdf.pages)
+        assert "Item Fortynine" in text
+        assert "CSSMARKERFORTYNINE" in text
+        assert sorted(p.name for p in folder.iterdir()) == ["x.css", "x.html"]

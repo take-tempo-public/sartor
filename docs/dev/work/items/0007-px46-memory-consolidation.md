@@ -448,3 +448,10 @@ Put back to the owner with the comparison above. The owner asked what the choice
 **Not verified:** how the memory recall chooses files, so whether a superseded original can be surfaced ahead of its survivor is unknown. The banner is the only protection, and it is prose: **unenforced**.
 
 **What is left on this item:** the 44 FOLD files deferred to item 176; the sweep's STALE flags that were reported and not applied; the close, which is the owner's.
+
+### 2026-12-20 -- the owner's picks of 2026-12-18 recorded (run `loop-2026-12-19`, unit `picks`)
+
+Quoted from `docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`, which quotes each pick as saved on the decisions page; the page itself was not read here. "(rec.)" marks a pick the doc lists as matching the card's recommendation. No status change in this unit.
+
+- `a1-7` (round 1, "The owner's picks, 2026-12-18"): "As recommended" (rec.).
+- **Run:** M ("memory (7, 176)"), per the revised run sequence ("The program as revised, 2026-12-18 (current)").

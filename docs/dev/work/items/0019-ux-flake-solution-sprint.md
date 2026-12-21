@@ -292,3 +292,10 @@ the 2026-12-13 pick "Keep open, item 30 fix next". The row is `docs/dev/diagnosi
 Re-checked on this branch with `grep '^status'` over the files carrying `epic = 19`: 27, 28, 29, 31 `closed`; 30, 57,
 222 `watching`. No child is open. The epic keeps its `guardrail`, which `watching` allows for a reopened item. Item
 30's fix, if it is taken up, would reopen the epic.
+
+### 2026-12-20 -- the owner's picks of 2026-12-18 recorded (run `loop-2026-12-19`, unit `picks`)
+
+Quoted from `docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`, which quotes each pick as saved on the decisions page; the page itself was not read here. "(rec.)" marks a pick the doc lists as matching the card's recommendation. No status change in this unit.
+
+- `a1-19` (round 1, "The owner's picks, 2026-12-18"): "Close before the cut if nothing recurs" (rec.).
+- **Run:** M ("epic 19's close"), per the revised run sequence ("The program as revised, 2026-12-18 (current)").

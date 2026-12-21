@@ -2,14 +2,20 @@
 schema = 1
 id = 48
 kind = "item"
-status = "watching"
+status = "closed"
 decision_owner = "agent"
+branches = ["chore/run-loop-2026-12-19"]
 title = "UX CI job ran 14m49s against a ~5m baseline on PR #102 — 3x outlier, green, uncharacterized"
 refs = [
   ".github/workflows/ci.yml",
   "scripts/ci_wait.py",
 ]
 summary = "ux job took 14m49s on PR #102 vs ~5m1s on PR #100 — zero reruns, so not a flake; the runtime is the anomaly."
+verified_by = [
+  "tests/test_ci_workflow_timeouts.py",
+]
+closure_exception = "owner, 2026-12-18 -- accepted as a limit; the outlier's cause is not fixed, a job time limit bounds it. Round 2 card for this item: \"Accept as a limit\" (docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md, 'Round 2 picks, 2026-12-18', 'Limits, one by one'; the doc does not print that card's id). Round 1 card `a1-b-limits`: \"Show me each first\". The revised program places it as \"48 (with a job time limit)\"."
+resolution = "Accepted as a limit with a job time limit: the ux job has timeout-minutes: 30 (.github/workflows/ci.yml), set from 30 green runs at 6.2-9.6 min (median 7.0); the 14m49s outlier stays unexplained."
 ```
 
 Observed 2026-08-05 on PR #102 (`feat/ci-wait-wrapper`), reported by
@@ -78,3 +84,22 @@ data rather than leaving it as pure conjecture. Still n=1 for the anomaly itself
 second 3x outlier appears in this 30-run window. Raw series and every run's pytest-step
 duration: `docs/dev/flake-rates/` (`kind: "session"` records, `duration_s` field for
 `tier: "ux"`, `session_index: 0`).
+
+### 2026-12-20 -- the owner's picks of 2026-12-18 recorded (run `loop-2026-12-19`, unit `picks`)
+
+Quoted from `docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`, which quotes each pick as saved on the decisions page; the page itself was not read here. "(rec.)" marks a pick the doc lists as matching the card's recommendation. No status change in this unit.
+
+- `a1-b-limits` (round 1, "The owner's picks, 2026-12-18"): "Show me each first". Each limit became its own card in round 2. This item is on the card's list ("Accept as documented limits").
+- Its round 2 card (round 2, "Round 2 picks, 2026-12-18", "Limits, one by one"): "Accept as a limit".
+- **Run:** A1, close as an accepted limit "with a job time limit" (unit `limits`), per the revised run sequence ("The program as revised, 2026-12-18 (current)").
+
+### 2026-12-20 -- closed as an accepted limit (run `loop-2026-12-19`, unit `limits`)
+
+The owner's pick on this item's round 2 card: "Accept as a limit" (`docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`, "Round 2 picks, 2026-12-18", "Limits, one by one"; the doc does not print the card's id). Round 1 card `a1-b-limits`: "Show me each first". Both recorded on this item by unit `picks`. Evidence: `docs/dev/diagnosis/run-loop-2026-12-19/limits.md`.
+
+The revised program places it as "48 (with a job time limit)" ("The program as revised, 2026-12-18 (current)", run A1).
+- `.github/workflows/ci.yml`, job `ux`: `timeout-minutes: 30`, with a comment giving the reason. GitHub's default is 360.
+- The value: 30 green runs of `UX / a11y / PDF (Playwright, py3.12)`, 2026-12-16 to 2026-12-21 (runs `49748864689` to `50720217707`), took 6.2 to 9.6 minutes, median 7.0 (`gh run list` and the jobs API, read 2026-12-20). 30 is twice this item's own green outlier (14m49s), so that run would still pass.
+- `tests/test_ci_workflow_timeouts.py` pins it (30 to 60 minutes). Red before the edit: `AssertionError: the ux job has no timeout-minutes; a hung run would hold the runner for GitHub's 360-minute default (item 48)`. A copy with 10 or with 360 fails the bounds test.
+- What stays unknown: the cause of the PR #102 outlier. A hung run now ends at 30 minutes, red, instead of holding the runner.
+- `decision_owner` is `agent`: closed on the owner's pick quoted above.

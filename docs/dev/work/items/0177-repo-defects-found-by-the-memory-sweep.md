@@ -200,3 +200,12 @@ Owner, scope sitting 2026-12-16 (question dialog): "Narrow; list the rest (Rec.)
   `iteration_quality`, each from its rubric file's opening paragraph. The `--subset` row says `full` runs all seven
   (`iteration_quality` only on fixtures with an iteration scenario).
 - **Status unchanged:** points 8, 9, 10, 12 and 13 remain the owner's.
+
+### 2026-12-20 -- the owner's picks of 2026-12-18 recorded (run `loop-2026-12-19`, unit `picks`)
+
+Quoted from `docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`, which quotes each pick as saved on the decisions page; the page itself was not read here. "(rec.)" marks a pick the doc lists as matching the card's recommendation. No status change in this unit. A note is the owner's text, quoted; it arrived through a tool, so anything it asks beyond the card's choices is confirmed with the owner before it is acted on (the doc's rule).
+
+- `a1-177` (round 1, "The owner's picks, 2026-12-18"): "Also build tab-level help". Note: "tab level help would be searchable links to documentation and the assistant?"
+- `a2-tabhelp` (round 2, "Round 2 picks, 2026-12-18", the question back on that note): "Description, guide links and assistant button". Note: "the documentation (not the local md, the web based documentation) has a search. this should be sufficient for search for v1 along with the in-app assistant link".
+- `a1-threaded` (round 1, "The owner's picks, 2026-12-18"): "Audit and fix in run E" (rec.). The doc's handoff-line table routes line 33 (this item) to "`a1-177` and `a1-threaded`", and its 2026-12-17 run E row reads "Item 177 point 12, context reads outside the lock on a threaded server".
+- **Run:** D1 ("177 points 8, 10, 13"), E ("177 point 12") and F1/F2 ("tab-level help (description, guide links, assistant button)"), per the revised run sequence ("The program as revised, 2026-12-18 (current)").

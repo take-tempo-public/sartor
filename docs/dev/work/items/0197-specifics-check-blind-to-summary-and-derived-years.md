@@ -43,3 +43,10 @@ First measurement on kept generated texts (`evals/TUNING_LOG.md`, entry `2026-12
 Prose lines flagged: 2 of 16 runs, 4 samples, all false positives on reading: `CPA`, `BLS` and `ACLS` (abbreviations of
 certifications the seed holds under their full names) and `90` in "the first 90 days". So the prose rule flags
 abbreviations of held certifications. The calibration run's kept texts give the larger sample.
+
+### 2026-12-20 -- the owner's picks of 2026-12-18 recorded (run `loop-2026-12-19`, unit `picks`)
+
+Quoted from `docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`, which quotes each pick as saved on the decisions page; the page itself was not read here. "(rec.)" marks a pick the doc lists as matching the card's recommendation. No status change in this unit.
+
+- `a1-197` (round 1, "The owner's picks, 2026-12-18"): "Narrow, apply, check, close" (rec.).
+- **Run:** F1/F2, per the revised run sequence ("The program as revised, 2026-12-18 (current)").

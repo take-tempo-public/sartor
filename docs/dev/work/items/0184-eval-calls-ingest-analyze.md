@@ -30,3 +30,10 @@ An output property of `analyze_extraction` that nothing checks. A call eval for 
 where a quoted-phrase fidelity check would live. Status unchanged.
 
 - `docs/dev/handoffs/run-queue-loop.md@0b449e16`:695 (session `extraction-placement-handle-leak`): **4 of 222 quoted bullet phrases in the after arm are not word for word** (a dropped comma, a tense change, two rewordings). Nothing downstream checks a quoted phrase; `keyword_placement` is passed as JSON into the synthesis, clarify and generate prompts and shown in the UI. Not measured further; not filed.
+
+### 2026-12-20 -- the owner's picks of 2026-12-18 recorded (run `loop-2026-12-19`, unit `picks`)
+
+Quoted from `docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`, which quotes each pick as saved on the decisions page; the page itself was not read here. "(rec.)" marks a pick the doc lists as matching the card's recommendation. No status change in this unit.
+
+- `a1-52` (round 1, "The owner's picks, 2026-12-18"): "Yes, code first, paid runs after the freeze" (rec.). The card is handoff line 52, not item 52: the doc's handoff-line table routes "52 | `a1-52`", and that line asks "May item 184's run-size flags start before golden-v1 is frozen?"
+- **Run:** B ("step 4's run-size flags"; "184's scope") and G (184), per the revised run sequence ("The program as revised, 2026-12-18 (current)").

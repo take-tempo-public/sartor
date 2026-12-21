@@ -44,3 +44,12 @@ clean; re-audit 13 clean and 1 UNSUPPORTED, an error in the orchestrator's own c
 auditor catches what review would catch, because no scribe ran and review was not run blind to the auditors' reports. It is a catch count
 for one model, with no Haiku comparison, so the item stays open. Cost: no per-call spend was captured (the calls run on the session, not
 `.api_key`), so cost per pass is still unmeasured.
+
+### 2026-12-20 -- the owner's picks of 2026-12-18 recorded (run `loop-2026-12-19`, unit `picks`)
+
+Quoted from `docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`, which quotes each pick as saved on the decisions page; the page itself was not read here. "(rec.)" marks a pick the doc lists as matching the card's recommendation. No status change in this unit. A note is the owner's text, quoted; it arrived through a tool, so anything it asks beyond the card's choices is confirmed with the owner before it is acted on (the doc's rule).
+
+- `a1-b-defer` (round 1, "The owner's picks, 2026-12-18"): "Pull some in (note which)". Note: "need to review these to know which". Each deferred item became its own card in round 2. This item is on the card's list ("Deferred until alpha feedback").
+- Its round 2 card (round 2, "Round 2 picks, 2026-12-18", "Deferred, one by one"): "Pull in before the alpha".
+- Scope (owner, chat, "The owner's go-ahead on the scope recommendations, 2026-12-18"): "Item 168: a free measurement, replaying the three logged passes where review caught what the auditor passed."
+- **Run:** L ("168's free replay"), per the revised run sequence ("The program as revised, 2026-12-18 (current)").

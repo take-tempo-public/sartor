@@ -3,8 +3,9 @@ schema = 1
 id = 73
 kind = "item"
 title = "PriorAppsPage.open_detail() coverage-mode shift -- four test files went from UI-click to direct-JS-invocation with zero diff"
-status = "watching"
+status = "closed"
 decision_owner = "user"
+branches = ["chore/run-loop-2026-12-19"]
 refs = [
   "docs/dev/blast-radius/prior-apps-pipeline.md",
   "ui_pages/prior_apps.py",
@@ -15,6 +16,8 @@ refs = [
   "tests/ux/regression/test_20260707_recruiter_roster_pipeline.py",
 ]
 summary = "open_detail() moved from DOM click to page.evaluate; four files still pass but now cover a direct-JS path, not a click."
+closure_exception = "owner, 2026-12-18 -- accepted as a limit, no fix. Round 2 card for this item: \"Accept as a limit\" (docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md, 'Round 2 picks, 2026-12-18', 'Limits, one by one'; the doc does not print that card's id). Round 1 card `a1-b-limits`: \"Show me each first\"."
+resolution = "Accepted as a limit: open_detail() opens the detail modal by JS, not a click. Stated in its docstring (ui_pages/prior_apps.py) with the two tests that do click in; two stale docstrings that still described a click were corrected."
 ```
 
 **What changed.** `feat/prior-apps-pipeline` (Epic A, sprint A4) rewrote
@@ -80,3 +83,20 @@ row 38 stated a mechanical "no change" without disclosing the underlying
 coverage-mode shift. `decision_owner = "user"` because whether the current
 one-test click-path coverage is acceptable, or whether to add a second
 assertion, is a product/testing-strategy call, not a mechanical one.
+
+### 2026-12-20 -- the owner's picks of 2026-12-18 recorded (run `loop-2026-12-19`, unit `picks`)
+
+Quoted from `docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`, which quotes each pick as saved on the decisions page; the page itself was not read here. "(rec.)" marks a pick the doc lists as matching the card's recommendation. No status change in this unit.
+
+- `a1-b-limits` (round 1, "The owner's picks, 2026-12-18"): "Show me each first". Each limit became its own card in round 2. This item is on the card's list ("Accept as documented limits").
+- Its round 2 card (round 2, "Round 2 picks, 2026-12-18", "Limits, one by one"): "Accept as a limit".
+- **Run:** A1, close as an accepted limit (unit `limits`), per the revised run sequence ("The program as revised, 2026-12-18 (current)").
+
+### 2026-12-20 -- closed as an accepted limit (run `loop-2026-12-19`, unit `limits`)
+
+The owner's pick on this item's round 2 card: "Accept as a limit" (`docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`, "Round 2 picks, 2026-12-18", "Limits, one by one"; the doc does not print the card's id). Round 1 card `a1-b-limits`: "Show me each first". Both recorded on this item by unit `picks`. Evidence: `docs/dev/diagnosis/run-loop-2026-12-19/limits.md`.
+
+- **This item's count no longer holds.** It says the click journey into the detail modal rests on exactly one test. A second test now clicks a Pipeline row into it: `tests/ux/regression/test_20261208_pipeline_show_retired.py:58-60`, for a retired row only. The roster test (`test_20260707_recruiter_roster_pipeline.py:111`) still exists.
+- `ui_pages/prior_apps.py`: `open_detail`'s docstring states the limit and names both tests; `resume_application`'s docstring no longer says "card →".
+- `tests/ux/flows/test_output_surface_seeded.py`'s module docstring no longer says "click the prior app" (this item's option (c)). Docstrings only.
+- `decision_owner` is `user`: closed on the owner's pick quoted above.

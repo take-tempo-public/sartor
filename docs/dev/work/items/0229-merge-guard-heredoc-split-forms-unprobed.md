@@ -31,3 +31,22 @@ Watching. Each form is a possible way past the guard on `main`; none has been se
 throwaway-repo test per form against the guard, then a fix only for a form that gets through.
 
 ## Updates
+
+### 2026-12-20 -- the owner's picks of 2026-12-18 recorded (run `loop-2026-12-19`, unit `picks`)
+
+Quoted from `docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`, which quotes each pick as saved on the decisions page; the page itself was not read here. "(rec.)" marks a pick the doc lists as matching the card's recommendation. No status change in this unit.
+
+- `a1-guards` (round 1, "The owner's picks, 2026-12-18"): "Yes, all, test first" (rec.).
+- **Run:** A2 ("Guards"), per the revised run sequence ("The program as revised, 2026-12-18 (current)").
+
+**Mapping basis, stated:** the card's id does not carry this item's number, and its text was not read (the run brief forbids reading the page). The doc's 2026-12-17 run A row groups "Guards that false-block or go quiet (53, 226, 227, 229, 234)" with the cards it waits on, `a1-guards` among them. That this card covers this item is this unit's reading of that row, not a quoted fact.
+
+### 2026-12-20 -- an over-block in the same heredoc handling, found by unit `limits` (run `loop-2026-12-19`, unit `closeout`)
+
+Unit `limits` (`docs/dev/diagnosis/run-loop-2026-12-19/limits.md`, "A different over-block, not the sixth and not
+accepted") probed `targets_main` at `80730320` and found the guard judges a heredoc's body whatever command reads it:
+text fed to `cat` (written to a file, never run) blocks when any line before a merge line holds the word `cd`, even
+in prose. Its own heredoc append was refused that way, and it wrote the file with the Edit tool instead. This item's
+forms are ways past the guard; that one is the reverse, a harmless command refused. Recorded here because both come
+from how the guard reads a heredoc, and run A2 (guards) owns both. Whether to accept it as a limit or fix it is the
+owner's, and is on the close-out handoff `docs/dev/handoffs/run-loop-2026-12-19.md`, part 1. No status change.

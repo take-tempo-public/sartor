@@ -3,12 +3,15 @@ schema = 1
 id = 83
 kind = "item"
 title = "Consolidate the ad hoc nohup+redirect+poll gate-launch pattern into one canonical utility"
-status = "watching"
+status = "closed"
 decision_owner = "user"
+branches = ["chore/run-loop-2026-12-19"]
 refs = [
   "docs/dev/epic-a-chain-design-corrections.md",
 ]
 summary = "F1/F2/F3/F5/F11/F13 each independently got a different piece of backgrounding wrong; codify the pattern once."
+closure_exception = "owner, 2026-12-18 -- accepted as a limit, no fix. Round 2 card for this item: \"Accept as a limit\" (docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md, 'Round 2 picks, 2026-12-18', 'Limits, one by one'; the doc does not print that card's id). Round 1 card `a1-b-limits`: \"Show me each first\"."
+resolution = "Accepted as a limit: no canonical gate launcher is built. The prose method in docs/dev/n1-baseline-pipeline.md stands, now saying so; on the headless loop run_queue.py wait-gate does the waiting."
 ```
 
 **The pattern.** Epic A's friction register (`docs/dev/epic-a-chain-design-corrections.md`
@@ -58,3 +61,19 @@ investment.
 
 Filed as a recommended follow-on branch from the pass's full-lifecycle
 friction review (`docs/dev/epic-a-chain-design-corrections.md` §16).
+
+### 2026-12-20 -- the owner's picks of 2026-12-18 recorded (run `loop-2026-12-19`, unit `picks`)
+
+Quoted from `docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`, which quotes each pick as saved on the decisions page; the page itself was not read here. "(rec.)" marks a pick the doc lists as matching the card's recommendation. No status change in this unit.
+
+- `a1-b-limits` (round 1, "The owner's picks, 2026-12-18"): "Show me each first". Each limit became its own card in round 2. This item is on the card's list ("Accept as documented limits").
+- Its round 2 card (round 2, "Round 2 picks, 2026-12-18", "Limits, one by one"): "Accept as a limit".
+- **Run:** A1, close as an accepted limit (unit `limits`), per the revised run sequence ("The program as revised, 2026-12-18 (current)").
+
+### 2026-12-20 -- closed as an accepted limit (run `loop-2026-12-19`, unit `limits`)
+
+The owner's pick on this item's round 2 card: "Accept as a limit" (`docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`, "Round 2 picks, 2026-12-18", "Limits, one by one"; the doc does not print the card's id). Round 1 card `a1-b-limits`: "Show me each first". Both recorded on this item by unit `picks`. Evidence: `docs/dev/diagnosis/run-loop-2026-12-19/limits.md`.
+
+- `docs/dev/n1-baseline-pipeline.md:206-210` called this item "the future consolidation, not yet built"; it now says the launcher is not built and the prose is the method.
+- Since filing, the waiting half has a script on the headless loop: `python scripts/run_queue.py wait-gate <log>` reads the gate's own last line (`scripts/run_queue.py`, `wait_for_gate`). The launch itself is still prose.
+- `decision_owner` is `user`: closed on the owner's pick quoted above.

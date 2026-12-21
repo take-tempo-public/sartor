@@ -57,6 +57,16 @@ class TestRunReplay:
         assert "Next: u1" in text and "u2: read the dossier first" in text
         assert "docs/dev/run-unit-orientation.md" in text
 
+    def test_the_replay_carries_the_newest_card_only(self, repo: Path) -> None:
+        """Answer 4 of 2026-12-20: "show = all; replay = newest (Rec.)"."""
+        _activate(repo, card="an older card")
+        root = rq.runs_root(repo)
+        queue = rq.load(root, "night-1")
+        rq.set_card(queue, "the newest card", by="u1")
+        rq.save(root, queue)
+        text = ctx.run_replay({"cwd": str(repo), "source": "startup"})
+        assert "the newest card" in text and "an older card" not in text
+
     @pytest.mark.parametrize("source", ["startup", "resume", "compact", "clear"])
     def test_it_comes_with_every_start(self, repo: Path, source: str) -> None:
         _activate(repo)

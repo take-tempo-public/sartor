@@ -61,3 +61,10 @@ Status unchanged.
 ### 2026-12-17 -- blocked on the owner (run `loop-2026-12-18`, unit reclass)
 
 Status `open` to `blocked`, `blocked_on = "the owner's pick, before 1.1.0"`, from the report's row (`docs/dev/diagnosis/board-reduction-options-2026-12-16.md:64`). The owner's answer 8 in the sitting of 2026-12-17 (plan of run `loop-2026-12-18`): "The report's list (Rec.)".
+
+### 2026-12-20 -- the owner's picks of 2026-12-18 recorded (run `loop-2026-12-19`, unit `picks`)
+
+Quoted from `docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`, which quotes each pick as saved on the decisions page; the page itself was not read here. "(rec.)" marks a pick the doc lists as matching the card's recommendation. No status change in this unit.
+
+- `a1-215` (round 1, "The owner's picks, 2026-12-18"): "Migrate to stop reuse" (rec.).
+- **Run:** E ("215's migration"), per the revised run sequence ("The program as revised, 2026-12-18 (current)").

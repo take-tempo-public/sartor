@@ -25,3 +25,12 @@ RELEASE_ARC, never derived).
 **UX-24 left this item on 2026-09-23.** The owner folded it into C1b at the Epic C
 invoker's step-0a preflight batch (session `1b9d9ef1`); the authorization record is
 `docs/dev/handoffs/epic-c-design-brief.md` §"Goal + scope".
+
+## Updates
+
+### 2026-12-20 -- the owner's picks of 2026-12-18 recorded (run `loop-2026-12-19`, unit `picks`)
+
+Quoted from `docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`, which quotes each pick as saved on the decisions page; the page itself was not read here. "(rec.)" marks a pick the doc lists as matching the card's recommendation. No status change in this unit.
+
+- `a1-113` (round 1, "The owner's picks, 2026-12-18"): "All eighteen fixed" (differs). The doc: "Run F grows; it may split in two".
+- **Run:** F1 ("113's six majors"), then F2 ("its twelve minors"), per the revised run sequence ("The program as revised, 2026-12-18 (current)").

@@ -41,7 +41,7 @@ neither depends on every earlier unit, which is what every queue made before ``a
 Usage::
 
     python scripts/run_queue.py init --run R --plan PLAN.md --units-file units.json
-    python scripts/run_queue.py show [--run R]
+    python scripts/run_queue.py show [--run R]          # every card, oldest first
     python scripts/run_queue.py next [--run R]          # exit 0 + unit id, or 3 + reason
     python scripts/run_queue.py start UNIT [--run R]
     python scripts/run_queue.py mark UNIT STATUS [--note TEXT] [--pr N] [--run R]
@@ -274,6 +274,7 @@ def new_queue(run: str, plan: str, units: Sequence[Mapping[str, Any]]) -> dict[s
         "created": _now(),
         "units": rows,
         "card": None,
+        "cards": [],
     }
 
 
@@ -490,16 +491,45 @@ def mark(
     return row
 
 
+def cards(queue: dict[str, Any]) -> list[dict[str, Any]]:
+    """Every card the run's units left, oldest first.
+
+    A queue written before the history (run loop-2026-12-19 and earlier) holds one ``card``
+    and no ``cards``; it reads as a history of that one card.
+    """
+    kept = queue.get("cards")
+    if isinstance(kept, list):
+        return kept
+    card = queue.get("card")
+    return [card] if card else []
+
+
 def set_card(queue: dict[str, Any], text: str, by: str | None) -> None:
-    """The note the finishing unit leaves for the next one (what is half-done, what to read)."""
+    """The note the finishing unit leaves for the next one (what is half-done, what to read).
+
+    Appended to ``cards``, so no unit's card overwrites another's (owner, 2026-12-17: "Yes,
+    keep all cards (Rec.)"). ``card`` stays the newest one, for a reader of the old shape:
+    the queue is shared by every worktree of the clone, and one may run older code.
+    """
     text = text.strip()
     if not text:
         raise QueueError("an empty card says nothing; give the text")
-    queue["card"] = {"text": text[:MAX_CARD_CHARS], "by": by, "ts": _now()}
+    card = {"text": text[:MAX_CARD_CHARS], "by": by, "ts": _now()}
+    queue["cards"] = [*cards(queue), card]
+    queue["card"] = card
 
 
-def render(queue: dict[str, Any]) -> str:
-    """The short view a fresh context reads first. Bounded: one line per unit plus the card."""
+def _card_lines(card: dict[str, Any]) -> list[str]:
+    head = f"Card from {card.get('by') or '?'} at {card.get('ts')}:"
+    return [head, *("  " + line for line in str(card["text"])[:MAX_CARD_CHARS].splitlines())]
+
+
+def render(queue: dict[str, Any], *, all_cards: bool = False) -> str:
+    """The short view a fresh context reads first: one line per unit plus the newest card.
+
+    The session-start hook replays this default view, inside its 2,500-character cut, so it
+    stays one card long. ``all_cards`` (what ``show`` prints) adds every card, oldest first.
+    """
     lines = [f"Run {queue['run']}  (plan: {queue['plan']})"]
     for row in queue["units"]:
         deps = dependencies(queue, row)
@@ -520,10 +550,9 @@ def render(queue: dict[str, Any]) -> str:
         lines.append(f"Next: {picked['id']}")
     else:
         lines.append(f"Next: none ({reason})")
-    card = queue.get("card")
-    if card:
-        lines.append(f"Card from {card.get('by') or '?'} at {card.get('ts')}:")
-        lines.extend("  " + line for line in str(card["text"])[:MAX_CARD_CHARS].splitlines())
+    kept = cards(queue)
+    for card in kept if all_cards else kept[-1:]:
+        lines.extend(_card_lines(card))
     return "\n".join(lines)
 
 
@@ -739,7 +768,7 @@ def main(argv: Sequence[str] | None = None, repo: Path | None = None) -> int:
         run = _resolve_run(root, args.run)
         queue = load(root, run)
         if args.cmd == "show":
-            print(render(queue))
+            print(render(queue, all_cards=True))
             return 0
         if args.cmd == "next":
             picked, reason = next_unit(queue)

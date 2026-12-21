@@ -17,9 +17,10 @@ end. Never start a second unit.
 
 ## 1. Orient (read only)
 
-1. `python scripts/run_queue.py show`. The session-start hook printed the same view; read it
-   again, it may have changed. Your unit is the one marked **Active** (the loop started it), and
-   the **card** is the note the unit before you left.
+1. `python scripts/run_queue.py show`. The session-start hook printed the same queue with the
+   newest card only; read it again, it may have changed. Your unit is the one marked **Active**
+   (the loop started it). `show` prints every **card**, the notes the units before you left,
+   oldest first; the last is from the unit just before you.
 2. The approved plan the queue names: read its owner's answers, what the approval covers, the
    method and stop rules, what is not in the run, and your unit's own section. Not the rest.
 3. `git status` and `git log --oneline -8`. The tree must be clean; if it is not, stop (step 6).
@@ -107,10 +108,11 @@ tool's foreground limit, so:
    2. Wait in the foreground with `python scripts/run_queue.py wait-ci <log>` (exit 0 green, 1
       not green, 2 still running; repeat on 2).
    3. On green, `mark <unit> green --pr <pr>`. It re-checks the PR's head and `ci_wait` itself.
-   4. On anything else (a failed check; exit 3, a rerun or a stall; exit 8, the deadline;
-      exit 2, an error), read the log's tail. Exit 1 allows **one fix round**: fix, commit,
-      full gate, `mark <unit> gated`, push, `mark <unit> pushed`, wait again. Exits 2, 3 and 8,
-      and a second red, park the unit with the verdict as the note.
+   4. On anything else (a failed check; exit 3, a rerun or a stall; exit 4, a base that is
+      not `main`, so no CI will run; exit 8, the deadline; exit 2, an error), read the log's
+      tail. Exit 1 allows **one fix round**: fix, commit, full gate, `mark <unit> gated`,
+      push, `mark <unit> pushed`, wait again. Exits 2, 3, 4 and 8, and a second red, park the
+      unit with the verdict as the note.
    5. Do not commit after `green`. The verdict lives in the queue's event; the owner's
       `export` keeps it.
 4. `python scripts/run_queue.py card "<text>" --by <unit>`: what the next unit must know (what

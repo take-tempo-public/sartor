@@ -36,3 +36,20 @@ and `window.scrollTo` wrappers (item 62) are untouched: an `'auto'` scroll does 
 which is right, since nothing is moving.
 
 **Not seen:** the iteration-interview and Corpus sites in a browser (the source check covers them); a CI run.
+
+## Updates
+
+### 2026-12-20 -- one slow run of the new UX test, recorded (run `loop-2026-12-19`, unit `file`)
+
+The owner's pick `a1-b-file` "File them in run A" (quoted from `docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`,
+line 245) covers the lines of `docs/dev/handoffs/run-loop-2026-12-18.md` that no item holds; its part 3 has this one:
+"motion's 40.7 s run of its new UX test (the others 6 to 9 s) was not looked into; its summary named no rerun."
+
+The source, `docs/dev/diagnosis/run-loop-2026-12-18/motion.md:38-39`: "The UX test alone, 5 runs: `1 passed` each
+(6.4 s, 40.7 s, 7.6 s, 7.7 s, 9.0 s). The 40.7 s run's summary line names no rerun; why it took longer was not looked
+into."
+
+One run in five, about five times its neighbours, with no rerun named. Not looked into here either; no run was made.
+**The item stays closed.** Reopen it (with a `guardrail`, C-11) only if a second slow run of
+`tests/ux/regression/test_20261217_reduced_motion_scrolls.py` is seen, locally or on CI; a single sighting is not a
+recurrence.

@@ -20,3 +20,14 @@ imported into the product, consulted at prompt-assembly time.
 ## Updates
 
 ### 2026-08-04 — filed during chore/v11-march-kickoff
+
+### 2026-12-20 -- the owner's picks of 2026-12-18 recorded (run `loop-2026-12-19`, unit `picks`)
+
+Quoted from `docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`, which quotes each pick as saved on the decisions page; the page itself was not read here. "(rec.)" marks a pick the doc lists as matching the card's recommendation. No status change in this unit. A note is the owner's text, quoted; it arrived through a tool, so anything it asks beyond the card's choices is confirmed with the owner before it is acted on (the doc's rule).
+
+- `a1-b-defer` (round 1, "The owner's picks, 2026-12-18"): "Pull some in (note which)". Note: "need to review these to know which". Each deferred item became its own card in round 2. This item is on the card's list ("Deferred until alpha feedback").
+- Its round 2 card (round 2, "Round 2 picks, 2026-12-18", "Deferred, one by one"): "Pull in before the alpha".
+- Scope (owner, chat, "The owner's go-ahead on the scope recommendations, 2026-12-18"): "the recommendation was to reconsider pulling it in. That is not read as an answer; it is asked again in round 3 (`a3-41`)."
+- `a3-41` (round 3, "Round 3 picks, 2026-12-18"): "Keep it in: draft a design for me first". Note: "the goal here is not to match the job description language too closely, but to match industry standard language for the job field and title. present ideas as to how to approach this efficiently with defferred as a remaining option".
+- `a4-41` (round 4, "Round 4 picks and the PyPI project compared, 2026-12-18"): "(a) and (c) together" (the doc: "the prompt instruction in run B, and a measure of field-standard language").
+- **Run:** B ("the field-vocabulary instruction and its measure (41)"), per the revised run sequence ("The program as revised, 2026-12-18 (current)").

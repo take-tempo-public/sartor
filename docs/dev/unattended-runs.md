@@ -11,8 +11,9 @@
 > **Audience:** `dev` — the owner and any agent session planning or running an unattended
 > session in this repo. An outside contributor never needs it.
 > **Authoritative for:** the sitting's required questions, the build order, the memory-kill
-> rule and the run log. The close-out steps are in [`maintainer-lane.md`](maintainer-lane.md),
-> the clauses in [`../governance/charter.md`](../governance/charter.md), the gate in
+> rule, the paid-run rule and the run log. The close-out steps are in
+> [`maintainer-lane.md`](maintainer-lane.md), the clauses in
+> [`../governance/charter.md`](../governance/charter.md), the gate in
 > [`scripts/gate.py`](../../scripts/gate.py). This page cites them and restates none.
 
 An unattended run is an ordinary session in the owner's lane with one difference: every
@@ -245,6 +246,28 @@ Leave the work for a sitting when it needs any of these:
 - an edit to the plan gate or to a guard that governs the run itself. A fault there can stop
   the session with nobody to clear it.
 
+## Paid runs: freeze the inputs first
+
+The owner's rule, adopted on 2026-12-18 (pick `a2-calib`, "Adopt the rule; both modes once in
+run C"; quoted in
+[`diagnosis/alpha-readiness-program-2026-12-17.md`](diagnosis/alpha-readiness-program-2026-12-17.md),
+"Round 2 picks"):
+
+- **No full paid run starts until its inputs are frozen:** the cells read and fixed, and the
+  rubric, the judge and the prompts settled.
+- **Each full run's brief names what would make its results stale.**
+
+It answers the owner's note on `a1-cap-calib` in the same doc: "why did we previously run
+assemble if it needs run again? did more cells change? ... we need to get better at planning
+these paid runs". The rule does not say what counts as a full run; a brief that is unsure asks
+the owner at the sitting.
+
+**Unenforced.** Nothing refuses a paid run on unfrozen inputs, and nothing checks a brief for its
+staleness list. What would enforce it: `evals/runner.py` refusing a full paid run while the
+dataset's manifest says `draft` (`evals/golden_set.py` already defines `STATUSES = ("draft",
+"frozen")`), and `scripts/run_loop.py --dry-run` refusing a run whose plan allows spend when its
+brief has no staleness section. Neither is built.
+
 ## The sitting, before the owner leaves
 
 The session reviews the incoming handoff for the owner first, then asks every question below in
@@ -379,6 +402,11 @@ A mechanism in the repo for this machine's memory is out of scope by the owner's
 2026-10-04, recorded in
 [`handoffs/chore-agent-doc-drift.md`](handoffs/chore-agent-doc-drift.md): the cause is the
 shared laptop. So this page proposes no change to the gate.
+
+**Unenforced, and accepted as a limit.** No guard checks this rule, and nothing in the repo can
+stop the harness's stop; the two mechanisms item 221 proposed limit only what a stop leaves
+behind (both under "Proposed, not adopted"). The owner accepted that as a limit on 2026-12-18,
+and item 221 is closed on it.
 
 ## The run log
 

@@ -18,12 +18,15 @@ Two of these tests are load-bearing rather than incidental:
 
 from __future__ import annotations
 
+import io
 import json
 import re
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
+import yaml
 
 from scripts import ci_wait
 from scripts.ci_wait import (
@@ -281,10 +284,12 @@ class _FakeGh:
         registered: list[dict[str, str]],
         required: list[dict[str, str]],
         protection: str | None,
+        base: str = "main",
     ) -> None:
         self.registered = registered
         self.required = required
         self.protection = protection
+        self.base = base
         self.calls: list[list[str]] = []
 
     def __call__(
@@ -295,7 +300,7 @@ class _FakeGh:
             rows = self.required if "--required" in args else self.registered
             return subprocess.CompletedProcess(args, 0, json.dumps(rows), "")
         if args[:2] == ["pr", "view"]:
-            return subprocess.CompletedProcess(args, 0, '{"baseRefName": "main"}', "")
+            return subprocess.CompletedProcess(args, 0, json.dumps({"baseRefName": self.base}), "")
         if args[:1] == ["api"]:
             if self.protection is None:
                 return subprocess.CompletedProcess(args, 1, "", "HTTP 404: Branch not protected")
@@ -594,3 +599,157 @@ class TestPredrainScan:
         monkeypatch.setattr(ci_wait, "_gh", _gh)
         assert ci_wait._run(ci_wait._parse_args(["135"])) == ci_wait.EXIT_GREEN_WITH_RERUNS
         assert "PRE-DRAIN STALL ALARM" in capsys.readouterr().out
+
+
+# --------------------------------------------------------------------------- item 79
+# A passing fault in `gh` (a TLS error, an empty answer) and a character the Windows console
+# cannot encode each ended a wait with exit 2 while the verdict was already knowable.
+
+# Verbatim from item 79's fault 2 (the stderr of the failed `gh pr checks` read).
+_TLS_FAULT = (
+    'Post "https://api.github.com/graphql": tls: failed to verify certificate: '
+    "x509: certificate signed by unknown authority"
+)
+
+
+class _FlakyGh:
+    """Wrap a `_FakeGh`: the first `faults[prefix]` calls matching `prefix` fail the way
+    `gh` does on a dropped connection (exit 1, no stdout, the TLS line on stderr)."""
+
+    def __init__(self, inner: _FakeGh, faults: dict[tuple[str, ...], int]) -> None:
+        self.inner = inner
+        self.faults = dict(faults)
+        self.calls: list[list[str]] = []
+
+    def __call__(
+        self, args: list[str], *, timeout: float | None = None
+    ) -> subprocess.CompletedProcess[str]:
+        self.calls.append(args)
+        for prefix, left in self.faults.items():
+            if tuple(args[: len(prefix)]) == prefix and left > 0:
+                self.faults[prefix] = left - 1
+                return subprocess.CompletedProcess(args, 1, "", _TLS_FAULT)
+        return self.inner(args, timeout=timeout)
+
+
+def _all_green(base: str = "main") -> _FakeGh:
+    rows = _rows(_ANALYZE, "pass", _CODEQL_LINK) * 2 + _rows(_LATE, "pass", _CI_LINK)
+    return _FakeGh(registered=rows, required=rows, protection=_protection_payload(), base=base)
+
+
+class TestGhReadRetries:
+    """Item 79, fault 2: a failed or empty `gh` read is retried, a bounded number of times."""
+
+    @pytest.mark.parametrize(
+        "prefix",
+        [("pr", "checks"), ("pr", "view"), ("api",), ("run", "view")],
+        ids=["checks", "base", "protection", "run-log"],
+    )
+    def test_one_passing_fault_does_not_end_the_wait(
+        self, monkeypatch: pytest.MonkeyPatch, clock: _Clock, prefix: tuple[str, ...]
+    ) -> None:
+        # Two faults on `pr checks`: `_announce` swallows its own read's fault, so the
+        # second one is the one that reaches the post-watch read.
+        flaky = _FlakyGh(_all_green(), {prefix: 2 if prefix == ("pr", "checks") else 1})
+        _install(monkeypatch, flaky.inner)
+        monkeypatch.setattr(ci_wait, "_gh", flaky)
+        assert ci_wait.main(["135"]) == EXIT_GREEN
+
+    def test_a_fault_that_persists_is_still_an_error_after_the_bound(
+        self, monkeypatch: pytest.MonkeyPatch, clock: _Clock
+    ) -> None:
+        flaky = _FlakyGh(_all_green(), {("api",): 1000})
+        watches = _install(monkeypatch, flaky.inner)
+        monkeypatch.setattr(ci_wait, "_gh", flaky)
+        assert ci_wait.main(["135"]) == EXIT_ERROR
+        assert watches == []
+        attempts = getattr(ci_wait, "_GH_READ_ATTEMPTS", 1)
+        assert attempts > 1
+        assert sum(1 for c in flaky.calls if c[:1] == ["api"]) == attempts
+        # The retries pause through the clock seam, never a real wait.
+        assert len(clock.sleeps) == attempts - 1
+
+    def test_gh_saying_no_checks_yet_is_a_state_and_is_not_retried(
+        self, monkeypatch: pytest.MonkeyPatch, clock: _Clock
+    ) -> None:
+        calls: list[list[str]] = []
+
+        def _no_checks(args: list[str], *, timeout: float | None = None) -> object:
+            calls.append(args)
+            return subprocess.CompletedProcess(args, 1, "", "no checks reported on the 'x' branch")
+
+        monkeypatch.setattr(ci_wait, "_gh", _no_checks)
+        assert ci_wait._gh_checks(["135"], required=False) == []
+        assert len(calls) == 1
+        assert clock.sleeps == []
+
+
+class TestConsoleSafePrints:
+    """Item 79, fault 1: `UnicodeEncodeError: 'charmap' codec can't encode character 'β'`
+    while printing a failing check's log tail turned exit 1 into exit 2."""
+
+    def test_a_log_tail_the_console_cannot_encode_still_reports_the_failure(
+        self, monkeypatch: pytest.MonkeyPatch, clock: _Clock
+    ) -> None:
+        # A cp1252 console with strict errors: what Windows gives a redirected stdout.
+        out = io.TextIOWrapper(io.BytesIO(), encoding="cp1252", errors="strict")
+        err = io.TextIOWrapper(io.BytesIO(), encoding="cp1252", errors="strict")
+        monkeypatch.setattr(sys, "stdout", out)
+        monkeypatch.setattr(sys, "stderr", err)
+        rows = _rows(_ANALYZE, "pass", _CODEQL_LINK) + _rows(_LATE, "fail", _CI_LINK)
+        fake = _FakeGh(registered=rows, required=rows, protection=_protection_payload())
+
+        def _gh(
+            args: list[str], *, timeout: float | None = None
+        ) -> subprocess.CompletedProcess[str]:
+            if "--log-failed" in args:
+                return subprocess.CompletedProcess(args, 0, "FAILED test_\u03b2 \u2192 boom\n", "")
+            return fake(args, timeout=timeout)
+
+        _install(monkeypatch, fake)
+        monkeypatch.setattr(ci_wait, "_gh", _gh)
+        code = ci_wait.main(["135"])
+        out.flush()
+        text = out.buffer.getvalue().decode(out.encoding, errors="replace")
+        assert code == EXIT_FAILED, text
+        assert "boom" in text
+        assert text.rstrip().splitlines()[-1] == (
+            "ci-wait: NOT GREEN - required check failed (exit 1)"
+        )
+
+
+# --------------------------------------------------------------------------- item 224
+# `.github/workflows/ci.yml` runs on pull requests to `main` only, so a PR stacked on another
+# branch gets no required checks, and `ci_wait` ended in a bare exit 2.
+
+_BASE_NOT_MAIN = getattr(ci_wait, "EXIT_BASE_NOT_MAIN", 4)
+
+
+class TestNonMainBase:
+    def test_a_stacked_pr_is_named_in_one_line_with_its_own_exit(
+        self, monkeypatch: pytest.MonkeyPatch, clock: _Clock, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        fake = _all_green(base="feat/unattended-run-method")
+        watches = _install(monkeypatch, fake)
+        code = ci_wait.main(["270"])
+        out = capsys.readouterr().out
+        assert code == _BASE_NOT_MAIN, out
+        assert code not in (EXIT_GREEN, EXIT_FAILED, EXIT_ERROR, EXIT_PENDING, 3)
+        # No watch and no protection read: nothing will report on this PR.
+        assert watches == []
+        assert not any(c[:1] == ["api"] for c in fake.calls)
+        named = [line for line in out.splitlines() if "'feat/unattended-run-method'" in line]
+        assert len(named) == 1, out
+        assert "'main'" in named[0] and "PR #270" in named[0]
+        assert out.splitlines()[-1] == f"ci-wait: NOT GREEN - base is not main (exit {code})"
+
+    def test_the_new_exit_is_documented_in_the_docstring(self) -> None:
+        assert re.search(rf"^\s+{_BASE_NOT_MAIN}\s+.*base", ci_wait.__doc__ or "", re.MULTILINE)
+
+    def test_the_base_ci_wait_expects_is_the_one_the_workflow_runs_on(self) -> None:
+        """Drift guard: if `ci.yml`'s pull_request filter changes, `CI_BASE` must too."""
+        workflow = yaml.safe_load(
+            (_REPO_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+        )
+        triggers = workflow.get("on", workflow.get(True))  # YAML 1.1 reads `on:` as True
+        assert triggers["pull_request"]["branches"] == [getattr(ci_wait, "CI_BASE", None)]

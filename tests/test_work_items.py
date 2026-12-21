@@ -422,6 +422,43 @@ class TestRenderBoard:
         items = {1: _mk_item(1), 2: _mk_item(2, status="closed", resolution="done")}
         assert render_board(items) == render_board(items)
 
+    def test_header_counts_one_population_every_file(self) -> None:
+        """Item 82: every status count in the header is over the same set, every file.
+
+        Before the fix, `Open` counted every file and `Blocked`/`Deferred`/`Watching` only
+        top-level items, so an epic's children (and the epics themselves) vanished from three
+        of the counts and no recount could reproduce the line. The invariant pinned here: each
+        count equals an independent recount over every file, and the five status counts add
+        up to the number of files.
+        """
+        items = {
+            36: _mk_item(36, kind="epic", status="open", title="Epic"),
+            37: _mk_item(37, kind="epic", status="watching", title="Quiet epic"),
+            1: _mk_item(1, status="open", epic=36),
+            2: _mk_item(2, status="watching", epic=36),
+            3: _mk_item(3, status="blocked", blocked_on="x", epic=36),
+            4: _mk_item(4, status="deferred", blocked_on="x", epic=36),
+            5: _mk_item(5, status="closed", resolution="done", epic=36),
+            6: _mk_item(6, status="open"),
+            7: _mk_item(7, status="watching"),
+            8: _mk_item(8, status="blocked", blocked_on="x"),
+            9: _mk_item(9, status="closed", resolution="done"),
+        }
+        header = next(
+            line for line in render_board(items).splitlines() if line.startswith("**Open")
+        )
+        recount = {s: sum(1 for i in items.values() if i.status == s) for s in (
+            "open", "blocked", "deferred", "watching", "closed")}  # fmt: skip
+        assert header == (
+            f"**Open {recount['open']} / 10 ceiling** | "
+            f"Blocked {recount['blocked']} | "
+            f"Deferred {recount['deferred']} | "
+            f"Watching {recount['watching']} | "
+            f"Epics 2 | "
+            f"Closed {recount['closed']}"
+        ), header
+        assert sum(recount.values()) == len(items)
+
 
 class TestCheck:
     def test_missing_board_reports_error(self, tmp_path: Path) -> None:

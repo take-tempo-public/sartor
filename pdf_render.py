@@ -153,42 +153,26 @@ def render_pdf(
     template = env.get_template(html_path.name)
     html_str = template.render(**json_resume)
 
-    # Write the rendered HTML to a temp file in the SAME directory as the
-    # template so relative `<link href="classic.css">` resolves correctly.
-    # Playwright loads this via file:// so Chromium's same-origin policy
-    # applies — same-dir + file:// gives us local CSS access without
-    # data:// URI escaping headaches.
-    tmp_html: Path | None = None
-    try:
-        with tempfile.NamedTemporaryFile(
-            mode="w",
-            suffix=".html",
-            dir=str(html_path.parent),
-            delete=False,
-            encoding="utf-8",
-        ) as tmp:
-            tmp.write(html_str)
-            tmp_html = Path(tmp.name)
-
-        with sync_playwright() as p:
-            browser = p.chromium.launch(args=chromium_args or [])
-            try:
-                page = browser.new_page()
-                page.goto(tmp_html.as_uri(), wait_until="load")
-                page.pdf(
-                    path=str(out_path),
-                    format="Letter",
-                    margin={"top": "0.6in", "bottom": "0.6in", "left": "0.65in", "right": "0.65in"},
-                    print_background=True,
-                )
-            finally:
-                browser.close()
-    finally:
-        if tmp_html is not None and tmp_html.exists():
-            try:
-                tmp_html.unlink()
-            except OSError as exc:
-                logger.warning("Could not remove temp HTML %s: %s", tmp_html, exc)
+    # Open the template's own file:// URL, then replace the document with the
+    # rendered HTML. `set_content` writes into the open document, which keeps
+    # its URL, so a relative `<link href="classic.css">` still resolves against
+    # the template's folder. Nothing is written to disk: this used to write a
+    # `tmp*.html` beside the template, and a render killed mid-way left it in
+    # the tracked `personas/bundled/` (item 49).
+    with sync_playwright() as p:
+        browser = p.chromium.launch(args=chromium_args or [])
+        try:
+            page = browser.new_page()
+            page.goto(html_path.as_uri(), wait_until="load")
+            page.set_content(html_str, wait_until="load")
+            page.pdf(
+                path=str(out_path),
+                format="Letter",
+                margin={"top": "0.6in", "bottom": "0.6in", "left": "0.65in", "right": "0.65in"},
+                print_background=True,
+            )
+        finally:
+            browser.close()
 
     return out_path
 

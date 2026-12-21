@@ -47,3 +47,10 @@ redesign (epic 180) and the open questions on item 194. The owner decides whethe
 ### 2026-12-13 -- filed on `chore/later-run-picks`
 
 Filed `deferred`. The status is my choice, on the reasons above; the pick said "file", not what status.
+
+### 2026-12-20 -- the owner's picks of 2026-12-18 recorded (run `loop-2026-12-19`, unit `picks`)
+
+Quoted from `docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`, which quotes each pick as saved on the decisions page; the page itself was not read here. "(rec.)" marks a pick the doc lists as matching the card's recommendation. No status change in this unit.
+
+- `a1-order-prompt` (round 1, "The owner's picks, 2026-12-18"): "All three before calibration" (rec.). The doc's handoff-line table routes lines 5, 13, 19 and 42 to this card; line 19 and 42 names this item.
+- **Run:** C ("207 and 235 checks and prompt changes; 220"), per the revised run sequence ("The program as revised, 2026-12-18 (current)").

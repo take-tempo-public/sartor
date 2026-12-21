@@ -1130,6 +1130,12 @@ def run_generation() -> ResponseReturnValue:
     edit-detection diff. The returned `context_path` is the NEW file's path —
     the frontend must use it for any subsequent calls (refine, iterate-clarify,
     save-edits) so the iteration chain is preserved.
+
+    **Known limit (item 67, accepted 2026-12-18):** a context with no frozen
+    ``approved_composition`` falls through to the legacy LLM ``generate()``. The
+    wizard never sends one (Step 5 stays locked until the composition is frozen),
+    so only a direct POST reaches that path; it is kept as the floor for legacy
+    file-based contexts and zero-role corpora. The ``/stream`` twin does the same.
     """
     output_dir = current_app.config["OUTPUT_DIR"]
     configs_dir = current_app.config["CONFIGS_DIR"]
@@ -1479,6 +1485,8 @@ def run_generation_stream() -> ResponseReturnValue:
     """R2 streaming variant of /api/generate.
 
     Same request shape and same final response payload as /api/generate,
+    and the same known limit (item 67: no frozen composition means the legacy
+    LLM path, reachable only by a direct POST),
     but the LLM call streams tokens via SSE so the frontend can show a
     live "alive" indicator (token counter + collapsible raw stream)
     during the ~50s Sonnet 5 call. All pre-LLM validation runs upfront
