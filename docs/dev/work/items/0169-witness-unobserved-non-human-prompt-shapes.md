@@ -91,3 +91,10 @@ subagent hand-back (and, at :730 and :762, after each owner message). Status unc
 - `docs/dev/handoffs/run-queue-loop.md@0b449e16`:1133 (session `earlier-sessions`): **The interrogative witness paused edits four times** on directive work (the plan stub, a wiki edit pair, a log entry), each cleared by re-running the identical call; a subagent hand-back re-arms it (item 169).
 
 This unit (a3-3, a headless session) saw it too: the first Write after the prompt paused, as designed.
+
+### 2026-12-20 -- the owner's picks of 2026-12-18 recorded (run `loop-2026-12-19`, unit `picks`)
+
+Quoted from `docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`, which quotes each pick as saved on the decisions page; the page itself was not read here. "(rec.)" marks a pick the doc lists as matching the card's recommendation. No status change in this unit.
+
+- `a1-guards` (round 1, "The owner's picks, 2026-12-18"): "Yes, all, test first" (rec.). The 2026-12-18 handoff (`docs/dev/handoffs/alpha-readiness-program.md`) says of item 169: "the fix is a guard edit, placed in run A2 by the owner's pick `a1-guards`."
+- **Run:** A2, per the revised run sequence ("The program as revised, 2026-12-18 (current)").

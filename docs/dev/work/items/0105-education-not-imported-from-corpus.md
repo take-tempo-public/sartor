@@ -85,3 +85,11 @@ PR #264 (`feat/education-import-review`) merged on 2026-12-14T01:35:24Z as `6171
 line "the PR is the owner's to read and merge" above is out of date. The board-reduction report recommends closing
 (`docs/dev/diagnosis/board-reduction-options-2026-12-16.md:51`). The owner chose to leave that pick for a later
 sitting. Status unchanged.
+
+### 2026-12-20 -- the owner's picks of 2026-12-18 recorded (run `loop-2026-12-19`, unit `picks`)
+
+Quoted from `docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`, which quotes each pick as saved on the decisions page; the page itself was not read here. "(rec.)" marks a pick the doc lists as matching the card's recommendation. No status change in this unit.
+
+- `a1-105` (round 1, "The owner's picks, 2026-12-18"): "A second short call for education" (differs). The doc: "A new LLM call kind: a `PROMPT_VERSION` bump, a catalog entry, a paid before-and-after check; it must land before the calibration".
+- `a2-105` (round 2, "Round 2 picks, 2026-12-18"): "Run B and C, $3 cap".
+- **Run:** B ("the second education call (105)") and C ("105's check"), per the revised run sequence ("The program as revised, 2026-12-18 (current)").

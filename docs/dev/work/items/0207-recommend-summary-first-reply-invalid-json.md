@@ -117,3 +117,10 @@ product use pairs a résumé with a JD for a different role.
 ### 2026-12-17 -- blocked on the owner (run `loop-2026-12-18`, unit reclass)
 
 Status `open` to `blocked`, `blocked_on = "a paid probe, the owner's spend"`, from the report's row (`docs/dev/diagnosis/board-reduction-options-2026-12-16.md:62`). The owner's answer 8 in the sitting of 2026-12-17 (plan of run `loop-2026-12-18`): "The report's list (Rec.)". The report made this conditional on PR #285 merging; `gh pr view 285 --json state,mergedAt` gives `MERGED`, `2026-12-16T19:31:13Z`, so its row applies.
+
+### 2026-12-20 -- the owner's picks of 2026-12-18 recorded (run `loop-2026-12-19`, unit `picks`)
+
+Quoted from `docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`, which quotes each pick as saved on the decisions page; the page itself was not read here. "(rec.)" marks a pick the doc lists as matching the card's recommendation. No status change in this unit.
+
+- `a1-order-prompt` (round 1, "The owner's picks, 2026-12-18"): "All three before calibration" (rec.). The doc's handoff-line table routes lines 5, 13, 19 and 42 to this card; line 5 names this item.
+- **Run:** C ("207 and 235 checks and prompt changes; 220"), per the revised run sequence ("The program as revised, 2026-12-18 (current)").

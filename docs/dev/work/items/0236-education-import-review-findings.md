@@ -55,3 +55,10 @@ The test is `tests/test_education_review_findings.py::test_seeded_summary_school
 
 Filed by run unit `i264`, which fixes findings 2, 3 and 4 in the same unit; see the run entry
 `docs/dev/diagnosis/run-loop-2026-12-18/i264.md` for the commits and the red-first failures.
+
+### 2026-12-20 -- the owner's picks of 2026-12-18 recorded (run `loop-2026-12-19`, unit `picks`)
+
+Quoted from `docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`, which quotes each pick as saved on the decisions page; the page itself was not read here. "(rec.)" marks a pick the doc lists as matching the card's recommendation. No status change in this unit.
+
+- `a1-236` (round 1, "The owner's picks, 2026-12-18"): "Containment match" (rec.).
+- **Run:** D1, per the revised run sequence ("The program as revised, 2026-12-18 (current)").

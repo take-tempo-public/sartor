@@ -46,3 +46,10 @@ Filed per the dossier's own `## Deferred` #3, which named this gap and said
 "worth a work item at epic close if the owner wants parity restored." Filed
 now, at sprint close, rather than waiting — `decision_owner = "user"` because
 whether to restore this parity (and in what shape) is a product/UX call.
+
+### 2026-12-20 -- the owner's picks of 2026-12-18 recorded (run `loop-2026-12-19`, unit `picks`)
+
+Quoted from `docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`, which quotes each pick as saved on the decisions page; the page itself was not read here. "(rec.)" marks a pick the doc lists as matching the card's recommendation. No status change in this unit.
+
+- `a1-72` (round 1, "The owner's picks, 2026-12-18"): "Restore it" (rec.).
+- **Run:** F1/F2, per the revised run sequence ("The program as revised, 2026-12-18 (current)").

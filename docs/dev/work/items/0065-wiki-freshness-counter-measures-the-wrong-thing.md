@@ -74,3 +74,10 @@ entry "checkpoint-advancing pass"). That is close to option 1 above: a count bui
 distance (71 files), though it is not the same definition. **The method lives only in that session's scratch script and is not committed.**
 The 24 pages the method did not flag rest on the per-branch records; for JS and HTML the method sees a change only by word match.
 No mechanism was authored here (C-11); the redesign stays the owner's call.
+
+### 2026-12-20 -- the owner's picks of 2026-12-18 recorded (run `loop-2026-12-19`, unit `picks`)
+
+Quoted from `docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`, which quotes each pick as saved on the decisions page; the page itself was not read here. "(rec.)" marks a pick the doc lists as matching the card's recommendation. No status change in this unit.
+
+- `a1-b-fixed` (round 1, "The owner's picks, 2026-12-18"): "Close all" (rec.). This item is on the card's list ("Close as already fixed").
+- **Run:** A1, close as fixed (unit `closes`), per the revised run sequence ("The program as revised, 2026-12-18 (current)").

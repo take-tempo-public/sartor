@@ -78,3 +78,11 @@ data rather than leaving it as pure conjecture. Still n=1 for the anomaly itself
 second 3x outlier appears in this 30-run window. Raw series and every run's pytest-step
 duration: `docs/dev/flake-rates/` (`kind: "session"` records, `duration_s` field for
 `tier: "ux"`, `session_index: 0`).
+
+### 2026-12-20 -- the owner's picks of 2026-12-18 recorded (run `loop-2026-12-19`, unit `picks`)
+
+Quoted from `docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`, which quotes each pick as saved on the decisions page; the page itself was not read here. "(rec.)" marks a pick the doc lists as matching the card's recommendation. No status change in this unit.
+
+- `a1-b-limits` (round 1, "The owner's picks, 2026-12-18"): "Show me each first". Each limit became its own card in round 2. This item is on the card's list ("Accept as documented limits").
+- Its round 2 card (round 2, "Round 2 picks, 2026-12-18", "Limits, one by one"): "Accept as a limit".
+- **Run:** A1, close as an accepted limit "with a job time limit" (unit `limits`), per the revised run sequence ("The program as revised, 2026-12-18 (current)").

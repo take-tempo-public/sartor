@@ -234,3 +234,12 @@ finding was dismissed.
 **Not seen.** Readers' recall is not measured: one fault the script found (`hr-senior`) its reader did not report, so
 a single-cell realism fault can be missing from cells marked clean. The 16 cells of the 23 whose current text was read
 whole earlier were not re-read. Classes 2 and 3 are counted only over the 80 read. Status unchanged.
+
+### 2026-12-20 -- the owner's picks of 2026-12-18 recorded (run `loop-2026-12-19`, unit `picks`)
+
+Quoted from `docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`, which quotes each pick as saved on the decisions page; the page itself was not read here. "(rec.)" marks a pick the doc lists as matching the card's recommendation. No status change in this unit.
+
+- `a1-c1`, `a1-c3`, `a1-c4`, `a1-c5` (round 1, "The owner's picks, 2026-12-18"): "Fix and regenerate" (rec.); `a1-c2`: "Measure, fix and regenerate" (rec.); `a1-c6`: "Fix the ones not already redone" (rec.). The doc's handoff-line table routes lines 2, 4, 8 and 29 to "`a1-209` and `a1-c1` to `a1-c6`"; line 4 is this item's six fault classes.
+- `a1-tiers` (round 1, "The owner's picks, 2026-12-18"): "Agent proposes, I confirm here" (rec.).
+- `a2-calib` (round 2, "Round 2 picks, 2026-12-18"): "Adopt the rule; both modes once in run C". The rule, as the doc records it: "no full paid run starts until its inputs are frozen (cells read and fixed; rubric, judge and prompts settled), and each full run's brief names what would make its results stale."
+- **Run:** B ("builder fixes for the six fault classes; the freeze code; ... the tier proposal") and C ("cell regeneration; calibration in both modes, once, under the paid-run rule; tiers confirmed; retire the synthetic set; freeze `golden-v1` (closes 194)"), per the revised run sequence ("The program as revised, 2026-12-18 (current)").

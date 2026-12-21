@@ -52,3 +52,10 @@ that is a UI decision for the owner, not a fold-in.
 ## Updates
 
 ### 2026-08-08 — filed on `feat/corpus-polish` (found while reordering the role card)
+
+### 2026-12-20 -- the owner's picks of 2026-12-18 recorded (run `loop-2026-12-19`, unit `picks`)
+
+Quoted from `docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`, which quotes each pick as saved on the decisions page; the page itself was not read here. "(rec.)" marks a pick the doc lists as matching the card's recommendation. No status change in this unit.
+
+- `a1-59` (round 1, "The owner's picks, 2026-12-18"): "Make the box save as a variant" (differs). The doc: "Run D keeps the Summary box and makes it write a role-intro variant".
+- **Run:** D1, per the revised run sequence ("The program as revised, 2026-12-18 (current)").

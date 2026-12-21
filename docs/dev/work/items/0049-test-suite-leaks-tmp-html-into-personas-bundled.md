@@ -57,3 +57,11 @@ un-ignore-everything shape, since the same trap would apply.
 First known occurrence — `git log --all -- 'personas/bundled/tmp*'` returns nothing, so no
 such file has ever been committed before. Filed `watching` rather than `open`: the
 containment holds, and the underlying leak is cosmetic until someone proves otherwise.
+
+### 2026-12-20 -- the owner's picks of 2026-12-18 recorded (run `loop-2026-12-19`, unit `picks`)
+
+Quoted from `docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`, which quotes each pick as saved on the decisions page; the page itself was not read here. "(rec.)" marks a pick the doc lists as matching the card's recommendation. No status change in this unit.
+
+- `a1-b-limits` (round 1, "The owner's picks, 2026-12-18"): "Show me each first". Each limit became its own card in round 2. This item is on the card's list ("Accept as documented limits").
+- Its round 2 card (round 2, "Round 2 picks, 2026-12-18", "Limits, one by one"): "Fix before the alpha".
+- **Run:** A1 ("49's temp-file litter"), per the revised run sequence ("The program as revised, 2026-12-18 (current)").

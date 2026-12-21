@@ -63,3 +63,10 @@ Owner's direction (2026-12-15): "yes, do the Dependabot python minor-version ign
 ### 2026-12-15 -- watching, by the owner's pick (`chore/run-brief-loop-2026-12-16`)
 
 Asked at the scope sitting for run `loop-2026-12-16` (session `0c15a064`, question dialog). The owner: "Watching (Recommended)". The entry is built and merged (#276), the Python line is held (#279), and #277 (python 3.15) was closed 2026-12-16T04:02Z (`gh pr view 277`). What is left can only come with time: confirm, in a few weeks, that Dependabot opens a digest refresh for the pinned 3.13 line. Status `open` to `watching`.
+
+### 2026-12-20 -- the owner's picks of 2026-12-18 recorded (run `loop-2026-12-19`, unit `picks`)
+
+Quoted from `docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`, which quotes each pick as saved on the decisions page; the page itself was not read here. "(rec.)" marks a pick the doc lists as matching the card's recommendation. No status change in this unit.
+
+- `a1-b-fixed` (round 1, "The owner's picks, 2026-12-18"): "Close all" (rec.). This item is on the card's list ("Close as already fixed").
+- **Run:** A1, close as fixed (unit `closes`), per the revised run sequence ("The program as revised, 2026-12-18 (current)").

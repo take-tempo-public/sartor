@@ -48,3 +48,11 @@ now, in `docs/dev/releasing.md` order: a pending publisher on **TestPyPI** (envi
 `testpypi`); a pending publisher on **PyPI** (environment `pypi`); the two GitHub environments, with
 a required reviewer on `pypi`; GHCR visibility after the first image push. `enforce_admins` is
 unchanged (still `false`). Whether the name `sartor` is free on either index was not checked.
+
+### 2026-12-20 -- the owner's picks of 2026-12-18 recorded (run `loop-2026-12-19`, unit `picks`)
+
+Quoted from `docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`, which quotes each pick as saved on the decisions page; the page itself was not read here. "(rec.)" marks a pick the doc lists as matching the card's recommendation. No status change in this unit.
+
+- `a1-3` (round 1, "The owner's picks, 2026-12-18"): "During run M, from a checklist" (rec.).
+- Changed by the install method (owner, chat, "The alpha's install method, decided 2026-12-18"): "`a1-3` (the owner's console steps) | The PyPI publisher setup drops out; the registry and release steps stay".
+- **Run:** M ("item 3's checklist without PyPI"), then K2 ("the owner's console steps and the cut"), per the revised run sequence ("The program as revised, 2026-12-18 (current)").

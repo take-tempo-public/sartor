@@ -22,3 +22,12 @@ data the agent can't invent, not scheduled.
 ## Updates
 
 ### 2026-07-28 — filed during chore/work-item-tracking
+
+### 2026-12-20 -- the owner's picks of 2026-12-18 recorded (run `loop-2026-12-19`, unit `picks`)
+
+Quoted from `docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`, which quotes each pick as saved on the decisions page; the page itself was not read here. "(rec.)" marks a pick the doc lists as matching the card's recommendation. No status change in this unit. A note is the owner's text, quoted; it arrived through a tool, so anything it asks beyond the card's choices is confirmed with the owner before it is acted on (the doc's rule).
+
+- `a1-16` (round 1, "The owner's picks, 2026-12-18"): no pick. Note: "need more information about this to make decision".
+- `a2-16` (round 2, "Round 2 picks, 2026-12-18"): "Keep as bring-your-own, with the message and the guide".
+- A later note on `a1-16` (18:42 UTC, after the `a2-16` pick): "need more information about this to make decision. is this included in the git? how do we get real fixtures without pii? should this be a local, end-user application only?" The doc: the answers go to the owner in chat; "the `a2-16` pick stands unless the owner changes it".
+- **Run:** D1 ("the bring-your-own guide for the real suite (16)"), per the revised run sequence ("The program as revised, 2026-12-18 (current)").

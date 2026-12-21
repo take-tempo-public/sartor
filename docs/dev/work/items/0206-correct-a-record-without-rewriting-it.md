@@ -108,3 +108,10 @@ Status stays `open`, `decision_owner` stays `user`: which check, if any, is the 
 ### 2026-12-17 -- blocked on the owner (run `loop-2026-12-18`, unit reclass)
 
 Status `open` to `blocked`, `blocked_on = "the owner's pick of the two checks, or none"`, from the report's row (`docs/dev/diagnosis/board-reduction-options-2026-12-16.md:61`). The owner's answer 8 in the sitting of 2026-12-17 (plan of run `loop-2026-12-18`): "The report's list (Rec.)". Unenforced until then (C-11), as the item says.
+
+### 2026-12-20 -- the owner's picks of 2026-12-18 recorded (run `loop-2026-12-19`, unit `picks`)
+
+Quoted from `docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`, which quotes each pick as saved on the decisions page; the page itself was not read here. "(rec.)" marks a pick the doc lists as matching the card's recommendation. No status change in this unit.
+
+- `a1-206` (round 1, "The owner's picks, 2026-12-18"): "A guard on record paths" (rec.).
+- **Run:** A2 ("206's guard on record paths"), per the revised run sequence ("The program as revised, 2026-12-18 (current)").

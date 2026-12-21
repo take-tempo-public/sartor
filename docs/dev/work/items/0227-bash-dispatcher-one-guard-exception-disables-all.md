@@ -30,3 +30,12 @@ Whether this matters depends on how often a guard raises. Not measured. Watching
 traceback in a hook's output) is the trigger to fix it and to check the Edit|Write dispatcher for the same shape.
 
 ## Updates
+
+### 2026-12-20 -- the owner's picks of 2026-12-18 recorded (run `loop-2026-12-19`, unit `picks`)
+
+Quoted from `docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`, which quotes each pick as saved on the decisions page; the page itself was not read here. "(rec.)" marks a pick the doc lists as matching the card's recommendation. No status change in this unit. A note is the owner's text, quoted; it arrived through a tool, so anything it asks beyond the card's choices is confirmed with the owner before it is acted on (the doc's rule).
+
+- `a1-227` (round 1, "The owner's picks, 2026-12-18"): "Isolate and block on error" (differs from the recommendation). Note: "this one we need to discuss pros/cons to decide".
+- `a2-227` (round 2, "Round 2 picks, 2026-12-18"): "Block on error, with the message and the malformed-input tests".
+- `a1-guards` (round 1, "The owner's picks, 2026-12-18"): "Yes, all, test first" (rec.). The doc's 2026-12-17 run A row also groups this item with the guards that card waits on.
+- **Run:** A2 ("227 as isolate and block on error, with a named message and a malformed-input test for every guard"), per the revised run sequence ("The program as revised, 2026-12-18 (current)").

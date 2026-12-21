@@ -94,3 +94,10 @@ probe's output: `docs/dev/diagnosis/run-loop-2026-12-16/i209.md`. Status unchang
 ### 2026-12-17 -- blocked on the owner (run `loop-2026-12-18`, unit reclass)
 
 Status `open` to `blocked`, `blocked_on = "the owner's decision on the two trap cells (handoff run-loop-2026-12-17.md part 1 line 2)"`, from the report's row (`docs/dev/diagnosis/board-reduction-options-2026-12-16.md:63`). The owner's answer 8 in the sitting of 2026-12-17 (plan of run `loop-2026-12-18`): "The report's list (Rec.)". The report's text named branch `fix/item-209-resume-only-banned-search`, which was never cut; the run's brief (`docs/dev/diagnosis/run-loop-2026-12-18.md`, unit reclass) gives this wording instead.
+
+### 2026-12-20 -- the owner's picks of 2026-12-18 recorded (run `loop-2026-12-19`, unit `picks`)
+
+Quoted from `docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`, which quotes each pick as saved on the decisions page; the page itself was not read here. "(rec.)" marks a pick the doc lists as matching the card's recommendation. No status change in this unit.
+
+- `a1-209` (round 1, "The owner's picks, 2026-12-18"): "(a) Change the degree field in the facts file" (rec.).
+- **Run:** B ("209's code half"), per the revised run sequence ("The program as revised, 2026-12-18 (current)").

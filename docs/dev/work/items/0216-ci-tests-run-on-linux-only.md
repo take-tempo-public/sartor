@@ -41,3 +41,11 @@ unchanged.
 ### 2026-12-17 -- blocked on the owner (run `loop-2026-12-18`, unit reclass)
 
 Status `open` to `blocked`, `blocked_on = "the owner's answer: which OS, which tier, before 1.1.0 or not"`, from the report's row (`docs/dev/diagnosis/board-reduction-options-2026-12-16.md:65`). The owner's answer 8 in the sitting of 2026-12-17 (plan of run `loop-2026-12-18`): "The report's list (Rec.)".
+
+### 2026-12-20 -- the owner's picks of 2026-12-18 recorded (run `loop-2026-12-19`, unit `picks`)
+
+Quoted from `docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`, which quotes each pick as saved on the decisions page; the page itself was not read here. "(rec.)" marks a pick the doc lists as matching the card's recommendation. No status change in this unit.
+
+- `a1-216` (round 1, "The owner's picks, 2026-12-18"): "Windows and macOS, required once stable" (rec.).
+- **Superseded** (question dialogs, "The owner's answers at the planning session"): "CI systems: 'Starter tests and the image check only (Recommended)'. This replaces the round 1 pick on item 216."
+- **Run:** K1 ("item 145 and item 216 rewritten"), per the revised run sequence ("The program as revised, 2026-12-18 (current)"). The revised program supersedes this item's scope; its status is kept here and run K1 rewrites it.

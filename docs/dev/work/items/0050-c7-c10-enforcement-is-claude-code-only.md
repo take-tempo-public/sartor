@@ -95,3 +95,15 @@ the 2026-12-13 pick "Keep open". The row is `docs/dev/diagnosis/board-reduction-
 this item names lands at extraction, and extraction waits on item 97, whose status is `blocked` (checked on this
 branch). The two guards are still not routed by `scripts/enforcement/adapters/git_hook.py`; nothing changed in the
 code.
+
+### 2026-12-20 -- the owner's picks of 2026-12-18 recorded (run `loop-2026-12-19`, unit `picks`)
+
+Quoted from `docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`, which quotes each pick as saved on the decisions page; the page itself was not read here. "(rec.)" marks a pick the doc lists as matching the card's recommendation. No status change in this unit. A note is the owner's text, quoted; it arrived through a tool, so anything it asks beyond the card's choices is confirmed with the owner before it is acted on (the doc's rule).
+
+- `a1-b-defer` (round 1, "The owner's picks, 2026-12-18"): "Pull some in (note which)". Note: "need to review these to know which". Each deferred item became its own card in round 2. This item is on the card's list ("Deferred until alpha feedback").
+- Its round 2 card (round 2, "Round 2 picks, 2026-12-18", "Deferred, one by one"): "Pull in before the alpha".
+- Scope (owner, chat, "The owner's go-ahead on the scope recommendations, 2026-12-18"): "Item 50 and handoff line 45: one commit-time check for both. Its shape is the owner's, asked in round 3."
+- `a3-50-where` (round 3, "Round 3 picks, 2026-12-18"): "Both: local hook and pull-request check".
+- `a3-50-who` (round 3, "Round 3 picks, 2026-12-18"): "Required for everyone".
+- `a3-45` (round 3, "Round 3 picks, 2026-12-18", handoff line 45, the same check): "Commit-time check, plan-gate gap stated as a limit".
+- **Run:** A3 ("Items 50 and line 45: the two rules at `pre-commit` and in the pull-request check, required for everyone, with the limits stated"), per the revised run sequence ("The program as revised, 2026-12-18 (current)"). The doc's "The commit-time check as proposed" is a reading of code, not a build.

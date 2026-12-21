@@ -83,3 +83,11 @@ Both were retried and passed. Status unchanged.
 
 - `docs/dev/handoffs/run-queue-loop.md@0b449e16`:704 (session `extraction-placement-handle-leak`): **The first gate on this tip was stopped by Claude Code's low-memory reaper** (free memory 2.04 GB just after). The gate's own processes survived and finished red: 104 failed and 24 errors, in tests that launch subprocesses and git (`test_plan_approval_scoping`, `test_enforcement_core`, `test_handoff_pointer`, `test_ledger_spool`, `test_wheel_install` and others), with 4477 passed. That is the signature earlier handoffs record for a gate orphaned by the reaper; it was not treated as evidence about the change, and why those tests fail after the stop was not examined. By the owner's decision 4 the gate was retried once after a 10-minute wait and passed.
 - `docs/dev/handoffs/run-queue-loop.md@0b449e16`:1113 (session `item194-findings-1-2`): **The first gate attempt was killed by Claude Code's low-memory reaper** at the `pytest -m "not ux" -n auto` step (free RAM 1.70 GB; the log's `GATE_EXIT=1` was the wrapper's exit). It was not restarted until the owner asked; the second ran clean (see the preamble). Memory notes `shared-machine-oom-kills-bg-runs` and `background-bash-kill-ceiling` apply.
+
+### 2026-12-20 -- the owner's picks of 2026-12-18 recorded (run `loop-2026-12-19`, unit `picks`)
+
+Quoted from `docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`, which quotes each pick as saved on the decisions page; the page itself was not read here. "(rec.)" marks a pick the doc lists as matching the card's recommendation. No status change in this unit.
+
+- `a1-b-limits` (round 1, "The owner's picks, 2026-12-18"): "Show me each first". Each limit became its own card in round 2. This item is on the card's list ("Accept as documented limits").
+- Its round 2 card (round 2, "Round 2 picks, 2026-12-18", "Limits, one by one"): "Accept as a limit".
+- **Run:** A1, close as an accepted limit (unit `limits`), per the revised run sequence ("The program as revised, 2026-12-18 (current)").
