@@ -205,16 +205,12 @@ def record_compaction(payload: dict[str, Any]) -> bool:
         # so a main-session compaction's row stays exactly as it was before this change.
         **({"agent_id": payload["agent_id"]} if payload.get("agent_id") else {}),
         **({"agent_type": payload["agent_type"]} if payload.get("agent_type") else {}),
-        # KNOWN GAP, not fixed here (C-12: declare, don't guess-fix): `trigger` also reads
-        # "unknown" in all 52 historical rows, but unlike `session` above, the code's own
-        # handling is already correct and already tested
-        # (tests/test_c12_disclosure_gate.py:156-168 round-trips a literal `{"trigger": "auto"}`
-        # payload through this exact function and asserts it comes through unchanged). That
-        # means the defect, if real, is upstream -- either real PreCompact payloads in this
-        # harness never carry a `trigger` key, or it arrives under a different name -- and
-        # verifying which requires inspecting a live payload, not guessing a fallback with
-        # nothing to fall back to (unlike `session_id`, there is no known environment-variable
-        # equivalent for `trigger`). Filed as a work item rather than silently patched.
+        # `trigger` is read straight from the payload (round-trip test:
+        # tests/test_c12_disclosure_gate.py:156-168). Every `compacted` row up to
+        # 2026-10-04 reads "unknown"; every one from 2026-10-10 reads "auto" (23 ledger
+        # files; item 85). This line did not change between them; the hooks went
+        # Python-direct on 2026-10-07 (`0fd590f8`). Which of that or the harness supplied
+        # the key is not established. The "unknown" default stays for a payload without it.
         "trigger": payload.get("trigger", "unknown"),
         "ts": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
     }

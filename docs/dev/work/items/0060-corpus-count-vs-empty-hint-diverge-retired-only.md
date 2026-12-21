@@ -3,12 +3,17 @@ schema = 1
 id = 60
 kind = "item"
 title = "Corpus count reads \"0 experiences\" while retired cards render, when every role is retired and Show retired is ticked"
-status = "watching"
+status = "closed"
 decision_owner = "agent"
+branches = ["chore/run-loop-2026-12-19"]
 refs = [
   "static/app.js",
 ]
 summary = "Count reports live roles; the empty hint branches on total rows, so they disagree when every role is retired."
+verified_by = [
+  "tests/ux/regression/test_20261209_corpus_count_retired.py",
+]
+resolution = "The count appends ' · N retired' when the list shows retired roles (static/app.js _corpusLiveCountText)."
 ```
 
 **Found by the sprint A1b adversarial review of the staged diff**
@@ -87,3 +92,10 @@ Quoted from `docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`, which qu
 
 - `a1-b-fixed` (round 1, "The owner's picks, 2026-12-18"): "Close all" (rec.). This item is on the card's list ("Close as already fixed").
 - **Run:** A1, close as fixed (unit `closes`), per the revised run sequence ("The program as revised, 2026-12-18 (current)").
+
+### 2026-12-20 -- closed (run `loop-2026-12-19`, unit `closes`)
+
+The owner's pick `a1-b-fixed`: "Close all" (`docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`, "Close as already fixed"; recorded on this item by unit `picks`). Re-read at `223050db`. Where a bullet says the test fails, that was run with the fix mutated out in memory (the repo untouched). Evidence: `docs/dev/diagnosis/run-loop-2026-12-19/closes.md`, "Item 60".
+
+- Run now: `5 passed in 54.38s`. Its red without the fix is on record, not re-made here: `docs/dev/diagnosis/corpus-count-retired.md:24` (`2 failed, 3 passed`).
+- Left for the owner, as the 2026-12-10 entry records: the unticked retired-only hint and the onboarding banner.

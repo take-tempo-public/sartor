@@ -3,8 +3,9 @@ schema = 1
 id = 65
 kind = "item"
 title = "The wiki freshness counter measures \"files changed since checkpoint\", not \"coverage current\" — a scoped pass can never honestly advance it"
-status = "watching"
+status = "closed"
 decision_owner = "user"
+branches = ["chore/run-loop-2026-12-19"]
 refs = [
   "scripts/wiki_freshness.py",
   "scripts/wiki_relevance.py",
@@ -12,6 +13,10 @@ refs = [
   "docs/dev/epic-a-chain-design-corrections.md",
 ]
 summary = "Drift = files-since-checkpoint assumes periodic catch-up passes; under a per-branch workflow it self-perpetuates."
+verified_by = [
+  "tests/test_wiki_freshness_gate.py::TestCoverageLedger::test_recorded_path_is_covered",
+]
+resolution = "Option 1, built under item 98: the gate counts the paths no coverage record inspected at their current content, not commit distance."
 ```
 
 **Full analysis: `docs/dev/epic-a-chain-design-corrections.md` §11.11.** Not restated
@@ -81,3 +86,10 @@ Quoted from `docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`, which qu
 
 - `a1-b-fixed` (round 1, "The owner's picks, 2026-12-18"): "Close all" (rec.). This item is on the card's list ("Close as already fixed").
 - **Run:** A1, close as fixed (unit `closes`), per the revised run sequence ("The program as revised, 2026-12-18 (current)").
+
+### 2026-12-20 -- closed (run `loop-2026-12-19`, unit `closes`)
+
+The owner's pick `a1-b-fixed`: "Close all" (`docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`, "Close as already fixed"; recorded on this item by unit `picks`). Re-read at `223050db`. Where a bullet says the test fails, that was run with the fix mutated out in memory (the repo untouched). Evidence: `docs/dev/diagnosis/run-loop-2026-12-19/closes.md`, "Item 65".
+
+- `scripts/wiki_freshness.py` `_cover` subtracts covered paths, and the CLI prints `N relevant / M covered / K un-inspected`. With `_cover` covering nothing the test fails (`assert (3, 0, 3) == (3, 2, 1)`).
+- `decision_owner = "user"`: closed on the owner's pick quoted above.

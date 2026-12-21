@@ -3,13 +3,19 @@ schema = 1
 id = 46
 kind = "item"
 title = "CI flake: test_reader_never_observes_a_partial_file's control arm fails when the naive writer doesn't tear"
-status = "watching"
+status = "closed"
 decision_owner = "agent"
+branches = ["chore/run-loop-2026-12-19"]
 refs = [
   "tests/test_hardening.py",
   "https://github.com/take-tempo-public/sartor/actions/runs/30940947527/job/92098846975",
 ]
 summary = "Control assertion (`assert naive`) is itself a timing race; a quiet runner completes write_text between reader polls."
+verified_by = [
+  "tests/test_hardening.py::TestWriteContextAtomic::test_reader_never_observes_a_partial_file",
+  "CI: 107 green ci.yml runs after #248 merged (2026-12-12T10:43Z) up to 2026-12-21, and no failed run naming this test (gh run list; gh run view --log-failed on the 5 failures)",
+]
+resolution = "The control holds the file half-written until a reader sees the tear (1cec6823, #248). No CI failure of this test since."
 ```
 
 Observed 2026-08-04 on PR #99 (`feat/consumer-enumeration-gate`). The py3.13 leg of
@@ -157,3 +163,11 @@ Quoted from `docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`, which qu
 
 - `a1-b-fixed` (round 1, "The owner's picks, 2026-12-18"): "Close all" (rec.). This item is on the card's list ("Close as already fixed").
 - **Run:** A1, close as fixed (unit `closes`), per the revised run sequence ("The program as revised, 2026-12-18 (current)").
+
+### 2026-12-20 -- closed (run `loop-2026-12-19`, unit `closes`)
+
+The owner's pick `a1-b-fixed`: "Close all" (`docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`, "Close as already fixed"; recorded on this item by unit `picks`). Re-read at `223050db`. Where a bullet says the test fails, that was run with the fix mutated out in memory (the repo untouched). Evidence: `docs/dev/diagnosis/run-loop-2026-12-19/closes.md`, "Item 46".
+
+- The bar this item set on 2026-12-12, the py3.13 leg green over enough CI runs: 116 `ci.yml` runs after #248, 107 green on attempt 1, 4 cancelled, 5 failed on mypy with 0 log lines naming this test.
+- Mutation: with the subject's `write_context_atomic` swapped for a plain `write_text`, the test fails (`write_context_atomic exposed a partial file`).
+- Not seen: whether every one of those runs was on a tree holding the fix; the subject arm's power on a fast Linux runner.
