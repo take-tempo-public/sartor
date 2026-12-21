@@ -3,12 +3,19 @@ schema = 1
 id = 79
 kind = "item"
 title = "scripts/ci_wait.py crashed twice in one session on wrapper faults -- correct verdict, failed delivery, exit 2 indistinguishable from a real bug"
-status = "watching"
+status = "closed"
 decision_owner = "agent"
+branches = ["chore/run-loop-2026-12-19"]
 refs = [
   "scripts/ci_wait.py",
+  "docs/dev/diagnosis/run-loop-2026-12-19/tools2.md",
 ]
 summary = "ci_wait's verdict was right twice but delivery crashed on encoding + TLS faults, both requiring a manual re-run."
+verified_by = [
+  "tests/test_ci_wait.py::TestGhReadRetries",
+  "tests/test_ci_wait.py::TestConsoleSafePrints",
+]
+resolution = "Every gh read in ci_wait is tried 3 times, 5 s apart, before a fault counts; main sets stdout and stderr to UTF-8 with errors=replace."
 ```
 
 **Why this matters.** `scripts/ci_wait.py` is the sanctioned, single
@@ -62,3 +69,21 @@ were observed directly during the PR #117 CI-wait cycles, not inferred.
 `decision_owner = "agent"` -- the fix shape (encoding, retry policy, exit
 code semantics) is an engineering call on the sanctioned tooling, not a
 product or governance decision.
+
+### 2026-12-20 -- fixed and closed on `chore/run-loop-2026-12-19` (run `loop-2026-12-19`, unit `tools2`)
+
+Both faults were reproduced with `gh` faked before the change (red lines in
+`docs/dev/diagnosis/run-loop-2026-12-19/tools2.md`): one TLS fault on the
+checks, base, protection or run-log read ended in exit 2; a `β` in a failing
+log tail on a strict cp1252 stdout turned exit 1 into exit 2.
+
+- **Fault 2:** `_gh_read` tries every read-only `gh` call
+  `_GH_READ_ATTEMPTS = 3` times, `_GH_RETRY_PAUSE_S = 5` s apart, and prints
+  one line per retry. Only a failure pays it. A fault that outlasts the bound
+  still exits 2 (test). `gh`'s "no checks reported" is a state and is not
+  retried (test).
+- **Fault 1:** `main` sets both streams to UTF-8 with `errors="replace"`, as
+  `scripts/run_queue.py`'s `main` does, so a log file keeps the character.
+- **The third candidate direction is not built:** exit 2 still does not say
+  whether a verdict was already known. With both observed causes gone, no
+  case is left that would need it; reopen with a new observation if one turns up.

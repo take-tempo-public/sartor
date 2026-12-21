@@ -63,3 +63,18 @@ Recommendation: 1 for unattended runs, with 4 as the backstop. Not built: out of
 
 Filed `open`, decision owner `user`. The reference's build order gained one sentence naming the step that was
 missing (close and reopen after the base moves).
+
+### 2026-12-20 -- `ci_wait`'s half built on `chore/run-loop-2026-12-19` (run `loop-2026-12-19`, unit `tools2`)
+
+Part of option 4, as the run's brief asked: a PR whose base is not `main` now gets one line naming the base, e.g.
+`ci-wait: PR #270's base is 'feat/unattended-run-method', not 'main': CI runs only on pull requests to 'main'
+(.github/workflows/ci.yml), so no required check will report on it (item 224)`, and its own exit, **4**
+(`EXIT_BASE_NOT_MAIN`, documented in the module docstring), with nothing watched and no protection read.
+`run_queue.py` reads exit 4 as not green (`tests/test_run_queue.py::TestWaitForCi`). A drift test pins
+`ci_wait.CI_BASE` to `ci.yml`'s `pull_request` filter. The workflow's triggers are not touched.
+
+**Still open, for the owner:** the choice among options 1 to 3. **Not built:** the case seen on #270 itself, a PR
+moved to `main` with no CI run since the move. That one still ends in exit 2, because `gh pr checks --required`
+answers `no required checks reported on the '<branch>' branch`, which `_gh_checks` does not take as the "no checks
+yet" state (it matches `no checks reported` only). Reading it as that state would make the wait run to the
+30-minute deadline (exit 8) where it now stops after item 79's two retries (about 10 s); that trade is the rest of option 4 and was not made here.

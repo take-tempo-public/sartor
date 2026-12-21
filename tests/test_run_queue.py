@@ -727,6 +727,21 @@ class TestWaitForCi:
             log.write_text(f"x\nci-wait: SOMETHING (exit {code})\n", encoding="utf-8")
             assert rq.wait_for_ci(log, 0, poll_seconds=0) == 1
 
+    def test_every_real_ci_wait_verdict_parses_and_only_exit_0_is_green(
+        self, tmp_path: Path
+    ) -> None:
+        """Built from `ci_wait`'s own lines, so a new exit (item 224's 4) is covered."""
+        from scripts import ci_wait
+
+        assert ci_wait.EXIT_BASE_NOT_MAIN in ci_wait._VERDICT_LABELS
+        log = tmp_path / "ci.log"
+        for code in ci_wait._VERDICT_LABELS:
+            line = ci_wait.verdict_line(code)
+            match = rq._CI_VERDICT.match(line)
+            assert match and match.group(1) == str(code), line
+            log.write_text(f"x\n{line}\n", encoding="utf-8")
+            assert rq.wait_for_ci(log, 0, poll_seconds=0) == (0 if code == 0 else 1), line
+
 
 class TestHardeningCli:
     def _init(self, repo: Path, tmp_path: Path) -> None:

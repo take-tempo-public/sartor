@@ -107,10 +107,11 @@ tool's foreground limit, so:
    2. Wait in the foreground with `python scripts/run_queue.py wait-ci <log>` (exit 0 green, 1
       not green, 2 still running; repeat on 2).
    3. On green, `mark <unit> green --pr <pr>`. It re-checks the PR's head and `ci_wait` itself.
-   4. On anything else (a failed check; exit 3, a rerun or a stall; exit 8, the deadline;
-      exit 2, an error), read the log's tail. Exit 1 allows **one fix round**: fix, commit,
-      full gate, `mark <unit> gated`, push, `mark <unit> pushed`, wait again. Exits 2, 3 and 8,
-      and a second red, park the unit with the verdict as the note.
+   4. On anything else (a failed check; exit 3, a rerun or a stall; exit 4, a base that is
+      not `main`, so no CI will run; exit 8, the deadline; exit 2, an error), read the log's
+      tail. Exit 1 allows **one fix round**: fix, commit, full gate, `mark <unit> gated`,
+      push, `mark <unit> pushed`, wait again. Exits 2, 3, 4 and 8, and a second red, park the
+      unit with the verdict as the note.
    5. Do not commit after `green`. The verdict lives in the queue's event; the owner's
       `export` keeps it.
 4. `python scripts/run_queue.py card "<text>" --by <unit>`: what the next unit must know (what

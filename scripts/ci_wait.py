@@ -50,6 +50,12 @@ Design commitments, each traceable to one of the above:
   ``--json`` plus Python's `json`, so every decision is testable without a subprocess.
 * **An unverifiable rerun scan never reads as clean.** A log fetch that fails exits 2
   rather than reporting green.
+* **A passing fault is not a verdict** (item 79). Every `gh` read that fails or comes back
+  empty is tried ``_GH_READ_ATTEMPTS`` times, ``_GH_RETRY_PAUSE_S`` apart, before it counts:
+  a TLS error on one poll had ended a wait with exit 2 while the checks were fine. A fault
+  that outlasts the bound still exits 2. ``main`` sets both streams to UTF-8 with
+  ``errors="replace"``, so a character the console cannot encode (a ``β`` in a failing log
+  tail, on cp1252) can no longer turn exit 1 into exit 2.
 
 A third observed failure (item 109, above) motivates the protection read:
 
@@ -65,8 +71,14 @@ Exit codes:
      the rerun scan could not run
   3  all required checks green, **but** reruns were absorbed, or the ux tier's
      pre-drain report shows an unintended stall — stop and look
+  4  not green: the PR's base branch is not ``CI_BASE`` (``main``). CI runs only on
+     pull requests to ``main`` (``.github/workflows/ci.yml``), so no required check
+     will report on it (item 224). Said in one line naming the base; nothing is watched
   8  still pending when the deadline expired
 ===  ============================================================================
+
+Every exit but 0 is not green, and the last line is always ``ci-wait: <VERDICT> (exit N)``
+(`verdict_line`); `scripts/run_queue.py` parses that line, so its shape is a contract.
 
 The pre-drain arm (item 30, `docs/dev/diagnosis/keyboard-reorder-instrument.md`): since
 2026-10-15 a stalled `networkidle` pre-drain costs 5 s and no longer fails an attempt, so
@@ -100,7 +112,7 @@ import re
 import subprocess
 import sys
 import time
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from urllib.parse import quote
 
@@ -108,6 +120,7 @@ EXIT_GREEN = 0
 EXIT_FAILED = 1
 EXIT_ERROR = 2
 EXIT_GREEN_WITH_RERUNS = 3
+EXIT_BASE_NOT_MAIN = 4
 EXIT_PENDING = 8
 
 _VERDICT_LABELS: dict[int, str] = {
@@ -115,8 +128,19 @@ _VERDICT_LABELS: dict[int, str] = {
     EXIT_FAILED: "NOT GREEN - required check failed",
     EXIT_ERROR: "ERROR",
     EXIT_GREEN_WITH_RERUNS: "GREEN WITH RERUNS OR A PRE-DRAIN STALL",
+    EXIT_BASE_NOT_MAIN: "NOT GREEN - base is not main",
     EXIT_PENDING: "PENDING AT DEADLINE",
 }
+
+#: The only base branch CI runs on for a pull request: ``.github/workflows/ci.yml``'s
+#: ``pull_request: branches: [main]``. A drift test reads the workflow and pins this.
+CI_BASE = "main"
+
+# Item 79: how often a failed or empty `gh` read is tried before it counts, and the pause
+# between tries. Only a failure pays it; a clean read is one call, as before. The worst
+# case adds (attempts - 1) * pause = 10 s per read to a run that would otherwise end in exit 2.
+_GH_READ_ATTEMPTS = 3
+_GH_RETRY_PAUSE_S = 5.0
 
 # `gh pr checks --json link` yields either
 #   .../actions/runs/<run_id>/job/<job_id>   (a workflow job)
@@ -129,7 +153,7 @@ _RUN_LINK_RE = re.compile(r"/actions/runs/(\d+)")
 # `search`, not `match`: `gh run view --log` prefixes every line with
 # "<job name>\t<step>\t<timestamp> ". Deliberately the ASCII summary lines, NOT the
 # sibling "[ux] RERUN - this attempt FAILED:" line, whose em dash is an encoding hazard
-# on this machine's cp1252 console (the same hazard `_safe_print` exists to absorb).
+# on this machine's cp1252 console (the same hazard `main`'s stream setup absorbs, item 79).
 _RERUN_ALARM_RE = re.compile(r"\[ux\] rerun-rate alarm: (\d+) test\(s\) needed a retry")
 _RERUN_DETAIL_RE = re.compile(r"(\S+::\S+) - (\d+) attempt\(s\) failed")
 
@@ -391,6 +415,34 @@ def _gh(args: list[str], *, timeout: float | None = None) -> subprocess.Complete
     )
 
 
+def _ok_and_nonempty(result: subprocess.CompletedProcess[str]) -> bool:
+    return result.returncode == 0 and bool(result.stdout.strip())
+
+
+def _gh_read(
+    args: list[str], usable: Callable[[subprocess.CompletedProcess[str]], bool]
+) -> subprocess.CompletedProcess[str]:
+    """Run a read-only `gh` query, trying again while `usable` says the answer is not one.
+
+    Item 79: a single dropped connection (``tls: failed to verify certificate``) or empty
+    answer had ended a whole wait in exit 2. Bounded at ``_GH_READ_ATTEMPTS`` tries, paused
+    through the `_sleep` seam; the last answer is returned whatever it is, so the caller's
+    own fail-closed handling still decides what a fault that persists means.
+    """
+    for attempt in range(1, _GH_READ_ATTEMPTS + 1):
+        result = _gh(args)
+        if attempt == _GH_READ_ATTEMPTS or usable(result):
+            return result
+        reason = (result.stderr.strip().splitlines() or [f"exit {result.returncode}, no output"])[0]
+        print(
+            f"ci-wait: `gh {' '.join(args[:2])}` read failed (try {attempt} of "
+            f"{_GH_READ_ATTEMPTS}): {reason} - trying again in {_GH_RETRY_PAUSE_S:g} s",
+            flush=True,
+        )
+        _sleep(_GH_RETRY_PAUSE_S)
+    raise AssertionError("unreachable: the loop returns on its last attempt")
+
+
 def _gh_checks(pr_args: list[str], *, required: bool) -> list[Check]:
     """Query check state as JSON.
 
@@ -403,11 +455,13 @@ def _gh_checks(pr_args: list[str], *, required: bool) -> list[Check]:
     whose checks have not registered yet). That becomes `[]`. It is safe *only because*
     `reconcile_required` turns every unregistered protected context into a pending row,
     so an empty list can no longer reach `classify` as a vacuous green.
+
+    Any other empty answer is retried first (`_gh_read`, item 79); that state is not.
     """
     args = ["pr", "checks", *pr_args, "--json", "name,state,bucket,link"]
     if required:
         args.append("--required")
-    result = _gh(args)
+    result = _gh_read(args, lambda r: bool(r.stdout.strip()) or "no checks reported" in r.stderr)
     stdout = result.stdout.strip()
     if not stdout and "no checks reported" in result.stderr:
         return []
@@ -419,14 +473,9 @@ def _gh_checks(pr_args: list[str], *, required: bool) -> list[Check]:
     return parse_checks(stdout)
 
 
-def _protected_contexts(pr_args: list[str]) -> frozenset[str]:
-    """Read the PR base branch's required status-check contexts. Fetched once per run.
-
-    Any failure raises (exit 2). An unreadable rule means the required set is *unknown*,
-    and unknown must never be reported as green (item 109's fail-closed direction).
-    `{owner}/{repo}` is `gh api`'s own placeholder for the current repository.
-    """
-    view = _gh(["pr", "view", *pr_args, "--json", "baseRefName"])
+def _pr_base(pr_args: list[str]) -> str:
+    """The PR's base branch name. Any failure raises (exit 2)."""
+    view = _gh_read(["pr", "view", *pr_args, "--json", "baseRefName"], _ok_and_nonempty)
     base = ""
     if view.returncode == 0 and view.stdout.strip():
         data = json.loads(view.stdout)
@@ -436,11 +485,21 @@ def _protected_contexts(pr_args: list[str]) -> frozenset[str]:
         raise RuntimeError(
             f"could not resolve the PR's base branch: {view.stderr.strip() or '<no stderr>'}"
         )
+    return base
+
+
+def _protected_contexts(base: str) -> frozenset[str]:
+    """Read `base`'s required status-check contexts. Fetched once per run.
+
+    Any failure raises (exit 2). An unreadable rule means the required set is *unknown*,
+    and unknown must never be reported as green (item 109's fail-closed direction).
+    `{owner}/{repo}` is `gh api`'s own placeholder for the current repository.
+    """
     endpoint = (
         f"repos/{{owner}}/{{repo}}/branches/{quote(base, safe='')}"
         "/protection/required_status_checks"
     )
-    result = _gh(["api", endpoint])
+    result = _gh_read(["api", endpoint], _ok_and_nonempty)
     if result.returncode != 0 or not result.stdout.strip():
         detail = result.stderr.strip() or f"exit {result.returncode}"
         raise RuntimeError(
@@ -457,7 +516,7 @@ def _scan_run(run_id: str) -> RunScan:
     `--log-failed` returns nothing and the scan would pass vacuously — the inert-instrument
     trap that item 44's own probe hit before its control arm caught it.
     """
-    result = _gh(["run", "view", run_id, "--log"])
+    result = _gh_read(["run", "view", run_id, "--log"], _ok_and_nonempty)
     if result.returncode != 0 or not result.stdout:
         return RunScan(
             run_id=run_id,
@@ -533,7 +592,7 @@ def _report_failures(blocking: Sequence[Check], tail_lines: int) -> None:
         if job_id is None:
             print("    (no job log available - this check's link carries no /job/<id>)")
             continue
-        result = _gh(["run", "view", "--job", job_id, "--log-failed"])
+        result = _gh_read(["run", "view", "--job", job_id, "--log-failed"], _ok_and_nonempty)
         if result.returncode != 0 or not result.stdout.strip():
             print(f"    (could not fetch failed-step log: {result.stderr.strip() or 'empty'})")
             continue
@@ -568,7 +627,16 @@ def _run(args: argparse.Namespace) -> int:
     pr_args: list[str] = [str(args.pr)] if args.pr else []
     target = f"PR #{args.pr}" if args.pr else "the current branch's PR"
 
-    protected = _protected_contexts(pr_args)
+    base = _pr_base(pr_args)
+    if base != CI_BASE:
+        # Item 224: nothing will ever report on this PR, so there is nothing to watch.
+        print(
+            f"ci-wait: {target}'s base is '{base}', not '{CI_BASE}': CI runs only on pull "
+            f"requests to '{CI_BASE}' (.github/workflows/ci.yml), so no required check will "
+            "report on it (item 224)"
+        )
+        return EXIT_BASE_NOT_MAIN
+    protected = _protected_contexts(base)
     _announce(pr_args, target, protected)
 
     deadline = _monotonic() + args.timeout_minutes * 60.0
@@ -692,8 +760,27 @@ def _parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
+def verdict_line(code: int) -> str:
+    """The terminal line, ``ci-wait: <VERDICT> (exit N)``. `scripts/run_queue.py` parses it."""
+    return f"ci-wait: {_VERDICT_LABELS.get(code, 'UNKNOWN')} (exit {code})"
+
+
+def _console_safe_streams() -> None:
+    """Item 79: a character the console cannot encode must not crash a report.
+
+    UTF-8 with ``errors="replace"``, as `scripts/run_queue.py`'s `main` does, so a log
+    redirected to a file keeps the character and `run_queue.py wait-ci` (which reads the
+    log as UTF-8) reads it back. A stream with no `reconfigure` is left alone.
+    """
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is not None:
+            reconfigure(encoding="utf-8", errors="replace")
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Wait for a PR's required checks and report a single, never-silent verdict."""
+    _console_safe_streams()
     args = _parse_args(argv)
     code = EXIT_ERROR
     try:
@@ -710,7 +797,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     finally:
         # The one guarantee this module makes: exactly one terminal line, always.
         # Silence is the defect being fixed, so it is made structurally impossible.
-        print(f"ci-wait: {_VERDICT_LABELS.get(code, 'UNKNOWN')} (exit {code})")
+        print(verdict_line(code))
     return code
 
 
