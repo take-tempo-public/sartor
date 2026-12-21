@@ -114,3 +114,10 @@ That is the hook exiting 1 on a traceback, which the harness reads as a non-bloc
   `run_guards`, the new test file run with `-x`): an error made an allow, the not-an-object check removed, the
   exception's text put in the message, the guard's name dropped from it, and a `break` after the first error. **All
   five killed.**
+- **Fast gate** at `49fe9663`: `python -m scripts.gate --fast`, free memory 2.93 GB at start (preflight floor
+  1.00 GB): `gate: all steps passed.`, pytest `5405 passed, 12 skipped, 1 xfailed in 529.35s`, zero `RERUN` lines.
+  `python -m scripts.gate --result` reads it as `--fast (exit 0, failed step None, ... HEAD 49fe966)`. A first
+  attempt was killed at 94% by the session's own `timeout 590` wrapper (exit 124, no failure before the kill); the
+  fast gate needs about nine minutes on this machine, so later units run it with no wrapper cap.
+
+**Status:** done. Item 227 gets its Updates entry and status call at close-out, with the owner.
