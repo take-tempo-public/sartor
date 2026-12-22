@@ -55,3 +55,52 @@ the harness's transcript (`transcript_path` in the payload, its undocumented `gi
 destination ("writes the row to the untracked spool ... as on `main`"), not how the hook learns the session's own
 branch. That is a design the owner has not made, so per the brief and the plan (answer 2) **the unit stops here** and
 the options go to the owner. No code changed in this unit.
+
+## The owner's decision (2026-12-22, question dialog, quoted)
+
+Asked which way the hook should go, with four options (transcript check; always spool; our own per-session branch
+record; no change now), the owner picked **"Transcript check (Recommended)"**. The option as put: at compaction, read
+only the end of the transcript for the session's last own turn; if its branch differs from the one checked out now,
+write the row to the untracked spool, as on `main`. A missing field, file or entry falls back to today's behaviour,
+pinned by a test; a switch during an active turn is missed; an owner's by-hand switch the session should follow sends
+the row to the spool, where it is still counted. Built red-first.
+
+## The fix
+
+- **C-10 first:** `docs/dev/prov/SPEC.md` is gated (`scripts/enforcement/blast_radius.py:99`) and describes this
+  routing, so it changes with the code; its consumers are enumerated in `docs/dev/blast-radius/run-a2-guards.md`
+  (rows 8-16) before its edit. `claude_context_hook.py` and `ledger_spool.py` are not gated. `hook_shard` is
+  unchanged: the plan gate calls it, and the plan gate is not edited.
+- **Red:** `tests/test_compaction_routing_item234.py` before the fix: `7 failed, 10 passed`. The five "moved" cases
+  and the two-place count failed with the row in the tracked shard; the cap test failed on the missing bound. The ten
+  fallback and nothing-moved cases passed, as today's routing.
+- **The change** (`scripts/enforcement/adapters/claude_context_hook.py`): `_last_own_branch` reads the transcript
+  backwards in 256 KiB steps, at most 16 MiB, to the newest `user`/`assistant` entry that is not a sidechain, and
+  returns its `gitBranch` ("" for no file, entry or field; an own entry with no branch gives "", never an older
+  one's). `record_compaction` spools the row when that branch is set and differs from the checkout's, and adds
+  `session_branch` to the row only then. `SPEC.md`'s field list and routing paragraph and `ledger_spool.py`'s
+  docstring say so.
+- **After:** 20 passed (two cases added during the work, below, and the instrument's test). Compaction, provenance and
+  enforcement suites: `592 passed, 2 skipped`. `ruff`, `mypy` clean.
+- **On the real transcripts** (`replay234.py`, scratch; branches only): session `9d6a37fd`'s transcript cut at its
+  `compact_boundary` reads `'main'`, so its row would have gone to the spool; the same transcript whole reads
+  `'feat/run-loop-hardening'` (it went on working there); this session's live transcript reads
+  `'chore/run-a2-guards'` (11.7 MB), so its rows stay tracked. The scratch copy was deleted.
+- **Cost, measured:** 0.56 ms per read on this session's 11.7 MB transcript. The worst case, an own entry past the
+  cap behind a 20 MB line, first measured **482.6 ms**: my first version re-concatenated a long partial line at every
+  step back (quadratic copying). Fixed by keeping the pieces in a list and joining once, and by not JSON-parsing a
+  line with no own `type` in it: **14.2 ms**.
+- **Mutation check** (`mutate234.py`, detached scratch worktree, removed after): first run 5 of 7 killed. Two
+  survivors, both test or design gaps: "system entries counted" was masked because the pre-filter regex repeated the
+  type list by hand (now built from `_OWN_ENTRY_TYPES`, one source); "pieces dropped" survived because the long
+  test entry was a run of one letter, so a dropped middle still parsed (the test now puts the length in the branch
+  value itself). Second run: **7 of 7 killed**.
+
+## Not verified: whether the PreCompact payload carries `transcript_path`
+
+It is observed in UserPromptSubmit payloads (`docs/dev/diagnosis/recurrence-guardrails.md:102`) and PreToolUse
+payloads (`docs/dev/diagnosis/witness-subagent-scope.md:40-41`), never in a PreCompact one: no PreCompact payload is
+recorded in this repo. Without it the fix falls back to today's routing silently. So the hook now also appends the
+PreCompact payload's key names and whether a branch was read (`_trace_precompact`, names only, never values) to the
+witness trace beside its state file. This session's next compaction is the check; it is recorded here when it comes.
+Until then the fix is tested, not observed live.

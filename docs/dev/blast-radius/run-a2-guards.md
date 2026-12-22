@@ -1,8 +1,9 @@
 # Blast radius — run-a2-guards
 
 > **Branch:** `chore/run-a2-guards`
-> **Status:** enumeration complete for unit commit226 (`gitutil.staged_files`), written before its edit; the edit
-> made as decided below. Later units add their surfaces as they reach them.
+> **Status:** enumeration complete for unit commit226 (`gitutil.staged_files`) and unit precompact234
+> (`docs/dev/prov/SPEC.md`), each written before its edit; the edits made as decided below. Later units add their
+> surfaces as they reach them.
 
 ---
 
@@ -48,6 +49,30 @@ Run on `chore/run-a2-guards` at `c729ad86`, whole tree (the Grep tool):
 **Behaviour change, stated:** a pure rename (`R100`, no edit) is now listed too, so every caller checks the file as
 if it were added. A pure rename of a file that already holds something a guard refuses is now refused at commit
 time. That is how a new file is treated, and how `block-personal-detail` already reads renames.
+
+### Unit precompact234 (item 234): `docs/dev/prov/SPEC.md`
+
+Surface: SPEC.md's **"Hook-originated events"** `compacted` field list (gains `session_branch`, present only when it
+differs from `branch`) and its **"Where a hook-originated receipt goes"** paragraph (a `compacted` receipt also goes
+to the spool when the session's last own turn, read from the transcript, was on another branch). The owner's pick of
+2026-12-22 (`docs/dev/diagnosis/run-a2-guards/precompact234.md`). Nothing else in SPEC.md changes; `plan-archived`'s
+routing does not change.
+
+Enumeration, at `eb8d57fa`: `grep -rln "prov/SPEC"` (code and live docs; records under `docs/dev/{diagnosis,handoffs,
+ledger,work/items,blast-radius}` left out as history), `grep -rn "untracked spool\|.claude/state/ledger"` for prose
+restating the routing, and `grep -rn compacted scripts/` for readers of the row.
+
+| # | Site (`path:line`) | Decision | Rationale |
+|---|---|---|---|
+| 8 | `docs/dev/prov/SPEC.md:107-109, 115-124` | update | The field list and the routing paragraph; the surface. |
+| 9 | `scripts/enforcement/adapters/claude_context_hook.py:178-230` (`record_compaction`) | update | The writer; the fix. |
+| 10 | `scripts/enforcement/adapters/claude_context_hook.py:159-175` (`compaction_count`) | no change | Reads both shards, so a row in either place is counted. |
+| 11 | `scripts/enforcement/ledger_spool.py:1-27, 55-59` (`hook_shard`, docstring) | update the docstring only | `hook_shard`'s routing and signature stay (the plan gate calls it, and the plan gate is not edited). The module docstring names the writers' rule; it gains one sentence pointing at the compaction exception. |
+| 12 | `scripts/enforcement/plan_gate.py:291-294` | no change | `plan-archived` keeps the trunk-only rule; out of item 234. |
+| 13 | `scripts/verify_doc_template.py` | no change | Its reads ignore hook-originated events (SPEC.md:103-105); a new field on one is invisible to it. |
+| 14 | `tests/test_ledger_spool.py:171-206` | no change | Requires the writers to call `hook_shard(` and SPEC.md to name each event in backticks; both still hold. |
+| 15 | `CHANGELOG.md:943-944` | no change | A released entry, a record; the unreleased section gets the new entry at close-out. |
+| 16 | the other `prov/SPEC` citers (handoff template, maintainer lane, charter, work schema, `work_items.py`, `require_consumer_enumeration.py`, `blast_radius.py`, `tests/test_close_out_copies_in_step.py`, older dossiers, design docs) | no change | Each cites SPEC.md for the stamp, the `consumed` event or the shard path, none for hook-receipt routing. |
 
 ---
 
