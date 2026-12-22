@@ -94,6 +94,18 @@ since the last user prompt.`), the owner having typed nothing since "yes, start 
   ..., 'witnessed': True}`: the counter moved, the arm did not. The first Edit after it (this paragraph) did not
   pause.
 
+### A defect in this unit's own test, found and fixed
+
+The enforcement suites after `8b0fb1b1` gave `1 failed, 411 passed, 2 skipped`:
+`FAILED tests/test_witness_trace_item169.py::test_a_handback_does_not_arm_the_pause` with `assert 8 == (5 + 1)`.
+`test_a_handback_does_not_arm_the_pause` and `test_trace_never_raises` passed `TMPDIR` in the mapping they handed the
+witness, but `_state_dir` reads only `SARTOR_WITNESS_STATE_DIR` from it and otherwise `tempfile.gettempdir()`, which
+reads the real environment. Both wrote into the real shared state dir (`s169.json` and `s1.trace.jsonl`, both
+`Dec 21 20:34`, were there), and the first failed on its own leftover state from the earlier run. Both now use
+`SARTOR_WITNESS_STATE_DIR` with `tmp_path`, one asserting the file's parent is `tmp_path`; the two stray files were
+removed; run twice in a row: `20 passed`, `20 passed`, no stray file. The fix in `cd7e9f20` is not affected: it
+passed on clean state, and the live check above is independent of the test.
+
 ## Not fixed, and why
 
 - **A cron firing:** traced; no marker (above). Item 169's rule: no tag is guessed.

@@ -88,14 +88,19 @@ def test_which_prompts_are_not_the_owners(prompt: str, non_human: bool) -> None:
 
 
 def test_a_handback_does_not_arm_the_pause(tmp_path: Path) -> None:
-    env = {"TMPDIR": str(tmp_path), "TEMP": str(tmp_path), "TMP": str(tmp_path)}
+    # The state dir is the module's own override: `_state_dir` reads only that key from the
+    # mapping, and otherwise `tempfile.gettempdir()`, which reads the real environment. This
+    # test's first version passed TMPDIR in the mapping, wrote into the real shared dir, and
+    # failed on its own leftover state on the second run (witness169.md).
+    env = {iw.STATE_DIR_ENV: str(tmp_path)}
     iw.record_prompt("s169", "do the thing", env)
     path = iw.state_path("s169", env)
-    armed = json.loads(path.read_text(encoding="utf-8"))["armed_seq"]
+    assert path.parent == tmp_path
+    before = json.loads(path.read_text(encoding="utf-8"))
     assert iw.record_prompt("s169", HANDBACK, env) is False
     after = json.loads(path.read_text(encoding="utf-8"))
-    assert after["armed_seq"] == armed
-    assert after["prompt_seq"] == armed + 1
+    assert after["armed_seq"] == before["armed_seq"]
+    assert after["prompt_seq"] == before["prompt_seq"] + 1
 
 
 def test_a_long_metadata_value_is_left_out() -> None:
@@ -107,12 +112,9 @@ def test_a_long_metadata_value_is_left_out() -> None:
 def test_trace_never_raises(tmp_path: Path) -> None:
     blocker = tmp_path / "file-not-dir"
     blocker.write_text("x")
-    iw.trace(
-        "s1",
-        "prompt",
-        {"a": 1},
-        {"TMPDIR": str(blocker), "TEMP": str(blocker), "TMP": str(blocker)},
-    )
+    iw.trace("s1", "prompt", {"a": 1}, {iw.STATE_DIR_ENV: str(blocker)})  # a file, not a dir
+    assert blocker.read_text() == "x"
+    assert not list(tmp_path.rglob("*.trace.jsonl"))
 
 
 def test_the_hook_writes_one_record_per_prompt(tmp_path: Path) -> None:
