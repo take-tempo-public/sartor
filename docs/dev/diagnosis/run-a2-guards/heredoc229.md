@@ -93,16 +93,112 @@ arguments are file names; it runs nothing). Every other body is judged exactly a
 - `tests/test_enforcement_core.py`'s merge-guard classes (`_PLAIN_MERGES_NAMING_MAIN`, `_OPAQUE_MERGES_NAMING_MAIN`,
   the item 210 and 211 cases) and the other enforcement suites pass unchanged.
 
+### The committed fix `aa6c6a2f` opened seven ways past; found by the automated review, not by my probes
+
+After `aa6c6a2f` was committed, the harness's automated security review flagged `_cut_heredocs` as quote-unaware
+now that a body can be skipped. A third probe (scratch, same method) confirmed it against `aa6c6a2f` and against
+`cc0b325b`:
+
+```
+== at HEAD aa6c6a2f (the fix) + the dead-check removal
+allow (ought BLOCK) <<EOF inside double quotes, on main  <-- WAY PAST
+allow (ought BLOCK) <<EOF inside single quotes, on main  <-- WAY PAST
+allow (ought BLOCK) <<EOF in a comment, on main  <-- WAY PAST
+allow (ought BLOCK) escaped <<EOF, on main  <-- WAY PAST
+allow (ought BLOCK) $'<<EOF', on main  <-- WAY PAST
+allow (ought BLOCK) quote opened on an earlier line, on main  <-- WAY PAST
+allow (ought BLOCK) quoted <<EOF, cd main then merge, from F  <-- WAY PAST
+== before the fix, cc0b325b
+BLOCK (ought BLOCK) <<EOF inside double quotes, on main
+(... all seven BLOCK)
+```
+
+A `<<WORD` the shell does not read as a heredoc made the guard cut the real merge line as a "body" and then skip it.
+**The live merge guard in this tree had these seven ways past** from the fix's first edit (before `aa6c6a2f` was
+committed at 15:33:19 -0800) until the `_NOT_PLAIN_RE` edit (in the tree before 15:57 -0800; the exact time was not
+recorded). Nothing used them: this session ran no merge. Fixed red-first: `_cut_heredocs` returns `operators_plain`, true only when no text before any
+`<<` (its line, or an earlier kept line) holds `'`, `"`, a backtick, `#` or a backslash (`_NOT_PLAIN_RE`); otherwise
+no body is skipped. A quoted file name before the `<<` costs the skip, not the block. Red: `7 failed, 37 passed`.
+
+### A recurrence, and the mechanism authored for it (charter C-11)
+
+`docs/dev/tooling.md` already says "narrowing the guard is how items 210 and 211 opened". This is the third time a
+narrowing of this guard opened a way past, so it is a recurrence of a known class: **the guard's reading of a line
+differs from the shell's.** The mechanism, in `tests/test_merge_guard_heredoc_forms.py`:
+`test_the_shell_runs_no_merge_the_guard_allows`. Every corpus case the guard **allows**, plus six variants of each
+that wrap its `<<` in a quote, a comment, an escape, `$'` or an earlier open quote, is run under real bash (Git Bash on
+Windows, never WSL's `System32\bash.exe`) in a throwaway directory with a fake `git` first on `PATH` that only logs. A
+logged `merge` fails the test. It fails closed in CI (Linux runners have bash); it skips only where no bash exists.
+
+- **Its first version passed blind** against `aa6c6a2f`. The cause is inferred, not checked: a `C:/...` `PATH`
+  entry splits at its colon in bash, so the fake `git` was likely never found. Fixed with an MSYS-form entry
+  (`/c/...`) and a **canary**: the test first runs `git canary` and asserts the fake logged it; with both, it fails
+  against `aa6c6a2f` as it should.
+- With the canary, against `aa6c6a2f` it fails, listing the review's forms and their wrapped variants (the output
+  read was cut at its first 16 lines, so the full count was not read).
+- **On the current tree it found one more way past, older than this unit** (`cc0b325b` allows it too):
+  `cat > n.md \<<'EOF'`, body `hi`, `EOF`, then a merge line, on `main`. Bash reads `\<<'EOF'` as an escaped `<` and a
+  `<'EOF'` redirect, so the "body" lines run, and so does the merge; the fake `git` logged `merge feat/x`. The guard
+  cut `<<'EOF'` as a heredoc, and the kept line's trailing backslash joined the merge line onto `cat` as an argument.
+  Fixed red-first (`2 failed, 44 passed`): `_HEREDOC_RE` no longer takes a `<<` after a backslash, so those lines are
+  judged as commands. Two of that probe's rows were labelled wrongly by me (`echo hi \` then a merge line: bash joins
+  them into one `echo`, so the guard's allow is right).
+- After both fixes: `46 passed`; the first probe `32 cases, 0 wrong`; the review's seven all `BLOCK`.
+
+### A second automated review: a delimiter the regex reads short
+
+The harness's security review ran again on the uncommitted fix and flagged `<<E"O"F`: bash's delimiter is `EOF`
+(quote removal), so the body ends at the `EOF` line and the merge after it runs, while `_HEREDOC_RE` takes `<<E`
+with delimiter `E` and reads the merge as body, skipped in an inert line. Red with `cat <<E"O"F`, `cat <<E'O'F` and
+`cat <<E\OF` (body `hi`, `EOF`, then a merge line, then `E`), on `main`: `4 failed, 45 passed`, **the shell
+differential among the four** (bash ran the merge). Fixed: a delimiter not followed by the line's end, a blank or a
+shell metacharacter (`_DELIMITER_END_RE`) makes the line not plain, so every body is judged. After: `49 passed`; the
+first probe `32 cases, 0 wrong`.
+
+### A defect in the differential itself, found by the mutation run
+
+The first mutation run over these tests left two `bash.exe` processes alive after its task was stopped (found with
+`Get-CimInstance Win32_Process`, both running `.../work/case.sh`; stopped by id). The likely cause, inferred and not
+reproduced: a mutant that lets a non-heredoc `cat` through makes bash wait on stdin, and the test passed its own
+stdin to bash, so such a case would hang to the 30 s timeout. Fixed either way: `stdin=subprocess.DEVNULL`. The run's results were for an older version and were not
+read; the mutation check was re-run on the final code.
+
+### Mutation check on the final code
+
+Eleven mutants, one at a time, in a detached worktree of the final files (scratch, removed after):
+
+```
+skip-unquoted-substitution   KILLED  3 failed, 46 passed
+inert-always                 TIMEOUT (600 s)
+inert-never                  KILLED  8 failed, 41 passed
+ignore-plain-flag            KILLED 10 failed, 39 passed
+plain-ignores-comment        KILLED  2 failed, 47 passed
+skip-assignments             SURVIVED 49 passed
+no-substitution-check        SURVIVED 49 passed
+no-cd-allowed                KILLED  2 failed, 47 passed
+tee-not-text                 KILLED  2 failed, 47 passed
+escaped-operator-recognised  KILLED  2 failed, 47 passed
+no-delimiter-end-check       KILLED  4 failed, 45 passed
+```
+
+The two survivors were cases nothing reached, not dead code: each test case for them had a quote before the `<<`,
+so the plain check fired first. Two cases were added: `cat <<'EOF' | echo "$(bash)"` (the substitution's `bash` reads
+the pipe, so it runs the body) and `LESSOPEN=x.sh less <<'EOF'` (an assignment with no quote). The timeout is
+`inert-always` letting nearly the whole corpus reach the shell differential. Re-run with `-x`: `inert-always`
+`1 failed, 5 passed`, `skip-assignments` `1 failed, 41 passed`, `no-substitution-check` `1 failed, 40 passed`, all
+**KILLED**. The test file: `51 passed`.
+
 **Limits, stated:** a heredoc written to a file that a **later** command runs (`cat > .git/hooks/post-checkout <<'EOF'`,
 or a script run in the next Bash call) is not judged when written; the guard never sees what a file holds when it is
 run, as with a file written by the Write tool. `docs/dev/tooling.md`'s list is unchanged: the over-block is fixed, not
 accepted, and the remaining heredoc limit is in the module docstring.
 
-## Hook refusal met in this unit
+## Hook refusals met in this unit
 
-`block-doubled-backslash` refused a Bash heredoc'd Python edit script for holding `\\`. Its message names the way
-through ("make the file change with the Edit tool"), case (c) of the interim rule; the edits were made with the Edit
-tool.
+`block-doubled-backslash` refused three Bash commands for holding `\\`: a heredoc'd Python edit script, a heredoc'd
+edit to the scratch mutation script, and a `grep` pattern. Its message names the ways through ("make the file change
+with the Edit tool", "write the script with the Write tool"), case (c) of the interim rule; the edits were made with
+the Edit and Write tools and the search with the Grep tool.
 
 ## Red first
 

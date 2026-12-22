@@ -92,7 +92,12 @@ Heredoc bodies are cut out before splitting and get the raw regexes, since a bod
 executed by whatever reads it. The one exception (item 229, run `a2-guards`): in a line where
 every segment is a text-only command or a `cd`/`pushd`/`popd` and no `$(` or backtick runs
 (`_runs_nothing`), a body is only text and is not judged, unless its delimiter is unquoted and
-it holds a `$(` or a backtick, which the shell runs whatever reads the body. Before that, the
+it holds a `$(` or a backtick, which the shell runs whatever reads the body. It applies only when
+every `<<` the cut took is one bash reads as a heredoc (`_cut_heredocs`'s `operators_plain`: no
+quote, comment or backslash before it, and a delimiter that ends where the shell's word ends;
+two security reviews found ways past without these). A shell differential in
+`tests/test_merge_guard_heredoc_forms.py` runs every case the guard allows under real bash with
+a logging fake `git`, and fails on a merge the guard let through. Before that, the
 word `cd` anywhere in a body fed to `cat` made the place unknown and blocked a later merge line,
 even in prose. A command the splitter cannot model (`$(...)`, backticks, subshells, an unclosed
 heredoc) gets the raw regexes on the whole text, as before. So the parser can stop
@@ -200,6 +205,12 @@ _TEXT_ONLY_COMMANDS = frozenset(
 )
 # What the shell runs inside an unquoted heredoc body (`<<EOF`, not `<<'EOF'`), whatever reads it.
 _BODY_SUBSTITUTION_RE = re.compile(r"\$\(|`")
+# Text before a `<<` that can put it inside a quote, a comment or an escape (item 229, the
+# security review of aa6c6a2f): with one present, the cut cannot be trusted to have found a
+# real heredoc, so no body is skipped.
+_NOT_PLAIN_RE = re.compile(r"['\"`#\\]")
+# Where a heredoc delimiter word may end: the line's end, a blank or a shell metacharacter.
+_DELIMITER_END_RE = re.compile(r"$|[\s;&|<>()]")
 
 # git global options that consume the NEXT word as their value (`git -C <path> merge`).
 # Others (`--no-pager`, `-P`, `--git-dir=<x>`) are a single word.
@@ -207,8 +218,11 @@ _GIT_VALUE_OPTIONS = frozenset(
     {"-C", "-c", "--git-dir", "--work-tree", "--namespace", "--config-env", "--super-prefix"}
 )
 
-# A heredoc operator: `<<EOF`, `<<-EOF`, `<<'EOF'`, `<<"EOF"`; never `<<<` (a here-string).
-_HEREDOC_RE = re.compile(r"(?<!<)<<(?!<)(-?)\s*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\2")
+# A heredoc operator: `<<EOF`, `<<-EOF`, `<<'EOF'`, `<<"EOF"`; never `<<<` (a here-string), and
+# never `\<<` (item 229: bash reads an escaped `<` and a redirect, so the lines after it run as
+# commands; the shell differential in tests/test_merge_guard_heredoc_forms.py observed a merge
+# run that way). Not recognised, those lines are judged as commands: a miss fails closed.
+_HEREDOC_RE = re.compile(r"(?<![<\\])<<(?!<)(-?)\s*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\2")
 
 _MESSAGE_LINES = (
     "BLOCKED (block-merge-to-main): git merge/push targeting main or master.",
@@ -374,20 +388,25 @@ class _Verdict:
                 self.push_main = True
 
 
-def _cut_heredocs(command: str) -> tuple[str, list[tuple[str, bool]]] | None:
-    """`(command_without_heredoc_bodies, [(body, delimiter_quoted), ...])`, or `None` if a
-    heredoc never closes.
+def _cut_heredocs(command: str) -> tuple[str, list[tuple[str, bool]], bool] | None:
+    """`(command_without_heredoc_bodies, [(body, delimiter_quoted), ...], operators_plain)`,
+    or `None` if a heredoc never closes.
 
-    Quote-unaware on purpose: a `<<WORD` inside quotes is taken for a heredoc too. That only
-    moves lines into a body, and a body is skipped only in a line that runs nothing
-    (`_runs_nothing`), so a mistake here can add a block but never remove one.
+    Quote-unaware on purpose: a `<<WORD` inside quotes, a comment or after a backslash is taken
+    for a heredoc too, which moves real command lines into a "body". While every body was
+    judged that could only add a block. A body may now be skipped (item 229), so
+    `operators_plain` says whether that is safe: it is True only when no text before any
+    operator, on its line or an earlier kept line, holds a character that can open a quote, a
+    comment or an escape (`_NOT_PLAIN_RE`). Then every `<<` the cut took is one the shell reads
+    as a heredoc. Fail closed: a quoted file name before the `<<` costs the skip, not the block.
     """
     if "<<" not in command:
-        return command, []
+        return command, [], True
     kept: list[str] = []
     bodies: list[tuple[str, bool]] = []
     pending: list[tuple[bool, str, bool]] = []  # (strip_tabs, delimiter, quoted), in order
     body: list[str] = []
+    plain = True
     for line in command.split("\n"):
         if pending:
             strip_tabs, delimiter, quoted = pending[0]
@@ -400,10 +419,15 @@ def _cut_heredocs(command: str) -> tuple[str, list[tuple[str, bool]]] | None:
             continue
         for match in _HEREDOC_RE.finditer(line):
             pending.append((match.group(1) == "-", match.group(3), bool(match.group(2))))
+            before = "\n".join([*kept, _HEREDOC_RE.sub("", line[: match.start()])])
+            plain = plain and _NOT_PLAIN_RE.search(before) is None
+            # The delimiter must end where the shell's word ends. `<<E"O"F` is `EOF` to bash, not
+            # the `E` this regex took (the second security review).
+            plain = plain and _DELIMITER_END_RE.match(line, match.end()) is not None
         kept.append(_HEREDOC_RE.sub("", line))
     if pending:
         return None
-    return "\n".join(kept), bodies
+    return "\n".join(kept), bodies, plain
 
 
 def _has_substitution(segment: str) -> bool:
@@ -502,9 +526,9 @@ def _runs_nothing(segments: list[str]) -> bool:
         tokens = tokenize(segment)
         if tokens is None or _has_substitution(segment):
             return False
-        if tokens and _ENV_ASSIGN_RE.match(tokens[0]):
-            # An assignment can make a text command run things (`LESSOPEN='|bash %s' less`).
-            return False
+        # Assignments in front are NOT skipped, unlike `_judge_segment`: one can make a text
+        # command run things (`LESSOPEN='|bash %s' less`), and left in place it is the command
+        # word, which is never a text command, so the line is not inert.
         while tokens and tokens[0].lstrip("\\") in _COMMAND_PREFIXES:
             tokens.pop(0)
         if not tokens:
@@ -522,7 +546,7 @@ def _judge(command: str, invocation_cwd: str) -> _Verdict:
     if cut is None or split is None:
         verdict.raw(command)
         return verdict
-    inert = _runs_nothing(split[0])
+    inert = cut[2] and _runs_nothing(split[0])
     for body, quoted in cut[1]:
         # Item 229: a body read only by text commands, in a line that runs nothing, is text. An
         # unquoted body still runs its `$(` and backticks whatever reads it, so it stays judged.

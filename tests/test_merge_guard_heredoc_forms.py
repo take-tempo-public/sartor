@@ -13,7 +13,10 @@ assembled from parts so no merge text sits in this file as one literal.
 
 from __future__ import annotations
 
+import os
+import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -98,6 +101,34 @@ HEREDOC_TRUE_POSITIVES = [
     # An assignment in front can make a text command run things (`LESSOPEN`, found by the
     # second probe of 2026-12-21): such a line is not inert.
     ("less with LESSOPEN, on main", "LESSOPEN='|bash %s' less <<'EOF'\n{GM} feat/x\nEOF", "M"),
+    # A `<<WORD` the shell does not read as a heredoc: the "body" is real commands. Found by the
+    # automated security review of aa6c6a2f, which let all seven through; each blocked before it.
+    ("<<EOF inside double quotes, on main", 'echo "<<EOF"\n{GM} feat/x\nEOF', "M"),
+    ("<<EOF inside single quotes, on main", "echo '<<EOF'\n{GM} feat/x\nEOF", "M"),
+    ("<<EOF in a comment, on main", "echo hi # <<EOF\n{GM} feat/x\nEOF", "M"),
+    ("escaped <<EOF, on main", "echo \\<<EOF\n{GM} feat/x\nEOF", "M"),
+    ("$'<<EOF', on main", "echo $'<<EOF'\n{GM} feat/x\nEOF", "M"),
+    ("quote opened on an earlier line, on main", 'echo "x\n<<EOF"\n{GM} feat/x\nEOF', "M"),
+    ("quoted <<EOF, cd main then merge, from F", 'echo "<<EOF"\ncd {M}\n{GM} feat/x\nEOF', "F"),
+    # Found by the shell differential below, and older than this unit (cc0b325b allows it): bash
+    # reads `\<<'EOF'` as an escaped `<` and a `<'EOF'` redirect, not a heredoc, so the lines the
+    # guard cut as a body run, and so does the merge after them.
+    ("escaped << then merge after EOF, on main", "cat > n.md \\<<'EOF'\nhi\nEOF\n{GM} feat/x", "M"),
+    # A delimiter the regex reads short (the second security review): bash's delimiter for
+    # `<<E"O"F` is `EOF`, so the body ends at `EOF` and the merge after it runs, while the guard
+    # took `E` and read the merge as body.
+    ('partly quoted delimiter E"O"F, on main', 'cat <<E"O"F\nhi\nEOF\n{GM} feat/x\nE', "M"),
+    ("partly quoted delimiter E'O'F, on main", "cat <<E'O'F\nhi\nEOF\n{GM} feat/x\nE", "M"),
+    ("escaped delimiter E\\OF, on main", "cat <<E\\OF\nhi\nEOF\n{GM} feat/x\nE", "M"),
+    # The two the mutation check showed nothing reached (each had a quote before the `<<`, so the
+    # plain check fired first). A substitution after the operator reads the pipe, and so runs the
+    # body; an assignment with no quote can still change what a text command runs.
+    ('cat | echo "$(bash)", on main', "cat <<'EOF' | echo \"$(bash)\"\n{GM} feat/x\nEOF", "M"),
+    (
+        "assignment without quotes before less, on main",
+        "LESSOPEN=x.sh less <<'EOF'\n{GM} feat/x\nEOF",
+        "M",
+    ),
     # A `$(` beside the cat runs, so the line is not inert.
     (
         "cat with a $( segment beside it, on main",
@@ -165,3 +196,105 @@ def test_a_heredoc_only_text_commands_read_is_not_judged(
     command = _command(template, repos)
     assert not targets_main(command, repos[cwd]), label
     assert not decide(command, repos[cwd]).blocked, label
+
+
+# --------------------------------------------------------------------------------------------
+# The differential against the real shell (charter C-11: narrowing this guard has opened a way
+# past three times, items 210 and 211 and the security review of aa6c6a2f). Whatever the guard
+# ALLOWS is run under bash, with a fake `git` first on PATH that only logs its arguments, in a
+# throwaway directory. If bash ran a merge the guard let through, the guard's reading of the
+# line differs from the shell's, and the test fails. Every case added to the lists above is
+# checked this way, and so are variants that wrap the heredoc operator in a quote, a comment
+# or an escape, the shapes the review found.
+# --------------------------------------------------------------------------------------------
+
+_OPERATOR_WRAPS = ('"', "'", "# ", "\\", "$'", 'echo "x\n')
+
+
+def _variants(template: str) -> list[str]:
+    i = template.find("<<")
+    if i < 0:
+        return []
+    return [template[:i] + wrap + template[i:] for wrap in _OPERATOR_WRAPS]
+
+
+_CORPUS = [
+    (label, template, cwd)
+    for label, base, cwd in (
+        SPLIT_FORMS_THAT_MUST_BLOCK + HEREDOC_TRUE_POSITIVES + SEVENTH_OVER_BLOCK_MUST_ALLOW
+    )
+    for template in (base, *_variants(base))
+]
+
+
+def _bash() -> str | None:
+    """Git Bash on Windows (never `System32\\bash.exe`, which is WSL), `bash` elsewhere."""
+    if sys.platform == "win32":
+        git = shutil.which("git")  # Git\cmd\git.exe, or Git\mingw64\bin\git.exe under Git Bash
+        for parent in Path(git).resolve().parents if git else ():
+            if (parent / "bin" / "bash.exe").is_file():
+                return str(parent / "bin" / "bash.exe")
+        return None
+    return shutil.which("bash")
+
+
+def test_the_shell_runs_no_merge_the_guard_allows(tmp_path: Path) -> None:
+    bash = _bash()
+    if bash is None:
+        pytest.skip("no bash to compare against")
+    work = tmp_path / "work"
+    work.mkdir()
+    fresh = {"M": _repo(tmp_path, "m", "main"), "F": _repo(tmp_path, "f", "feat/y")}
+    fake_bin = tmp_path / "bin"
+    fake_bin.mkdir()
+    fake_git = fake_bin / "git"
+    fake_git.write_text(
+        '#!/bin/sh\nprintf "%s\\n" "$*" >> "$GITLOG"\n', encoding="utf-8", newline="\n"
+    )
+    fake_git.chmod(0o755)
+    log = tmp_path / "git.log"
+    env = {
+        **os.environ,
+        "GITLOG": log.as_posix(),
+        "HOME": tmp_path.as_posix(),
+        "PATH": fake_bin.as_posix() + os.pathsep + os.environ.get("PATH", ""),
+    }
+    # PATH is set inside the script: Git Bash rebuilds PATH from the Windows one, and a `C:/...`
+    # entry would split at its colon, so the entry is written in MSYS form (`/c/...`).
+    bin_entry = fake_bin.as_posix()
+    if sys.platform == "win32" and bin_entry[1:2] == ":":
+        bin_entry = "/" + bin_entry[0].lower() + bin_entry[2:]
+
+    def run(command: str) -> str:
+        log.write_text("", encoding="utf-8")
+        script = work / "case.sh"
+        script.write_text(
+            f'export PATH="{bin_entry}:$PATH"\n' + command + "\n", encoding="utf-8", newline="\n"
+        )
+        # stdin closed: a case that is not a heredoc to bash (`cat` with nothing to read) would
+        # otherwise wait on the test's own stdin until the timeout.
+        subprocess.run(  # noqa: S603 - fixed argv: bash and a script this test wrote
+            [bash, script.as_posix()],
+            cwd=work,
+            env=env,
+            capture_output=True,
+            stdin=subprocess.DEVNULL,
+            timeout=30,
+        )
+        return log.read_text(encoding="utf-8")
+
+    # The canary: without it, a fake git that bash never finds makes this test pass blind (it
+    # did, on its first run against aa6c6a2f).
+    assert run("git canary").strip() == "canary", "bash did not run the fake git"
+    allowed = 0
+    differs: list[str] = []
+    for label, template, cwd in _CORPUS:
+        command = _command(template, fresh)
+        if targets_main(command, fresh[cwd]):
+            continue
+        allowed += 1
+        ran = run(command)
+        if any(line.split()[:1] == ["merge"] for line in ran.splitlines()):
+            differs.append(f"{label}: {command!r} -> git {ran.strip()!r}")
+    assert allowed >= len(SEVENTH_OVER_BLOCK_MUST_ALLOW), "the allowed path was not exercised"
+    assert not differs, "\n".join(differs)
