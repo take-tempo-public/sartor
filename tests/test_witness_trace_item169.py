@@ -49,6 +49,19 @@ def test_the_trace_keeps_the_marker_and_never_the_text(prompt: str, head: str) -
     assert fields["meta"] == {"hook_event_name": "UserPromptSubmit"}
 
 
+def test_head_tags_are_names_only() -> None:
+    prompt = (
+        f'Some sentence {SECRET}:\n<agent-message from="{SECRET}">\n[X] {SECRET}</agent-message>'
+    )
+    fields = iw.payload_trace_fields({"prompt": prompt})
+    assert fields["head_tags"] == ["agent-message"]
+    assert fields["chars_before_first_tag"] == prompt.index("<agent-message")
+    assert SECRET not in json.dumps(fields)
+    plain = iw.payload_trace_fields({"prompt": f"no tags {SECRET} a < b"})
+    assert plain["head_tags"] == []
+    assert plain["chars_before_first_tag"] is None
+
+
 def test_a_long_metadata_value_is_left_out() -> None:
     fields = iw.payload_trace_fields({"prompt": "x", "blob": "y" * 500})
     assert "blob" in fields["keys"]

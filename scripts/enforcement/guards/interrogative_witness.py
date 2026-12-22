@@ -198,6 +198,9 @@ _TRACE_SKIP_KEYS = frozenset({"prompt", "session_id", "transcript_path", "cwd"})
 #: owner types; anything after the marker is content and is not kept.
 _LEADING_MARKER_RE = re.compile(r"<[A-Za-z][\w:-]*>|\[[A-Z][A-Z0-9 _:-]{0,60}\]")
 
+#: An opening tag's name only (`<agent-message from="x">` gives `agent-message`).
+_TAG_NAME_RE = re.compile(r"<([A-Za-z][\w:-]{0,40})[\s>]")
+
 
 def trace(session_id: str, event: str, fields: dict[str, Any], env: Mapping[str, str]) -> None:
     """Append one record to this session's witness trace (item 169 instrument). Never raises.
@@ -232,10 +235,18 @@ def payload_trace_fields(payload: Mapping[str, Any]) -> dict[str, Any]:
         and isinstance(value, str | int | float | bool | dict)
         and len(json.dumps(value, default=str)) <= 200
     }
+    # Tag NAMES (never attributes or text) in the first 200 characters, and how much text comes
+    # before the first one: a turn that opens with a fixed sentence and then a tag (a subagent
+    # hand-back, observed 2026-12-21 as `(text)`) is told apart by its tags, not its words.
+    window = prompt[:200] if isinstance(prompt, str) else ""
+    tags = [m.group(1) for m in _TAG_NAME_RE.finditer(window)]
+    first = _TAG_NAME_RE.search(window)
     return {
         "keys": sorted(payload),
         "prompt_head": head,
         "prompt_len": length,
+        "head_tags": tags[:8],
+        "chars_before_first_tag": first.start() if first else None,
         "non_human": is_non_human_prompt(prompt if isinstance(prompt, str) else ""),
         "meta": meta,
     }
