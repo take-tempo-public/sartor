@@ -18,7 +18,12 @@ from typing import Any
 from scripts.enforcement import gitutil
 from scripts.enforcement.guards.result import GuardResult
 
-_GIT_COMMIT_RE = re.compile(r"\bgit\s+commit\b")
+# The same pattern as block-personal-detail's (item 226): `git`, then anything but a command
+# separator, then `commit`, so `git -C <dir> commit`, `git -c k=v commit` and
+# `git --no-pager commit` are checked too. Known limit, as there: `git -C <dir> commit` is
+# judged on the session's index, not `<dir>`'s. A command that only mentions the word
+# (`git log --grep commit`) costs one ruff run on the staged files.
+_GIT_COMMIT_RE = re.compile(r"\bgit\b[^;&|\n]*\bcommit\b")
 
 
 def _run_ruff(mode: str, files: list[str]) -> tuple[bool, str]:

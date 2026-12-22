@@ -95,6 +95,10 @@ ALLOW", and it is fail-open by design.
 - Enforcement suites (`test_enforcement_core`, `test_enforcement_coverage`, the two new files, the dispatcher and
   hooks-gate tests): `403 passed, 2 skipped`. `ruff` and `mypy` clean.
 
+**No fast gate:** free memory was `1.99` GB after the commit (`c729ad86`), below the two stops in unit 2. Asked, the
+owner answered "1": **every unit's gate is the close-out's full gate**; until it passes, this unit is committed, not
+`done`.
+
 Item 53's Updates entry is written in this unit; its status call (close, with this test as `verified_by`) is the
 close-out's, with the owner, as for items 227 and 229.
 

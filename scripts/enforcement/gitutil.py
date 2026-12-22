@@ -71,8 +71,12 @@ def staged_files(diff_filter: str = "ACM", pathspec: str | None = None) -> list[
     `diff_filter="ACM"` (Added/Copied/Modified) excludes deletions by default,
     matching the original `ruff-changed.sh` / `block-secrets.sh` intent — a
     deleted file has no staged content left to lint or scan.
+
+    Rename detection is off (item 226), as in `staged_blob_ids`: a file renamed and
+    edited in one commit is staged as `R`, which `ACM` dropped, so no caller checked it.
+    It is now listed under its new name as an addition; a pure rename is listed too.
     """
-    args = ["diff", "--cached", "--name-only", f"--diff-filter={diff_filter}"]
+    args = ["diff", "--cached", "--name-only", "--no-renames", f"--diff-filter={diff_filter}"]
     if pathspec:
         args += ["--", pathspec]
     result = _run(args)
