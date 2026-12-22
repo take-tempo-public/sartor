@@ -62,6 +62,42 @@ def test_head_tags_are_names_only() -> None:
     assert plain["chars_before_first_tag"] is None
 
 
+# The fix the trace allows: a hand-back's prompt begins `<agent-message` at character 0 (observed
+# 2026-12-21, witness169.md). A cron firing is the bare scheduled text, with no marker: it still arms.
+HANDBACK = (
+    '<agent-message from="af2fdd6d">\n[Subagent hand-back] The text below is the final report.'
+)
+
+
+@pytest.mark.parametrize(
+    ("prompt", "non_human"),
+    [
+        (HANDBACK, True),
+        ("\n  " + HANDBACK, True),
+        ("<agent-message>\nbody", True),
+        ("<task-notification>\n<task-id>x</task-id>", True),  # item 164, unchanged
+        (f"look at this: {HANDBACK}", False),  # mentioned later, typed by someone
+        ('<agent-messages from="x">', False),
+        ('<agent-message-x from="x">', False),
+        ("witness169 probe: this is a one-shot cron firing", False),  # no marker: not exempt
+        ("why does this fail?", False),
+    ],
+)
+def test_which_prompts_are_not_the_owners(prompt: str, non_human: bool) -> None:
+    assert iw.is_non_human_prompt(prompt) is non_human
+
+
+def test_a_handback_does_not_arm_the_pause(tmp_path: Path) -> None:
+    env = {"TMPDIR": str(tmp_path), "TEMP": str(tmp_path), "TMP": str(tmp_path)}
+    iw.record_prompt("s169", "do the thing", env)
+    path = iw.state_path("s169", env)
+    armed = json.loads(path.read_text(encoding="utf-8"))["armed_seq"]
+    assert iw.record_prompt("s169", HANDBACK, env) is False
+    after = json.loads(path.read_text(encoding="utf-8"))
+    assert after["armed_seq"] == armed
+    assert after["prompt_seq"] == armed + 1
+
+
 def test_a_long_metadata_value_is_left_out() -> None:
     fields = iw.payload_trace_fields({"prompt": "x", "blob": "y" * 500})
     assert "blob" in fields["keys"]

@@ -34,14 +34,17 @@ owner's stated trust in momentum-free judgment. A heuristic false negative
 (a directive phrased as a question) is acceptable: the owner is explicit
 when action is wanted. Subagent Edit/Write calls (payload carries
 `agent_id`) are skipped by `claude_check`, so they can no longer consume the
-main agent's pause (item 94). A `<task-notification>` turn (a background
-task's or subagent's hand-back) does not re-arm it (item 164); and, because a
+main agent's pause (item 94). A `<task-notification>` turn (item 164) or an
+`<agent-message ...>` turn, a subagent's hand-back (item 169), does not re-arm
+it; and, because a
 per-call hook cannot see its batch, the calls that follow a pause within
 `SARTOR_WITNESS_BATCH_WINDOW_S` are refused as its siblings — a timing
-heuristic that fails open past the window. Known limits: a prompt shape not
-yet seen (a scheduled-wakeup prompt, say) still arms the pause, and a human
-paste that begins `<task-notification>` is not paused. See
-`docs/dev/diagnosis/recurrence-guardrails.md` O6-O8.
+heuristic that fails open past the window. Known limits: a cron firing still
+arms the pause (traced: the bare scheduled text, nothing to key on), as does a
+shape not yet seen (a scheduled wake-up, a usage-limit resume); a human paste
+that begins with either tag is not paused. See
+`docs/dev/diagnosis/recurrence-guardrails.md` O6-O8 and
+`docs/dev/diagnosis/run-a2-guards/witness169.md`.
 """
 
 from __future__ import annotations
@@ -70,11 +73,14 @@ BATCH_WINDOW_ENV = "SARTOR_WITNESS_BATCH_WINDOW_S"
 #: re-run needs a full model turn. A timing heuristic, labeled as one in `decide`.
 DEFAULT_BATCH_WINDOW_S = 3.0
 
-#: A UserPromptSubmit whose prompt begins with this tag is a background-task or subagent
-#: notification, not something the owner typed. Observed: 2 of 2 notifications in the trace
-#: (O6), and the hook payload carries no `origin` field to key on instead. Anything else, and
-#: any shape not seen, still arms the pause (today's behavior).
-_NON_HUMAN_PROMPT_RE = re.compile(r"\s*<task-notification>")
+#: A UserPromptSubmit whose prompt begins with one of these tags is a background-task or
+#: subagent notification, not something the owner typed. `<task-notification>`: 2 of 2 in the
+#: trace (O6). `<agent-message ...>` (item 169): a subagent hand-back's prompt begins with it at
+#: character 0, with a `from=` attribute (traced 2026-12-21,
+#: `docs/dev/diagnosis/run-a2-guards/witness169.md`). The hook payload carries no `origin` field
+#: to key on instead. Anything else, and any shape not seen, still arms the pause; a cron firing,
+#: traced as the bare scheduled text, is one of them.
+_NON_HUMAN_PROMPT_RE = re.compile(r"\s*<(?:task-notification>|agent-message[\s>])")
 
 #: Leading tokens that classify a prompt as interrogative (work item 87's
 #: spec list, verbatim — deliberately not extended without an owner ask).
@@ -137,10 +143,10 @@ def classify_prompt(text: str) -> bool:
 
 
 def is_non_human_prompt(text: str) -> bool:
-    """True when `text` is a task-notification turn rather than a prompt the owner typed.
+    """True when `text` is a task-notification or agent-message turn, not a prompt the owner typed.
 
-    Known limit: an owner who pastes text beginning `<task-notification>` is treated the same
-    way (no pause for that turn), which is the fail-open direction.
+    Known limit: an owner who pastes text beginning `<task-notification>` or `<agent-message` is
+    treated the same way (no pause for that turn), which is the fail-open direction.
     """
     return bool(_NON_HUMAN_PROMPT_RE.match(text or ""))
 
