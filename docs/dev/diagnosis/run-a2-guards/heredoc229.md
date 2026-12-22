@@ -290,6 +290,13 @@ decision on item 229's seventh over-block is **accepted, not fixed**.
   - with the `\<<` lookbehind removed: `2 failed, 58 passed` (killed).
 - Enforcement suites: `462 passed, 2 skipped`. `ruff` and `mypy` clean on both files.
 
+**The fast gate at `08befe7b` was stopped for low memory too, the retry the memory-stop rule allows.** Started
+`18:37:08 -0800` with `free GB at start 2.99`; the harness stopped it while the session was idle; the log (168
+lines, no result) last showed `=== gate: pytest -m "not ux" -n auto ===`, the same step as the first stop. Free after:
+`2.97`; no process of this session left (`Get-CimInstance Win32_Process`). Per the plan's rule: no further retry,
+stopped and reported. **Unit 2 has no fast-gate result**, so it is not `done` under the plan's bar. (The unit 1 gate
+passed from `2.93` free; why `-n auto` is stopped now is not known.)
+
 **A mistake in this session, recorded:** the first version of the stop experiment cleaned up between rounds with
 `Stop-Process` on **every** `sleep.exe` on the machine and on any process whose command line matched `case_4`, not
 only its own. That breaks the rule to stop only what this session started; if another session had a `sleep.exe`
