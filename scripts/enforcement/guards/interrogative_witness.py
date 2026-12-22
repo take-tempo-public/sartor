@@ -190,6 +190,57 @@ def record_prompt(session_id: str, prompt: str, env: Mapping[str, str] | None = 
     return interrogative
 
 
+#: Payload keys never copied into the trace (paths, and the prompt text itself).
+_TRACE_SKIP_KEYS = frozenset({"prompt", "session_id", "transcript_path", "cwd"})
+
+#: A prompt's leading marker, traced as the marker alone: an XML-ish tag
+#: (`<task-notification>`) or an all-caps bracket (`[SYSTEM NOTIFICATION]`). Neither is text an
+#: owner types; anything after the marker is content and is not kept.
+_LEADING_MARKER_RE = re.compile(r"<[A-Za-z][\w:-]*>|\[[A-Z][A-Z0-9 _:-]{0,60}\]")
+
+
+def trace(session_id: str, event: str, fields: dict[str, Any], env: Mapping[str, str]) -> None:
+    """Append one record to this session's witness trace (item 169 instrument). Never raises.
+
+    Re-enabled from `d3e5296` (item 164's instrument, removed in `960dcd9`), prompt half only.
+    Lives beside the state file, under the OS temp dir: untracked, never committed. It records
+    payload KEY NAMES, small scalar metadata and the prompt's leading marker, never prompt text.
+    """
+    try:
+        path = state_path(session_id, env).with_suffix(".trace.jsonl")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        record = {"event": event, "at": round(time.time(), 3), **fields}
+        with path.open("a", encoding="utf-8", newline="\n") as handle:
+            handle.write(json.dumps(record, default=str) + "\n")
+    except Exception:
+        return
+
+
+def payload_trace_fields(payload: Mapping[str, Any]) -> dict[str, Any]:
+    """Key names, small scalar metadata and the leading marker of `prompt`, never its text."""
+    prompt = payload.get("prompt")
+    head = ""
+    length = 0
+    if isinstance(prompt, str):
+        marker = _LEADING_MARKER_RE.match(prompt.lstrip())
+        head = marker.group(0) if marker else "(text)"
+        length = len(prompt)
+    meta = {
+        key: value
+        for key, value in payload.items()
+        if key not in _TRACE_SKIP_KEYS
+        and isinstance(value, str | int | float | bool | dict)
+        and len(json.dumps(value, default=str)) <= 200
+    }
+    return {
+        "keys": sorted(payload),
+        "prompt_head": head,
+        "prompt_len": length,
+        "non_human": is_non_human_prompt(prompt if isinstance(prompt, str) else ""),
+        "meta": meta,
+    }
+
+
 def _load_state(path: Path) -> dict[str, Any]:
     try:
         loaded = json.loads(path.read_text(encoding="utf-8"))
