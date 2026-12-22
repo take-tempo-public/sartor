@@ -79,6 +79,30 @@ allow. This is one observation of the widened instrument; the first hand-back's 
 The first Edit after the cron firing and this hand-back paused (`PAUSE (interrogative-witness): first Edit/Write
 since the last user prompt.`), the owner having typed nothing since "yes, start unit 5"; re-run, it landed.
 
+## Red first, the fix, and a live check
+
+- **Red:** `tests/test_witness_trace_item169.py` against `c4e352fd`: `4 failed, 16 passed`, the failures the three
+  `<agent-message` shapes of `test_which_prompts_are_not_the_owners` and `test_a_handback_does_not_arm_the_pause`.
+  Passing before and after: `<task-notification>` (item 164), a typed prompt that mentions the tag later,
+  `<agent-messages`, `<agent-message-x`, the cron text, a question.
+- **The fix** (`cd7e9f20`): `_NON_HUMAN_PROMPT_RE` is `\s*<(?:task-notification>|agent-message[\s>])`; the docstrings
+  name the new exemption and the limits (a cron firing still arms; an owner paste that begins with either tag is
+  not paused). After: `81 passed` with the witness's own tests. `ruff`, `mypy` clean.
+- **Live, in this session, after the commit:** a third probe agent's hand-back was traced
+  `"head_tags": ["agent-message"], "chars_before_first_tag": 0, "non_human": true` (`prompt_len` 596), and the state
+  went from `{'prompt_seq': 17, 'armed_seq': 10, ..., 'witnessed': True}` to `{'prompt_seq': 18, 'armed_seq': 10,
+  ..., 'witnessed': True}`: the counter moved, the arm did not. The first Edit after it (this paragraph) did not
+  pause.
+
+## Not fixed, and why
+
+- **A cron firing:** traced; no marker (above). Item 169's rule: no tag is guessed.
+- **`docs/governance/enforcement.md:179-181`** says a subagent hand-back "reaches the hook as a `UserPromptSubmit`
+  whose `prompt` begins `<task-notification>`"; this trace shows a hand-back begins `<agent-message`. A governance
+  doc, outside this plan's approved edits: not changed here, raised with the owner at close-out.
+- **The trace stays in the code** for now, as the instrument for the shapes not seen; whether to remove it (as
+  `960dcd9` did) is the close-out's call.
+
 ### Not observed in this unit
 
 - A `ScheduleWakeup` firing: the tool works only inside a `/loop` the owner starts; none ran.
