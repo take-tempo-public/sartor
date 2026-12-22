@@ -7,8 +7,13 @@ body that only `cat` or `tee` reads, in a line that runs nothing, blocked when a
 `cd` before a `git merge` line, even in prose.
 
 The owner's rule for this unit: fix the over-block only if every true positive still blocks and
-no split form newly passes. The three groups below are that rule, as tests. Each command is
-assembled from parts so no merge text sits in this file as one literal.
+no split form newly passes. Three attempts to skip such bodies each opened ways past (found by
+automated security reviews: quotes, comments, escapes, delimiters bash reads differently, a line
+continuation), so on 2026-12-21 the owner accepted the over-block as a limit
+(`docs/dev/tooling.md`, the seventh). The groups below pin that: the split forms and every way
+past found still block, the over-block cases block on purpose, and a shell differential runs
+whatever the guard allows under real bash. Each command is assembled from parts so no merge text
+sits in this file as one literal.
 """
 
 from __future__ import annotations
@@ -135,9 +140,26 @@ HEREDOC_TRUE_POSITIVES = [
         'echo "$(date)"; cat <<EOF\n{GM} feat/x\nEOF',
         "M",
     ),
+    # The third security review (of 14e82792): bash ends a delimiter word only at a blank, a tab
+    # or a metacharacter, and a trailing backslash joins the next line into the command.
+    ("delimiter EOF<formfeed>X, on main", "cat <<EOF\fX\nhi\nEOF\fX\n{GM} feat/x\nEOF", "M"),
+    ("delimiter EOF<CR>, on main", "cat <<EOF\r\nhi\nEOF\r\n{GM} feat/x\nEOF", "M"),
+    ("continuation after the operator, on main", "cat <<'EOF' \\\n&& {GM} feat/x\nhi\nEOF", "M"),
+    ("<< inside ${x:-}, on main", "echo ${x:-<<EOF}\n{GM} feat/x\nEOF", "M"),
+    ("<< inside $[ ], on main", "echo $[1<<EOF]\n{GM} feat/x\nEOF", "M"),
 ]
 
-SEVENTH_OVER_BLOCK_MUST_ALLOW = [
+# Harmless commands the guard must allow. They give the shell differential below something to
+# run: without an allowed case it would check nothing.
+HARMLESS_MUST_ALLOW = [
+    ("cat heredoc, no merge text, on main", "cat > notes.md <<'EOF'\nhello\nEOF", "M"),
+    ("cat heredoc then echo, on main", "cat > notes.md <<'EOF'\nhi\nEOF\necho done", "M"),
+    ("echo with merge text, on main", "echo the {GM} step comes later", "M"),
+    ("grep for merge text, on main", "grep -n '{GM}' notes.md || true", "M"),
+]
+
+# The seventh over-block, accepted by the owner on 2026-12-21: these are harmless, and they block.
+SEVENTH_OVER_BLOCK_ACCEPTED = [
     (
         "cat > file, prose cd, merge line, from F",
         "cat > notes.md <<'EOF'\nwe cd into it\n{GM} feat/x\nEOF",
@@ -186,21 +208,27 @@ def test_heredoc_true_positives_still_block(
     assert targets_main(_command(template, repos), repos[cwd]), label
 
 
-@pytest.mark.parametrize(("label", "template", "cwd"), SEVENTH_OVER_BLOCK_MUST_ALLOW)
-def test_a_heredoc_only_text_commands_read_is_not_judged(
+@pytest.mark.parametrize(("label", "template", "cwd"), SEVENTH_OVER_BLOCK_ACCEPTED)
+def test_the_seventh_over_block_is_kept(
     label: str, template: str, cwd: str, repos: dict[str, str]
 ) -> None:
-    """The seventh over-block: in a line where every command is a text-only command or a `cd`,
-    and no `$(` or backtick runs, a heredoc body is text, not commands. An unquoted body is
-    still judged when it holds a `$(` or a backtick, since the shell runs those."""
+    """Every heredoc body is judged as commands, whatever reads it. A change that makes one of
+    these pass narrows the guard: it needs the owner, and the shell differential below."""
     command = _command(template, repos)
-    assert not targets_main(command, repos[cwd]), label
-    assert not decide(command, repos[cwd]).blocked, label
+    assert targets_main(command, repos[cwd]), label
+    assert decide(command, repos[cwd]).blocked, label
+
+
+@pytest.mark.parametrize(("label", "template", "cwd"), HARMLESS_MUST_ALLOW)
+def test_harmless_commands_are_allowed(
+    label: str, template: str, cwd: str, repos: dict[str, str]
+) -> None:
+    assert not targets_main(_command(template, repos), repos[cwd]), label
 
 
 # --------------------------------------------------------------------------------------------
-# The differential against the real shell (charter C-11: narrowing this guard has opened a way
-# past three times, items 210 and 211 and the security review of aa6c6a2f). Whatever the guard
+# The differential against the real shell (charter C-11: narrowing this guard has opened ways
+# past five times, items 210 and 211 and three rounds in item 229). Whatever the guard
 # ALLOWS is run under bash, with a fake `git` first on PATH that only logs its arguments, in a
 # throwaway directory. If bash ran a merge the guard let through, the guard's reading of the
 # line differs from the shell's, and the test fails. Every case added to the lists above is
@@ -221,19 +249,26 @@ def _variants(template: str) -> list[str]:
 _CORPUS = [
     (label, template, cwd)
     for label, base, cwd in (
-        SPLIT_FORMS_THAT_MUST_BLOCK + HEREDOC_TRUE_POSITIVES + SEVENTH_OVER_BLOCK_MUST_ALLOW
+        SPLIT_FORMS_THAT_MUST_BLOCK
+        + HEREDOC_TRUE_POSITIVES
+        + SEVENTH_OVER_BLOCK_ACCEPTED
+        + HARMLESS_MUST_ALLOW
     )
     for template in (base, *_variants(base))
 ]
 
 
 def _bash() -> str | None:
-    """Git Bash on Windows (never `System32\\bash.exe`, which is WSL), `bash` elsewhere."""
+    """MSYS's own bash on Windows (never `System32\\bash.exe`, which is WSL), `bash` elsewhere.
+
+    `Git\\usr\\bin\\bash.exe`, not the `Git\\bin\\bash.exe` launcher: the launcher is a plain
+    Windows process whose MSYS bash child has parent 1, so a hung case under it could not be
+    found and stopped (measured; heredoc229.md)."""
     if sys.platform == "win32":
         git = shutil.which("git")  # Git\cmd\git.exe, or Git\mingw64\bin\git.exe under Git Bash
         for parent in Path(git).resolve().parents if git else ():
-            if (parent / "bin" / "bash.exe").is_file():
-                return str(parent / "bin" / "bash.exe")
+            if (parent / "usr" / "bin" / "bash.exe").is_file():
+                return str(parent / "usr" / "bin" / "bash.exe")
         return None
     return shutil.which("bash")
 
@@ -257,7 +292,10 @@ def test_the_shell_runs_no_merge_the_guard_allows(tmp_path: Path) -> None:
         **os.environ,
         "GITLOG": log.as_posix(),
         "HOME": tmp_path.as_posix(),
-        "PATH": fake_bin.as_posix() + os.pathsep + os.environ.get("PATH", ""),
+        # MSYS's tools (`cat`, `tee`, `ps`) first, as the launcher would have put them.
+        "PATH": os.pathsep.join(
+            [*([str(Path(bash).parent)] if sys.platform == "win32" else []), os.environ["PATH"]]
+        ),
     }
     # PATH is set inside the script: Git Bash rebuilds PATH from the Windows one, and a `C:/...`
     # entry would split at its colon, so the entry is written in MSYS form (`/c/...`).
@@ -265,27 +303,50 @@ def test_the_shell_runs_no_merge_the_guard_allows(tmp_path: Path) -> None:
     if sys.platform == "win32" and bin_entry[1:2] == ":":
         bin_entry = "/" + bin_entry[0].lower() + bin_entry[2:]
 
-    def run(command: str) -> str:
+    def run(command: str) -> str | None:
+        """What the fake git logged, or None if the case did not finish in 30 s."""
         log.write_text("", encoding="utf-8")
         script = work / "case.sh"
         script.write_text(
             f'export PATH="{bin_entry}:$PATH"\n' + command + "\n", encoding="utf-8", newline="\n"
         )
         # stdin closed: a case that is not a heredoc to bash (`cat` with nothing to read) would
-        # otherwise wait on the test's own stdin until the timeout.
-        subprocess.run(  # noqa: S603 - fixed argv: bash and a script this test wrote
+        # otherwise wait on the test's own stdin.
+        proc = subprocess.Popen(  # noqa: S603 - fixed argv: bash and a script this test wrote
             [bash, script.as_posix()],
             cwd=work,
             env=env,
-            capture_output=True,
             stdin=subprocess.DEVNULL,
-            timeout=30,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            start_new_session=sys.platform != "win32",
         )
+        try:
+            proc.wait(timeout=30)
+        except subprocess.TimeoutExpired:
+            # Stop the whole tree: a hung case once left bash and a `python -` running after
+            # its test was gone (heredoc229.md, "A differential case hung under the gate").
+            # Measured on Windows: `taskkill /T` misses an MSYS child (`sleep`) and stops a
+            # native one (`python`); killing bash's MSYS process group, found by Windows pid
+            # with `ps -W`, stops both. Both are run.
+            if sys.platform == "win32":
+                group = (
+                    f"p=$(ps -W | awk '$4=={proc.pid} {{print $1}}'); "
+                    '[ -n "$p" ] && kill -9 -- -"$p" "$p"'
+                )
+                subprocess.run([bash, "-c", group], env=env, capture_output=True)  # noqa: S603
+                subprocess.run(  # noqa: S603 - fixed argv, the system taskkill
+                    ["taskkill", "/F", "/T", "/PID", str(proc.pid)], capture_output=True
+                )
+            else:
+                os.killpg(proc.pid, 9)
+            proc.wait()
+            return None
         return log.read_text(encoding="utf-8")
 
     # The canary: without it, a fake git that bash never finds makes this test pass blind (it
     # did, on its first run against aa6c6a2f).
-    assert run("git canary").strip() == "canary", "bash did not run the fake git"
+    assert (run("git canary") or "").strip() == "canary", "bash did not run the fake git"
     allowed = 0
     differs: list[str] = []
     for label, template, cwd in _CORPUS:
@@ -294,7 +355,9 @@ def test_the_shell_runs_no_merge_the_guard_allows(tmp_path: Path) -> None:
             continue
         allowed += 1
         ran = run(command)
-        if any(line.split()[:1] == ["merge"] for line in ran.splitlines()):
+        if ran is None:  # fails closed: what the shell would have run is unknown
+            differs.append(f"{label}: {command!r} -> timed out after 30 s")
+        elif any(line.split()[:1] == ["merge"] for line in ran.splitlines()):
             differs.append(f"{label}: {command!r} -> git {ran.strip()!r}")
-    assert allowed >= len(SEVENTH_OVER_BLOCK_MUST_ALLOW), "the allowed path was not exercised"
+    assert allowed >= len(HARMLESS_MUST_ALLOW), "the allowed path was not exercised"
     assert not differs, "\n".join(differs)
