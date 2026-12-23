@@ -3,13 +3,18 @@ schema = 1
 id = 53
 kind = "item"
 title = "verify-binary-on-path false-BLOCKs on heredoc bodies containing prose quotes (quote-parity desync)"
-status = "watching"
+status = "closed"
 decision_owner = "agent"
 refs = [
   "scripts/enforcement/guards/verify_binary_on_path.py",
   "docs/dev/handoffs/fix-plan-approval-marker-pr-merge.md",
 ]
 summary = "Quote-parity tracker ignores heredoc semantics; prose quotes in a commit-message heredoc caused a live false-BLOCK."
+resolution = "verify-binary-on-path no longer blocks a heredoc body holding prose quotes: a command it cannot model anywhere is passed over, as its fail-open rule says."
+verified_by = [
+  "tests/test_verify_binary_quote53.py",
+  "docs/dev/diagnosis/run-a2-guards/quote53.md",
+]
 ```
 
 Observed live 2026-08-06 during `fix/plan-approval-marker-pr-merge` (the same
@@ -49,3 +54,7 @@ Quoted from `docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`, which qu
 ### 2026-12-21 -- reproduced from both observed messages and fixed red-first (run `a2-guards`, unit `quote53`)
 
 The original commands are gone (the oldest transcript on the machine is 2026-12-09), but both commits were later made with `-F`, so their messages are in history: `b8ab857a` (2026-08-06) and `6e177c5b` (2026-10-22). Put back into `git commit -m "$(cat <<'EOF' ... EOF)"`, both block at HEAD and at the guard's creation (`ee2ee0f5`): `BLOCKED (verify-binary-on-path): 'genuine' not found on PATH.`, the first observation's message word for word. **Correction to the 2026-10-22 entry above:** the apostrophe was not the cause; the line alone is allowed. The cause in both is a pair of `"` in the body that spans a line break, inside `"$(...)"`, where the shell starts a new quoting context and the splitter does not. Fixed in the guard only (`_UNMODELED_ANYWHERE_RE`: `$(` or a backtick anywhere fails the whole command open); the shared splitter is unchanged. Red: `5 failed, 5 passed` (`tests/test_verify_binary_quote53.py`); after: `12 passed`; mutation four of four killed. Evidence: `docs/dev/diagnosis/run-a2-guards/quote53.md`. Status unchanged here; the close-out makes the call with the owner.
+
+### 2026-12-23 -- closed (run `a2-guards`, close-out)
+
+Closed by the owner, question dialog, 2026-12-23: "Close all four (Recommended)". Unit `quote53`; the full gate passed at `378f4031`. The other false blocks that unit met are filed on their own item at this close-out. Evidence: `docs/dev/diagnosis/run-a2-guards/quote53.md`.

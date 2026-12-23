@@ -3,8 +3,7 @@ schema = 1
 id = 206
 kind = "item"
 title = "There is no way to correct a record without rewriting it"
-status = "blocked"
-blocked_on = "the owner's status call at run a2-guards' close-out: the record guard is built; the quote check is watched by a tripwire test, not built"
+status = "watching"
 decision_owner = "user"
 branches = ["chore/board-picks-2026-12", "chore/run-a2-guards"]
 refs = [
@@ -131,3 +130,7 @@ The owner approved reading the three refused ledger changes ("yes, read the thre
 Fixed in the same pass, each shown failing first: letter case on Windows (a respelled folder or file name), text above the changelog's released section that hides or shadows it, and git reads that failed open. Mutation check 16 of 16. `f1fdfa42`'s changelog edit turned out to be in the unreleased section, so the rule never treated it as a released rewrite.
 
 **For the owner:** this item's status (set back to `blocked` on that call, as the run's plan requires before the next unit); and the session's design calls, listed in `docs/dev/diagnosis/run-a2-guards/record206.md`. The quote check stays unbuilt and watched.
+
+### 2026-12-23 -- status `watching`, by the owner (run `a2-guards`, close-out)
+
+the owner, question dialog, 2026-12-23: "Watching (Recommended)". The record guard is built and done (`block-record-rewrite`, the pre-commit check, the gate's branch check). What this item now watches is the quote check: unbuilt by the owner's pick of 2026-12-21, with `tests/test_record_rules.py::test_the_quote_check_tripwire` failing on the first erratum row. The session's design calls in unit `record206` stand unless the owner overrules them; they are listed in the run's handoff.

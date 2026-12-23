@@ -3,7 +3,7 @@ schema = 1
 id = 234
 kind = "item"
 title = "A PreCompact ledger row lands in whatever tree the session shares, on another session's branch"
-status = "watching"
+status = "closed"
 decision_owner = "user"
 branches = ["feat/run-loop-hardening"]
 refs = [
@@ -11,6 +11,11 @@ refs = [
   "docs/dev/work/items/0233-run-loop-hardening-from-first-run.md",
 ]
 summary = "An idle session's compaction wrote a tracked ledger row into a tree on another branch; a gate there goes STALE."
+resolution = "A compaction row follows the session's own branch, read from the newest own entry of the harness transcript; when that differs from the checkout the row is spooled and carries session_branch."
+verified_by = [
+  "tests/test_compaction_routing_item234.py",
+  "docs/dev/diagnosis/run-a2-guards/precompact234.md",
+]
 ```
 
 Filed 2026-12-15 by the owner's pick ("File an item for a hook fix") on `feat/run-loop-hardening`.
@@ -57,3 +62,7 @@ Quoted from `docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`, which qu
 ### 2026-12-22 -- the owner's design pick, and the fix (run `a2-guards`, unit `precompact234`)
 
 The hook knew only the branch checked out now; nothing recorded a session's own branch except the harness transcript, whose entries each carry `gitBranch`. Session `9d6a37fd`'s transcript shows the case: its last own turn on `main`, its compaction on `feat/run-loop-hardening`. Asked how the hook should learn the session's own branch, the owner picked "Transcript check (Recommended)" (question dialog, 2026-12-22). Built red-first (`7 failed, 10 passed` before, `20 passed` after): a `compacted` row goes to the untracked spool when the session's last own `user`/`assistant` entry names another branch, with `session_branch` added to the row; anything unreadable keeps today's routing; `SPEC.md` amended under C-10. On the real transcript cut at its compaction the hook reads `main`, so the row would have been spooled. Reads cost 0.56 ms (11.7 MB transcript), 14.2 ms at the 16 MiB cap; mutation check 7 of 7 killed. **Not yet observed:** whether the PreCompact payload carries `transcript_path` (seen in two other events only); the hook traces its key names, and this session's next compaction checks it. Evidence: `docs/dev/diagnosis/run-a2-guards/precompact234.md`. Status unchanged here; the close-out makes the call with the owner.
+
+### 2026-12-23 -- closed (run `a2-guards`, close-out)
+
+Closed by the owner, question dialog, 2026-12-23: "Close it (Recommended)". The owner picked the design on 2026-12-22 ("Transcript check (Recommended)"). Observed live on 2026-12-23: the PreCompact payload carries `transcript_path` and the branch read worked. **Not seen live:** a row routed away from a checkout on another branch; that case rests on the tests and the replay of session `9d6a37fd`. Evidence: `docs/dev/diagnosis/run-a2-guards/precompact234.md`.

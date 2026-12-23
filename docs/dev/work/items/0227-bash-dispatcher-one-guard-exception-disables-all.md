@@ -3,7 +3,7 @@ schema = 1
 id = 227
 kind = "item"
 title = "The Bash dispatcher does not isolate one guard's exception: a raise in any guard skips every Bash guard"
-status = "watching"
+status = "closed"
 decision_owner = "agent"
 branches = ["chore/a3-frozen-lines-migration"]
 refs = [
@@ -11,6 +11,11 @@ refs = [
   "scripts/enforcement/adapters/hook.py:51-59",
 ]
 summary = "bash_dispatcher runs all guards in one list comprehension with no try; one exception ends the hook (exit 1)."
+resolution = "Both dispatchers isolate each guard: a guard that raises becomes a block naming the guard and the exception class, and the other guards still run."
+verified_by = [
+  "tests/test_dispatcher_guard_errors.py",
+  "docs/dev/diagnosis/run-a2-guards/dispatch227.md",
+]
 ```
 
 Filed 2026-12-15 by unit a3-1 of run `loop-2026-12-15`, from `docs/dev/handoffs/run-queue-loop.md@0b449e16`:326 (session `e14eb9d9`): "the Bash dispatcher
@@ -39,3 +44,7 @@ Quoted from `docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`, which qu
 - `a2-227` (round 2, "Round 2 picks, 2026-12-18"): "Block on error, with the message and the malformed-input tests".
 - `a1-guards` (round 1, "The owner's picks, 2026-12-18"): "Yes, all, test first" (rec.). The doc's 2026-12-17 run A row also groups this item with the guards that card waits on.
 - **Run:** A2 ("227 as isolate and block on error, with a named message and a malformed-input test for every guard"), per the revised run sequence ("The program as revised, 2026-12-18 (current)").
+
+### 2026-12-23 -- closed (run `a2-guards`, close-out)
+
+Closed by the owner, question dialog, 2026-12-23: "Close all four (Recommended)". Unit `dispatch227`; the full gate passed at `378f4031`. Evidence: `docs/dev/diagnosis/run-a2-guards/dispatch227.md`.

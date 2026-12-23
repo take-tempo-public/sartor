@@ -243,3 +243,7 @@ Quoted from `docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`, which qu
 - `a1-tiers` (round 1, "The owner's picks, 2026-12-18"): "Agent proposes, I confirm here" (rec.).
 - `a2-calib` (round 2, "Round 2 picks, 2026-12-18"): "Adopt the rule; both modes once in run C". The rule, as the doc records it: "no full paid run starts until its inputs are frozen (cells read and fixed; rubric, judge and prompts settled), and each full run's brief names what would make its results stale."
 - **Run:** B ("builder fixes for the six fault classes; the freeze code; ... the tier proposal") and C ("cell regeneration; calibration in both modes, once, under the paid-run rule; tiers confirmed; retire the synthetic set; freeze `golden-v1` (closes 194)"), per the revised run sequence ("The program as revised, 2026-12-18 (current)").
+
+### 2026-12-23 -- the sitting's pick `a1-effort`, recorded (run `a2-guards`)
+
+The owner, question dialog, 2026-12-21, on the pick `a1-effort`, word for word: "rigjt0size effort to the job with themodel". The session reads it as: effort is right-sized to each job and its model, not held at one setting. It **replaces** the earlier "Keep medium". The reading is the session's; the words are the owner's. No code changed here: `AUTHOR_EFFORT` is as it was, and the note above about mixing settings across cells still applies to whoever changes it.
