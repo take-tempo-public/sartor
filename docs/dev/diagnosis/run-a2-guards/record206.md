@@ -164,3 +164,27 @@ The run's first full gate (at `28680992`) failed in the non-browser tier: `2 fai
   the full gate runs this check, which is what the full gate is for.
 
 After: the two tests and the record guard's suites, `97 passed`.
+
+## The three ledger refusals, read (2026-12-23, the owner: "yes, read the three ledger diffs")
+
+Three plain `git diff <merge-base> <branch tip> -- <ledger file>` commands, bases from `git merge-base <merge>^1 <tip>`
+(`d7ed8b7f`, `54a25eb5`, `f8097700`).
+
+**In all three, no existing row is changed or removed. Rows are added in the middle of the file.**
+
+- `cf8dcd44-...jsonl` (`@@ -1,2 +1,4 @@`): two `compacted` rows added between the `consumed` row and a `generated`
+  row that was already there.
+- `596a34f4-...jsonl` (`@@ -4,8 +4,10 @@`): one `compacted` row added mid-file, one `generated` row added at the end.
+- `247237a0-...jsonl` (`@@ -5,5 +5,7 @@`): one `compacted` row added mid-file, one `generated` row added at the end.
+
+Each added mid-file row is a `compacted` row whose `ts` is earlier than the rows after it: the rows sit in time
+order. So a session that works on several branches gets rows that land between rows `main` already holds. That is
+ordinary ledger behaviour, 3 of 64 ledger changes in 30 days.
+
+**Conclusion: the append-only rule is wrong as built.** It refuses an insertion that rewrites nothing, and would fail
+real pull requests. What the three cases and the other 61 all satisfy is: **every row the merge-base holds is still
+there, unchanged and in the same order; rows may be added anywhere.** How the mid-file rows get there (the spool's
+ordering, or a merge of `main` into the branch) was not traced.
+
+**Not changed yet.** The owner's sitting answer says "append-only"; the rule that fits the evidence is "rows are only
+added". That is a change to a rule the owner named, so it is asked, not assumed.
