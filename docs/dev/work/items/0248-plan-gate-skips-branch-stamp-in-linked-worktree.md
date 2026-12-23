@@ -10,7 +10,7 @@ refs = [
   "scripts/enforcement/plan_gate.py",
   "docs/dev/diagnosis/run-a2-guards/dispatch227.md:59-65",
 ]
-summary = "plan_gate's reconcile skips a linked worktree: no .approved-branch file is written after ExitPlanMode, and the approval outlives the merge."
+summary = "In a linked worktree the plan gate writes no branch stamp, so an approval outlives its branch's merge."
 ```
 
 **Found** in unit `dispatch227` of run `a2-guards` (2026-12-21), by reading `plan_gate.py`'s reconcile step ("a

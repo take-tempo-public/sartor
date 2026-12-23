@@ -13,7 +13,7 @@ refs = [
   "docs/dev/diagnosis/run-a2-guards/record206.md",
   "docs/dev/tooling.md",
 ]
-summary = "verify-binary-on-path takes words inside a for-loop's grep pattern for binaries; the merge guard refuses a read-only merge-base loop."
+summary = "Two verify-binary-on-path false blocks on grep patterns; the merge guard refuses a read-only merge-base loop."
 ```
 
 Each is a guard refusing a harmless command. None was fixed in run `a2-guards`; each is outside the item its unit

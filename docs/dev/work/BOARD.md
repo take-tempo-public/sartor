@@ -2,7 +2,7 @@
 
 Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-edited. Regenerate with `python -m scripts.work_items board --write`.
 
-**Open 9 / 10 ceiling** | Blocked 27 | Deferred 13 | Watching 39 | Epics 7 | Closed 159
+**Open 9 / 10 ceiling** | Blocked 27 | Deferred 13 | Watching 41 | Epics 7 | Closed 159
 
 ## Open
 
@@ -85,6 +85,8 @@ Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-e
 - **239** -- PR #264 merged with CodeQL red: six new alerts, two of them errors, never looked at (`agent`) -- CodeQL check run 151230252899 on #264: two assert-with-side-effect errors in tests, four unused globals. Run L.
 - **243** -- The DDaT ladders and the OGL v3.0 text are unread, and live prose uses the O*NET name in the possessive (`agent`) -- Read the other DDaT ladders and the OGL text before relying on them; check the O*NET possessive rule and its 5 uses.
 - **246** -- run-unit-orientation.md says to start the gate "in the background" and names no method; n1-baseline-pipeline.md names one and forbids the harness's background mode (`agent`) -- Two pages a unit reads disagree on how to launch the gate; the orientation should cite the one method.
+- **248** -- The plan gate writes no branch stamp in a linked worktree, so an approval there does not retire when its branch merges (`user`) -- In a linked worktree the plan gate writes no branch stamp, so an approval outlives its branch's merge.
+- **249** -- Three guard false blocks seen in run a2-guards and not fixed there: two in verify-binary-on-path, one in block-merge-to-main (`agent`) -- Two verify-binary-on-path false blocks on grep patterns; the merge guard refuses a read-only merge-base loop.
 
 ## Epics
 
