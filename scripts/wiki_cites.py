@@ -12,14 +12,14 @@ mechanical class, so the human review is spent on the semantic one
 **What it checks** (over `docs/wiki/pages/*.md`, `overview.md` and `index.md`; fenced code
 blocks are skipped):
 
-* **E1 line cites are ratcheted.** A `path.ext:123` / `path.ext:123-130` cite, or prose
-  `line 123` / `lines 123-130` on the same or the preceding line as a code path, is a
-  pointer that rots on the next edit
-  (`docs/wiki/SCHEMA.md`: prefer a symbol). Existing ones are listed in `ALLOWED_LINE_CITES`
-  with an exact per-page count: one more fails, and so does one fewer until the entry is
-  lowered, which is what makes it a ratchet and not a grandfather clause.
+* **E1 a bare line cite is an error**, on every page, with no allowance (item 178). It rots on
+  the next edit, and no check can tell that it now points at other text
+  (`docs/wiki/SCHEMA.md`: cite a symbol or a heading). The forms seen: `path.ext:123` and
+  `path.ext:123-130`; a link label `symbol:123`; and, in a paragraph that names a code path
+  anywhere, prose `line 123` / `lines 123-130` (wrapped or not) and a bare `:123-130`.
 * **E2 a line cite must point inside the file.** `path.ext:900` against a 400-line file is
-  certainly wrong. No allowlist.
+  certainly wrong. Reported beside its E1, because it says the claim needs re-reading and not
+  only a new anchor.
 * **E3 a symbol cite must name something the file contains.** `[`foo`](../x.py)` and
   `x.py:foo` need `foo` (the last component of a dotted name) as a whole word in `x.py`.
   `ALLOWED_MISSING_SYMBOLS` holds reviewed exceptions, each with its reason.
@@ -29,8 +29,8 @@ blocks are skipped):
   merge gate: a deliberate removal there has no way through. The `/wiki-self-update` loop
   runs it, where the orchestrator is the reviewer who can restore the cite or log the removal.
 
-**What it cannot check (C-0).** A `lines N-M` reference with no path on its own or the
-preceding line is not seen. Nor is whether a sentence is *true*: a behavior claim on a branch the
+**What it cannot check (C-0).** A `lines N-M` reference in a paragraph that names no code path
+is not seen. Nor is whether a sentence is *true*: a behavior claim on a branch the
 code can take, an inverted effect, an intent, a UI placement, or a false piece of evidence. All
 five were passed by the auditor and caught by review in the logged passes. The word-presence
 check in E3 is also weaker than "this symbol is defined here": a name that merely occurs in a
@@ -49,24 +49,12 @@ import argparse
 import re
 import subprocess
 import sys
-from collections import Counter
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 WIKI_DIR = "docs/wiki"
-
-#: Reviewed per-page counts of bare line cites that existed when the check was introduced
-#: (item 166). Exact, in both directions. Lower an entry when a cite is converted to a symbol;
-#: delete it at zero. `tests/test_wiki_cites.py` fails on a stale or over-count entry.
-ALLOWED_LINE_CITES: dict[str, int] = {
-    "docs/wiki/pages/diagnostics-console.md": 2,
-    "docs/wiki/pages/document-rendering.md": 3,
-    "docs/wiki/pages/education-degree-field-rendering.md": 7,
-    "docs/wiki/pages/governance-extraction.md": 1,
-    "docs/wiki/pages/route-surface.md": 2,
-}
 
 #: `(page, "path:symbol") -> reason` for a symbol cite that is correct although the file does
 #: not contain the name as a whole word (a computed attribute, say). Empty by default.
@@ -86,6 +74,10 @@ _IDENT_RE = re.compile(r"^[A-Za-z_][\w.]*(?:\(\))?$")
 _FILENAME_LABEL_RE = re.compile(rf"\.{_PATH_EXT}$")
 _LINE_TOKEN_RE = re.compile(r"^(\d+)(?:\s*[-–]\s*(\d+))?$")
 _PROSE_LINE_RE = re.compile(r"\blines?\s+(\d+)(?:\s*[-–]\s*(\d+))?\b")
+#: A line cite whose path was named earlier: "`foo.py:create` and `:245-247`".
+_BARE_COLON_LINE_RE = re.compile(r"`:(\d+)(?:\s*[-–]\s*(\d+))?`")
+#: A link label that pins a line onto a symbol: "[`create:58`](../x.py)".
+_SYMBOL_LINE_LABEL_RE = re.compile(r"^([A-Za-z_][\w.]*(?:\(\))?):(\d+(?:\s*[-–]\s*\d+)?)$")
 _PATHISH_RE = re.compile(rf"[A-Za-z0-9_][A-Za-z0-9_./-]*\.{_PATH_EXT}\b")
 
 
@@ -171,49 +163,88 @@ def _unfenced_lines(text: str) -> Iterable[tuple[int, str]]:
             yield number, line
 
 
-def extract_cites(page: str, text: str, tree: Tree) -> list[Cite]:
-    """Every checkable cite on `page`, de-duplicated within a line."""
-    cites: list[Cite] = []
-    previous = ""
+def _paragraphs(text: str) -> Iterable[list[tuple[int, str]]]:
+    """Runs of consecutive non-blank unfenced lines; a blank line or a fence ends one."""
+    block: list[tuple[int, str]] = []
     for number, line in _unfenced_lines(text):
-        context, previous = f"{previous} {line}", line
-        found: list[tuple[str, str | None, str]] = []  # (kind, resolved path, token)
-        for match in _COLON_RE.finditer(line):
-            path = tree.resolve_bare(match.group(1))
-            token = match.group(2)
-            if _LINE_TOKEN_RE.match(token):
-                found.append(("line", path, re.sub(r"\s+", "", token)))
-            else:
-                found.append(("symbol", path, token.removesuffix("()")))
-        for match in _LINK_RE.finditer(line):
-            label, target = match.group(2).strip(), match.group(3)
-            path = tree.resolve_link(page, target)
-            if path is not None and _IDENT_RE.match(label) and not _FILENAME_LABEL_RE.search(label):
-                found.append(("symbol", path, label.removesuffix("()")))
-        # A wrapped sentence puts `(lines 9-12)` on the line after the path, so the path may
-        # be on this line or the one before it.
-        if _PATHISH_RE.search(context):
-            for match in _PROSE_LINE_RE.finditer(line):
-                spec = match.group(1) + (f"-{match.group(2)}" if match.group(2) else "")
-                found.append(("prose-line", None, spec))
-        # `dict.fromkeys` de-duplicates within the line and keeps first-seen order.
-        cites.extend(
-            Cite(page, number, kind, path, token) for kind, path, token in dict.fromkeys(found)
+        if block and (not line.strip() or number != block[-1][0] + 1):
+            yield block
+            block = []
+        if line.strip():
+            block.append((number, line))
+    if block:
+        yield block
+
+
+def _prose_line_cites(page: str, block: list[tuple[int, str]]) -> list[Cite]:
+    """Line references that name no path of their own, in a paragraph that names one.
+
+    Matched over the whole paragraph, because a wrapped sentence puts the path, the word
+    `lines` and the numbers on different lines. Each cite is placed where its match starts.
+    """
+    joined = "\n".join(line for _, line in block)
+    if not _PATHISH_RE.search(joined):
+        return []
+    return [
+        Cite(
+            page,
+            block[joined.count("\n", 0, match.start())][0],
+            "prose-line",
+            None,
+            match.group(1) + (f"-{match.group(2)}" if match.group(2) else ""),
         )
-    return cites
+        for pattern in (_PROSE_LINE_RE, _BARE_COLON_LINE_RE)
+        for match in pattern.finditer(joined)
+    ]
+
+
+def extract_cites(page: str, text: str, tree: Tree) -> list[Cite]:
+    """Every checkable cite on `page`, in line order, de-duplicated within a line."""
+    cites: list[Cite] = []
+    for block in _paragraphs(text):
+        for number, line in block:
+            for match in _COLON_RE.finditer(line):
+                path = tree.resolve_bare(match.group(1))
+                token = match.group(2)
+                if _LINE_TOKEN_RE.match(token):
+                    cites.append(Cite(page, number, "line", path, re.sub(r"\s+", "", token)))
+                else:
+                    cites.append(Cite(page, number, "symbol", path, token.removesuffix("()")))
+            for match in _LINK_RE.finditer(line):
+                label, target = match.group(2).strip(), match.group(3)
+                path = tree.resolve_link(page, target)
+                if path is None:
+                    continue
+                pinned = _SYMBOL_LINE_LABEL_RE.match(label)
+                if pinned and not _FILENAME_LABEL_RE.search(pinned.group(1)):
+                    spec = re.sub(r"\s+", "", pinned.group(2))
+                    cites.append(Cite(page, number, "line", path, spec))
+                    label = pinned.group(1)
+                if _IDENT_RE.match(label) and not _FILENAME_LABEL_RE.search(label):
+                    cites.append(Cite(page, number, "symbol", path, label.removesuffix("()")))
+        cites.extend(_prose_line_cites(page, block))
+    # `dict.fromkeys` de-duplicates and keeps first-seen order; the sort is stable.
+    return sorted(dict.fromkeys(cites), key=lambda cite: cite.lineno)
 
 
 def _has_word(text: str, name: str) -> bool:
     return re.search(rf"(?<![A-Za-z0-9_]){re.escape(name)}(?![A-Za-z0-9_])", text) is not None
 
 
-def check_page(page: str, text: str, tree: Tree) -> tuple[list[Violation], int]:
-    """E2 and E3 violations for one page, and the page's count of bare line cites (E1 input)."""
+def check_page(page: str, text: str, tree: Tree) -> list[Violation]:
+    """E1, E2 and E3 violations for one page."""
     violations: list[Violation] = []
-    line_cites = 0
     for cite in extract_cites(page, text, tree):
         if cite.kind in ("line", "prose-line"):
-            line_cites += 1
+            violations.append(
+                Violation(
+                    "E1",
+                    page,
+                    cite.lineno,
+                    f"bare line cite {cite.key!r}: cite a symbol or a heading, "
+                    "a line number rots on the next edit",
+                )
+            )
         if cite.path is None:
             continue
         body = tree.text(cite.path)
@@ -244,35 +275,7 @@ def check_page(page: str, text: str, tree: Tree) -> tuple[list[Violation], int]:
                         f"{cite.path} does not contain {name!r} (cited as {cite.token!r})",
                     )
                 )
-    return violations, line_cites
-
-
-def ratchet(counts: Mapping[str, int], allowed: Mapping[str, int]) -> list[Violation]:
-    """E1: exact per-page counts, in both directions."""
-    out: list[Violation] = []
-    for page in sorted(set(counts) | set(allowed)):
-        have, may = counts.get(page, 0), allowed.get(page, 0)
-        if have > may:
-            out.append(
-                Violation(
-                    "E1",
-                    page,
-                    0,
-                    f"{have} bare line cite(s), {may} allowed: cite a symbol "
-                    "(or a heading) instead of a line number",
-                )
-            )
-        elif have < may:
-            out.append(
-                Violation(
-                    "E1",
-                    page,
-                    0,
-                    f"{have} bare line cite(s) but ALLOWED_LINE_CITES says {may}: lower the "
-                    "entry (a ratchet only tightens)",
-                )
-            )
-    return out
+    return violations
 
 
 def wiki_pages(tracked: Iterable[str]) -> list[str]:
@@ -285,22 +288,14 @@ def wiki_pages(tracked: Iterable[str]) -> list[str]:
     )
 
 
-def check_tree(
-    tree: Tree, pages: Iterable[str] | None = None
-) -> tuple[list[Violation], Counter[str]]:
-    """E1-E3 over the tracked wiki pages. Returns the violations and the per-page line counts."""
+def check_tree(tree: Tree, pages: Iterable[str] | None = None) -> list[Violation]:
+    """E1-E3 over the tracked wiki pages."""
     violations: list[Violation] = []
-    counts: Counter[str] = Counter()
     for page in pages if pages is not None else wiki_pages(tree.tracked):
         text = tree.text(page)
-        if text is None:
-            continue
-        page_violations, line_cites = check_page(page, text, tree)
-        violations.extend(page_violations)
-        if line_cites:
-            counts[page] = line_cites
-    violations.extend(ratchet(counts, ALLOWED_LINE_CITES))
-    return violations, counts
+        if text is not None:
+            violations.extend(check_page(page, text, tree))
+    return violations
 
 
 def removed_symbol_cites(
@@ -342,12 +337,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--strict-removed", action="store_true", help="exit 1 when a cite was removed (E4)"
     )
-    parser.add_argument("--summary", action="store_true", help="print per-page line-cite counts")
     args = parser.parse_args(argv)
 
     tracked = [line for line in _git(["ls-files"]).splitlines() if line.strip()]
     tree = Tree(tracked)
-    violations, counts = check_tree(tree)
+    violations = check_tree(tree)
     removed: list[Violation] = []
     if args.base:
         changed = _git(["diff", "--name-only", args.base, "--", f"{WIKI_DIR}/"]).splitlines()
@@ -361,9 +355,6 @@ def main(argv: list[str] | None = None) -> int:
             current = tree.text(page)
             if current is not None:
                 removed.extend(removed_symbol_cites(page, base_text, current, tree))
-    if args.summary:
-        for page, count in sorted(counts.items()):
-            print(f"{count:3d}  {page}")
     for violation in [*violations, *removed]:
         print(violation)
     failed = bool(violations) or (args.strict_removed and bool(removed))

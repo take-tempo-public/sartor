@@ -80,9 +80,9 @@ the rulebook is [`docs/wiki/SCHEMA.md`](../docs/wiki/SCHEMA.md).
 4. **Cite check — deterministic, before the auditor spends anything.** Run
    `python -m scripts.wiki_cites --base HEAD --strict-removed` (no LLM; stdlib only). It fails
    on a cited symbol the file does not contain (E3), a line cite past the end of its file
-   (E2), a new bare line cite (E1, a ratchet in `ALLOWED_LINE_CITES`), and lists every symbol
+   (E2), any bare line cite (E1, no allowance), and lists every symbol
    cite the scribe **removed** while its file and symbol still exist (E4). Fix E1-E3 now
-   (re-anchor to a symbol). For E4, **restore the cite**, or record the removal and the reason
+   (re-anchor to a symbol or a heading). For E4, **restore the cite**, or record the removal and the reason
    in the `log.md` entry; a scribe removing a cite outside its brief is the failure this
    catches (`docs/wiki/log.md`, `fix/heredoc-escape-guard`). It does **not** judge whether a
    sentence is true; steps 5 and 6 do.

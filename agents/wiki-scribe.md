@@ -46,9 +46,9 @@ cannot verify a claim against the source, do not assert it.
 - **`[[backlinks]]`** to related page slugs, kept **bidirectional** — if you add an
   inbound link to a page, the page it points at should name the relationship back. Edit
   both sides when your change creates or removes a relationship.
-- **`path:line` cites for every code claim**, and **prefer a symbol or anchor**
-  (`app.py:_safe_username`, `analyzer.py:SYSTEM_PROMPT`) over a bare line number — line
-  numbers drift, symbols survive edits.
+- **`path:symbol` cites for every code claim** (`app.py:_safe_username`,
+  `analyzer.py:SYSTEM_PROMPT`), or a heading for a document. **Never cite a line number**:
+  line numbers drift, and `scripts/wiki_cites.py` fails on any of them.
 - **`[synthesis]` tag** on any statement that is *concluded* rather than directly
   quoted, so the auditor knows to fact-check it.
 - **Audience stamp.** Every content page carries `> **Audience:** ` + a backticked

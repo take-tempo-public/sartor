@@ -3,7 +3,7 @@ schema = 1
 id = 178
 kind = "item"
 title = "The wiki cite check passes a line cite whose content moved: it checks only that the line exists"
-status = "open"
+status = "closed"
 decision_owner = "agent"
 branches = ["chore/wiki-checkpoint-pass", "chore/run-a3-commit-gate"]
 refs = [
@@ -13,6 +13,11 @@ refs = [
   "docs/dev/work/items/0168-measure-sonnet-wiki-auditor-against-haiku.md",
 ]
 summary = "wiki_cites passed 4 line cites that no longer pointed at their claim; 17 bare line cites remain allowed."
+resolution = "2026-12-23, chore/run-a3-commit-gate (owner answer 6 at the run A3 sitting: convert all to symbol cites). Every line cite in the wiki is a symbol or heading cite, and a bare line cite is an error on every page, with no allowance."
+verified_by = [
+  "tests/test_wiki_cites.py::TestE1LineCitesAreCounted",
+  "tests/test_wiki_cites.py::TestTheRealTree",
+]
 ```
 
 **Observed (2026-10-19, `chore/wiki-checkpoint-pass`).** `python -m scripts.wiki_cites` read clean before the
@@ -53,3 +58,11 @@ Quoted from `docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`, which qu
 - `a1-b-limits` (round 1, "The owner's picks, 2026-12-18"): "Show me each first". Each limit became its own card in round 2. This item is on the card's list ("Accept as documented limits").
 - Its round 2 card (round 2, "Round 2 picks, 2026-12-18", "Limits, one by one"): "Fix before the alpha".
 - **Run:** A3 ("178's quoted-text check for wiki line cites"), per the revised run sequence ("The program as revised, 2026-12-18 (current)").
+
+### 2026-12-23 -- closed (run `a3-commit-gate`, unit `cites178`)
+
+Mechanism 1 of the three above, by the owner's answer at the run's sitting: "Convert all 17 to symbol cites
+(Recommended)". The count was 15 in `ALLOWED_LINE_CITES` by then, not 17, and six more line references were on the same
+pages in forms the check did not see; all 21 are converted. `ALLOWED_LINE_CITES` and the ratchet are gone, and the check
+now sees those forms. None of the 21 had drifted off its claim. Details and limits:
+`docs/dev/diagnosis/run-a3-commit-gate/cites178.md`.

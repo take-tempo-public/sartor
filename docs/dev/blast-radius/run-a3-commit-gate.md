@@ -1,4 +1,4 @@
-# Blast radius — chore-run-a3-commit-gate
+# Blast radius — run-a3-commit-gate
 
 > **Branch:** `chore/run-a3-commit-gate`
 > **Status:** one dossier for the whole run. Each unit adds its own gated surface below before editing it. Unit

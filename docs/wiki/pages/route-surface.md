@@ -210,8 +210,8 @@ variants — lives in
 [`blueprints/corpus/experiences.py`](../../../blueprints/corpus/experiences.py).
 Soft-retired rows (`is_active=0`) stay in the DB to preserve audit chains;
 hard-delete is refused `[synthesis]`. **B2 ATS conformance:** both
-[`create_experience`](../../../blueprints/corpus/experiences.py) (line 122) and
-[`update_experience`](../../../blueprints/corpus/experiences.py) (lines 227–233)
+[`create_experience`](../../../blueprints/corpus/experiences.py) and
+[`update_experience`](../../../blueprints/corpus/experiences.py)
 validate that `start_date` and `end_date` are `YYYY-MM` (month required), returning
 400 if a bare year is submitted — this enforces the month-precision bar that the
 generate-time month block `[synthesis]` checks for.
@@ -221,7 +221,7 @@ Three routes implement soft-retire semantics:
 - [`list_experiences`](../../../blueprints/corpus/experiences.py)
   (`GET /api/users/<username>/experiences`) hides soft-retired roles by default;
   pass `?include_retired=1` to show them. Each role's payload includes
-  `needs_month` ([`_experience_summary_dict:58`](../../../blueprints/corpus/_shared.py)),
+  `needs_month` ([`_experience_summary_dict`](../../../blueprints/corpus/_shared.py)),
   computed server-side via the same [`needs_month_precision`](../../../json_resume.py)
   predicate the generate-time block uses, so the corpus "MONTH NEEDED" badge and
   the block agree by construction `[synthesis]`.
