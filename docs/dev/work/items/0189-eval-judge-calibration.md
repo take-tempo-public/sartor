@@ -58,3 +58,7 @@ Quoted from `docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`, which qu
 - `a1-judge` (round 1, "The owner's picks, 2026-12-18"): "Decide at step 9 with the measurement" (rec.). Note: "sonnet 5.5 or haiku 5.5, but retire 4.5".
 - `a2-judge` (round 2, "Round 2 picks, 2026-12-18"): "Those two candidates; 4.5 once as the baseline, then removed".
 - **Run:** J ("189 attended (Haiku 5.5 against Sonnet 5.5, Haiku 4.5 once as baseline)"), per the revised run sequence ("The program as revised, 2026-12-18 (current)").
+
+### 2026-12-23 -- the sitting's pick `a1-later`, recorded (run `a2-guards`)
+
+The owner, question dialog, 2026-12-21, on the pick `a1-later` ("All four before the alpha"): "Yes, items 187 to 190 (Recommended)". So items 187, 188, 189 and 190 are all wanted before the alpha (run J). No status change.

@@ -1,0 +1,8 @@
+{"event": "consumed", "doc": "docs/dev/handoffs/docs-run-a2-brief.md", "session": "8ac950d2-39ed-477e-b185-17c9f4ee16e5", "branch": "main", "commit": "17017b75", "actor": "amodal1", "agent": "claude-opus-5-5", "ts": "2026-12-21T18:01:31Z", "fingerprint": "4dd05a7b17ec"}
+{"event": "compacted", "session": "8ac950d2-39ed-477e-b185-17c9f4ee16e5", "branch": "chore/run-a2-guards", "trigger": "auto", "ts": "2026-12-21T23:41:14Z"}
+{"event": "compacted", "session": "8ac950d2-39ed-477e-b185-17c9f4ee16e5", "branch": "chore/run-a2-guards", "trigger": "auto", "ts": "2026-12-22T04:25:00Z"}
+{"event": "compacted", "session": "8ac950d2-39ed-477e-b185-17c9f4ee16e5", "branch": "chore/run-a2-guards", "trigger": "auto", "ts": "2026-12-23T01:25:54Z"}
+{"event": "compacted", "session": "8ac950d2-39ed-477e-b185-17c9f4ee16e5", "branch": "chore/run-a2-guards", "trigger": "auto", "ts": "2026-12-23T05:25:08Z"}
+{"event": "failed", "doc": "docs/dev/handoffs/run-a2-guards.md", "session": "8ac950d2-39ed-477e-b185-17c9f4ee16e5", "branch": "chore/run-a2-guards", "commit": "e634c4d1", "actor": "amodal1", "agent": "anthropic/claude-fable-5-2", "ts": "2026-12-23T05:28:20Z", "fingerprint": "2d7c271d41fd"}
+{"event": "generated", "doc": "docs/dev/handoffs/run-a2-guards.md", "session": "8ac950d2-39ed-477e-b185-17c9f4ee16e5", "branch": "chore/run-a2-guards", "commit": "e634c4d1", "actor": "amodal1", "agent": "anthropic/claude-fable-5-2", "ts": "2026-12-23T05:28:33Z", "fingerprint": "8412be9a2da3"}
+{"event": "generated", "doc": "docs/dev/handoffs/run-a2-guards.md", "session": "8ac950d2-39ed-477e-b185-17c9f4ee16e5", "branch": "chore/run-a2-guards", "commit": "e634c4d1", "actor": "amodal1", "agent": "anthropic/claude-fable-5-2", "ts": "2026-12-23T05:28:47Z", "fingerprint": "eee09708756e"}

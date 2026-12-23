@@ -3,7 +3,7 @@ schema = 1
 id = 77
 kind = "item"
 title = "Nothing asserts a UX test that can reach an LLM route actually calls install_llm_stubs -- third instance of this class"
-status = "watching"
+status = "closed"
 decision_owner = "agent"
 refs = [
   "tests/ux/stubs.py",
@@ -13,6 +13,11 @@ refs = [
   "logs/llm_calls.jsonl",
 ]
 summary = "pytest -m ux is documented LLM-free; nothing gates that each LLM-reachable UX test calls install_llm_stubs."
+resolution = "A runtime tripwire armed for every test under tests/ux/: a real LLM client built during a UX test holds no key, and any use of it fails the test at teardown. No test is classified by its source."
+verified_by = [
+  "tests/test_ux_llm_tripwire.py",
+  "docs/dev/diagnosis/run-a2-guards/stub77.md",
+]
 ```
 
 **How this was found.** Epic A's PR was red because
@@ -94,3 +99,7 @@ Filed as the primary finding from the post-Epic-A review. `decision_owner =
 "agent"` -- deciding the shape of the missing gate is an engineering
 judgment call (how to detect "this test can reach an LLM route" without a
 prohibitive false-positive rate), not a product or governance call.
+
+### 2026-12-23 -- closed: a runtime tripwire (run `a2-guards`, unit `stub77`)
+
+Built on `chore/run-a2-guards`: `tests/ux/llm_tripwire.py`, armed by an autouse fixture in `tests/ux/conftest.py`. During a UX test, `anthropic.Anthropic(...)` builds an object that keeps no key; any use of it is recorded and fails the test at teardown, even when the route swallows the error. This replaces the candidate shape above (classify each test by what its actions can reach) with a judgment on what the test did. Observed live on a temporary test that omitted `install_llm_stubs`: the route answered 200, the test body passed, the teardown failed it and named the call path. All 221 tests under `tests/ux/` pass under it with no hit, so none of the 13 candidate files above reaches a real client today. Limits (a pre-built client, another client class, a `ux` test outside `tests/ux/`) and the evidence: `docs/dev/diagnosis/run-a2-guards/stub77.md`.

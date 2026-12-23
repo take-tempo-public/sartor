@@ -4116,3 +4116,25 @@ unfixed certification-requirement defect (item 194).
 - **Review** (orchestrator): the stale temp-file sentence in `document-rendering.md`, found by reading the page against item 49's diff; and a looser first wording of the correction ("re-entered until the deadline"), tightened to "run again while a required check is unsettled, up to the deadline" before the re-audit.
 
 **Coverage ledger:** one record, `--tip d0c0aa2a`: `pdf_render.py`, `scripts/ci_wait.py`, `scripts/work_items.py` and `docs/dev/work/SCHEMA.md` edited, the rest verified-no-edit. **Checkpoint:** not advanced (scoped pass).
+
+## 2026-12-23 — scoped close-out pass, `chore/run-a2-guards` (verified no-edit)
+
+**Mode:** scoped, the branch's own diff `17017b75` to `5f2adb23`. **Wiki-relevant paths** (`is_wiki_relevant()` over the diff, 6 of 67 changed files): `docs/dev/AGENT_HANDOFF_TEMPLATE.md`, `docs/dev/maintainer-lane.md`, `docs/dev/record-errata.md`, `docs/dev/tooling.md`, `scripts/enforcement/adapters/claude_dispatcher.py`, `scripts/enforcement/adapters/git_hook.py`.
+
+**Edited:** nothing. No scribe and no auditor were run, since no page changed.
+
+**Verified no-edit** (by the orchestrator, each passage read against the diff):
+- `pages/code-module-map.md`, the `scripts/ci_wait.py` row cites `maintainer-lane.md` step 4 and already names the non-`main` base (exit 4); the branch added that exit to step 4's own list, which the row does not quote.
+- `pages/docs-information-architecture.md:49` says a wrong record is corrected in `record-errata.md`, not in the record (item 206): still true. It does not say whether the rule is enforced, so the new `block-record-rewrite` guard contradicts nothing there. Line 63 names `docs/dev/tooling.md` as a roster a doc must match; the roster gained a row.
+- `pages/governance-extraction.md:147-159` and `pages/consistency-tracks-enforcement.md:137-146` list the guards that are Claude Code only. `block-record-rewrite` is routed through the git `pre-commit` hook and the gate as well, so it does not belong on that list, and neither page counts the guards.
+- `pages/route-surface.md:67` names `claude_dispatcher.py` as what runs `route-security-lint`: still true.
+- `pages/consistency-tracks-enforcement.md:111` cites the handoff template's recurrence section, which did not change.
+
+**Not covered here, stated:** no page describes `scripts/enforcement/record_rules.py`, the new guard, or the browser-test tripwire (`tests/ux/llm_tripwire.py`). Neither path is one `is_wiki_relevant()` counts, so the gate does not ask for a page; whether the wiki should gain one is a full pass's call.
+
+**Catches, kept apart:**
+- **Cite check** (`wiki_cites --base HEAD --strict-removed`): "OK (0 violation(s), 0 removed cite(s) listed)".
+- **Auditor:** not run (no page edited).
+- **Review** (orchestrator): none.
+
+**Coverage ledger:** one record, `--tip 5f2adb23`: six paths, all verified-no-edit. **Checkpoint:** not advanced (scoped pass).

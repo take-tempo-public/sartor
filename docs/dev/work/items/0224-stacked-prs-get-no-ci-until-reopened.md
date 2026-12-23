@@ -89,3 +89,9 @@ first, and `tests/test_close_out_copies_in_step.py` keeps the two copies identic
 itself, whose pull request always targets `main`; the edit makes the list true for a stacked pull request.
 
 **Still open, for the owner:** the choice among options 1 to 3, and the #270 case, as above. No status change.
+
+### 2026-12-23 -- exit 4 added to the close-out steps (run `a2-guards`, unit `exit4docs`)
+
+Step 4's list of `ci_wait` exits now names exit 4 in both copies, in the same words: "**4** a pull request whose base is not `main`, so no required check will ever report on it: not green, and nothing is watched" (`docs/dev/maintainer-lane.md:79`, `docs/dev/AGENT_HANDOFF_TEMPLATE.md:380-382`). Consumers were listed first (`docs/dev/blast-radius/run-a2-guards.md`, rows 34 to 43); no merged handoff is affected, because a handoff is checked against the template as it was at its own stamped commit. `tests/test_close_out_copies_in_step.py` and the template's other consumers' tests: 171 passed.
+
+**Still open, for the owner:** the choice among options 1 to 3, and the #270 case, as above. No status change.

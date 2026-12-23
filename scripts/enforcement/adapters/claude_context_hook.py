@@ -35,6 +35,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
@@ -53,7 +54,7 @@ from scripts.enforcement.evidence import (  # noqa: E402
     template_text,
 )
 from scripts.enforcement.gitutil import git_branch, repo_root  # noqa: E402
-from scripts.enforcement.ledger_spool import all_shards, hook_shard  # noqa: E402
+from scripts.enforcement.ledger_spool import all_shards, hook_shard, spool_shard  # noqa: E402
 
 _HOOK_NAMES = ("restore-evidence", "capture-before-compact")
 
@@ -175,6 +176,107 @@ def compaction_count(payload: dict[str, Any]) -> int:
     return count
 
 
+#: How far back from the transcript's end `_last_own_branch` looks, and in what steps. The
+#: session's last own entry is normally among the last few lines; a tool result can run to
+#: megabytes, so the read steps back past one, but never further than the cap: the hook runs
+#: on every compaction and must stay cheap and bounded.
+_TRANSCRIPT_TAIL_CAP = 16 * 1024 * 1024
+_TRANSCRIPT_CHUNK = 256 * 1024
+
+#: Transcript entry types the session itself writes: its prompts and tool results (`user`)
+#: and its turns (`assistant`). Harness `system` entries are written while it sits idle
+#: (`away_summary`), so they record whatever the shared checkout shows by then.
+_OWN_ENTRY_TYPES = frozenset({"user", "assistant"})
+
+#: A cheap test before parsing: a line with no `"type": "user"`/`"assistant"` anywhere cannot
+#: be an own entry, so a multi-megabyte progress or tool line is not JSON-parsed for nothing.
+#: Spacing-tolerant; a match nested inside other JSON is parsed and then rejected by the
+#: top-level `type` check in `_own_entry_branch`. Built from `_OWN_ENTRY_TYPES`, so the rule
+#: has one source: a hand-copied list here masked a change to the set (mutation check, entry).
+_OWN_TYPE_RE = re.compile(
+    rb'"type"\s*:\s*"(?:'
+    + b"|".join(re.escape(t.encode()) for t in sorted(_OWN_ENTRY_TYPES))
+    + rb')"'
+)
+
+
+def _own_entry_branch(raw: bytes) -> str | None:
+    """None for a line that is not the session's own entry; else its `gitBranch` ("" if none)."""
+    try:
+        entry = json.loads(raw)
+    except ValueError:
+        return None
+    if not isinstance(entry, dict) or entry.get("type") not in _OWN_ENTRY_TYPES:
+        return None
+    if entry.get("isSidechain"):
+        return None
+    branch = entry.get("gitBranch")
+    return branch if isinstance(branch, str) else ""
+
+
+def _last_own_branch(payload: dict[str, Any]) -> str:
+    """The branch the session's last own transcript entry records; "" when it cannot be read.
+
+    Item 234. The harness stamps every transcript entry with `gitBranch`, the checkout at the
+    moment the entry is written: a session's own `git checkout -b` shows in its very next
+    entry, and another session's checkout shows only in entries written after it (both
+    observed, `docs/dev/diagnosis/run-a2-guards/precompact234.md`). `gitBranch` is not a
+    documented field; a missing file, field or entry gives "", which keeps today's routing.
+    Only the newest own entry is read: one without a branch gives "", never an older one's.
+    """
+    path = payload.get("transcript_path")
+    if not isinstance(path, str) or not path:
+        return ""
+    try:
+        with open(path, "rb") as handle:
+            end = handle.seek(0, os.SEEK_END)
+            pos = end
+            # The pieces of a line whose start is not read yet, earliest first. Kept as a list
+            # and joined once: re-concatenating a multi-megabyte line at every step back cost
+            # 482 ms at the cap (quadratic copying); joined once, see the entry.
+            carry: list[bytes] = []
+            while pos > 0 and end - pos < _TRANSCRIPT_TAIL_CAP:
+                step = min(_TRANSCRIPT_CHUNK, pos)
+                pos -= step
+                handle.seek(pos)
+                chunk = handle.read(step)
+                if pos > 0:
+                    if b"\n" not in chunk:
+                        carry.insert(0, chunk)
+                        continue
+                    head, chunk = chunk.split(b"\n", 1)  # head: a line begun further back
+                else:
+                    head = b""
+                lines = chunk.split(b"\n")
+                lines[-1] += b"".join(carry)
+                for raw in reversed(lines):
+                    if _OWN_TYPE_RE.search(raw):
+                        branch = _own_entry_branch(raw)
+                        if branch is not None:
+                            return branch
+                carry = [head]
+    except OSError:
+        return ""
+    return ""
+
+
+def _trace_precompact(payload: dict[str, Any]) -> None:
+    """Instrument (item 234): the PreCompact payload's key names, and whether a branch was read.
+
+    No PreCompact payload has been recorded in this repo; `transcript_path` is observed in
+    UserPromptSubmit and PreToolUse payloads only. Appended to the interrogative witness's
+    untracked trace beside its state file (item 169's instrument), names only, never values.
+    Never raises.
+    """
+    try:
+        from scripts.enforcement.guards import interrogative_witness
+
+        fields = {"keys": sorted(payload), "own_branch_read": bool(_last_own_branch(payload))}
+        interrogative_witness.trace(_session_id(payload), "precompact", fields, os.environ)
+    except Exception:  # an instrument must never disturb a compaction
+        return
+
+
 def record_compaction(payload: dict[str, Any]) -> bool:
     """PreCompact: append a durable `compacted` receipt. True iff one was written.
 
@@ -188,6 +290,11 @@ def record_compaction(payload: dict[str, Any]) -> bool:
         return False
     project_dir = _project_dir(payload)
     branch = git_branch(str(project_dir))
+    # Item 234: the checkout may have moved under an idle session (another session checked out
+    # its own branch in the same clone). When the session's last own turn was on another branch,
+    # the row is not this branch's to carry; it goes to the untracked spool, as on trunk.
+    own_branch = _last_own_branch(payload)
+    moved = bool(own_branch) and bool(branch) and own_branch != branch
     # The row's `session` field and the shard filename share one fallback (`_session_id`).
     # Before D1 the field read `payload.get("session_id", "unknown")` with no environment
     # fallback, so every row recorded "unknown" while the filename (which did fall back to
@@ -197,6 +304,9 @@ def record_compaction(payload: dict[str, Any]) -> bool:
         "event": "compacted",
         "session": session,
         "branch": branch,
+        # The session's own branch, only when it differs from the checkout (item 234); omitted
+        # otherwise, so an ordinary row stays exactly as it was.
+        **({"session_branch": own_branch} if moved else {}),
         # `agent_id` / `agent_type` are present in the PreToolUse payload inside a subagent
         # per the Claude Code hooks reference (see docs/dev/epic-a-chain-design-corrections.md
         # §14.7); captured here too, when present, so a `compacted` row can be attributed to
@@ -215,8 +325,9 @@ def record_compaction(payload: dict[str, Any]) -> bool:
         "ts": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
     }
     # On trunk the receipt goes to the untracked spool, so a compaction after a close-out does
-    # not leave a tracked file modified on `main` (item 165, `scripts/enforcement/ledger_spool.py`).
-    shard = hook_shard(project_dir, session, branch)
+    # not leave a tracked file modified on `main` (item 165, `scripts/enforcement/ledger_spool.py`);
+    # and so does a receipt from a session whose checkout moved under it (item 234).
+    shard = spool_shard(project_dir, session) if moved else hook_shard(project_dir, session, branch)
     try:
         shard.parent.mkdir(parents=True, exist_ok=True)
         # newline="\n": text-mode append otherwise translates \n to the platform ending,
@@ -554,6 +665,7 @@ def main(argv: list[str]) -> int:
         # only when evidence is missing, but the data-loss EVENT is always worth recording
         # (charter C-12), and it is what the SessionStart notice counts on the way back in.
         record_compaction(payload)
+        _trace_precompact(payload)
         if message := capture_before_compact(payload):
             # PreCompact reaches the USER only, and only via `systemMessage`.
             print(json.dumps({"systemMessage": message}))

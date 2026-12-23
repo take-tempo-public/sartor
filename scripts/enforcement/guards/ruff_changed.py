@@ -10,15 +10,12 @@ compare block-message *substance*, not a byte-exact ruff transcript — see
 
 from __future__ import annotations
 
-import re
 import subprocess
 import sys
 from typing import Any
 
 from scripts.enforcement import gitutil
 from scripts.enforcement.guards.result import GuardResult
-
-_GIT_COMMIT_RE = re.compile(r"\bgit\s+commit\b")
 
 
 def _run_ruff(mode: str, files: list[str]) -> tuple[bool, str]:
@@ -79,7 +76,7 @@ def claude_check(payload: dict[str, Any]) -> GuardResult:
     """Claude PreToolUse adapter: only act on `git commit` Bash invocations."""
     tool_input = payload.get("tool_input") or {}
     command = tool_input.get("command", "") or ""
-    if not _GIT_COMMIT_RE.search(command):
+    if not gitutil.GIT_COMMIT_RE.search(command):
         return GuardResult.allow()
     files = gitutil.staged_files(pathspec="*.py")
     return check_files(files)

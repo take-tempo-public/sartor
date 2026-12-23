@@ -13,6 +13,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed: the agent guards block on their own errors, false-block less, and refuse a rewrite of a record (`chore/run-a2-guards`; items 227, 229, 53, 226, 169, 234, 245, 206, 77, 224)
+
+Developer tooling only: no product change.
+
+- **A guard that raises now blocks** (item 227). Both hook dispatchers run each guard on its own; an exception becomes a block naming the guard and the exception class, and the other guards still run. Before, one raise ended the hook and nothing was checked.
+- **New guard, `block-record-rewrite`** (item 206). A handoff does not change once it is on `main`; a ledger file only gains rows (every row `main` holds stays, unchanged and in order); a changelog is frozen from its first released version heading down. One rule module is read by an Edit/Write guard, the git `pre-commit` hook and a check in the gate, so a rewrite by any tool fails before a merge. A file the branch added is the branch's own. The way through is the owner's row in `docs/dev/record-errata.md`, which counts only on the branch that adds it. Every other kind of record stays unenforced.
+- **Fewer false blocks.** `verify-binary-on-path` no longer blocks a heredoc whose text holds prose quotes (item 53). The post-commit wiki reminder names its figure as un-inspected files and says what clears it (item 245). The first-edit pause is no longer armed by an agent hand-back or a task notification (item 169; a scheduled prompt still arms it).
+- **Fewer misses.** Commit-time guards see a renamed-and-edited file and act on `git -C <dir> commit` and `git -c k=v commit`, through one shared pattern (item 226). A compaction row follows the session's own branch, not whichever branch the shared checkout is on (item 234).
+- **Browser tests cannot make a billed call** (item 77). During a test under `tests/ux/`, a real LLM client holds no key, and any use of it fails the test at teardown.
+- **Docs.** The merge guard's seventh harmless refusal is listed in `docs/dev/tooling.md` (item 229). Close-out step 4 names `ci_wait`'s exit 4, in both copies (item 224).
+- **Not changed.** The plan gate. The governance docs' own guard counts (`CLAUDE.md`, `docs/governance/enforcement.md`), which are now one guard behind and are the owner's to amend.
+
 ### Fixed: rendering a PDF no longer writes a temporary file into the template's folder (`chore/run-loop-2026-12-19`, item 49)
 
 - **Why.** `pdf_render.render_pdf` wrote the rendered page as a `tmp*.html` file beside the template, so its relative stylesheet link resolved, and deleted it afterwards. A render killed before the delete left the file in `personas/bundled/`, where it showed up as an untracked file.

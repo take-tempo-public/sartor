@@ -2,10 +2,10 @@
 """Claude Code PreToolUse dispatcher for the Edit|Write guard set (PX-37 hook-dispatcher).
 
 Runs every Edit|Write rule in one process against one stdin read: the plan gate
-(`check-plan-approved`, `scripts/enforcement/plan_gate.py`) first, then the seven
+(`check-plan-approved`, `scripts/enforcement/plan_gate.py`) first, then the eight
 guards — require-feature-branch, require-evidence-before-fix,
 require-consumer-enumeration, block-secrets, validate-context, route-security-lint,
-interrogative-witness. Launched as the `edit-write-dispatcher` hook by
+block-record-rewrite, interrogative-witness. Launched as the `edit-write-dispatcher` hook by
 `scripts/enforcement/adapters/hook.py`.
 
 The plan gate was its own `hooks/check-plan-approved.sh` entry until
@@ -57,13 +57,18 @@ _GUARD_ORDER: tuple[str, ...] = (
     "block-secrets",
     "validate-context",
     "route-security-lint",
+    "block-record-rewrite",
     "interrogative-witness",
 )
 
 
 def run_all(payload: dict[str, Any]) -> list[GuardResult]:
-    """Run every guard in `_GUARD_ORDER` against `payload`; never short-circuits."""
-    return [claude_hook.dispatch(name, payload) for name in _GUARD_ORDER]
+    """Run every guard in `_GUARD_ORDER` against `payload`; never short-circuits.
+
+    Each guard runs isolated (item 227): a guard that raises is a block naming it, and every
+    guard after it still runs (`claude_hook.run_guards`).
+    """
+    return claude_hook.run_guards(_GUARD_ORDER, payload)
 
 
 def main(argv: list[str]) -> int:

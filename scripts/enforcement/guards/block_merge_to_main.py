@@ -93,7 +93,11 @@ be executed by whatever reads it. A command the splitter cannot model (`$(...)`,
 subshells, an unclosed heredoc) gets the raw regexes on the whole text, as before. So the
 parser can stop over-blocking only where the text is provably an argument to a command that
 cannot execute it; everywhere it is unsure, it fails closed. **Known limit (C-0):** a heredoc
-body that merely *mentions* a merge to main (Python source, prose) still blocks.
+body that merely *mentions* a merge to main (Python source, prose) still blocks, even one only
+`cat` reads: the owner accepted that over-block on 2026-12-21 (item 229, the seventh in
+`docs/dev/tooling.md`), after three attempts to skip such bodies each opened ways past
+(`docs/dev/diagnosis/run-a2-guards/heredoc229.md`). Don't narrow it without the shell
+differential in `tests/test_merge_guard_heredoc_forms.py`.
 
 **Judged by where the merge lands, not by the word `main` (item 210, `fix/merge-guard-direction`).**
 A parsed `git merge` used to block whenever an argument contained `main`, wherever it ran, and
@@ -199,8 +203,11 @@ _GIT_VALUE_OPTIONS = frozenset(
     {"-C", "-c", "--git-dir", "--work-tree", "--namespace", "--config-env", "--super-prefix"}
 )
 
-# A heredoc operator: `<<EOF`, `<<-EOF`, `<<'EOF'`, `<<"EOF"`; never `<<<` (a here-string).
-_HEREDOC_RE = re.compile(r"(?<!<)<<(?!<)(-?)\s*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\2")
+# A heredoc operator: `<<EOF`, `<<-EOF`, `<<'EOF'`, `<<"EOF"`; never `<<<` (a here-string), and
+# never `\<<` (item 229: bash reads an escaped `<` and a redirect, so the lines after it run as
+# commands; the shell differential in tests/test_merge_guard_heredoc_forms.py observed a merge
+# run that way). Not recognised, those lines are judged as commands: a miss fails closed.
+_HEREDOC_RE = re.compile(r"(?<![<\\])<<(?!<)(-?)\s*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\2")
 
 _MESSAGE_LINES = (
     "BLOCKED (block-merge-to-main): git merge/push targeting main or master.",

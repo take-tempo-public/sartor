@@ -152,6 +152,17 @@ folder or an address on no allow-list is refused, using the patterns of
 a commit before the gate test could see it. It runs inside ``bash-dispatcher`` and in the
 git ``pre-commit`` hook, so ``BASH_DISPATCHED_GUARD_NAMES`` grows with it, and
 ``BLOCKER_HOOKS`` is unchanged. The count goes 14 → 15.
+
+**Amended 2026-12-22** (``chore/run-a2-guards``, item 206; owner-directed, the pick
+``a1-206`` "A guard on record paths" and the sitting's answer "Both"):
+**``block-record-rewrite`` is a SIXTEENTH enforced blocker RULE.** An Edit or Write that
+would rewrite a frozen record (a handoff on ``main``, a ledger shard except by adding rows, a
+changelog's released section) is refused, by the rules of
+``scripts/enforcement/record_rules.py``; the owner's row in ``docs/dev/record-errata.md``
+is the way through. It runs inside ``edit-write-dispatcher`` and in the git ``pre-commit``
+hook, so ``DISPATCHED_GUARD_NAMES`` grows with it, and ``BLOCKER_HOOKS`` is unchanged. The
+gate runs the same rules over the branch's commits (``tests/test_record_rules.py``). The
+count goes 15 → 16.
 """
 
 from __future__ import annotations
@@ -176,11 +187,12 @@ from scripts.enforcement.adapters import (
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SETTINGS = REPO_ROOT / ".claude" / "settings.json"
 
-# The fifteen enforced RULES (governance invariant). See the amendments above for each
+# The sixteen enforced RULES (governance invariant). See the amendments above for each
 # deliberate change in the count.
 BLOCKER_RULE_NAMES = frozenset(
     {
         "block-personal-detail",
+        "block-record-rewrite",
         "block-merge-to-main",
         "block-secrets",
         "check-plan-approved",
@@ -220,6 +232,7 @@ DISPATCHED_GUARD_NAMES = frozenset(
         "block-secrets",
         "validate-context",
         "route-security-lint",
+        "block-record-rewrite",
         "interrogative-witness",
     }
 )
@@ -323,12 +336,13 @@ def test_blockers_reach_exit_2(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) 
     turn a blocked guard into exit 2 (the per-guard matrix through the real hook entry is
     `tests/test_enforcement_core.py`). `plan-write-landed` is proven on its own handler.
     """
-    assert len(BLOCKER_RULE_NAMES) == 15, (
-        "Fifteen enforced blocker RULES: F-gov-04's seven, plus require-evidence-before-fix "
+    assert len(BLOCKER_RULE_NAMES) == 16, (
+        "Sixteen enforced blocker RULES: F-gov-04's seven, plus require-evidence-before-fix "
         "(C-7), verify-binary-on-path, interrogative-witness (item 87), "
         "block-subagent-git-stash (Epic C C1c), plan-write-landed (item 143), "
         "block-doubled-backslash (item 142), block-long-bash-command (item 158) and "
-        "block-personal-detail (the commit-time half of item 213). Changing "
+        "block-personal-detail (the commit-time half of item 213) and "
+        "block-record-rewrite (item 206, the owner's pick a1-206). Changing "
         "this count is a governance change — make it deliberately."
     )
     dispatched = DISPATCHED_GUARD_NAMES | BASH_DISPATCHED_GUARD_NAMES

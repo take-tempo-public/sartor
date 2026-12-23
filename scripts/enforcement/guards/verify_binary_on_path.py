@@ -25,7 +25,8 @@ catch. This module does not implement shell grammar. Whenever a construct
 appears that this scanner does not model with confidence — unbalanced
 quotes, `$(...)`/backtick command substitution, `(...)` subshells or
 grouping, or a heredoc redirect (`<<`) — the ENTIRE command is treated as
-unparseable and ALLOWED without any check (see `_split_top_level`). Within
+unparseable and ALLOWED without any check (see `_split_top_level`). A `$(` or a
+backtick inside quotes counts too (item 53, `_UNMODELED_ANYWHERE_RE`). Within
 an otherwise-parseable command, a segment that resolves to a variable
 expansion (`$FOO`) or that this guard cannot tokenize at all is skipped
 (allowed) rather than guessed at.
@@ -209,10 +210,24 @@ def _leading_binary_token(segment: str) -> str | None:
     return token
 
 
+# Item 53: `$(` or a backtick ANYWHERE in the text, not only at the top level. The shared
+# splitter fails open on these outside quotes, but inside `"$(...)"` the shell starts a new
+# quoting context, so a `"` in a commit-message heredoc closed the splitter's outer quote and the
+# next body line was checked as a binary (`'genuine' not found on PATH`, reproduced from
+# b8ab857a's and 6e177c5b's messages; docs/dev/diagnosis/run-a2-guards/quote53.md). This guard
+# alone fails open on the whole command; the splitter, shared with block-merge-to-main, is
+# unchanged. `<<` is not here: a heredoc outside quotes already stops the splitter, and no `<<`
+# without a substitution was seen to block. Cost, stated: a missing binary in such a command is
+# not caught.
+_UNMODELED_ANYWHERE_RE = re.compile(r"\$\(|`")
+
+
 def decide(command: str) -> GuardResult:
     """Pure decision over a raw Bash command string."""
     if not command or not command.strip():
         return GuardResult.allow()
+    if _UNMODELED_ANYWHERE_RE.search(command):
+        return GuardResult.allow()  # item 53: a substitution or heredoc, even inside quotes
 
     split = _split_top_level(command)
     if split is None:

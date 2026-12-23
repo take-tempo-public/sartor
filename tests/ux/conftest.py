@@ -20,6 +20,7 @@ from types import ModuleType
 import pytest
 from playwright.sync_api import Browser, ConsoleMessage, Page, Response
 
+from tests.ux import llm_tripwire
 from tests.ux.rerun_report import render_annotations, render_step_summary
 from ui_pages.selectors import Help
 
@@ -278,6 +279,20 @@ def page(_browser: Browser, live_server: str) -> Iterator[Page]:
 
     assert not js_errors, f"JS console errors during test: {js_errors}"
     assert not server_errors, f"HTTP 5xx during test: {server_errors}"
+
+
+@pytest.fixture(autouse=True)
+def _llm_tripwire(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    """Fail any UX test that uses a real LLM client, and send nothing (item 77).
+
+    `pytest -m ux` is documented LLM-free; a test that omits `install_llm_stubs` used to make
+    a real, billed call on a machine with a key and still pass. The mechanism, its reasons and
+    its limits: `tests/ux/llm_tripwire.py` and `tests/test_ux_llm_tripwire.py`. Takes no
+    browser fixture on purpose, so it is armed for a test that never opens a page.
+    """
+    reached = llm_tripwire.install(monkeypatch)
+    yield
+    llm_tripwire.check(reached)
 
 
 @pytest.fixture(autouse=True)

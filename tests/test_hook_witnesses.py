@@ -87,15 +87,49 @@ class TestWikiReminder:
     def test_nudges_after_a_commit_with_drift(self, wiki_repo: Path) -> None:
         payload = {"cwd": str(wiki_repo), "tool_input": {"command": "git commit -m x"}}
         text = wiki_reminder_hook.message(payload)
-        assert "wiki may be stale: 1 file(s) changed" in text
         assert "/wiki-ingest" in text
+        assert "large enough" not in text
+
+    def test_the_figure_is_named_for_what_it_counts(self, wiki_repo: Path) -> None:
+        """Item 245: the count is the un-inspected one (item 98), and the text said "changed"."""
+        payload = {"cwd": str(wiki_repo), "tool_input": {"command": "git commit -m x"}}
+        text = wiki_reminder_hook.message(payload)
+        assert text.startswith(
+            "wiki may be stale: 1 un-inspected wiki-relevant file(s) since the last full ingest ("
+        )
+        assert "changed since the last ingest" not in text
+
+    @pytest.mark.parametrize("threshold", [1, 10])
+    def test_it_names_the_scoped_pass_in_the_guards_own_words(
+        self, wiki_repo: Path, monkeypatch: pytest.MonkeyPatch, threshold: int
+    ) -> None:
+        """Item 245: the scoped pass's `record` step was left out; one sentence, one source."""
+        from scripts.wiki_freshness import CLEAR_HINT
+
+        monkeypatch.setattr(wiki_reminder_hook, "THRESHOLD", threshold)
+        payload = {"cwd": str(wiki_repo), "tool_input": {"command": "git commit -m x"}}
+        text = wiki_reminder_hook.message(payload)
+        assert "python scripts/wiki_freshness.py record" in text
+        assert CLEAR_HINT in text
+
+    def test_a_pasted_nudge_is_still_a_typed_figure(self, wiki_repo: Path) -> None:
+        """Old shape or new, a nudge pasted into a handoff stays refused (`_TYPED_FIGURES`)."""
+        from scripts.wiki_freshness import _is_typed_figure
+
+        payload = {"cwd": str(wiki_repo), "tool_input": {"command": "git commit -m x"}}
+        assert _is_typed_figure(wiki_reminder_hook.message(payload))
+        assert _is_typed_figure(
+            "wiki may be stale: 20 file(s) changed since the last ingest (17017b75)."
+        )
 
     def test_escalates_at_the_threshold(
         self, wiki_repo: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         monkeypatch.setattr(wiki_reminder_hook, "THRESHOLD", 1)
         payload = {"cwd": str(wiki_repo), "tool_input": {"command": "git commit -m x"}}
-        assert "/wiki-self-update" in wiki_reminder_hook.message(payload)
+        text = wiki_reminder_hook.message(payload)
+        assert "large enough to run the loop" in text
+        assert "1 un-inspected wiki-relevant file(s)" in text
 
     def test_silent_without_a_real_baseline(self, wiki_repo: Path) -> None:
         (wiki_repo / "docs" / "wiki" / ".last_ingest_sha").write_text(

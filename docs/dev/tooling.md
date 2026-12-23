@@ -43,7 +43,7 @@ fails on any other shape). The hook's name is the last word of its command.
 
 | Hook | Event (matcher) | Kind | What it does | Escape hatch |
 |---|---|---|---|---|
-| `edit-write-dispatcher` | PreToolUse (`Edit\|Write`) | **blocks** | Runs the plan gate (`check-plan-approved`) and then the seven Edit/Write guards below, in one process. The plan gate blocks edits outside `~/.claude/plans/` without an approved plan, or after a newer unapproved plan, and retires an approval once its branch has merged or is gone ([`plan_gate.py`](../../scripts/enforcement/plan_gate.py)) | per guard; the plan gate has none, only `ExitPlanMode` creates its marker |
+| `edit-write-dispatcher` | PreToolUse (`Edit\|Write`) | **blocks** | Runs the plan gate (`check-plan-approved`) and then the eight Edit/Write guards below, in one process. The plan gate blocks edits outside `~/.claude/plans/` without an approved plan, or after a newer unapproved plan, and retires an approval once its branch has merged or is gone ([`plan_gate.py`](../../scripts/enforcement/plan_gate.py)) | per guard; the plan gate has none, only `ExitPlanMode` creates its marker |
 | `bash-dispatcher` | PreToolUse (`Bash`) | **blocks** | Runs the eight Bash guards below in one process | per guard |
 | `plan-write-landed` | PreToolUse (`ExitPlanMode`) | **blocks** | Refuses approval while the plan file's last Write/Edit has not landed, so the dialog would show the old text (item 143) | none; re-run the Write |
 | `mark-plan-approved` | PostToolUse (`ExitPlanMode`) | lifecycle | Writes the per-project approval marker for the plan just approved | — |
@@ -68,6 +68,7 @@ under several adapters: the Claude dispatchers above, the opt-in git hooks in
 | `block-secrets` | Edit/Write and Bash | yes | yes ([`ci_backstop.py`](../../scripts/enforcement/ci_backstop.py), repo-wide) | API keys, and writes to `.api_key` / `.env*` / `*.pem` / `*.key` | none |
 | `validate-context` | Edit/Write | yes | — | malformed `output/**/context_*.json` | none |
 | `route-security-lint` | Edit/Write | yes | — | a new route without `_safe_username` + `_within` (C-1) | none |
+| `block-record-rewrite` | Edit/Write | yes | the gate's branch check ([`record_rules.py`](../../scripts/enforcement/record_rules.py), run by `tests/test_record_rules.py`) | a rewrite of a frozen record: a handoff once it is on `main`, a ledger file except by adding rows, a changelog's released section (item 206) | none; the owner's row in [`record-errata.md`](record-errata.md) lifts it for one record on one branch |
 | `interrogative-witness` | Edit/Write | — | — | nothing: a one-time, self-clearing pause on the first edit after each prompt (item 87) | re-run the same call |
 | `block-merge-to-main` | Bash | yes | — | a local `git merge` or `git push` targeting `main`/`master`, and a push to `main` while the wiki is stale | `CLAUDE_CONFIRM_MERGE=1`, user-directed only (not for the wiki arm) |
 | `ruff-changed` | Bash | yes | — | a commit with ruff errors in staged Python | none |
@@ -96,10 +97,10 @@ the allow-lists.
 
 ### What `block-merge-to-main` refuses that is harmless
 
-The guard blocks when it cannot tell where a merge lands. On a feature branch that refuses six
-spellings that would have been safe. The owner accepted the first five on 2026-12-11 and the
-sixth on 2026-12-18: each has a one-step way round, and narrowing the guard is how items 210 and
-211 opened.
+The guard blocks when it cannot tell where a merge lands. On a feature branch that refuses seven
+spellings that would have been safe. The owner accepted the first five on 2026-12-11, the sixth
+on 2026-12-18 and the seventh on 2026-12-21: each has a one-step way round, and narrowing the
+guard is how items 210 and 211 opened, and how three rounds of ways past opened in item 229.
 
 - **A merge after something that can move**, such as `tar -C out -xf a.tar && git merge origin/main`
   (also `cd`, `--git-dir`, `GIT_DIR=`). Anything that can move makes the place unknown for the
@@ -118,10 +119,15 @@ sixth on 2026-12-18: each has a one-step way round, and narrowing the guard is h
   `cd ~/src` or a Windows short name like `C:/PROGRA~1`. The guard cannot read such a path from
   the text, so it treats the place as `main`. A plain path is followed and allowed. Way round:
   spell the path out in full, or run the merge as its own command.
+- **A heredoc that only `cat` or `tee` reads, whose text holds a `git merge` line**, such as notes
+  written with `cat > notes.md <<'EOF'` that mention a `cd` and a merge. Every heredoc body is
+  judged as commands, whatever reads it (on `main` too). Way round: write the file with the Write
+  tool.
 
 Measured in [`diagnosis/merge-guard-direction.md`](diagnosis/merge-guard-direction.md) and
 [`diagnosis/merge-guard-heredoc-continuation.md`](diagnosis/merge-guard-heredoc-continuation.md);
-the sixth in [`diagnosis/run-loop-2026-12-19/limits.md`](diagnosis/run-loop-2026-12-19/limits.md).
+the sixth in [`diagnosis/run-loop-2026-12-19/limits.md`](diagnosis/run-loop-2026-12-19/limits.md);
+the seventh in [`diagnosis/run-a2-guards/heredoc229.md`](diagnosis/run-a2-guards/heredoc229.md).
 
 Plan approval (`check-plan-approved`) runs inside the Edit/Write dispatcher, but it is not a
 `guards/` module ([`plan_gate.py`](../../scripts/enforcement/plan_gate.py) is Claude-only:

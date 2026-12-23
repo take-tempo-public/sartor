@@ -11,7 +11,9 @@ close-out, and the next session must fold it into its first commit (`71d0d17`, `
 So a receipt written while HEAD is on trunk goes to an untracked **spool**,
 `.claude/state/ledger/<session>.jsonl`. `.gitignore` covers `.claude/*`, and
 `tests/test_ledger_spool.py` fails if that stops being true. Readers that count receipts
-(`compaction_count`) read both locations.
+(`compaction_count`) read both locations. One writer adds a case of its own: the PreCompact
+hook also spools a `compacted` receipt when the checkout moved under the session (item 234,
+`record_compaction`); `hook_shard` itself is unchanged.
 
 **What trunk means here:** `main`, `master`, or `HEAD` (what `git rev-parse --abbrev-ref`
 prints for a detached HEAD). **Declared limits (C-0):**

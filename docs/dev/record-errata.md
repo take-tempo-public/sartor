@@ -22,9 +22,32 @@ A record still being written on an unmerged branch is not yet a record: correct 
 say so in the record itself. That is what happened to the run log of 2026-12-14, whose compaction
 entry was corrected on `fix/handle-strip` before any of the run's branches merged.
 
-**Unenforced** (charter C-11): nothing refuses an edit to a record, and nothing checks that a
-record listed here has not changed since its erratum was written. Item 206 holds the check as
-the remaining work.
+**Enforced for three kinds of record** (item 206, 2026-12-22): a handoff once it is on `main`,
+a ledger file except by adding rows, and a changelog's released section. The
+`block-record-rewrite` guard refuses an Edit or Write that would rewrite one, the git
+`pre-commit` hook refuses a commit that would, and the gate checks the branch's commits, so a
+rewrite by any tool fails before a merge. The rules are in
+[`scripts/enforcement/record_rules.py`](../../scripts/enforcement/record_rules.py).
+
+**Unenforced** (charter C-11): every other kind of record (a diagnosis, a run log, a review
+record, an archived doc, a work item), by the owner's pick, since those are edited on most
+branches; and nothing checks that a record listed under Errata has not changed since its
+erratum was written. Item 206 watches that second check: a test fails when the first erratum
+row is added, and says the check must be built then.
+
+## Rewrites the owner approved
+
+The way through the enforcement above, and it is the owner's. A row here lifts the refusal
+for the record it names, on the branch that adds the row and on no later branch. **A session
+never adds a row on its own initiative:** the Decision cell quotes the owner's words and says
+where they were given. Nothing can tell an owner's row from a typed one (a stated limit), so
+the gate's record check lists every row a branch used.
+
+Columns: the date, the record's path in backticks, why it must be rewritten and not corrected
+by an erratum, and the owner's decision.
+
+| Date | Record | Reason | Decision |
+| --- | --- | --- | --- |
 
 ## Rewritten before this list existed
 

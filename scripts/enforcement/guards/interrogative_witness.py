@@ -34,14 +34,17 @@ owner's stated trust in momentum-free judgment. A heuristic false negative
 (a directive phrased as a question) is acceptable: the owner is explicit
 when action is wanted. Subagent Edit/Write calls (payload carries
 `agent_id`) are skipped by `claude_check`, so they can no longer consume the
-main agent's pause (item 94). A `<task-notification>` turn (a background
-task's or subagent's hand-back) does not re-arm it (item 164); and, because a
+main agent's pause (item 94). A `<task-notification>` turn (item 164) or an
+`<agent-message ...>` turn, a subagent's hand-back (item 169), does not re-arm
+it; and, because a
 per-call hook cannot see its batch, the calls that follow a pause within
 `SARTOR_WITNESS_BATCH_WINDOW_S` are refused as its siblings — a timing
-heuristic that fails open past the window. Known limits: a prompt shape not
-yet seen (a scheduled-wakeup prompt, say) still arms the pause, and a human
-paste that begins `<task-notification>` is not paused. See
-`docs/dev/diagnosis/recurrence-guardrails.md` O6-O8.
+heuristic that fails open past the window. Known limits: a cron firing still
+arms the pause (traced: the bare scheduled text, nothing to key on), as does a
+shape not yet seen (a scheduled wake-up, a usage-limit resume); a human paste
+that begins with either tag is not paused. See
+`docs/dev/diagnosis/recurrence-guardrails.md` O6-O8 and
+`docs/dev/diagnosis/run-a2-guards/witness169.md`.
 """
 
 from __future__ import annotations
@@ -70,11 +73,14 @@ BATCH_WINDOW_ENV = "SARTOR_WITNESS_BATCH_WINDOW_S"
 #: re-run needs a full model turn. A timing heuristic, labeled as one in `decide`.
 DEFAULT_BATCH_WINDOW_S = 3.0
 
-#: A UserPromptSubmit whose prompt begins with this tag is a background-task or subagent
-#: notification, not something the owner typed. Observed: 2 of 2 notifications in the trace
-#: (O6), and the hook payload carries no `origin` field to key on instead. Anything else, and
-#: any shape not seen, still arms the pause (today's behavior).
-_NON_HUMAN_PROMPT_RE = re.compile(r"\s*<task-notification>")
+#: A UserPromptSubmit whose prompt begins with one of these tags is a background-task or
+#: subagent notification, not something the owner typed. `<task-notification>`: 2 of 2 in the
+#: trace (O6). `<agent-message ...>` (item 169): a subagent hand-back's prompt begins with it at
+#: character 0, with a `from=` attribute (traced 2026-12-21,
+#: `docs/dev/diagnosis/run-a2-guards/witness169.md`). The hook payload carries no `origin` field
+#: to key on instead. Anything else, and any shape not seen, still arms the pause; a cron firing,
+#: traced as the bare scheduled text, is one of them.
+_NON_HUMAN_PROMPT_RE = re.compile(r"\s*<(?:task-notification>|agent-message[\s>])")
 
 #: Leading tokens that classify a prompt as interrogative (work item 87's
 #: spec list, verbatim — deliberately not extended without an owner ask).
@@ -137,10 +143,10 @@ def classify_prompt(text: str) -> bool:
 
 
 def is_non_human_prompt(text: str) -> bool:
-    """True when `text` is a task-notification turn rather than a prompt the owner typed.
+    """True when `text` is a task-notification or agent-message turn, not a prompt the owner typed.
 
-    Known limit: an owner who pastes text beginning `<task-notification>` is treated the same
-    way (no pause for that turn), which is the fail-open direction.
+    Known limit: an owner who pastes text beginning `<task-notification>` or `<agent-message` is
+    treated the same way (no pause for that turn), which is the fail-open direction.
     """
     return bool(_NON_HUMAN_PROMPT_RE.match(text or ""))
 
@@ -188,6 +194,68 @@ def record_prompt(session_id: str, prompt: str, env: Mapping[str, str] | None = 
     }
     path.write_text(json.dumps(state), encoding="utf-8")
     return interrogative
+
+
+#: Payload keys never copied into the trace (paths, and the prompt text itself).
+_TRACE_SKIP_KEYS = frozenset({"prompt", "session_id", "transcript_path", "cwd"})
+
+#: A prompt's leading marker, traced as the marker alone: an XML-ish tag
+#: (`<task-notification>`) or an all-caps bracket (`[SYSTEM NOTIFICATION]`). Neither is text an
+#: owner types; anything after the marker is content and is not kept.
+_LEADING_MARKER_RE = re.compile(r"<[A-Za-z][\w:-]*>|\[[A-Z][A-Z0-9 _:-]{0,60}\]")
+
+#: An opening tag's name only (`<agent-message from="x">` gives `agent-message`).
+_TAG_NAME_RE = re.compile(r"<([A-Za-z][\w:-]{0,40})[\s>]")
+
+
+def trace(session_id: str, event: str, fields: dict[str, Any], env: Mapping[str, str]) -> None:
+    """Append one record to this session's witness trace (item 169 instrument). Never raises.
+
+    Re-enabled from `d3e5296` (item 164's instrument, removed in `960dcd9`), prompt half only.
+    Lives beside the state file, under the OS temp dir: untracked, never committed. It records
+    payload KEY NAMES, small scalar metadata and the prompt's leading marker, never prompt text.
+    """
+    try:
+        path = state_path(session_id, env).with_suffix(".trace.jsonl")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        record = {"event": event, "at": round(time.time(), 3), **fields}
+        with path.open("a", encoding="utf-8", newline="\n") as handle:
+            handle.write(json.dumps(record, default=str) + "\n")
+    except Exception:
+        return
+
+
+def payload_trace_fields(payload: Mapping[str, Any]) -> dict[str, Any]:
+    """Key names, small scalar metadata and the leading marker of `prompt`, never its text."""
+    prompt = payload.get("prompt")
+    head = ""
+    length = 0
+    if isinstance(prompt, str):
+        marker = _LEADING_MARKER_RE.match(prompt.lstrip())
+        head = marker.group(0) if marker else "(text)"
+        length = len(prompt)
+    meta = {
+        key: value
+        for key, value in payload.items()
+        if key not in _TRACE_SKIP_KEYS
+        and isinstance(value, str | int | float | bool | dict)
+        and len(json.dumps(value, default=str)) <= 200
+    }
+    # Tag NAMES (never attributes or text) in the first 200 characters, and how much text comes
+    # before the first one: a turn that opens with a fixed sentence and then a tag (a subagent
+    # hand-back, observed 2026-12-21 as `(text)`) is told apart by its tags, not its words.
+    window = prompt[:200] if isinstance(prompt, str) else ""
+    tags = [m.group(1) for m in _TAG_NAME_RE.finditer(window)]
+    first = _TAG_NAME_RE.search(window)
+    return {
+        "keys": sorted(payload),
+        "prompt_head": head,
+        "prompt_len": length,
+        "head_tags": tags[:8],
+        "chars_before_first_tag": first.start() if first else None,
+        "non_human": is_non_human_prompt(prompt if isinstance(prompt, str) else ""),
+        "meta": meta,
+    }
 
 
 def _load_state(path: Path) -> dict[str, Any]:

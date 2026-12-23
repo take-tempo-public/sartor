@@ -19,3 +19,7 @@ Owner decision 4: option 1, no dependency. Re-read the primary pages and record 
 ## Updates
 
 ### 2026-10-20 -- filed during docs/eval-redesign-decisions
+
+### 2026-12-23 -- the sitting's pick `a1-later`, recorded (run `a2-guards`)
+
+The owner, question dialog, 2026-12-21, on the pick `a1-later` ("All four before the alpha"): "Yes, items 187 to 190 (Recommended)". So items 187, 188, 189 and 190 are all wanted before the alpha (run J). No status change.

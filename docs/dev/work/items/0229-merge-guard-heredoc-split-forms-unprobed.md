@@ -3,7 +3,7 @@ schema = 1
 id = 229
 kind = "item"
 title = "Merge guard: other ways to split a command across heredoc lines were left unprobed when item 211 closed"
-status = "watching"
+status = "closed"
 decision_owner = "agent"
 branches = ["chore/a3-frozen-lines-migration"]
 refs = [
@@ -11,6 +11,11 @@ refs = [
   "docs/dev/work/items/0211-merge-guard-heredoc-line-continuation-hides-an-expansion.md",
 ]
 summary = "Item 211 closed with three heredoc split forms unprobed and the `git -C $DIR` row untraced; carried here."
+resolution = "The seventh over-block (a heredoc only cat or tee reads, whose text holds a git merge line) is accepted as a limit and listed in docs/dev/tooling.md with its way round; every true positive still blocks."
+verified_by = [
+  "tests/test_merge_guard_heredoc_forms.py",
+  "docs/dev/diagnosis/run-a2-guards/heredoc229.md",
+]
 ```
 
 Filed 2026-12-15 by unit a3-2 of run `loop-2026-12-15`. Item 211 is closed, and its resolution says "Three other
@@ -59,3 +64,7 @@ item's forms and the over-block together, on a throwaway repository, then applie
 over-block only if every true positive still blocks and no split form newly passes; otherwise accept it as a limit** and
 document it in `docs/dev/tooling.md`, "What `block-merge-to-main` refuses that is harmless", beside the sixth. Until then it
 is neither accepted nor fixed; write such text with the Edit or Write tool. No status change.
+
+### 2026-12-23 -- closed (run `a2-guards`, close-out)
+
+Closed by the owner, question dialog, 2026-12-23: "Close all four (Recommended)". The outcome is a documented limit, not a narrower guard: the owner's "accept the over-block as a limit" of 2026-12-21, after three rounds of ways past. An eighth harmless refusal met in unit `record206` (a read-only loop over `git merge-base` with positional parameters and the word "merge" in an `echo`) is filed on its own item at this close-out. Evidence: `docs/dev/diagnosis/run-a2-guards/heredoc229.md`.
