@@ -3,9 +3,9 @@ schema = 1
 id = 178
 kind = "item"
 title = "The wiki cite check passes a line cite whose content moved: it checks only that the line exists"
-status = "watching"
+status = "open"
 decision_owner = "agent"
-branches = ["chore/wiki-checkpoint-pass"]
+branches = ["chore/wiki-checkpoint-pass", "chore/run-a3-commit-gate"]
 refs = [
   "scripts/wiki_cites.py",
   "docs/wiki/log.md",

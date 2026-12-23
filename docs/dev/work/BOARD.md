@@ -2,7 +2,7 @@
 
 Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-edited. Regenerate with `python -m scripts.work_items board --write`.
 
-**Open 9 / 10 ceiling** | Blocked 27 | Deferred 13 | Watching 41 | Epics 7 | Closed 159
+**Open 10 / 10 ceiling** | Blocked 27 | Deferred 13 | Watching 40 | Epics 7 | Closed 159
 
 ## Open
 
@@ -10,6 +10,7 @@ Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-e
 - **105** -- Corpus import produced bullets and skills but no education entries (`agent`) -- Built: the import stores education for review. Open PR; a measured side effect on roles awaits the owner.
 - **145** -- Stdlib launcher (doctor/install/up/down/status/logs/update/open) + per-OS pushbutton wrappers (`agent`) -- Owner pre-launch requirement (2026-08-16), unfiled till now: stdlib launcher, two backends, per-OS one-click wrappers.
 - **177** -- Repo defects and gaps found while sweeping memory for item 7 (`agent`) -- Sweep found a threaded-server contradiction, a wrong gate.py item path, README min_* claims and stale counts.
+- **178** -- The wiki cite check passes a line cite whose content moved: it checks only that the line exists (`agent`) -- wiki_cites passed 4 line cites that no longer pointed at their claim; 17 bare line cites remain allowed.
 - **224** -- A PR stacked on another branch gets no required checks, and its automatic move to main starts none; ci_wait then errors (exit 2) (`user`) -- PR on another branch gets no CI; its move to main starts none, so ci_wait exits 2. Close and reopen starts it.
 - **236** -- PR #264's review findings: update_education flags, split import counts, institution cap, seeded-school duplicate (`agent`) -- PR #264's four review findings; three fixed in run loop-2026-12-18, the seeded-school duplicate open.
 - **247** -- "A hook refusal stops the unit" disagrees with how units meet guards whose way through is a doc write or a different tool (`user`) -- A hook refusal stops the unit, but units take a hook's named way through; an interim rule stands until a sitting.
@@ -76,7 +77,6 @@ Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-e
 - **92** -- generator.emit_bullet bypasses run-proto typography — bullets inherit no template fonts at all (`agent`) -- Bullets bypass the run-proto path, so no captured template typography (size/bold/font) applies to them.
 - **168** -- Measure the Sonnet 5 wiki auditor against the Haiku one it replaced: catch counts and cost per pass (`agent`) -- The auditor moved to Sonnet 5 on a measured miss rate, but its own catch rate and cost per pass are unmeasured.
 - **169** -- Non-human prompt shapes the witness has not seen (scheduled wakeup, cron, usage-limit resume) still arm the pause (`agent`) -- Only a <task-notification> prompt is exempt from arming; other injected turns, not yet observed, still arm it.
-- **178** -- The wiki cite check passes a line cite whose content moved: it checks only that the line exists (`agent`) -- wiki_cites passed 4 line cites that no longer pointed at their claim; 17 bare line cites remain allowed.
 - **206** -- There is no way to correct a record without rewriting it (`user`) -- Records are never rewritten, yet item 129 needed a correction and got a one-time edit. Owner wants a standing way.
 - **228** -- Profile and run-state on the page: a handle a new run leaves set, and three gaps in the profile browser tests (`agent`) -- A new run keeps _composeApplicationId; the profile browser tests have three declared gaps.
 - **230** -- The call-log rejection field: an untested keyless row, unverified subkey coverage, and a nameless validator error (`agent`) -- Item 203's rejection field: no test for a keyless row, unchecked subkey coverage, no guard name on a ValueError.
