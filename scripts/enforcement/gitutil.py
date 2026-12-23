@@ -96,7 +96,35 @@ def staged_files(diff_filter: str = "ACM", pathspec: str | None = None) -> list[
 
 
 class StagedReadError(RuntimeError):
-    """`staged_blobs` could not read git's answer; what was not read was not checked."""
+    """git's answer about the index could not be read; what was not read was not checked."""
+
+
+def staged_changes(cwd: str | None = None) -> list[str]:
+    """Every path this commit itself adds, changes or deletes, repo-root-relative.
+
+    For a rule about *which* files a commit touches, where `staged_files` serves one that reads
+    their content: a deletion counts, a rename is its old name and its new one, and `-z` keeps a
+    name outside ASCII as it is. While a merge is being concluded, a path staged exactly as the
+    other side has it is left out: that side changed it, not this branch. Raises
+    `StagedReadError` when git fails, so a failed read is never an empty commit.
+    """
+    listing = ["diff", "--cached", "--name-only", "-z", "--no-renames"]
+
+    def names(*against: str) -> list[str]:
+        result = _run([*listing, *against], cwd=cwd)
+        if result.returncode != 0:
+            raise StagedReadError(result.stderr.strip()[:200] or "git diff failed")
+        return [name for name in result.stdout.split("\0") if name]
+
+    try:
+        changed = names()
+        merging = _run(["rev-parse", "--verify", "--quiet", "MERGE_HEAD"], cwd=cwd)
+        if not changed or merging.returncode != 0:
+            return changed
+        ours = set(names("MERGE_HEAD"))
+    except OSError as exc:
+        raise StagedReadError("git could not be started") from exc
+    return [name for name in changed if name in ours]
 
 
 _GITLINK_MODE = "160000"  # a submodule entry: its id names a commit in another repository

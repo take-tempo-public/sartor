@@ -28,6 +28,11 @@ Two deliberate departures from `require_evidence_before_fix.py`, both load-beari
   live. Schema and contract changes are normally `feat/*` or `chore/*`; gating on
   `fix/*` would miss the common case entirely.
 
+**At `git commit` too (item 50).** `git_precommit_check` asks this same `decide` about every
+path the commit changes, for any tool that commits in a clone with `core.hooksPath` set. It
+judges a finished change: it proves the dossier is there, not that it was written first, and it
+reads the dossier from the working tree, so one left unstaged passes.
+
 Exemptions, each load-bearing:
 - `docs/dev/blast-radius/**` — **the dossier lives here.** Block it and the guard
   forbids its own remedy. This exempts the branch's own dossier; note the classifier
@@ -55,6 +60,7 @@ from scripts.enforcement.blast_radius import Surface, classify
 from scripts.enforcement.evidence import branch_slug, section, substantive
 from scripts.enforcement.gitutil import git_branch, repo_root
 from scripts.enforcement.guards.result import GuardResult
+from scripts.enforcement.path_rules import judge_commit
 
 BLAST_RADIUS_DIR = "docs/dev/blast-radius"
 
@@ -162,8 +168,12 @@ def _message(surface: Surface, dossier: Path, repo_root: Path, exists: bool) -> 
     )
 
 
-def decide(file_path: str, env: Mapping[str, str]) -> GuardResult:
-    """Pure decision: may we edit `file_path` given the branch and its enumeration?"""
+def decide(file_path: str, env: Mapping[str, str], branch: str | None = None) -> GuardResult:
+    """Pure decision: may we edit `file_path` given the branch and its enumeration?
+
+    `branch` is for a caller that already knows it (`path_rules`); without it, the branch of the
+    checkout holding the file is looked up.
+    """
     norm_path = (file_path or "").replace("\\", "/")
     if not norm_path:
         return GuardResult.allow()
@@ -177,10 +187,11 @@ def decide(file_path: str, env: Mapping[str, str]) -> GuardResult:
     if surface is None:
         return GuardResult.allow()
 
-    directory = posixpath.dirname(norm_path) or "."
-    while directory not in ("/", ".") and not Path(directory).is_dir():
-        directory = posixpath.dirname(directory) or "."
-    branch = git_branch(directory)
+    if branch is None:
+        directory = posixpath.dirname(norm_path) or "."
+        while directory not in ("/", ".") and not Path(directory).is_dir():
+            directory = posixpath.dirname(directory) or "."
+        branch = git_branch(directory)
     # gitutil documents ""/"HEAD" as "don't know" (not a repo, detached HEAD, no git).
     # Never wedge the caller on an edge case -- mirrors require_feature_branch.py.
     if not branch or branch == "HEAD":
@@ -202,3 +213,8 @@ def claude_check(payload: dict[str, Any], env: Mapping[str, str] | None = None) 
         env = os.environ
     file_path = (payload.get("tool_input") or {}).get("file_path", "") or ""
     return decide(file_path, env)
+
+
+def git_precommit_check() -> GuardResult:
+    """git pre-commit adapter (cwd = the repository being committed to)."""
+    return judge_commit("require-consumer-enumeration", decide, git_branch("."))

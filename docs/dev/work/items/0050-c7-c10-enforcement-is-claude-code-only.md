@@ -3,15 +3,18 @@ schema = 1
 id = 50
 kind = "item"
 status = "deferred"
-blocked_on = "the governance-extraction decision, which waits on item 97 (blocked)"
+blocked_on = "the pull-request half: unit pr50 of run a3-commit-gate, the next unit"
 decision_owner = "user"
+branches = ["chore/run-a3-commit-gate"]
 title = "C-7 and C-10 are enforced by Claude Code hooks only - the clauses do not travel to other agents or an extracted governance package"
 refs = [
   "docs/governance/enforcement.md",
   "tests/test_enforcement_coverage.py",
   "scripts/enforcement/adapters/git_hook.py",
+  "scripts/enforcement/path_rules.py",
+  "tests/test_commit_time_dossier_rules.py",
 ]
-summary = "C-7 and C-10's guards are not routed by git_hook.py, so only Claude Code enforces them; prose binds other agents."
+summary = "C-7 and C-10's guards run at git pre-commit since 2026-12-23; the pull-request check is not built."
 ```
 
 Found 2026-08-05 on `feat/enforcement-first-governance`, by reading the adapters rather than
@@ -107,3 +110,14 @@ Quoted from `docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`, which qu
 - `a3-50-who` (round 3, "Round 3 picks, 2026-12-18"): "Required for everyone".
 - `a3-45` (round 3, "Round 3 picks, 2026-12-18", handoff line 45, the same check): "Commit-time check, plan-gate gap stated as a limit".
 - **Run:** A3 ("Items 50 and line 45: the two rules at `pre-commit` and in the pull-request check, required for everyone, with the limits stated"), per the revised run sequence ("The program as revised, 2026-12-18 (current)"). The doc's "The commit-time check as proposed" is a reading of code, not a build.
+
+### 2026-12-23 -- the local half is built (run `a3-commit-gate`, unit `commit50`, `chore/run-a3-commit-gate`)
+
+`require-evidence-before-fix` and `require-consumer-enumeration` now also run at git `pre-commit`: each guard's own
+`decide` judges every path the commit adds, changes or deletes (`scripts/enforcement/path_rules.py`). This also answers
+handoff line 45: a shell write to a tracked file is judged when it is staged. The limits are in
+`docs/governance/enforcement.md` §"Enforcement reach".
+
+The item stays `deferred`, now on the pull-request half (`a3-50-where`: "Both: local hook and pull-request check").
+That is the run's next unit, `pr50`, and the item closes there. The status was not moved to `open` in between: both
+halves are in one run and nothing would have read it.

@@ -17,6 +17,10 @@
 - **`scripts/enforcement/blast_radius.py`** (unit `govtext`), one new entry in `ACKNOWLEDGED_NOT_GATED`, for
   `scripts/enforcement/__init__.py`. `GATED`, `GATED_PREFIXES`, `FAN_IN_THRESHOLD` and `classify` do not change, so
   what the gate fires on does not change.
+- **`scripts/enforcement/gitutil.py`** (unit `commit50`), one new function, `staged_changes`: every path the commit
+  adds, changes or deletes, less what a merge brings in unchanged. **Additive only**: no existing function, signature
+  or constant changes. `staged_files` cannot serve: it drops deletions, quotes a name outside ASCII, gives `[]` when
+  git fails, and lists everything `main` changed when a merge is concluded by `git commit`.
 
 ---
 
@@ -56,6 +60,15 @@ Unit `commit58`, run at `348b2eab`. No gated surface; `fingerprint` is shared, s
 
 - `git grep -nE "\bfingerprint\(|latest_generated_fingerprint|read_ledger" -- '*.py'`: `scripts/verify_doc_template.py`
   and its test. `evals/annotation.py` has its own function of the same name.
+
+Unit `commit50`, run at `8fbe958b`:
+
+- `git grep -nE "gitutil" -- '*.py'`: the importers of the module, listed in rows 29 to 33 (`run_queue.py` and
+  `plan_gate.py` only name it in a comment). `staged_changes` had no hit, so the name was free.
+- `git grep -nE "(evidence_before_fix|consumer_enumeration)( import|\.decide)|import .*(evidence_before_fix|consumer_enumeration)" -- '*.py'`:
+  the callers of the two guards' `decide`, which gains an optional third argument. Three test files import a guard;
+  the Claude adapters load both by name and call `claude_check`.
+- `git grep -nE "git_precommit_check|git_hook\.main" -- '*.py'`: the users of the `pre-commit` route.
 
 ---
 
@@ -103,6 +116,20 @@ Unit `commit58`, consumers of `scripts/verify_doc_template.py` `fingerprint` and
 | 23 | `scripts/verify_doc_template.py` `main` | no change | `fingerprint(path)` now calls the new `fingerprint_bytes`; same value for the same file. |
 | 24 | `tests/test_verify_doc_template.py` | no change | Its CRLF and LF test pins the value's rule and passes unchanged. |
 | 25 | `scripts/enforcement/guards/block_stale_handoff_stamp.py` | new | The commit check: uses both functions, restates neither. |
+
+Unit `commit50`, consumers of `scripts/enforcement/gitutil.py` and of the two guards' `decide`:
+
+| # | Site | Decision | Rationale |
+|---|---|---|---|
+| 26 | `scripts/enforcement/gitutil.py` | update | Gains `staged_changes`. It raises `StagedReadError` when git fails, as `staged_blobs` does, so a caller cannot take a failed read for an empty commit. |
+| 27 | `scripts/enforcement/path_rules.py` | new | The loop over paths, in one place: both guards use it now, and `pr50` can use it for a pull request's files. |
+| 28 | `guards/require_evidence_before_fix.py`, `guards/require_consumer_enumeration.py` | update | `decide` takes an optional `branch`; without it, it looks the branch up as before. Each gains `git_precommit_check`. |
+| 29 | `adapters/claude_hook.py`, `claude_dispatcher.py`, `claude_context_hook.py`, `wiki_reminder_hook.py` | no change | They call `claude_check`, `git_branch` or `repo_root`; none changes. |
+| 30 | `guards/block_merge_to_main.py`, `block_personal_detail.py`, `block_record_rewrite.py`, `block_secrets.py`, `block_stale_handoff_stamp.py`, `require_feature_branch.py`, `route_security_lint.py`, `ruff_changed.py`, `validate_context.py` | no change | They keep the function they use; a deleted file has no content for them to read. |
+| 31 | `adapters/git_hook.py` | update | Routes both guards at `pre-commit`. |
+| 32 | `tests/test_evidence_gate.py`, `tests/test_consumer_enumeration_gate.py`, `tests/test_c12_disclosure_gate.py` | no change | They call `decide` with two arguments. |
+| 33 | `tests/test_commit_guards_item226.py`, `test_personal_detail_commit_guard.py`, `test_shared_commit_pattern.py` | no change | They use the existing functions. |
+| 34 | `tests/test_enforcement_coverage.py`, `docs/governance/enforcement.md`, `docs/dev/tooling.md`, `.githooks/README.md`, `.githooks/pre-commit`, `CONTRIBUTING.md` | update | They state which guards run at `pre-commit`. |
 
 ---
 
