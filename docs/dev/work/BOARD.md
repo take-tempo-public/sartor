@@ -2,7 +2,7 @@
 
 Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-edited. Regenerate with `python -m scripts.work_items board --write`.
 
-**Open 9 / 10 ceiling** | Blocked 28 | Deferred 13 | Watching 44 | Epics 7 | Closed 153
+**Open 9 / 10 ceiling** | Blocked 28 | Deferred 13 | Watching 43 | Epics 7 | Closed 154
 
 ## Open
 
@@ -69,7 +69,6 @@ Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-e
 - **72** -- Pipeline rows have no pending-proposals indicator -- the removed panel's pill has no equivalent (`user`) -- At-a-glance pending-review discoverability regressed -- count is still reachable in the detail modal, not on the row.
 - **74** -- refreshPipeline() refetches the entire cross-candidate roster on 7 trigger sites -- wider payload, no N+1, revisit if roster grows (`agent`) -- refreshApplications() (1 candidate) replaced by refreshPipeline() (whole roster) at 7 sites -- disclosed trade, no N+1.
 - **76** -- BOARD_DEFERRAL.md's declared field has no expiry bound -- an unbounded exemption, and the gap itself was undisclosed (`user`) -- declared is checked for presence only, never as a date -- the staleness exemption never expires on its own.
-- **77** -- Nothing asserts a UX test that can reach an LLM route actually calls install_llm_stubs -- third instance of this class (`agent`) -- pytest -m ux is documented LLM-free; nothing gates that each LLM-reachable UX test calls install_llm_stubs.
 - **78** -- Unattributed billed alice/draft_summary row in llm_calls.jsonl, 2026-07-28 -- source unresolved, leading hypothesis unverified (`user`) -- One alice/draft_summary billed row predates the fixed test and doesn't match its token shape -- source unresolved.
 - **80** -- Merging to main while a long-running PR is open goes stale under strict branch protection -- sequencing guidance, not a defect (`agent`) -- Dependabot merges staled Epic A's open PR under strict:true, costing an update-branch cycle plus ~6 min CI.
 - **84** -- Build the N=1 baseline of the proposed chain-orchestration pipeline, pending owner authorization (`user`) -- implementer->refuter->judge->closer as a Workflow script, N=1; provably >= robust as today's process per the design.
@@ -162,7 +161,7 @@ Build the eval redesign (design doc section 9): steps 1-10 are items 181-190, st
 - **197** -- The fabricated-specifics check skips non-bullet lines and false-flags a true derived tenure in a bullet (`agent`) -- compute_fabricated_specifics reads bullets only, and flags a true years figure derived from dates.
 - **209** -- The banned-phrase search marks down a letter for honestly naming a skill the candidate lacks (`user`) -- Grounding 2.50 with a banned-phrase hit, 4.77 without. Owner picked: search the résumé only and fix 4 cells. [blocked on: the owner's decision on the two trap cells (handoff run-loop-2026-12-17.md part 1 line 2)]
 
-## Closed (153)
+## Closed (154)
 
 - 1 -- Quality gate unrunnable by an agent in one shot (2026-07-28, chore/work-item-tracking: root cause found (real ~30min runtime, no mystery kill); -n auto lands for the non-UX tier in scripts/gate.py, cutting it substantially; UX-tier flakiness confirmed as this project's pre-existing, CI-accepted (--reruns 2) characteristic, not a new problem, and deliberately left un-parallelized.)
 - 2 -- Wordmark sweep owed on docs/wiki/ and docs/dev/reviews/ (Closed on the owner's pick a1-b-fixed: the wordmark lint excludes docs/wiki/ and docs/dev/reviews/ as this item required. The sweep itself stays opportunistic.)
@@ -208,6 +207,7 @@ Build the eval redesign (design doc section 9): steps 1-10 are items 181-190, st
 - 70 -- `tests/test_ux_stub_coverage.py`'s AST walker only matches `from web_infra import _get_client` -- a module-attribute form would evade it in either direction (minor, not exploitable today) (Accepted as a limit: the walker's blind spot (import web_infra + attribute access) is stated in its docstring (tests/test_ux_stub_coverage.py:67-69); no blueprint uses that form (grep, 2026-12-20).)
 - 73 -- PriorAppsPage.open_detail() coverage-mode shift -- four test files went from UI-click to direct-JS-invocation with zero diff (Accepted as a limit: open_detail() opens the detail modal by JS, not a click. Stated in its docstring (ui_pages/prior_apps.py) with the two tests that do click in; two stale docstrings that still described a click were corrected.)
 - 75 -- Retired roles reach the A3 draft_experience_summaries prompt -- frozen snapshot never intersected against live is_active (Both consumers of _build_experience_summary_targets (the A3 route and evals/corpus_drafting_probe.py) now pass a live active_exp_ids set (same query shape as the gap-fill lane's cand_exp_ids); the helper skips frozen-snapshot roles not in it, and the 'mirrors exactly' docstring was fixed in the same change, never alone. Diagnosis: docs/dev/diagnosis/retired-roles-a3-prompt.md.)
+- 77 -- Nothing asserts a UX test that can reach an LLM route actually calls install_llm_stubs -- third instance of this class (A runtime tripwire armed for every test under tests/ux/: a real LLM client built during a UX test holds no key, and any use of it fails the test at teardown. No test is classified by its source.)
 - 79 -- scripts/ci_wait.py crashed twice in one session on wrapper faults -- correct verdict, failed delivery, exit 2 indistinguishable from a real bug (Every gh read in ci_wait is tried 3 times, 5 s apart, before a fault counts; main sets stdout and stderr to UTF-8 with errors=replace.)
 - 81 -- wiki_freshness.py counts a deleted file as drift identically to a new one (Accepted as a limit: a deleted wiki-relevant path counts as drift until a coverage record lists it with blob null or the checkpoint moves past it. Stated in drift_count's docstring (scripts/wiki_freshness.py).)
 - 82 -- BOARD.md's header line mixes two different item populations across its four counts (Every status count in BOARD.md's header is now over every file (epics and their children included), so the five add up to the file count.)
