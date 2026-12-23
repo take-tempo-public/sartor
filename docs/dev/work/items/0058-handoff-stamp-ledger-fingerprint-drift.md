@@ -3,14 +3,21 @@ schema = 1
 id = 58
 kind = "item"
 title = "A handoff amended after its `generated` stamp blocks the next session, with nothing warning at authoring time"
-status = "watching"
+status = "closed"
 decision_owner = "user"
+branches = ["chore/run-a3-commit-gate"]
 refs = [
   "docs/dev/handoffs/epic-a-chain-design-corrections.md",
   "scripts/verify_doc_template.py",
   "docs/dev/prov/SPEC.md",
+  "scripts/enforcement/guards/block_stale_handoff_stamp.py",
 ]
 summary = "Handoff amended after its generated row; fingerprint and stamp both drift, and the next session hits a C-9 block."
+resolution = "2026-12-23, chore/run-a3-commit-gate (owner answer 5 at the run A3 sitting: refuse the commit). The git pre-commit hook refuses a staged handoff whose text is not what its newest generated row in the staged ledger records, or that has no such row."
+verified_by = [
+  "tests/test_handoff_stamp_guard.py::TestADriftedHandoffIsRefused",
+  "tests/test_handoff_stamp_guard.py::TestHonestCommitsPass",
+]
 ```
 
 **Observed, 2026-08-08, at the start of `feat/corpus-polish`.** The incoming
@@ -80,3 +87,15 @@ Quoted from `docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`, which qu
 - `a1-b-limits` (round 1, "The owner's picks, 2026-12-18"): "Show me each first". Each limit became its own card in round 2. This item is on the card's list ("Accept as documented limits").
 - Its round 2 card (round 2, "Round 2 picks, 2026-12-18", "Limits, one by one"): "Fix before the alpha".
 - **Run:** A3 ("58's warning"), per the revised run sequence ("The program as revised, 2026-12-18 (current)").
+
+### 2026-12-23 -- built and closed (run `a3-commit-gate`, unit `commit58`, `chore/run-a3-commit-gate`)
+
+The owner's answer at the sitting: "Refuse the commit (Recommended)". Both halves observed above are now checked:
+
+- The fingerprint: `block-stale-handoff-stamp`, at `pre-commit`, reads the staged handoff and the staged ledger.
+- The stamp's `commit=`: `--event generated` refuses one that is not `HEAD` or an ancestor of it (unit `stamp44`).
+  An old ancestor still passes, so a stamp that is behind its text, as `d9c9f6f` was, is not caught by that check.
+
+The hook binds a clone with `core.hooksPath` set, for any tool. The two gaps added on 2026-12-15 (an ambiguous
+8-character stamp; the registry's wording about verbatim sections) are not changed by this and stay as written there.
+Evidence: `docs/dev/diagnosis/run-a3-commit-gate/commit58.md`.

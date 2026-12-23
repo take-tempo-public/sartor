@@ -2,7 +2,7 @@
 
 Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-edited. Regenerate with `python -m scripts.work_items board --write`.
 
-**Open 9 / 10 ceiling** | Blocked 27 | Deferred 13 | Watching 40 | Epics 7 | Closed 160
+**Open 9 / 10 ceiling** | Blocked 27 | Deferred 13 | Watching 39 | Epics 7 | Closed 161
 
 ## Open
 
@@ -56,7 +56,6 @@ Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-e
 - **23** -- analyzer.py split (prompts.py + client.py seams) - design-first, deferred (`user`) -- PX-52, WATCH: extract prompts.py/client.py when prompt work next opens the file, not a standalone refactor.
 - **51** -- Flake-rate budget gate: report --check against a committed threshold (`agent`) -- flake_rates.py is an instrument, not a gate; report --check against a committed budget is a named, unbuilt successor.
 - **52** -- Gate-window gap: post-gate artifacts (handoffs, staged modes, amends) are never re-gated against the final committed tree (`user`) -- The tree that lands is never the tree the gate examined; class study documents 6 instances + candidate mechanisms.
-- **58** -- A handoff amended after its `generated` stamp blocks the next session, with nothing warning at authoring time (`user`) -- Handoff amended after its generated row; fingerprint and stamp both drift, and the next session hits a C-9 block.
 - **59** -- A corpus role card shows two different summary editors — the legacy denormalized field and the canonical variants section (`user`) -- A role card offers two summary editors: the legacy Experience.summary cache and the canonical variants section.
 - **61** -- Migration "upgrade adds column X" tests never execute op.add_column — revision 0001 is create_all against the live models (`agent`) -- Stopping the chain at N-1 yields today's full schema, so the guard skips and the ADD path goes unexercised.
 - **63** -- `body.cb-busy` has no CSS rule — `_setBusy` blocks no input anywhere in the app despite its "don't navigate away" copy (`user`) -- `_setBusy` adds `body.cb-busy`, but no rule matches it — the busy banner is cosmetic, not blocking.
@@ -157,7 +156,7 @@ Build the eval redesign (design doc section 9): steps 1-10 are items 181-190, st
 - **197** -- The fabricated-specifics check skips non-bullet lines and false-flags a true derived tenure in a bullet (`agent`) -- compute_fabricated_specifics reads bullets only, and flags a true years figure derived from dates.
 - **209** -- The banned-phrase search marks down a letter for honestly naming a skill the candidate lacks (`user`) -- Grounding 2.50 with a banned-phrase hit, 4.77 without. Owner picked: search the résumé only and fix 4 cells. [blocked on: the owner's decision on the two trap cells (handoff run-loop-2026-12-17.md part 1 line 2)]
 
-## Closed (160)
+## Closed (161)
 
 - 1 -- Quality gate unrunnable by an agent in one shot (2026-07-28, chore/work-item-tracking: root cause found (real ~30min runtime, no mystery kill); -n auto lands for the non-UX tier in scripts/gate.py, cutting it substantially; UX-tier flakiness confirmed as this project's pre-existing, CI-accepted (--reruns 2) characteristic, not a new problem, and deliberately left un-parallelized.)
 - 2 -- Wordmark sweep owed on docs/wiki/ and docs/dev/reviews/ (Closed on the owner's pick a1-b-fixed: the wordmark lint excludes docs/wiki/ and docs/dev/reviews/ as this item required. The sweep itself stays opportunistic.)
@@ -196,6 +195,7 @@ Build the eval redesign (design doc section 9): steps 1-10 are items 181-190, st
 - 54 -- agents/git-flow.md cites hooks at the retired .claude-plugin/hooks/ path (2026-10-03, chore/agent-doc-drift: agents/git-flow.md was already corrected on main (line 23 cites hooks/bash-dispatcher.sh; no .claude-plugin/hooks reference remains). The same retired path was still live in SECURITY.md (route-security-lint section) and is fixed there. A test now fails if any subagent definition or SECURITY.md names the retired path.)
 - 55 -- Ledger event vocabulary has drifted from docs/dev/prov/SPEC.md without amendment (2026-10-14, fix/recurrence-guardrails. docs/dev/prov/SPEC.md section 3 now names compacted and plan-archived, their fields, and where a hook-originated receipt goes, under a C-10 dossier (docs/dev/blast-radius/recurrence-guardrails.md). A scan test makes the next hook-emitted event without a SPEC entry fail.)
 - 56 -- Plan retirement half-completes on main: empty archive dir created, pointer files survive, stale approval stays live (plan_gate.retire removes the approval pointers before any archive work, so a retire killed midway leaves no live approval.)
+- 58 -- A handoff amended after its `generated` stamp blocks the next session, with nothing warning at authoring time (2026-12-23, chore/run-a3-commit-gate (owner answer 5 at the run A3 sitting: refuse the commit). The git pre-commit hook refuses a staged handoff whose text is not what its newest generated row in the staged ledger records, or that has no such row.)
 - 60 -- Corpus count reads "0 experiences" while retired cards render, when every role is retired and Show retired is ticked (The count appends ' · N retired' when the list shows retired roles (static/app.js _corpusLiveCountText).)
 - 62 -- A scroll-creep xfail flips to xpass between runs — nondeterministic, currently invisible because the marker is non-strict (The two non-strict xfail instruments are removed and one strict test replaces them (chore/scroll-creep-xfail-counts, 2026-12-13). The review found both read the page's scroll limit (194), not their baseline of 300, and found that an explicit scroll made from an ordinary task during the wizard's smooth scroll did not hold; static/app.js now applies such a scroll once more in the next animation frame. Not covered by this close: why the old first instrument failed on CI was never observed; only Chromium, and only one position in the frame, was measured; a person's own wheel or touch scroll was not examined.)
 - 65 -- The wiki freshness counter measures "files changed since checkpoint", not "coverage current" — a scoped pass can never honestly advance it (Option 1, built under item 98: the gate counts the paths no coverage record inspected at their current content, not commit distance.)

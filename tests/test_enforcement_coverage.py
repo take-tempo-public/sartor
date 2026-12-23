@@ -45,6 +45,7 @@ _BINDS_NON_CLAUDE_AGENTS: dict[str, bool] = {
     "block_record_rewrite": True,  # item 206; the gate runs the same rules over the
     # branch's commits for everyone (tests/test_record_rules.py)
     "block_secrets": True,  # also the CI backstop (ci_backstop.py) — the widest reach here
+    "block_stale_handoff_stamp": True,  # item 58; git pre-commit only, no Claude Code adapter
     "require_feature_branch": True,
     "route_security_lint": True,
     "ruff_changed": True,

@@ -52,6 +52,11 @@ Unit `govtext`, run at `17680311`:
 - `git grep -nE "from scripts\.enforcement import|import scripts\.enforcement\b" -- '*.py'`: the importers of the
   package, and `_non_test_fan_in()` from the audit test, which gives `scripts/enforcement/__init__.py` **7**.
 
+Unit `commit58`, run at `348b2eab`. No gated surface; `fingerprint` is shared, so its users were listed:
+
+- `git grep -nE "\bfingerprint\(|latest_generated_fingerprint|read_ledger" -- '*.py'`: `scripts/verify_doc_template.py`
+  and its test. `evals/annotation.py` has its own function of the same name.
+
 ---
 
 ## Consumers
@@ -90,6 +95,14 @@ Unit `govtext`, consumers of `scripts/enforcement/blast_radius.py`:
 | 20 | `scripts/enforcement/guards/block_record_rewrite.py` (its `record_rules` import) | update | Run A2 respelled this import only to stay at 7 (`docs/dev/diagnosis/run-a2-guards/record206.md`, "A repair after the first full gate"). With the package classified, the import goes back to the form its sibling guards use, and the count is 8. Same module object, no behavior change. |
 | 21 | `scripts/enforcement/guards/require_consumer_enumeration.py` (imports `Surface`, `classify`) | no change | `classify` never reads `ACKNOWLEDGED_NOT_GATED`. |
 | 22 | `scripts/flake_rates.py`, `docs/governance/enforcement.md`, `AGENTS.md`, `CLAUDE.md`, `docs/dev/AGENT_HANDOFF_TEMPLATE.md` | no change | Name the registry or its threshold; none lists the acknowledged entries. |
+
+Unit `commit58`, consumers of `scripts/verify_doc_template.py` `fingerprint` and `latest_generated_fingerprint`:
+
+| # | Site | Decision | Rationale |
+|---|---|---|---|
+| 23 | `scripts/verify_doc_template.py` `main` | no change | `fingerprint(path)` now calls the new `fingerprint_bytes`; same value for the same file. |
+| 24 | `tests/test_verify_doc_template.py` | no change | Its CRLF and LF test pins the value's rule and passes unchanged. |
+| 25 | `scripts/enforcement/guards/block_stale_handoff_stamp.py` | new | The commit check: uses both functions, restates neither. |
 
 ---
 

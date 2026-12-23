@@ -62,6 +62,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import io
 import json
 import os
 import re
@@ -239,7 +240,13 @@ def fingerprint(path: Path) -> str:
     """Content fingerprint, newline-normalized so it is stable across a
     platform's line-ending checkout behavior (e.g. Windows `core.autocrlf`)
     and matches the LF-normalized bytes git stores in the object database."""
-    return hashlib.sha256(path.read_text(encoding="utf-8").encode("utf-8")).hexdigest()[:12]
+    return fingerprint_bytes(path.read_bytes())
+
+
+def fingerprint_bytes(data: bytes) -> str:
+    """`fingerprint` of content that is not a file, such as a staged version git handed over."""
+    text = io.TextIOWrapper(io.BytesIO(data), encoding="utf-8").read()  # folds CRLF and CR
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()[:12]
 
 
 def section_line_limits(content: str, headings: list[Heading]) -> dict[int, int]:
