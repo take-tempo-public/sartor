@@ -377,7 +377,9 @@ selector) — and **decide-and-document each site before the first edit.**
    stop and look**: a test needed a retry, or the UX tier's pre-drain report
    shows a stall outside the tests that stall on purpose (charter C-7 rule 3 —
    do not merge on it reflexively), **1** a failing required check plus its log
-   tail, **8** the deadline expiring, **2** a wrapper error. Two hand-rolled
+   tail, **4** a pull request whose base is not `main`, so no required check
+   will ever report on it: not green, and nothing is watched, **8** the
+   deadline expiring, **2** a wrapper error. Two hand-rolled
    30-minute watches once ran to completion emitting *nothing* while a required
    check was already red — that silence is the failure this replaces.
    **Pushing is outward-facing on a public repo:** state what will become

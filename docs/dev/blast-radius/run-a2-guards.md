@@ -120,6 +120,31 @@ two names every Edit|Write roster carries).
 
 ---
 
+### Unit exit4docs (item 224): `docs/dev/AGENT_HANDOFF_TEMPLATE.md`, step 4's list of `ci_wait` exits
+
+The change: one clause, the same words in both copies, added to the list of exits in close-out step 4:
+`**4** a pull request whose base is not \`main\`, so no required check will ever report on it: not green, and
+nothing is watched`. The owner approved it on 2026-12-21 (item 224's Updates; the brief's unit 10). The words follow
+`scripts/ci_wait.py:123, 131, 632-638` (`EXIT_BASE_NOT_MAIN`, "NOT GREEN - base is not main").
+
+Searches, 2026-12-23: `git grep -n -I -l "ci_wait"` outside the record folders (37 files);
+`git grep -n -I "8 the deadline\|exit 8\b"`; `git grep -n -I "AGENT_HANDOFF_TEMPLATE" -- scripts tests`.
+
+| # | Consumer | What it reads | Decision |
+|---|---|---|---|
+| 34 | `docs/dev/AGENT_HANDOFF_TEMPLATE.md:375-380` (verbatim close-out block, step 4) | the list of exits 0, 3, 1, 8, 2 | **Edit**: add exit 4 between 1 and 8. |
+| 35 | `docs/dev/maintainer-lane.md:79` (the canonical step 4) | the same list, worded a little longer | **Edit**: the same clause, the same place. |
+| 36 | `tests/test_close_out_copies_in_step.py` | step numbers 0 to 5 in both, and that each command the template's step gives is in the lane's step | No change: the clause adds no command (`main` is a code span whose first word is no tool). Run after the edit. |
+| 37 | `scripts/verify_doc_template.py` (`--event generated`, `--event consumed`) | a handoff's verbatim sections against the template **as it was at the handoff's own stamped commit** (`docs/dev/prov/SPEC.md` section 4) | No change. A handoff stamped before this commit is checked against the old text, so no merged handoff starts failing. This run's own handoff is written after the edit and reproduces the new text. |
+| 38 | every handoff under `docs/dev/handoffs/` generated from the template | a copy of the block | **Not edited**: records (and frozen by unit record206's guard). Covered by row 37. |
+| 39 | `tests/test_verify_doc_template.py:429, 456, 468, 557, 993`, `tests/test_n1_pipeline.py:692, 706` | the template's path, headings and verbatim markers | No change: no heading or marker moves. Run after the edit. |
+| 40 | `scripts/doc_lints.py:266`, `scripts/wiki_relevance.py:230`, `scripts/print_handoff_pointer.py:3` | the template's path | No change. `wiki_relevance` classes the template as wiki-relevant: the close-out's scoped wiki pass decides whether a page needs an edit. |
+| 41 | `docs/dev/run-unit-orientation.md:111-112` | its own list of `ci_wait` exits | No change: it already names exit 4 ("a base that is not `main`, so no CI will run"). |
+| 42 | `agents/git-flow.md:19`, `docs/dev/unattended-runs.md:86, 186, 279, 344`, `docs/dev/architecture.md:356` | `ci_wait` by name, or "exit 0" only | No change: none lists the exits. |
+| 43 | `scripts/ci_wait.py` module docstring, `tests/test_ci_wait.py`, `scripts/run_queue.py`, `tests/test_run_queue.py` | the code and its own drift test | No change: the code is the source the docs now follow. |
+
+Negative result: no other doc lists the exits (`git grep "8 the deadline"` finds the two copies only).
+
 ## Deferred
 
 - **`git -C <dir> commit` is matched but judged on the session's index**, not `<dir>`'s: `staged_files` takes no
