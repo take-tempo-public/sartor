@@ -825,10 +825,60 @@ class TestOtherModesStillReadTheWorkingTreeTemplate:
         assert repo.generate() == 1
         assert repo.last_event() == "failed"
 
-    def test_generated_does_not_need_a_stamp(self, repo: _Repo) -> None:
-        repo.write_doc(_handoff(None, rule=_REWORDED))
+
+class TestGeneratedChecksTheStampsCommit:
+    """`--event generated` refuses a stamp whose `commit=` cannot be the commit the doc
+    was written against (SPEC section 1): it must resolve and be `HEAD` or an ancestor
+    of it. The handoff text here matches today's template, so the stamp is the only
+    thing that can fail."""
+
+    def _refused(self, repo: _Repo, capsys: pytest.CaptureFixture[str]) -> str:
+        assert repo.generate() == 1
+        assert repo.last_event() == "failed"
+        return capsys.readouterr().err
+
+    def test_head_passes(self, repo: _Repo) -> None:
+        repo.write_doc(_handoff(repo.with_template, rule=_REWORDED))
         assert repo.generate() == 0
         assert repo.last_event() == "generated"
+
+    def test_an_ancestor_of_head_passes(self, repo: _Repo) -> None:
+        """A handoff validated again after its own commit names an older commit."""
+        repo.write_doc(_handoff(repo.with_template, rule=_REWORDED))
+        _git(["commit", "-q", "--allow-empty", "-m", "later"], cwd=repo.root)
+        assert repo.generate() == 0
+
+    def test_a_commit_that_does_not_exist_fails(
+        self, repo: _Repo, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        repo.write_doc(_handoff("deadbeefdeadbeef", rule=_REWORDED))
+        err = self._refused(repo, capsys)
+        assert "deadbeefdeadbeef" in err
+        assert "cannot be resolved" in err
+
+    def test_a_commit_on_another_line_of_history_fails(
+        self, repo: _Repo, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        _git(["checkout", "-q", "-b", "side"], cwd=repo.root)
+        _git(["commit", "-q", "--allow-empty", "-m", "side"], cwd=repo.root)
+        side = _git(["rev-parse", "--short", "HEAD"], cwd=repo.root)
+        _git(["checkout", "-q", "main"], cwd=repo.root)
+        repo.write_doc(_handoff(side, rule=_REWORDED))
+        err = self._refused(repo, capsys)
+        assert side in err
+        assert "not HEAD or an ancestor" in err
+
+    @pytest.mark.parametrize("commit", [None, "PENDING"], ids=["no stamp", "placeholder"])
+    def test_a_doc_naming_no_usable_commit_fails(
+        self, repo: _Repo, capsys: pytest.CaptureFixture[str], commit: str | None
+    ) -> None:
+        """`consumed` blocks such a doc, so it must not pass at its writing."""
+        repo.write_doc(_handoff(commit, rule=_REWORDED))
+        assert "provenance stamp" in self._refused(repo, capsys)
+
+    def test_no_event_mode_does_not_look_at_the_stamp(self, repo: _Repo) -> None:
+        repo.write_doc(_handoff("deadbeefdeadbeef", rule=_REWORDED))
+        assert repo.run() == 0
 
 
 class TestTheLimitIsTheOneInForceWhenTheDocWasWritten:

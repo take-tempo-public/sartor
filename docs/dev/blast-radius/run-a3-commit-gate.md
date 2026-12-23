@@ -11,6 +11,9 @@
 - **`docs/wiki/SCHEMA.md`** (unit `cites178`), §"Page conventions", the "Grounding for code claims" bullet only. It
   says a bare line cite is "ratcheted (existing ones are listed per page and may only go down)". The unit empties
   that list, so the bullet has to say a bare line cite fails. No other rule in the file changes.
+- **`docs/dev/prov/SPEC.md`** (unit `stamp44`), sections 3 and 4 only. Section 3 defines the `generated` and `failed`
+  events by what the check covers, and the check now also covers the stamp's `commit=`. Section 1's meaning of
+  `commit=`, the stamp's fields, the event names and the row's fields do not change.
 
 ---
 
@@ -28,6 +31,16 @@ Run at `0268055b`, over the whole tree:
 - `git grep -n "wiki/SCHEMA" -- '*.py' '*.yml' '*.mjs' '*.json'`: eight hits. None parses the bullet: `blueprints/assistant.py`,
   `wiki_reminder_hook.py` and `wiki_freshness.py` name the file in comments, `blast_radius.py` gates it, and the
   tests use its path.
+
+Unit `stamp44`, run at `64d538d1`:
+
+- `git grep -n "prov/SPEC"` over `*.py`, `*.mjs`, `*.yml` and `*.md`, and `git grep -n "event generated"`: the readers
+  of the SPEC and the callers of the check.
+- `git grep -ln "verify_doc_template"` over code: only `tests/test_verify_doc_template.py` and
+  `tests/test_wiki_freshness_gate.py` import it.
+- Every committed handoff's stamp, tested with `git merge-base --is-ancestor <commit> HEAD`: one stamped handoff fails,
+  `scroll-flake-ci-data-rerun-policy.md`, stamped `commit=PENDING`.
+- Every doc with a `generated` ledger row: 209, one of them outside `docs/dev/handoffs/`.
 
 ---
 
@@ -47,11 +60,26 @@ Run at `0268055b`, over the whole tree:
 | 10 | The five pages with line cites (`diagnostics-console`, `document-rendering`, `education-degree-field-rendering`, `governance-extraction`, `route-surface`) | update | Every line cite becomes a symbol or heading cite. |
 | 11 | `scripts/enforcement/blast_radius.py:110`, `scripts/wiki_relevance.py`, `scripts/wiki_freshness.py`, `blueprints/assistant.py` | no change | Name the path or the audience rules, not the cite rule. |
 
+Unit `stamp44`, consumers of `docs/dev/prov/SPEC.md` and of `--event generated`:
+
+| # | Site | Decision | Rationale |
+|---|---|---|---|
+| 12 | `scripts/verify_doc_template.py` `main`, `check_stamp_commit` | update | The mechanism. `consumed` and the no-event mode are not changed. |
+| 13 | `tests/test_verify_doc_template.py` | update | `test_generated_does_not_need_a_stamp` pinned the old rule and is replaced by the new tests. |
+| 14 | `tests/test_wiki_freshness_gate.py` (calls `main`) | no change | No event is passed, so the stamp is not checked. |
+| 15 | `.claude/workflows/n1-baseline.mjs`, `docs/dev/AGENT_HANDOFF_TEMPLATE.md`, `docs/dev/maintainer-lane.md` | no change | Each says to stamp per section 1 and to fix the doc on `failed`. Still true. |
+| 16 | `tests/test_ledger_spool.py` (reads the SPEC) | no change | Looks for the hook-written event names, which stay. |
+| 17 | `docs/dev/ledger/README.md`, `docs/dev/work/SCHEMA.md`, `docs/governance/charter.md`, `scripts/work_items.py`, `scripts/enforcement/ledger_spool.py`, `scripts/enforcement/blast_radius.py` | no change | Cite the SPEC for the schema or the consume rule; neither changes. |
+| 18 | The 209 docs already generated | no change | `generated` is not run on them again. |
+
 ---
 
 ## Deferred
 
 - `docs/wiki/log.md` and items 166 and 178 keep their old wording about the ratchet: they are records.
+- `--event generated` does not read the template at the stamp's commit, so a branch that stamps a handoff before
+  committing its own template edit still passes `generated` and blocks on `consumed` (SPEC section 4, stated limits).
+  The run's plan fixes the check as "resolve and be `HEAD` or an ancestor".
 
 ---
 
@@ -60,3 +88,5 @@ Run at `0268055b`, over the whole tree:
 - `tests/test_wiki_cites.py::TestTheRealTree` runs the check over every shipped page, so a line cite left on any page
   fails the gate and names the page and line.
 - `git grep ALLOWED_LINE_CITES` after the change must hit records only.
+- Unit `stamp44`: `tests/test_verify_doc_template.py::TestGeneratedChecksTheStampsCommit`, end to end on a throwaway
+  repository.

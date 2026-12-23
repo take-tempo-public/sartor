@@ -31,6 +31,8 @@ With `--event generated|consumed`, also appends a JSON-lines event to this
 session's ledger shard (`docs/dev/ledger/<session>.jsonl`):
 
   - `--event generated`: validation pass -> `generated`, fail -> `failed`.
+    It also checks the doc's provenance stamp: its `commit=` must resolve and
+    be `HEAD` or an ancestor of it (`check_stamp_commit`).
   - `--event consumed`: runs the two checks against the template **as it
     was at the commit the doc's provenance stamp names** (`commit=`), read
     with `git show`, so a template edit made after the doc was written does
@@ -385,6 +387,40 @@ def stamp_commit(doc_content: str) -> str | None:
     return None
 
 
+def check_stamp_commit(doc_content: str, repo_root: Path) -> list[str]:
+    """Errors when the stamp's `commit=` cannot be the commit the doc was written against.
+
+    SPEC section 1: that is "usually `HEAD` at generation time", so it must resolve and
+    be `HEAD` or an ancestor of it (a doc validated again after a later commit names an
+    ancestor). A doc naming no usable commit is refused too: `consumed` blocks it. One
+    git call. It cannot tell an older ancestor from the commit really written against.
+    """
+    commit = stamp_commit(doc_content)
+    if commit is None:
+        return [
+            "no provenance stamp with a hex commit= on the doc's first non-blank line; "
+            "stamp it with `git rev-parse --short HEAD`"
+        ]
+    result = subprocess.run(  # noqa: S603 - fixed argv, no shell; commit is hex-only
+        ["git", "merge-base", "--is-ancestor", commit, "HEAD"],  # noqa: S607 -- git on PATH
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        check=False,
+        cwd=repo_root,
+    )
+    if result.returncode == 0:
+        return []
+    if result.returncode == 1:
+        return [
+            f"the stamp's commit {commit} is not HEAD or an ancestor of it, so the doc "
+            "was not written against it on this branch"
+        ]
+    reason = (result.stderr.strip().splitlines() or ["git merge-base failed"])[0]
+    return [f"the stamp's commit {commit} cannot be resolved ({reason})"]
+
+
 class TemplateUnavailableError(Exception):
     """The template a consumed doc was written under could not be read.
 
@@ -550,6 +586,8 @@ def main(argv: Sequence[str] | None = None, *, repo_root: Path = _REPO_ROOT) -> 
     else:
         errors = validate(doc_content, template_content)
         errors.extend(check_generated_lines(doc_content, template_content, repo_root))
+        if args.event == "generated":
+            errors.extend(check_stamp_commit(doc_content, repo_root))
 
     if args.event is None:
         if errors:
