@@ -61,4 +61,4 @@ are UTC where they follow a ledger timestamp; the owner's local date for the clo
 
 ## Left for the owner
 
-Listed in full in the handoff, `docs/dev/handoffs/chore-run-a2-guards.md`, part 1.
+Listed in full in the handoff, `docs/dev/handoffs/run-a2-guards.md`, part 1.
