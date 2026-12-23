@@ -127,3 +127,20 @@ applies. See "The stop" below. Nothing here is to be relied on as finished.
 The three ledger diffs and, from them, the rule as built or a changed rule (red-first); the `f1fdfa42` question; a
 mutation check of `record_rules.py`; the hook receipts on a throwaway repository; item 206's Updates and status;
 recording the sitting's answer 5 on item 206.
+
+## Three weaknesses an automated review found after the commit (2026-12-23), not fixed
+
+An automated security review of commit `44ce29c3` reported these. Each was read against the code and is real. None
+is fixed: the unit is stopped, so they join "Left to do" for its resumption, red-first.
+
+1. **Letter case on Windows** (`block_record_rewrite.decide`). The path filter and `frozen_class` compare case
+   exactly; the filesystem does not. An Edit to `docs/dev/HANDOFFS/x.md` writes the frozen file and the Edit|Write
+   guard allows it. The pre-commit check and the gate's branch check read git's own tracked path, so the rewrite is
+   still refused before a merge; the early refusal is what is lost.
+2. **The changelog rule checks only the tail** (`record_rules.judge`). Text added above the released section can end
+   in an open HTML comment or code fence, which hides released entries from a reader while their bytes are
+   unchanged, or can repeat a released version heading above the real one.
+3. **Two fail-open paths in the git reads** (`record_rules.merge_base`, `text_at`). A stale local `main` gives an old
+   merge-base, and a file `main` gained since then reads as the branch's own, so it is exempt (CI compares against a
+   fresh `origin/main`; a local run may not). And `text_at` returns "not there" for any git failure, so a failed
+   read exempts the file where it should be an error.

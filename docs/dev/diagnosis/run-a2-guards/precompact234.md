@@ -104,3 +104,17 @@ recorded in this repo. Without it the fix falls back to today's routing silently
 PreCompact payload's key names and whether a branch was read (`_trace_precompact`, names only, never values) to the
 witness trace beside its state file. This session's next compaction is the check; it is recorded here when it comes.
 Until then the fix is tested, not observed live.
+
+### Observed, 2026-12-23: it does
+
+This session's third compaction (ledger row `"ts": "2026-12-23T01:25:54Z"`, `"trigger": "auto"`) left this record in
+the witness trace:
+
+```
+{"event": "precompact", "at": 1797989154.396, "keys": ["custom_instructions", "cwd", "hook_event_name", "prompt_id", "scratchpad_dir", "session_id", "transcript_path", "trigger"], "own_branch_read": true}
+```
+
+The PreCompact payload carries `transcript_path`, and the hook read the session's own branch from it. The row was
+routed to `chore/run-a2-guards`, which is also the checkout, so this run shows the read working, not a row routed
+away from a different checkout: that case is covered by the tests and the replay of session `9d6a37fd` above, and
+has not been seen live.
