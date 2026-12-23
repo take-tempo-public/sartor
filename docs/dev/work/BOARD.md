@@ -2,7 +2,7 @@
 
 Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-edited. Regenerate with `python -m scripts.work_items board --write`.
 
-**Open 9 / 10 ceiling** | Blocked 29 | Deferred 13 | Watching 44 | Epics 7 | Closed 152
+**Open 9 / 10 ceiling** | Blocked 28 | Deferred 13 | Watching 44 | Epics 7 | Closed 153
 
 ## Open
 
@@ -33,7 +33,6 @@ Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-e
 - **240** -- Pending and retired skills still reach the prompt (`user`) -- build_context's Skill query has no is_active / is_pending_review filter, so unaccepted and retired skills reach the LLM. [blocked on: run D1 (product correctness), per the revised program; not started in run A1]
 - **241** -- The Edit drawer has no help bubble (`user`) -- #editDrawer is a settings-drawer that _initHelp would accept, but _HELP_REGISTRY has no editDrawer entry. [blocked on: run D1 (product correctness), per the revised program; not started in run A1]
 - **244** -- Save and continue during an in-flight arrival draft locks Generate with a message blaming the user (`agent`) -- A draft landing after the freeze stales the approval; Generate then blames the user for a change they did not make. [blocked on: run E (concurrency, a fix/* branch, evidence first), per the revised program; not started in run A1]
-- **245** -- The wiki-freshness reminder still says "file(s) changed since the last ingest" for the un-inspected count, and only names checkpoint passes (`agent`) -- Item 98's leftover: the post-commit nudge mislabels the un-inspected figure and omits the scoped pass's coverage record. [blocked on: run A2 or later: the reminder is a hook beside the merge guard, and run A1's limits allow one guard file (item 98's message) only]
 
 ## Deferred
 
@@ -163,7 +162,7 @@ Build the eval redesign (design doc section 9): steps 1-10 are items 181-190, st
 - **197** -- The fabricated-specifics check skips non-bullet lines and false-flags a true derived tenure in a bullet (`agent`) -- compute_fabricated_specifics reads bullets only, and flags a true years figure derived from dates.
 - **209** -- The banned-phrase search marks down a letter for honestly naming a skill the candidate lacks (`user`) -- Grounding 2.50 with a banned-phrase hit, 4.77 without. Owner picked: search the résumé only and fix 4 cells. [blocked on: the owner's decision on the two trap cells (handoff run-loop-2026-12-17.md part 1 line 2)]
 
-## Closed (152)
+## Closed (153)
 
 - 1 -- Quality gate unrunnable by an agent in one shot (2026-07-28, chore/work-item-tracking: root cause found (real ~30min runtime, no mystery kill); -n auto lands for the non-UX tier in scripts/gate.py, cutting it substantially; UX-tier flakiness confirmed as this project's pre-existing, CI-accepted (--reruns 2) characteristic, not a new problem, and deliberately left un-parallelized.)
 - 2 -- Wordmark sweep owed on docs/wiki/ and docs/dev/reviews/ (Closed on the owner's pick a1-b-fixed: the wordmark lint excludes docs/wiki/ and docs/dev/reviews/ as this item required. The sweep itself stays opportunistic.)
@@ -317,3 +316,4 @@ Build the eval redesign (design doc section 9): steps 1-10 are items 181-190, st
 - 233 -- The headless loop let a unit finish unchecked, a pushed unit skip CI, and one park end the run (done needs gate --fast; a pushed unit must reach green (ci_wait); after-dependencies; per-unit logs.)
 - 237 -- The app's own smooth scrolls ignored prefers-reduced-motion (One helper, `_scrollBehavior()`, returns 'auto' under `prefers-reduced-motion: reduce`; all five sites use it.)
 - 242 -- work_items check accepts an agent closing an item whose decision owner is the user (work_items check refuses a closed user item unless it has a closure_exception or a ## Updates line quoting the owner.)
+- 245 -- The wiki-freshness reminder still says "file(s) changed since the last ingest" for the un-inspected count, and only names checkpoint passes (The reminder names the figure un-inspected, in the merge guard's words, and takes what clears it from wiki_freshness.CLEAR_HINT (the scoped pass's record step included). _TYPED_FIGURES unchanged.)
