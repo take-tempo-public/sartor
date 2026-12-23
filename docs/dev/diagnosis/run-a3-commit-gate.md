@@ -39,10 +39,11 @@ not worked around. The rule's full text is in the plan, "Method and stop rules".
 
 ## Where the run runs
 
-In the linked worktree where the plan was approved, not in the main checkout (answer 3). The plan approval is keyed on
-the project folder (`scripts/enforcement/plan_gate.py:104-116`) and `scripts/run_loop.py:124-126` reads it for the
-folder the loop starts in. Two stated limits: no loop has run in a linked worktree before, and an approval there gets
-no branch stamp and does not retire on merge (item 248).
+In the main checkout, with the monitor in the `sartor-monitor` worktree, as every loop before it. The sitting was held
+in the monitor worktree by mistake and first set the loop up there; the owner corrected that the same day ("i should
+be running the loop from sartor and the monitor here"). The plan approval is keyed on the project folder
+(`scripts/enforcement/plan_gate.py:104-116`) and `scripts/run_loop.py:124-126` reads it for the folder the loop starts
+in, so the run's plan is approved again by a session in the main checkout, and the queue names that plan.
 
 ## Evidence: what was re-read on 2026-12-23, and what was not
 
@@ -175,7 +176,7 @@ As run `a2-guards`'s close-out: the CHANGELOG, a scoped wiki pass for the wiki-r
 with `scripts/wiki_relevance.py`, not by eye), the run record `docs/dev/diagnosis/run-a3-commit-gate/closeout.md`, the
 handoff from the template, the full gate, push, the pull request and `ci_wait` to exit 0. **Never a merge.** Carry:
 part 1 lines 2, 3 and 7 to 28 of `docs/dev/handoffs/run-a2-guards.md`; lines 4, 5 and 6 only as far as their unit did
-not settle them; item 248's limit as it applied to this run; any check this run added and then reverted, first.
+not settle them; that the sitting's first approval was made in a linked worktree and does not retire (item 248); any check this run added and then reverted, first.
 
 ## What is not in A3
 
@@ -186,12 +187,6 @@ full pass). The pointer for this run's own handoff and the prune of its branch, 
 ## The monitor
 
 The setup and prompt are in [`../unattended-runs.md`](../unattended-runs.md), "The monitor: a read-only status report
-every 30 minutes". That prompt assumes the run is in the main checkout and the monitor in the `sartor-monitor`
-worktree. For this run both move, so change the prompt in this order before pasting it:
-
-1. the monitor's own worktree, `C:/Dev/sartor-monitor`, becomes `C:/Dev/sartor-monitor2`;
-2. every `/c/Dev/sartor/` and every `-C /c/Dev/sartor`, and "the run itself is in C:/Dev/sartor", become the
-   `sartor-monitor` worktree;
-3. `<run>` becomes `a3-commit-gate` everywhere. The branch it then names, `chore/run-a3-commit-gate`, is the run's.
-
-Close the previous run's monitor session first, and every other session in the run's worktree.
+every 30 minutes". Replace `<run>` with `a3-commit-gate` everywhere; the branch it then names,
+`chore/run-a3-commit-gate`, is the run's. Close the previous run's monitor session first, and every other session in
+the main checkout.
