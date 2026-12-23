@@ -188,3 +188,76 @@ ordering, or a merge of `main` into the branch) was not traced.
 
 **Not changed yet.** The owner's sitting answer says "append-only"; the rule that fits the evidence is "rows are only
 added". That is a change to a rule the owner named, so it is asked, not assumed.
+
+## Resumed and finished (2026-12-23, the owner: "yes, change the ledger rule and resume unit 8")
+
+**State now: done.** This section supersedes the "STOPPED" state at the top of this entry and its "Left to do"
+list; the sections above are kept as they were written.
+
+### The ledger rule, changed by the owner's decision
+
+From "append-only" to: **every row `main` holds stays, unchanged and in the same order; a new row may land
+anywhere.** `record_rules._rows_kept` checks that the base's lines are, in order, among the new text's lines (one
+pass). A changed, removed, reordered or de-duplicated row is still refused.
+
+### The three review weaknesses, fixed
+
+1. **Letter case.** The cheap path filter ignores case, and on Windows the guard asks git which tracked file a
+   candidate path's spelling names (`record_rules.tracked_spelling`, one `git ls-files` call, only for a path
+   already known to be a candidate). The first version of this fix handled a respelled folder only; a test written
+   for the mutation check's one survivor found that a respelled **file name** in the right folder was still looked
+   up case-sensitively, read as "not on main", and exempted. That is fixed too.
+2. **The changelog rule checked only the tail.** Text above the released section may no longer leave an HTML comment
+   or a code fence open, repeat a released version's heading, or end without a newline. Only what the write
+   introduces counts, so a problem `main`'s own text already has does not block every later edit.
+3. **Fail-open git reads.** `merge_base` now takes the newer of the merge-bases with `main` and `origin/main`.
+   `text_at` asks git whether the path is there before reading it, and raises `GitReadError` on any failure: the
+   guard blocks on it (the dispatcher's rule, item 227) and the branch check reports an error.
+
+### Evidence
+
+- **Red:** with the new tests and the old code, `8 failed, 63 passed`. **Two of those eight were not a true red:**
+  the two letter-case cases named a file the fixture does not hold, so they failed on the test's own
+  `exists()` line. Corrected, then run against the committed code (`3a4a495e`) in a scratch worktree with
+  `-k "letter_case or failed_git or stale_local"`: `4 failed, 67 deselected`. So each of the three weaknesses and
+  the ledger rule was shown failing before its fix.
+- **After:** `tests/test_record_rules.py` `72 passed`. With the roster, dispatcher-error, doc-lint and registry
+  suites: `466 passed, 2 skipped`. `ruff` and `mypy` clean.
+- **The 30-day replay, re-run:**
+
+  ```
+  76 merges on main in the last 30 days
+    changelog  allowed     46
+    handoff    own-branch  49
+    ledger     allowed     33
+    ledger     own-branch  31
+  refused: 0
+  ```
+
+  159 of 159 changes pass, the three earlier refusals included.
+- **`f1fdfa42`, explained.** Its changelog hunks are at lines 16 and 3700; the first released heading at that commit
+  is line 3961 (`## [1.0.9]`). The entry it scrubbed was old but in the unreleased section, so the rule rightly
+  never called it a released rewrite. The sitting's note ("a released CHANGELOG entry") was wrong on that point.
+  **What follows:** the unreleased section runs for about 3,900 lines and all of it is living under this rule.
+- **Mutation check** (`mutate206.py`, scratch, 16 mutants of the rule module and the guard, in a scratch worktree):
+  first run 15 of 16, the survivor being the tracked-spelling branch, which no test reached; the test added for it
+  found the file-name gap above. Final run: **16 of 16 killed**.
+- **Live dispatcher on a throwaway repository** (`e2e206.py`): `BLOCK` for an edit to a merged handoff, a rewritten
+  ledger row and an edited released changelog entry; `allow` for the unreleased changelog, the branch's own handoff
+  and a ledger addition.
+- **This repository:** `python -m scripts.enforcement.record_rules` prints `record check: OK -- this branch rewrites
+  no frozen record.` and exits 0.
+
+### Limits still standing (C-0)
+
+- An owner's approval row cannot be told from one a session typed; the gate's report lists each row a branch used.
+- On macOS the guard judges the spelling it is given; the pre-commit and gate checks read git's own paths.
+- The changelog checks count comment and fence markers; they do not parse Markdown.
+- A tracked record removed from both the working tree and the index, then written back under another casing, is
+  not resolved by the Edit guard (the lookup reads the index). The gate's branch check still sees it.
+- Every other record class stays unenforced, by the owner's pick.
+
+### Still the owner's
+
+The four design calls listed above; whether `scripts/enforcement/__init__.py` is classed in the fan-in registry;
+`CLAUDE.md:204` and `docs/governance/enforcement.md:148, 268`, stale by one guard; and item 206's status.

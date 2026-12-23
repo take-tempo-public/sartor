@@ -13,7 +13,11 @@ subagent in another tool) is still judged before a merge.
 
 Fail directions, stated: a payload with no usable path, an Edit whose `old_string` is not in
 the file (the tool fails that call itself), and a repository with no `main` to compare against
-are allowed. A guard error is a block (the dispatcher's rule, item 227).
+are allowed. A guard error is a block (the dispatcher's rule, item 227), and that includes a
+git read that fails (`record_rules.GitReadError`).
+
+Letter case: a case-insensitive filesystem opens `docs/dev/HANDOFFS/x.md` as the frozen file,
+so the path is judged under the casing git tracks it by.
 """
 
 from __future__ import annotations
@@ -26,6 +30,11 @@ from typing import Any
 import scripts.enforcement.record_rules as record_rules
 from scripts.enforcement.gitutil import repo_root
 from scripts.enforcement.guards.result import GuardResult
+
+#: Windows. (macOS's default volume is case-insensitive too, and `normcase` does not say so:
+#: there the guard judges the spelling it is given, and the pre-commit and gate checks, which
+#: read git's own paths, are what catch a respelled rewrite. A stated limit.)
+_CASE_INSENSITIVE = os.path.normcase("A") != "A"
 
 
 def _read(path: Path) -> str | None:
@@ -78,6 +87,13 @@ def decide(tool_input: Mapping[str, Any], env: Mapping[str, str]) -> GuardResult
         rel_path = Path(norm).absolute().resolve().relative_to(root.resolve()).as_posix()
     except (ValueError, OSError):
         return GuardResult.allow()  # outside any repository this guard can name
+    if not record_rules.frozen_ignoring_case(rel_path):
+        return GuardResult.allow()
+    if _CASE_INSENSITIVE:
+        # The spelling may differ from git's in a folder or in the file name, and a lookup by
+        # the wrong spelling reads as "not on main", which exempts the file. One git call, for
+        # a path already known to be a candidate.
+        rel_path = record_rules.tracked_spelling(root, rel_path)
     if record_rules.frozen_class(rel_path) is None:
         return GuardResult.allow()
     known, text = _proposed(tool_input, root / rel_path)

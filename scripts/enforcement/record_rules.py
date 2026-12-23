@@ -5,7 +5,11 @@ module nothing refused a rewrite. The owner's picks (sitting of 2026-12-21, plan
 `a2-guards`) name what is enforced:
 
 * **A handoff** (`docs/dev/handoffs/**`, not a `README.md`) may not change once it is on `main`.
-* **A ledger shard** (`docs/dev/ledger/**`) may only grow at its end.
+* **A ledger shard** (`docs/dev/ledger/**`) only gains rows: every row `main` holds stays,
+  unchanged and in the same order; a new row may land anywhere. (Not append-only: a
+  session that works on several branches gets rows that sit, in time order, between rows
+  `main` already holds. 3 of 64 ledger changes in 30 days were that shape; the owner
+  changed the rule on 2026-12-23, `docs/dev/diagnosis/run-a2-guards/record206.md`.)
 * **A changelog** (`CHANGELOG*.md` at the root) is frozen from its first released version
   heading down; the unreleased section above it is living, and a release puts a new heading
   above the released ones.
@@ -32,9 +36,16 @@ and by hand as `python -m scripts.enforcement.record_rules`).
 * Nothing can tell an owner's row from one a session typed. The rule that a session never
   adds one on its own initiative is prose; the gate's report lists every row a branch used,
   so a row is at least seen in review.
-* The guards compare against the merge-base with local `main`, else `origin/main`. A
-  repository with neither is not judged by the guard (it allows) and is an error for the
-  branch check (it fails), so the gate cannot pass by not looking.
+* The comparison is against HEAD's merge-base with `main` or `origin/main`, the newer of
+  the two when both exist (a stale local `main` would exempt what `main` gained since).
+  A repository with neither is not judged by the guard (it allows) and is an error for
+  the branch check (it fails), so the gate cannot pass by not looking. With neither ref
+  fresh, the comparison is as stale as they are; CI fetches `main`.
+* A git read that fails is an error (`GitReadError`), never "the file is not on main":
+  the guard blocks on it and the branch check reports it.
+* The changelog rule also refuses text above the released section that leaves an HTML
+  comment or a code fence open, or repeats a released version's heading. It does not
+  parse Markdown: an indented or nested fence can fool the count either way.
 * The pre-commit and Edit|Write guards judge one write. A rewrite committed with hooks off is
   caught by the branch check only.
 * Lines are compared with CRLF folded to LF; no other normalisation.
@@ -56,16 +67,24 @@ _HANDOFF_PREFIX = "docs/dev/handoffs/"
 _LEDGER_PREFIX = "docs/dev/ledger/"
 #: The first released version heading: `## [1.0.9]`, never `## [Unreleased]`.
 _RELEASED_HEADING_RE = re.compile(r"^## \[\d", re.MULTILINE)
+#: Each released version heading's version, for the repeated-heading check.
+_RELEASED_VERSION_RE = re.compile(r"^## \[(\d[^\]]*)\]", re.MULTILINE)
+_FENCE_RE = re.compile(r"^ {0,3}(```|~~~)", re.MULTILINE)
 _BACKTICKED_RE = re.compile(r"`([^`]+)`")
 
 #: Substrings one of which every frozen path holds: a cheap test before any path work, so an
 #: edit to any other file costs the guard two string searches and no stat or git call.
-_HINTS = ("handoffs/", "ledger/", "CHANGELOG")
+_HINTS = ("handoffs/", "ledger/", "changelog")
 
 
 def may_be_frozen(raw_path: str) -> bool:
-    """False for a path that cannot be in a frozen class, whatever repository it is in."""
-    return any(hint in raw_path for hint in _HINTS)
+    """False for a path that cannot be in a frozen class, whatever repository it is in.
+
+    Letter case is ignored: a case-insensitive filesystem opens the frozen file under any
+    casing.
+    """
+    lowered = raw_path.lower()
+    return any(hint in lowered for hint in _HINTS)
 
 
 def frozen_class(rel_path: str) -> str | None:
@@ -77,6 +96,14 @@ def frozen_class(rel_path: str) -> str | None:
     if rel_path.startswith("CHANGELOG") and "/" not in rel_path and rel_path.endswith(".md"):
         return "changelog"
     return None
+
+
+def frozen_ignoring_case(rel_path: str) -> bool:
+    """True when `rel_path` would be frozen under some other casing of its letters."""
+    lowered = rel_path.lower()
+    if lowered.startswith((_HANDOFF_PREFIX, _LEDGER_PREFIX)):
+        return lowered.rsplit("/", 1)[-1] != "readme.md" or lowered.startswith(_LEDGER_PREFIX)
+    return lowered.startswith("changelog") and "/" not in lowered and lowered.endswith(".md")
 
 
 def _lf(text: str) -> str:
@@ -105,18 +132,49 @@ def judge(rel_path: str, base: str | None, new: str | None) -> str | None:
             return None
         return "a handoff does not change once it is on main"
     if kind == "ledger":
-        if new is not None and (
-            new == base or new.startswith(base if base.endswith("\n") else base + "\n")
-        ):
+        if new is not None and _rows_kept(base, new):
             return None
-        return "a ledger shard only grows: rows are appended at its end, never changed or removed"
+        return (
+            "rows are only added to a ledger shard: every row main holds stays, unchanged "
+            "and in the same order"
+        )
     tail = released_tail(base)
-    if not tail or (new is not None and new.endswith(tail)):
+    if not tail:
         return None
-    return (
-        "a changelog's released section (from its first released version heading down) "
-        "does not change; the unreleased section above it does"
+    if new is None or not new.endswith(tail):
+        return (
+            "a changelog's released section (from its first released version heading down) "
+            "does not change; the unreleased section above it does"
+        )
+    # Only what this write introduces: a problem main's own text already has is not this
+    # branch's rewrite.
+    introduced = _above_problems(new[: -len(tail)], tail) - _above_problems(
+        base[: -len(tail)], tail
     )
+    if introduced:
+        return "text above a changelog's released section " + "; ".join(sorted(introduced))
+    return None
+
+
+def _rows_kept(base: str, new: str) -> bool:
+    """True when every line of `base` is still in `new`, in order (one pass over `new`)."""
+    remaining = iter(new.split("\n"))
+    return all(any(row == line for line in remaining) for row in base.split("\n") if row)
+
+
+def _above_problems(above: str, tail: str) -> set[str]:
+    """Ways the text above the released section hides or shadows it."""
+    problems: set[str] = set()
+    if above and not above.endswith("\n"):
+        problems.add("must end its last line, so the released section starts on its own")
+    if above.count("<!--") > above.count("-->"):
+        problems.add("leaves an HTML comment open, which hides the released section")
+    if len(_FENCE_RE.findall(above)) % 2:
+        problems.add("leaves a code fence open, which hides the released section")
+    released = set(_RELEASED_VERSION_RE.findall(tail))
+    if released & set(_RELEASED_VERSION_RE.findall(above)):
+        problems.add("repeats a released version's heading above the released section")
+    return problems
 
 
 # --------------------------------------------------------------------------- #
@@ -189,19 +247,59 @@ def _git(repo: Path, *args: str) -> subprocess.CompletedProcess[str]:
     )
 
 
+class GitReadError(RuntimeError):
+    """A git read failed. Never treated as "the file is not there", which would exempt it."""
+
+
 def merge_base(repo: Path) -> str | None:
-    """HEAD's merge-base with local `main`, else `origin/main`; None when neither resolves."""
+    """HEAD's merge-base with `main` or `origin/main`, the newer when both resolve.
+
+    None when neither resolves. A local `main` that is behind gives an older merge-base,
+    against which a record `main` gained since would read as the branch's own.
+    """
+    bases: list[str] = []
     for ref in ("main", "origin/main"):
         done = _git(repo, "merge-base", "HEAD", ref)
-        if done.returncode == 0 and done.stdout.strip():
-            return done.stdout.strip()
-    return None
+        sha = done.stdout.strip()
+        if done.returncode == 0 and sha and sha not in bases:
+            bases.append(sha)
+    if len(bases) < 2:
+        return bases[0] if bases else None
+    older, newer = bases
+    if _git(repo, "merge-base", "--is-ancestor", older, newer).returncode == 0:
+        return newer
+    return older
 
 
 def text_at(repo: Path, rev: str, rel_path: str) -> str | None:
-    """`rel_path` at `rev` (`""` reads the index); None when it is not there."""
+    """`rel_path` at `rev` (`""` reads the index); None when it is not there.
+
+    Raises `GitReadError` when git cannot answer: absence is asked first, by listing, so
+    a failed read is never mistaken for it.
+    """
+    if rev:
+        listed = _git(repo, "ls-tree", "--name-only", rev, "--", rel_path)
+    else:
+        listed = _git(repo, "ls-files", "--cached", "--", rel_path)
+    if listed.returncode != 0:
+        raise GitReadError(
+            f"could not list {rel_path} at {rev or 'the index'}: {listed.stderr.strip()[:200]}"
+        )
+    if not listed.stdout.strip():
+        return None
     done = _git(repo, "show", f"{rev}:{rel_path}")
-    return done.stdout if done.returncode == 0 else None
+    if done.returncode != 0:
+        raise GitReadError(
+            f"could not read {rel_path} at {rev or 'the index'}: {done.stderr.strip()[:200]}"
+        )
+    return done.stdout
+
+
+def tracked_spelling(repo: Path, rel_path: str) -> str:
+    """The casing git tracks `rel_path` under, or `rel_path` itself when it tracks none."""
+    done = _git(repo, "ls-files", "--cached", "--", f":(icase,literal){rel_path}")
+    lines = done.stdout.splitlines() if done.returncode == 0 else []
+    return lines[0] if lines else rel_path
 
 
 def judge_write(repo: Path, rel_path: str, new: str | None, errata: str | None) -> str | None:
@@ -258,17 +356,20 @@ def check_branch(repo: Path) -> Report:
     changed = [p for p in done.stdout.split("\0") if p and frozen_class(p) is not None]
     if not changed:
         return report
-    approvals = new_approvals(
-        text_at(repo, base_rev, ERRATA_PATH), text_at(repo, "HEAD", ERRATA_PATH)
-    )
-    for path in changed:
-        why = judge(path, text_at(repo, base_rev, path), text_at(repo, "HEAD", path))
-        if why is None:
-            continue
-        if path in approvals:
-            report.approved.append(Finding(path, approvals[path]))
-        else:
-            report.violations.append(Finding(path, why))
+    try:
+        approvals = new_approvals(
+            text_at(repo, base_rev, ERRATA_PATH), text_at(repo, "HEAD", ERRATA_PATH)
+        )
+        for path in changed:
+            why = judge(path, text_at(repo, base_rev, path), text_at(repo, "HEAD", path))
+            if why is None:
+                continue
+            if path in approvals:
+                report.approved.append(Finding(path, approvals[path]))
+            else:
+                report.violations.append(Finding(path, why))
+    except GitReadError as exc:
+        report.error = f"record check: {exc}"
     return report
 
 

@@ -156,7 +156,7 @@ git ``pre-commit`` hook, so ``BASH_DISPATCHED_GUARD_NAMES`` grows with it, and
 **Amended 2026-12-22** (``chore/run-a2-guards``, item 206; owner-directed, the pick
 ``a1-206`` "A guard on record paths" and the sitting's answer "Both"):
 **``block-record-rewrite`` is a SIXTEENTH enforced blocker RULE.** An Edit or Write that
-would rewrite a frozen record (a handoff on ``main``, a ledger shard except by appending, a
+would rewrite a frozen record (a handoff on ``main``, a ledger shard except by adding rows, a
 changelog's released section) is refused, by the rules of
 ``scripts/enforcement/record_rules.py``; the owner's row in ``docs/dev/record-errata.md``
 is the way through. It runs inside ``edit-write-dispatcher`` and in the git ``pre-commit``

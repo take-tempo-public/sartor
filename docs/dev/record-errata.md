@@ -23,7 +23,7 @@ say so in the record itself. That is what happened to the run log of 2026-12-14,
 entry was corrected on `fix/handle-strip` before any of the run's branches merged.
 
 **Enforced for three kinds of record** (item 206, 2026-12-22): a handoff once it is on `main`,
-a ledger file except by appending, and a changelog's released section. The
+a ledger file except by adding rows, and a changelog's released section. The
 `block-record-rewrite` guard refuses an Edit or Write that would rewrite one, the git
 `pre-commit` hook refuses a commit that would, and the gate checks the branch's commits, so a
 rewrite by any tool fails before a merge. The rules are in
