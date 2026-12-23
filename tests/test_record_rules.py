@@ -165,6 +165,23 @@ class TestJudge:
         # The released section starts on its own line.
         assert rr.judge(CHANGELOG, _CHANGELOG_BASE, head.rstrip("\n") + " " + tail) is not None
 
+    def test_markers_are_read_in_order_not_counted(self) -> None:
+        """Equal counts can still leave the last comment or fence open."""
+        head, tail = _CHANGELOG_BASE.split("## [1.0.9]", 1)
+        tail = "## [1.0.9]" + tail
+
+        def verdict(added: str) -> str | None:
+            return rr.judge(CHANGELOG, _CHANGELOG_BASE, head + added + "\n" + tail)
+
+        assert verdict("stray --> then <!-- open\n") is not None  # one of each, still open
+        assert verdict("```\n~~~\n") is not None  # two fence lines, the first never closed
+        assert verdict("````\n```\n") is not None  # a shorter fence does not close a longer one
+        assert verdict("````\n```\n````\n") is None  # closed by its own kind and length
+        assert verdict("~~~\n```\n~~~\n") is None
+        assert (
+            verdict("```python\ncode\n```\n") is None
+        )  # an info string opens, a bare fence closes
+
     def test_a_changelog_with_no_release_yet_is_all_unreleased(self) -> None:
         assert rr.judge(CHANGELOG, "# Changelog\n\n## [Unreleased]\n- a\n", "# Changelog\n") is None
 
@@ -321,6 +338,42 @@ class TestTheGuard:
         respelled = "docs/dev/handoffs/SOME-BRANCH.md"
         assert guard.claude_check(_write_payload(repo, respelled, "rewritten\n")).blocked
         assert not guard.claude_check(_write_payload(repo, respelled, "as written\n")).blocked
+
+    @pytest.mark.skipif(sys.platform != "win32", reason="a case-insensitive filesystem")
+    def test_letter_case_on_a_name_git_would_quote(self, repo: Path) -> None:
+        """Without `-z`, git prints a non-ASCII path quoted and octal-escaped; read as a path,
+        that is in no frozen class, and the edit was allowed."""
+        name = "docs/dev/handoffs/café-notes.md"
+        _git(repo, "checkout", "-q", "main")
+        _write(repo, name, "as written\n")
+        _git(repo, "add", "-A")
+        _git(repo, "commit", "-q", "-m", "a handoff with an accent")
+        _git(repo, "checkout", "-q", "-b", "chore/accent")
+        respelled = "docs/dev/HANDOFFS/café-notes.md"
+        assert guard.claude_check(_edit(repo, respelled, "as written", "rewritten")).blocked
+
+    @pytest.mark.skipif(sys.platform != "win32", reason="a case-insensitive filesystem")
+    def test_letter_case_on_a_file_gone_from_the_index_too(self, repo: Path) -> None:
+        """`git rm`, then a write under another casing: the index no longer names the file, so
+        the casing is taken from the merge-base's tree."""
+        _git(repo, "rm", "-q", HANDOFF)
+        respelled = "docs/dev/handoffs/SOME-BRANCH.md"
+        assert guard.claude_check(_write_payload(repo, respelled, "rewritten\n")).blocked
+
+    @pytest.mark.skipif(sys.platform != "win32", reason="a case-insensitive filesystem")
+    def test_a_failed_casing_lookup_is_an_error(
+        self, repo: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        real = rr._git
+
+        def broken_index(where: Path, *args: str) -> subprocess.CompletedProcess[str]:
+            if args[0] == "ls-files":
+                return subprocess.CompletedProcess(["git", *args], 128, "", "fatal: index")
+            return real(where, *args)
+
+        monkeypatch.setattr(rr, "_git", broken_index)
+        with pytest.raises(rr.GitReadError):
+            guard.claude_check(_edit(repo, HANDOFF, "as written", "as rewritten"))
 
     def test_a_failed_git_read_is_an_error_not_an_exemption(
         self, repo: Path, monkeypatch: pytest.MonkeyPatch

@@ -261,3 +261,23 @@ pass). A changed, removed, reordered or de-duplicated row is still refused.
 
 The four design calls listed above; whether `scripts/enforcement/__init__.py` is classed in the fan-in registry;
 `CLAUDE.md:204` and `docs/governance/enforcement.md:148, 268`, stale by one guard; and item 206's status.
+
+## A second automated review (of `97d64846`), three more findings, fixed
+
+All three were in code the resumption had just added, and each was shown failing first: `4 failed, 72 passed`.
+
+1. **The casing lookup misread a non-ASCII name.** Without `-z`, git prints such a path quoted and escaped; read as
+   a path it is in no frozen class, so the edit was allowed. Now `-z`, with an exact match preferred.
+2. **The casing lookup failed open**, and asked only the index. A failed lookup now raises `GitReadError`. A record
+   removed with `git rm` and written back under another casing is found in the merge-base's tree (one whole-tree
+   listing, reached only for a candidate path the index does not hold). This removes the fourth limit listed above.
+3. **Comment and fence markers were counted, not read in order.** `--> <!--` has one of each and is still open; a
+   `~~~` line does not close a block opened with backticks. Now the last comment marker decides, and a fence closes
+   only on its own character, at least as long, with nothing after it.
+
+After: `tests/test_record_rules.py` `76 passed`. The 30-day replay is unchanged at 159 of 159 allowed, and `main`'s
+own changelog has none of the four problems above its released section. `python -m scripts.enforcement.record_rules`
+on this branch: OK.
+
+**A limit this does not remove:** the changelog checks read markers; they are not a Markdown parser. A marker inside
+a comment or an indented code block is read as a marker.

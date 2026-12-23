@@ -44,8 +44,10 @@ and by hand as `python -m scripts.enforcement.record_rules`).
 * A git read that fails is an error (`GitReadError`), never "the file is not on main":
   the guard blocks on it and the branch check reports it.
 * The changelog rule also refuses text above the released section that leaves an HTML
-  comment or a code fence open, or repeats a released version's heading. It does not
-  parse Markdown: an indented or nested fence can fool the count either way.
+  comment or a code fence open, or repeats a released version's heading. Comment and fence
+  markers are read in order, and a fence closes only on its own kind and length, but this
+  is not a Markdown parser: a marker inside a comment or an indented code block is read as
+  a marker.
 * The pre-commit and Edit|Write guards judge one write. A rewrite committed with hooks off is
   caught by the branch check only.
 * Lines are compared with CRLF folded to LF; no other normalisation.
@@ -69,7 +71,8 @@ _LEDGER_PREFIX = "docs/dev/ledger/"
 _RELEASED_HEADING_RE = re.compile(r"^## \[\d", re.MULTILINE)
 #: Each released version heading's version, for the repeated-heading check.
 _RELEASED_VERSION_RE = re.compile(r"^## \[(\d[^\]]*)\]", re.MULTILINE)
-_FENCE_RE = re.compile(r"^ {0,3}(```|~~~)", re.MULTILINE)
+#: A fence line: its marker run, and whatever follows it on the line (an info string).
+_FENCE_RE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$", re.MULTILINE)
 _BACKTICKED_RE = re.compile(r"`([^`]+)`")
 
 #: Substrings one of which every frozen path holds: a cheap test before any path work, so an
@@ -162,14 +165,32 @@ def _rows_kept(base: str, new: str) -> bool:
     return all(any(row == line for line in remaining) for row in base.split("\n") if row)
 
 
+def _fence_left_open(text: str) -> bool:
+    """True when `text` ends inside a fenced code block.
+
+    A fence closes only on a line of the same character, at least as long, with nothing
+    after it (CommonMark's rule), so `~~~` does not close a block opened with three
+    backticks and three backticks do not close one opened with four.
+    """
+    open_mark = ""
+    for match in _FENCE_RE.finditer(text):
+        mark, rest = match.group(1), match.group(2)
+        if not open_mark:
+            open_mark = mark
+        elif mark[0] == open_mark[0] and len(mark) >= len(open_mark) and not rest.strip():
+            open_mark = ""
+    return bool(open_mark)
+
+
 def _above_problems(above: str, tail: str) -> set[str]:
     """Ways the text above the released section hides or shadows it."""
     problems: set[str] = set()
     if above and not above.endswith("\n"):
         problems.add("must end its last line, so the released section starts on its own")
-    if above.count("<!--") > above.count("-->"):
+    # Read in order, not counted: `--> <!--` has one of each and is still open.
+    if above.rfind("<!--") > above.rfind("-->"):
         problems.add("leaves an HTML comment open, which hides the released section")
-    if len(_FENCE_RE.findall(above)) % 2:
+    if _fence_left_open(above):
         problems.add("leaves a code fence open, which hides the released section")
     released = set(_RELEASED_VERSION_RE.findall(tail))
     if released & set(_RELEASED_VERSION_RE.findall(above)):
@@ -296,10 +317,33 @@ def text_at(repo: Path, rev: str, rel_path: str) -> str | None:
 
 
 def tracked_spelling(repo: Path, rel_path: str) -> str:
-    """The casing git tracks `rel_path` under, or `rel_path` itself when it tracks none."""
-    done = _git(repo, "ls-files", "--cached", "--", f":(icase,literal){rel_path}")
-    lines = done.stdout.splitlines() if done.returncode == 0 else []
-    return lines[0] if lines else rel_path
+    """The casing git knows `rel_path` under, or `rel_path` itself when it knows none.
+
+    Asked of the index first, then of the merge-base's tree (a record removed with `git rm`
+    is in the second only). `-z` throughout: without it git prints a non-ASCII path quoted
+    and escaped, which is not the path. Raises `GitReadError` when git cannot answer.
+    """
+    done = _git(repo, "ls-files", "--cached", "-z", "--", f":(icase,literal){rel_path}")
+    if done.returncode != 0:
+        raise GitReadError(f"could not look up {rel_path}: {done.stderr.strip()[:200]}")
+    found = [path for path in done.stdout.split("\0") if path]
+    if rel_path in found:
+        return rel_path
+    if found:
+        return found[0]
+    base_rev = merge_base(repo)
+    if base_rev is None:
+        return rel_path
+    # The whole tree in one call: a folder of the path may be respelled too, so there is no
+    # narrower listing to ask for. Reached only for a candidate path the index does not hold.
+    listed = _git(repo, "ls-tree", "-r", "-z", "--name-only", base_rev)
+    if listed.returncode != 0:
+        raise GitReadError(f"could not list {base_rev[:12]}: {listed.stderr.strip()[:200]}")
+    lowered = rel_path.lower()
+    for path in listed.stdout.split("\0"):
+        if path.lower() == lowered:
+            return path
+    return rel_path
 
 
 def judge_write(repo: Path, rel_path: str, new: str | None, errata: str | None) -> str | None:
