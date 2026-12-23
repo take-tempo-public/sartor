@@ -1354,6 +1354,7 @@ class TestEditWriteDispatcher:
             "block-secrets",
             "validate-context",
             "route-security-lint",
+            "block-record-rewrite",
             "interrogative-witness",
         }
 

@@ -90,6 +90,34 @@ filtered to `re.compile`: four hits, rows 18 to 21), and the two private names i
 | 20 | `scripts/enforcement/adapters/wiki_reminder_hook.py:38, 45` | update | Its narrower pattern (`git`, whitespace, `commit`) missed `git -C <dir> commit` (observed, `wiki245.md`). Behaviour change, stated: a command that only mentions the word (`git log --grep commit`) can now draw the nudge; it refuses nothing. |
 | 21 | `scripts/wiki_freshness.py:390` (`_TYPED_COMMITS`) | no change | Matches typed "N commits behind" figures in prose, not a git command. |
 
+### Unit record206 (item 206): the guard roster, for a new `block-record-rewrite`
+
+Surface: a new guard joins the Edit|Write dispatcher and the git pre-commit adapter. None of the files below is in
+the gated registry (checked: `scripts/enforcement/blast_radius.py` lists `guards/result.py`, `gitutil.py`,
+`evidence.py`, `blast_radius.py` under `scripts/enforcement/`; none of them is edited here), but the roster is a
+shared list several tests pin, so it is enumerated before the first edit, as the plan asks. `scripts/gate.py` is
+**not** edited: the gate's half is a pytest test inside the gate's existing `pytest -m "not ux"` step (decision and
+reason in `docs/dev/diagnosis/run-a2-guards/record206.md`), so `_STEPS` and the doc lint's `GATE_STEP_TOKENS` stay.
+
+Enumeration, at `53d7106f`: `grep -rn "_GUARD_ORDER\|seven guards\|seven Edit"` (code and live docs), and
+`grep -n "interrogative-witness\|validate-context"` over the adapters, the four roster tests and `tooling.md` (the
+two names every Edit|Write roster carries).
+
+| # | Site (`path:line`) | Decision | Rationale |
+|---|---|---|---|
+| 22 | `scripts/enforcement/record_rules.py` (new) | add | The one rule module: frozen classes, the judgement, the errata override, the branch check. |
+| 23 | `scripts/enforcement/guards/block_record_rewrite.py` (new) | add | The PreToolUse and pre-commit adapters over row 22. |
+| 24 | `scripts/enforcement/adapters/claude_hook.py:45-61` (`_GUARD_MODULES`), `:13` (docstring count) | update | Register the name; the docstring's "seven guards" becomes eight. |
+| 25 | `scripts/enforcement/adapters/claude_dispatcher.py:4-8, 52-61` (`_GUARD_ORDER`, docstring) | update | Add before `interrogative-witness`, which stays last so every real guard has spoken before its pause. |
+| 26 | `scripts/enforcement/adapters/git_hook.py:25-62` (`_pre_commit`) | update | Route the guard's `git_precommit_check`, so the rule binds a commit by any tool, and `tests/test_enforcement_coverage.py` derives it as tool-agnostic. |
+| 27 | `tests/test_enforcement_core.py:1349-1358` | update | The pinned Edit|Write set gains the name. |
+| 28 | `tests/test_governance_hooks_gate.py:181-223, 326-335` | update | `BLOCKER_RULE_NAMES` (15 to 16, with the count's message) and `DISPATCHED_GUARD_NAMES`. The owner's pick `a1-206` and answer 4 ("Both") are the deliberate change the message asks for. |
+| 29 | `tests/test_enforcement_coverage.py:41-65` (`_BINDS_NON_CLAUDE_AGENTS`) | update | `block_record_rewrite: True` (row 26 makes it so; the test derives it from `git_hook.py`'s imports). |
+| 30 | `tests/test_dispatcher_guard_errors.py:181-199` | no change | Iterates `_GUARD_ORDER`, so the new guard gets the malformed-input cases with no edit. |
+| 31 | `docs/dev/tooling.md:18, 46, 62-71` | update | The live roster: the dispatcher's count and a row for the guard. |
+| 32 | `docs/dev/record-errata.md` | update | The "Unenforced" paragraph, and a new section for owner-approved rewrites (the override). |
+| 33 | `CLAUDE.md:204` ("the seven Edit\|Write guards"), `docs/governance/enforcement.md:148, 268` (the reach table's git-hook list, "runs seven guards") | **deferred** | See Deferred. |
+
 ---
 
 ## Deferred
@@ -97,6 +125,11 @@ filtered to `re.compile`: four hits, rows 18 to 21), and the two private names i
 - **`git -C <dir> commit` is matched but judged on the session's index**, not `<dir>`'s: `staged_files` takes no
   `cwd`. `block-personal-detail` states the same limit (`block_personal_detail.py:36-38`). Not changed here; the
   unit's defect is the pattern's width, and the two guards stay level. Recorded on item 226.
+- **`CLAUDE.md:204` and `docs/governance/enforcement.md:148, 268` (row 33) go stale by one guard** when
+  `block-record-rewrite` lands: each counts or lists the Edit|Write and git-hook guards. Neither file is in the
+  plan's approved list, a governance doc is the owner's to amend, and the owner is away for this unit. Not edited;
+  listed for the owner at close-out with unit witness169's finding on `enforcement.md:179-181`. `enforcement.md:268`
+  already points to `docs/dev/tooling.md` as the live roster, which is updated.
 
 ---
 

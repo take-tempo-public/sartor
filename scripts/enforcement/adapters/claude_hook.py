@@ -10,7 +10,7 @@ scripts (see `tests/test_enforcement_core.py`).
 Every hook is launched by ``scripts/enforcement/adapters/hook.py`` (item 152: no shell
 wrapper in between). The Edit|Write rules run through ``claude_dispatcher.py``'s
 ``edit-write-dispatcher`` hook: ``check-plan-approved`` (``scripts/enforcement/plan_gate.py``,
-since ``fix/python-direct-hooks-plan-gate``) plus the seven guards (PX-37 and item 87). The
+since ``fix/python-direct-hooks-plan-gate``) plus the eight guards (PX-37, item 87 and item 206). The
 Bash rules run through ``bash_dispatcher.py``'s ``bash-dispatcher`` hook. Both route through
 ``dispatch()``. ``block-secrets`` is dispatched by BOTH: its ``decide()`` inspects the Bash
 ``command`` field and the Edit/Write ``file_path``/``new_string``/``content`` fields.
@@ -59,6 +59,7 @@ _GUARD_MODULES: dict[str, str] = {
     "block-doubled-backslash": "scripts.enforcement.guards.block_doubled_backslash",
     "block-long-bash-command": "scripts.enforcement.guards.block_long_bash_command",
     "block-personal-detail": "scripts.enforcement.guards.block_personal_detail",
+    "block-record-rewrite": "scripts.enforcement.guards.block_record_rewrite",
 }
 _GUARD_NAMES = tuple(_GUARD_MODULES)
 

@@ -42,6 +42,8 @@ _BINDS_NON_CLAUDE_AGENTS: dict[str, bool] = {
     "block_merge_to_main": True,
     "block_personal_detail": True,  # the commit-time half of item 213; the gate test
     # (tests/test_personal_detail_check.py) runs the same search over the whole tree for everyone
+    "block_record_rewrite": True,  # item 206; the gate runs the same rules over the
+    # branch's commits for everyone (tests/test_record_rules.py)
     "block_secrets": True,  # also the CI backstop (ci_backstop.py) — the widest reach here
     "require_feature_branch": True,
     "route_security_lint": True,

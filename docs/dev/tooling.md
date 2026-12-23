@@ -43,7 +43,7 @@ fails on any other shape). The hook's name is the last word of its command.
 
 | Hook | Event (matcher) | Kind | What it does | Escape hatch |
 |---|---|---|---|---|
-| `edit-write-dispatcher` | PreToolUse (`Edit\|Write`) | **blocks** | Runs the plan gate (`check-plan-approved`) and then the seven Edit/Write guards below, in one process. The plan gate blocks edits outside `~/.claude/plans/` without an approved plan, or after a newer unapproved plan, and retires an approval once its branch has merged or is gone ([`plan_gate.py`](../../scripts/enforcement/plan_gate.py)) | per guard; the plan gate has none, only `ExitPlanMode` creates its marker |
+| `edit-write-dispatcher` | PreToolUse (`Edit\|Write`) | **blocks** | Runs the plan gate (`check-plan-approved`) and then the eight Edit/Write guards below, in one process. The plan gate blocks edits outside `~/.claude/plans/` without an approved plan, or after a newer unapproved plan, and retires an approval once its branch has merged or is gone ([`plan_gate.py`](../../scripts/enforcement/plan_gate.py)) | per guard; the plan gate has none, only `ExitPlanMode` creates its marker |
 | `bash-dispatcher` | PreToolUse (`Bash`) | **blocks** | Runs the eight Bash guards below in one process | per guard |
 | `plan-write-landed` | PreToolUse (`ExitPlanMode`) | **blocks** | Refuses approval while the plan file's last Write/Edit has not landed, so the dialog would show the old text (item 143) | none; re-run the Write |
 | `mark-plan-approved` | PostToolUse (`ExitPlanMode`) | lifecycle | Writes the per-project approval marker for the plan just approved | — |
@@ -68,6 +68,7 @@ under several adapters: the Claude dispatchers above, the opt-in git hooks in
 | `block-secrets` | Edit/Write and Bash | yes | yes ([`ci_backstop.py`](../../scripts/enforcement/ci_backstop.py), repo-wide) | API keys, and writes to `.api_key` / `.env*` / `*.pem` / `*.key` | none |
 | `validate-context` | Edit/Write | yes | — | malformed `output/**/context_*.json` | none |
 | `route-security-lint` | Edit/Write | yes | — | a new route without `_safe_username` + `_within` (C-1) | none |
+| `block-record-rewrite` | Edit/Write | yes | the gate's branch check ([`record_rules.py`](../../scripts/enforcement/record_rules.py), run by `tests/test_record_rules.py`) | a rewrite of a frozen record: a handoff once it is on `main`, a ledger file except by appending, a changelog's released section (item 206) | none; the owner's row in [`record-errata.md`](record-errata.md) lifts it for one record on one branch |
 | `interrogative-witness` | Edit/Write | — | — | nothing: a one-time, self-clearing pause on the first edit after each prompt (item 87) | re-run the same call |
 | `block-merge-to-main` | Bash | yes | — | a local `git merge` or `git push` targeting `main`/`master`, and a push to `main` while the wiki is stale | `CLAUDE_CONFIRM_MERGE=1`, user-directed only (not for the wiki arm) |
 | `ruff-changed` | Bash | yes | — | a commit with ruff errors in staged Python | none |

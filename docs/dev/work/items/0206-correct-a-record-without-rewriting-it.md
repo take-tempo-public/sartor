@@ -4,9 +4,9 @@ id = 206
 kind = "item"
 title = "There is no way to correct a record without rewriting it"
 status = "blocked"
+blocked_on = "the owner's answer to unit record206's stop (run a2-guards): may the three ledger diffs be read by another route"
 decision_owner = "user"
-blocked_on = "the owner's pick of the two checks, or none"
-branches = ["chore/board-picks-2026-12"]
+branches = ["chore/board-picks-2026-12", "chore/run-a2-guards"]
 refs = [
   "docs/dev/docs-ia-design.md",
   "docs/dev/moved-paths.json",
@@ -115,3 +115,11 @@ Quoted from `docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`, which qu
 
 - `a1-206` (round 1, "The owner's picks, 2026-12-18"): "A guard on record paths" (rec.).
 - **Run:** A2 ("206's guard on record paths"), per the revised run sequence ("The program as revised, 2026-12-18 (current)").
+
+### 2026-12-22 -- the guard built, the unit stopped for the owner (run `a2-guards`, unit `record206`)
+
+**The sitting's answers (2026-12-21, quoted in the run's plan).** Scope: "Handoffs, ledger, released CHANGELOG (Recommended)". Form: "Both". The quote check: the owner asked "do we watch this until theres data?" and picked "Watch plus a tripwire test (Recommended)": the check that each errata row's quoted words still occur at the record is **not built**; `tests/test_record_rules.py::test_the_quote_check_tripwire` fails when the Errata table gets its first row and says to build it then.
+
+**Built on `chore/run-a2-guards`:** one rule module (`scripts/enforcement/record_rules.py`) read by an Edit|Write guard (`block-record-rewrite`), a git pre-commit check and the gate's branch check. Frozen: a handoff once on `main`, a ledger file except by appending, a changelog's released section. A file the branch's merge-base does not hold is the branch's own. The way through is the owner's row under "Rewrites the owner approved" in `docs/dev/record-errata.md`, counted only on the branch that adds it. Every other record class stays **unenforced**, by the owner's pick.
+
+**Not done.** A replay over 30 days of merges passes 156 of 159 changes and refuses three ledger changes that are not yet explained; the command that would have shown them was refused by `block-merge-to-main` (a false block on a read-only loop), which under the run's stop rule stops the unit for the owner. Status `open` back to `blocked` until the owner answers. Evidence, the session's four design decisions and the question: `docs/dev/diagnosis/run-a2-guards/record206.md`.
