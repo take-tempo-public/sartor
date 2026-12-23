@@ -23,7 +23,6 @@ from __future__ import annotations
 
 import json
 import os
-import re
 import sys
 from pathlib import Path
 from typing import Any
@@ -32,17 +31,16 @@ _REPO_ROOT = Path(__file__).resolve().parents[3]
 if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
-from scripts.enforcement.gitutil import repo_root  # noqa: E402
+from scripts.enforcement.gitutil import GIT_COMMIT_RE, repo_root  # noqa: E402
 
 THRESHOLD = 10
-_COMMIT = re.compile(r"\bgit\s+commit\b")
 
 
 def message(payload: dict[str, Any]) -> str:
     """The ``systemMessage`` text, or "" to stay silent."""
     tool_input = payload.get("tool_input") or {}
     command = tool_input.get("command", "") if isinstance(tool_input, dict) else ""
-    if not isinstance(command, str) or not _COMMIT.search(command):
+    if not isinstance(command, str) or not GIT_COMMIT_RE.search(command):
         return ""
     # Imported here, not at the top: this hook runs after every Bash call, and only a commit
     # needs `wiki_freshness` (the sentence below included).

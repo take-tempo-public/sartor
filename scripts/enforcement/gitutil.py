@@ -7,10 +7,20 @@ git_grep_source.py` pattern.
 
 from __future__ import annotations
 
+import re
 import subprocess
 import tempfile
 from collections.abc import Iterator, Mapping, Sequence
 from pathlib import Path
+
+#: The one pattern every hook uses to decide a Bash command is a commit (item 226's class;
+#: `tests/test_shared_commit_pattern.py` fails on a private copy). `git`, then anything but a
+#: command separator, then `commit`: so `git -C <dir> commit`, `git -c k=v commit` and
+#: `git --no-pager commit` match too. It is wider than a commit on purpose: a command that only
+#: mentions the word (`git log --grep commit`) costs its caller one look, and a guard refuses
+#: only on a finding the next commit would have been refused for anyway. Known limit:
+#: `git -C <dir> commit` is judged on the session's index, not `<dir>`'s.
+GIT_COMMIT_RE = re.compile(r"\bgit\b[^;&|\n]*\bcommit\b")
 
 
 def repo_root(start: str | Path, env: Mapping[str, str], default: str | Path = ".") -> Path:

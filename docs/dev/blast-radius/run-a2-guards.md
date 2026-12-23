@@ -74,6 +74,22 @@ restating the routing, and `grep -rn compacted scripts/` for readers of the row.
 | 15 | `CHANGELOG.md:943-944` | no change | A released entry, a record; the unreleased section gets the new entry at close-out. |
 | 16 | the other `prov/SPEC` citers (handoff template, maintainer lane, charter, work schema, `work_items.py`, `require_consumer_enumeration.py`, `blast_radius.py`, `tests/test_close_out_copies_in_step.py`, older dossiers, design docs) | no change | Each cites SPEC.md for the stamp, the `consumed` event or the shard path, none for hook-receipt routing. |
 
+### Unit wiki245's follow-on (item 226's class): `scripts/enforcement/gitutil.py`, a new `GIT_COMMIT_RE`
+
+The owner's instruction of 2026-12-22 ("add the shared commit pattern then proceed to unit 8"). Surface: one **new**
+public constant in `gitutil.py`, the pattern `block_personal_detail.py:62` and `ruff_changed.py:26` each hold a copy
+of. No existing symbol in `gitutil.py` changes, so its current importers are untouched. Enumeration, at `0dfb47e1`:
+every compiled pattern in `scripts/` on a line naming a commit (the Bash `grep -rn "commit" --include=*.py scripts/`
+filtered to `re.compile`: four hits, rows 18 to 21), and the two private names in `tests/` (no test names either).
+
+| # | Site (`path:line`) | Decision | Rationale |
+|---|---|---|---|
+| 17 | `scripts/enforcement/gitutil.py` (new `GIT_COMMIT_RE`) | add | The one definition, with the comment the copies carried. |
+| 18 | `scripts/enforcement/guards/block_personal_detail.py:62, 105` | update | Drop the private copy, use the shared one; same pattern, no behaviour change. |
+| 19 | `scripts/enforcement/guards/ruff_changed.py:26, 87` | update | The same. |
+| 20 | `scripts/enforcement/adapters/wiki_reminder_hook.py:38, 45` | update | Its narrower pattern (`git`, whitespace, `commit`) missed `git -C <dir> commit` (observed, `wiki245.md`). Behaviour change, stated: a command that only mentions the word (`git log --grep commit`) can now draw the nudge; it refuses nothing. |
+| 21 | `scripts/wiki_freshness.py:390` (`_TYPED_COMMITS`) | no change | Matches typed "N commits behind" figures in prose, not a git command. |
+
 ---
 
 ## Deferred

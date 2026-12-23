@@ -48,18 +48,10 @@ them: the hook's output lands in transcripts and terminals.
 from __future__ import annotations
 
 import os
-import re
 from typing import Any
 
 from scripts.enforcement import gitutil, personal_detail
 from scripts.enforcement.guards.result import GuardResult
-
-# `git`, then anything but a command separator, then `commit`: so `git -C <dir> commit`,
-# `git -c k=v commit` and `git --no-pager commit` are checked too. It is wider than a commit
-# on purpose. A command that only mentions the word (`git log --grep commit`) costs one look
-# at the index, and is refused only when a finding is staged, which the next commit would
-# have been refused for anyway.
-_GIT_COMMIT_RE = re.compile(r"\bgit\b[^;&|\n]*\bcommit\b")
 
 #: Bytes of one staged blob that are read and searched. The gate test reads whole files.
 MAX_SCAN_BYTES = 1 << 24
@@ -102,7 +94,7 @@ def claude_check(payload: dict[str, Any]) -> GuardResult:
     """Claude PreToolUse adapter: only act on `git commit` Bash invocations."""
     tool_input = payload.get("tool_input") or {}
     command = tool_input.get("command", "") or ""
-    if not _GIT_COMMIT_RE.search(command):
+    if not gitutil.GIT_COMMIT_RE.search(command):
         return GuardResult.allow()
     cwd = payload.get("cwd") or ""
     return check_staged(cwd if cwd and os.path.isdir(cwd) else None)

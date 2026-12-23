@@ -53,3 +53,25 @@ nothing (exit 0); on `git commit -m x`, the text above. Item 226's class: unit c
 pattern to `block-personal-detail`'s (`\bgit\b[^;&|\n]*\bcommit\b`), and this third copy was not in that unit's
 enumeration, which searched `_GIT_COMMIT_RE` and `diff-filter`, not this name. Harm: a missed nudge, nothing
 refused. Unit 7's scope is the wording, so it is not changed here; put to the owner at the unit's report.
+
+## The owner's answer, and the shared pattern (2026-12-22)
+
+Asked whether to add one shared commit pattern with a test that fails on a private copy, or file it, the owner
+answered **"add the shared commit pattern then proceed to unit 8"**, and in a second message **"run as far as you
+can without me. i'm afk"** (so from here the run does not wait for an OK between units; the stop rules still stop a
+unit, and a decision that is the owner's still waits for the owner).
+
+- **C-10 first:** `scripts/enforcement/gitutil.py` is gated; dossier rows 17 to 21 written before the edit.
+- **Red** (`tests/test_shared_commit_pattern.py`): `11 failed, 2 passed`. `AssertionError: assert '3 un-inspected'
+  in ''` for the reminder on `git -C some/dir commit -m x`; the scan named the three private patterns. The 2 passes
+  were a weak assertion of mine (the private name `_GIT_COMMIT_RE` contains the shared one); tightened to refuse the
+  private name.
+- **The change:** `gitutil.GIT_COMMIT_RE`, one definition with the comment the copies carried; the two guards and
+  the reminder use it; the three private patterns are gone. No behaviour change for the guards (same pattern). The
+  reminder now also answers a command that only mentions the word after `git` (`git log --grep commit`); it
+  refuses nothing.
+- **After:** shared-pattern, item 226, witness and enforcement suites: `372 passed, 2 skipped`. `ruff`, `mypy`
+  clean. Live: the hook on `git -C . commit -m x` prints the nudge (it printed nothing before).
+- **Hook refusals in this step, both taken by the named way through:** `block-doubled-backslash` refused a Bash
+  heredoc holding a regex (way through: the Write and Edit tools); the interrogative-witness paused the first Edit
+  after the owner's message (re-run).
