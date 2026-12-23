@@ -14,6 +14,9 @@
 - **`docs/dev/prov/SPEC.md`** (unit `stamp44`), sections 3 and 4 only. Section 3 defines the `generated` and `failed`
   events by what the check covers, and the check now also covers the stamp's `commit=`. Section 1's meaning of
   `commit=`, the stamp's fields, the event names and the row's fields do not change.
+- **`scripts/enforcement/blast_radius.py`** (unit `govtext`), one new entry in `ACKNOWLEDGED_NOT_GATED`, for
+  `scripts/enforcement/__init__.py`. `GATED`, `GATED_PREFIXES`, `FAN_IN_THRESHOLD` and `classify` do not change, so
+  what the gate fires on does not change.
 
 ---
 
@@ -41,6 +44,13 @@ Unit `stamp44`, run at `64d538d1`:
 - Every committed handoff's stamp, tested with `git merge-base --is-ancestor <commit> HEAD`: one stamped handoff fails,
   `scroll-flake-ci-data-rerun-policy.md`, stamped `commit=PENDING`.
 - Every doc with a `generated` ledger row: 209, one of them outside `docs/dev/handoffs/`.
+
+Unit `govtext`, run at `17680311`:
+
+- `git grep -nE "ACKNOWLEDGED_NOT_GATED|FAN_IN_THRESHOLD"` and `git grep -nE "blast_radius import|enforcement\.blast_radius"`:
+  the readers of the registry.
+- `git grep -nE "from scripts\.enforcement import|import scripts\.enforcement\b" -- '*.py'`: the importers of the
+  package, and `_non_test_fan_in()` from the audit test, which gives `scripts/enforcement/__init__.py` **7**.
 
 ---
 
@@ -72,6 +82,15 @@ Unit `stamp44`, consumers of `docs/dev/prov/SPEC.md` and of `--event generated`:
 | 17 | `docs/dev/ledger/README.md`, `docs/dev/work/SCHEMA.md`, `docs/governance/charter.md`, `scripts/work_items.py`, `scripts/enforcement/ledger_spool.py`, `scripts/enforcement/blast_radius.py` | no change | Cite the SPEC for the schema or the consume rule; neither changes. |
 | 18 | The 209 docs already generated | no change | `generated` is not run on them again. |
 
+Unit `govtext`, consumers of `scripts/enforcement/blast_radius.py`:
+
+| # | Site | Decision | Rationale |
+|---|---|---|---|
+| 19 | `tests/test_blast_radius_classification.py` (reads every table) | no change | The audit. `test_no_stale_acknowledgements` refuses an entry under 8 importers, and the package has 7, so the entry alone fails it. Row 20 is what makes the entry true; the test is not loosened. |
+| 20 | `scripts/enforcement/guards/block_record_rewrite.py` (its `record_rules` import) | update | Run A2 respelled this import only to stay at 7 (`docs/dev/diagnosis/run-a2-guards/record206.md`, "A repair after the first full gate"). With the package classified, the import goes back to the form its sibling guards use, and the count is 8. Same module object, no behavior change. |
+| 21 | `scripts/enforcement/guards/require_consumer_enumeration.py` (imports `Surface`, `classify`) | no change | `classify` never reads `ACKNOWLEDGED_NOT_GATED`. |
+| 22 | `scripts/flake_rates.py`, `docs/governance/enforcement.md`, `AGENTS.md`, `CLAUDE.md`, `docs/dev/AGENT_HANDOFF_TEMPLATE.md` | no change | Name the registry or its threshold; none lists the acknowledged entries. |
+
 ---
 
 ## Deferred
@@ -80,6 +99,8 @@ Unit `stamp44`, consumers of `docs/dev/prov/SPEC.md` and of `--event generated`:
 - `--event generated` does not read the template at the stamp's commit, so a branch that stamps a handoff before
   committing its own template edit still passes `generated` and blocks on `consumed` (SPEC section 4, stated limits).
   The run's plan fixes the check as "resolve and be `HEAD` or an ancestor".
+- The importer counts quoted in the registry's older entries are behind the measured ones (`analyzer.py` says 13, the
+  audit gives 18). No test reads them, and line 5 of the handoff is about one entry only.
 
 ---
 
@@ -90,3 +111,4 @@ Unit `stamp44`, consumers of `docs/dev/prov/SPEC.md` and of `--event generated`:
 - `git grep ALLOWED_LINE_CITES` after the change must hit records only.
 - Unit `stamp44`: `tests/test_verify_doc_template.py::TestGeneratedChecksTheStampsCommit`, end to end on a throwaway
   repository.
+- Unit `govtext`: `tests/test_blast_radius_classification.py`, red with row 20 and no entry, green with both.

@@ -145,8 +145,8 @@ Guards reach agents through three adapters with very different coverage:
 
 | Adapter | Reach | Guards routed |
 |---|---|---|
-| `adapters/git_hook.py` (opt-in `.githooks/`) | **tool-agnostic** — Codex, Cursor, Aider, a human on the CLI | `block_merge_to_main`, `block_personal_detail`, `block_secrets`, `require_feature_branch`, `route_security_lint`, `ruff_changed`, `validate_context` |
-| `ci_backstop.py` + [`../../scripts/gate.py`](../../scripts/gate.py) | **binds everyone**, even with no hooks installed | `block_secrets` (CI backstop); the C-11 closure bar in [`../../scripts/work_items.py`](../../scripts/work_items.py) |
+| `adapters/git_hook.py` (opt-in `.githooks/`) | **tool-agnostic** — Codex, Cursor, Aider, a human on the CLI | `block_merge_to_main`, `block_personal_detail`, `block_record_rewrite`, `block_secrets`, `require_feature_branch`, `route_security_lint`, `ruff_changed`, `validate_context` |
+| `ci_backstop.py` + [`../../scripts/gate.py`](../../scripts/gate.py) | **binds everyone**, even with no hooks installed | `block_secrets` (CI backstop); the rules behind `block_personal_detail` and `block_record_rewrite`, run as tests ([`../../tests/test_personal_detail_check.py`](../../tests/test_personal_detail_check.py), [`../../tests/test_record_rules.py`](../../tests/test_record_rules.py)); the C-11 closure bar in [`../../scripts/work_items.py`](../../scripts/work_items.py) |
 | `adapters/claude_hook.py` · `claude_dispatcher.py` · `bash_dispatcher.py` · `claude_context_hook.py` · `prompt_witness_hook.py` | **Claude Code only** | `require_evidence_before_fix`, `require_consumer_enumeration`, `verify_binary_on_path`, `interrogative_witness`, `block_subagent_git_stash`, `block_doubled_backslash`, `block_long_bash_command`, the C-8/C-12 context hooks |
 
 ### The gap, named
@@ -174,13 +174,18 @@ deterministic — both halves are witnesses that force the consideration, not ga
 prove intent, and every failure path fails open by design. The pause is scoped to the main
 agent: a PreToolUse payload carrying `agent_id` (a subagent's) is skipped (item 94,
 `docs/dev/diagnosis/witness-subagent-scope.md`). Item 164
-(`docs/dev/diagnosis/recurrence-guardrails.md`) closed two more gaps:
+(`docs/dev/diagnosis/recurrence-guardrails.md`) closed two more gaps, and item 169 widened the
+first:
 
-- **A notification does not arm the pause.** A background-task or subagent hand-back reaches
-  the hook as a `UserPromptSubmit` whose `prompt` begins `<task-notification>` (observed 2 of
-  2; the payload carries no `origin` field). That turn moves the event counter only. Limits: a
-  prompt shape not seen still arms, which is today's behavior and the safe direction, and an
-  owner who pastes text starting with that tag gets no pause for that turn.
+- **A notification or a subagent hand-back does not arm the pause.** Both reach the hook as a
+  `UserPromptSubmit`, and only the start of the `prompt` tells them from a typed one: the
+  payload carries no `origin` field. A background-task notification begins
+  `<task-notification>` (observed 2 of 2). A subagent's hand-back begins with an
+  `<agent-message` tag that carries a `from=` attribute (item 169, observed 2 of 2 once the
+  trace recorded tags; `docs/dev/diagnosis/run-a2-guards/witness169.md`). Either turn moves the
+  event counter only. Limits: a prompt shape not seen still arms, which is the safe direction; a
+  cron firing also arms, because the hook receives the bare scheduled text with no marker; and
+  an owner who pastes text starting with either tag gets no pause for that turn.
 - **A paused call's batch-mates are refused with it.** A PreToolUse hook judges one call and
   cannot see its batch: at hook time the paused call is not in the transcript yet (observed 2
   of 2). So for `SARTOR_WITNESS_BATCH_WINDOW_S` seconds (default 3, 0 disables) after a pause,
@@ -265,7 +270,8 @@ would itself violate the charter.
 > **Status 2026-09-30 (Epic D D3):** everything in the list below has shipped. That includes
 > items 1–2 and the four forward-sequenced gates in item 5; the ship-state columns of §A and
 > §B above are current. The dispatcher consolidation described at the end has since grown:
-> the Edit/Write dispatcher runs seven guards and a Bash dispatcher runs seven. The live roster
+> as of 2026-12-23 the Edit/Write dispatcher runs the plan gate and eight guards, and a Bash
+> dispatcher runs eight. The live roster
 > is [`../dev/tooling.md`](../dev/tooling.md). The list and paragraphs below are kept as the
 > record of how the v1.0.7 slice was sequenced.
 

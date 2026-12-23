@@ -201,7 +201,7 @@ fails on any other shape. The eight Bash-matcher guards (`block-secrets`,
 `block-merge-to-main`, `ruff-changed`, `verify-binary-on-path`,
 `block-subagent-git-stash`, `block-doubled-backslash`,
 `block-long-bash-command`, `block-personal-detail`) run in the `bash-dispatcher` process. The plan gate and
-the seven Edit|Write guards run in the `edit-write-dispatcher` process (PX-37). That
+the eight Edit|Write guards run in the `edit-write-dispatcher` process (PX-37). That
 is one process per matcher, with no-short-circuit aggregation. A hook that outruns its
 timeout is cancelled by the harness, and a cancelled PreToolUse hook does **not**
 block: on this machine a slow gate is an open gate
