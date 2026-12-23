@@ -43,10 +43,13 @@ ALLOWED_WALK_SITES: dict[str, tuple[int, str]] = {
     "tests/test_recall_boundary.py": (3, "walks the recall/ package and its sources dir"),
     "tests/test_route_containment_gate.py": (1, "walks blueprints/"),
     "tests/test_settings_hooks_python_direct.py": (1, "globs hooks/ for retired .sh files"),
+    "tests/test_shared_commit_pattern.py": (1, "walks scripts/"),
+    "tests/test_ux_llm_tripwire.py": (1, "walks tests/ux for a nested conftest.py"),
     "tests/test_ux_stub_coverage.py": (1, "walks blueprints/"),
     "tests/test_verify_doc_template.py": (1, "walks named subdirectories of the repo"),
     "tests/test_web_infra_is_leaf.py": (2, "walks web_infra/"),
     "tests/test_wiki_relevance_classification.py": (1, "walks docs/wiki"),
+    "tests/test_witness_trace_item169.py": (2, "walks the tmp_path state dir for trace files"),
     "tests/test_xfail_controls_gate.py": (
         1,
         "walks the root it is given; its caller passes tests/",

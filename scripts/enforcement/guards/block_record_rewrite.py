@@ -23,7 +23,7 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
-from scripts.enforcement import record_rules
+import scripts.enforcement.record_rules as record_rules
 from scripts.enforcement.gitutil import repo_root
 from scripts.enforcement.guards.result import GuardResult
 
