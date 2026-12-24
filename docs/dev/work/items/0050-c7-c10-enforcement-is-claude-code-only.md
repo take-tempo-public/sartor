@@ -2,10 +2,9 @@
 schema = 1
 id = 50
 kind = "item"
-status = "deferred"
-blocked_on = "the owner's word on the pull-request half: written, not gated, commit 12830462 on local branch chore/run-a3-pr50-parked"
+status = "closed"
 decision_owner = "user"
-branches = ["chore/run-a3-commit-gate"]
+branches = ["chore/run-a3-commit-gate", "chore/run-a4-leftovers"]
 title = "C-7 and C-10 are enforced by Claude Code hooks only - the clauses do not travel to other agents or an extracted governance package"
 refs = [
   "docs/governance/enforcement.md",
@@ -13,8 +12,16 @@ refs = [
   "scripts/enforcement/adapters/git_hook.py",
   "scripts/enforcement/path_rules.py",
   "tests/test_commit_time_dossier_rules.py",
+  "scripts/enforcement/ci_backstop.py",
+  "tests/test_ci_backstop_pull_request.py",
 ]
-summary = "C-7 and C-10's guards run at git pre-commit since 2026-12-23; the pull-request check is written but parked, not landed."
+summary = "C-7 and C-10's guards run at git pre-commit and over a pull request's changed files in CI."
+resolution = "Both guards run at git pre-commit (unit commit50, run A3) and, in ci_backstop, over every file a pull request changes, against its head branch's dossier, with no exemption (unit prcheck, run A4). The limits are in docs/governance/enforcement.md, Enforcement reach."
+verified_by = [
+  "tests/test_ci_backstop_pull_request.py::TestAFixBranch::test_no_dossier_is_refused",
+  "tests/test_ci_backstop_pull_request.py::TestAGatedSurface::test_no_dossier_is_refused",
+  "tests/test_enforcement_coverage.py::TestThePullRequestCheckIsPinned::test_the_quality_job_runs_it",
+]
 ```
 
 Found 2026-08-05 on `feat/enforcement-first-governance`, by reading the adapters rather than
@@ -128,3 +135,11 @@ The unit stopped on a hook refusal of a proof command, before its gate, so the c
 to `deferred`. The code and its tests are commit `12830462` on the local branch `chore/run-a3-pr50-parked`. None of the
 23 open Dependabot branches would be refused by it. What was checked, and the owner's question, are in
 `docs/dev/diagnosis/run-a3-commit-gate/pr50.md`.
+
+### 2026-12-24 -- closed: the pull-request half landed (run `a4-leftovers`, unit `prcheck`)
+
+Owner, question dialog, 2026-12-24, on the leftovers, this commit among them: "All in one short run first
+(Recommended)". Commit `12830462` was applied to the run branch and its conflicts with item 250's change resolved.
+None of the 24 `origin/dependabot/*` branches would be refused. **Not seen:** the check running in GitHub's CI; the
+run's own pull request is its first live run. C-8's and C-12's context hooks are still Claude Code only, a limit
+`docs/governance/enforcement.md` states; this item was about C-7 and C-10.

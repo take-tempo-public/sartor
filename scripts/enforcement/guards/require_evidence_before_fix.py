@@ -21,7 +21,8 @@ finding, not an obstacle to it.
 **At `git commit` too (item 50).** `git_precommit_check` asks this same `decide` about every
 path the commit changes, for any tool that commits in a clone with `core.hooksPath` set. It
 judges a finished change: it proves the dossier is there, not that it was written first, and it
-reads the dossier from the working tree, so one left unstaged passes.
+reads the dossier from the working tree, so one left unstaged passes. `ci_backstop.py` asks it
+again about every file a pull request changes, where nobody can skip it.
 
 Exemptions, each load-bearing:
 - `docs/**` — **the dossier lives here.** Block it and the guard forbids its own remedy.

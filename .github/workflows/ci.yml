@@ -58,11 +58,12 @@ jobs:
         run: python -m scripts.gate
 
       # Portable-enforcement-core CI backstop (feat/portable-enforcement-core, 2026-07-08):
-      # a repo-wide secrets scan, independent of whether a contributor's local hooks
+      # a repo-wide secrets scan and, on a pull request, C-7 and C-10 over its changed files
+      # (item 50; needs the checkout's full history), independent of whether local hooks
       # (Claude PreToolUse or the opt-in .githooks/, see .githooks/README.md) ran at all.
       # CI is live (docs/governance/enforcement.md, "CI gate"): this step runs on every
       # pull request as part of the `quality` job.
-      - name: Enforcement guards (repo-wide secrets backstop)
+      - name: Enforcement guards (secrets scan; C-7 and C-10 on a pull request)
         run: python -m scripts.enforcement.ci_backstop
 
   wheel-smoke:

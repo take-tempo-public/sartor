@@ -35,7 +35,7 @@ def _git(root: Path, *args: str) -> None:
 def test_a_failed_listing_is_refused_with_gits_own_reason(
     scan_root: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    assert ci_backstop.main() == 1
+    assert ci_backstop.check_secrets() == 1
     captured = capsys.readouterr()
     assert "BLOCKED (ci_backstop)" in captured.err
     assert "not a git repository" in captured.err
@@ -44,7 +44,7 @@ def test_a_failed_listing_is_refused_with_gits_own_reason(
 
 def test_an_empty_listing_is_refused(scan_root: Path, capsys: pytest.CaptureFixture[str]) -> None:
     _git(scan_root, "init", "-q")
-    assert ci_backstop.main() == 1
+    assert ci_backstop.check_secrets() == 1
     captured = capsys.readouterr()
     assert "BLOCKED (ci_backstop)" in captured.err
     assert "clean" not in captured.out
@@ -56,5 +56,5 @@ def test_a_listing_with_files_still_passes(
     _git(scan_root, "init", "-q")
     (scan_root / "a.txt").write_text("nothing secret\n", encoding="utf-8")
     _git(scan_root, "add", "a.txt")
-    assert ci_backstop.main() == 0
+    assert ci_backstop.check_secrets() == 0
     assert "1 tracked files scanned, clean" in capsys.readouterr().out

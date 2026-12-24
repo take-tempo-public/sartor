@@ -75,4 +75,6 @@ project prerequisite — see [`CONTRIBUTING.md`](../CONTRIBUTING.md)).
 `scripts/enforcement/ci_backstop.py` runs a repo-wide secrets scan in
 `.github/workflows/ci.yml`'s `quality` job — it does not depend on
 `core.hooksPath` activation, so it catches anything a contributor's local
-hooks (git-native or Claude) missed or bypassed.
+hooks (git-native or Claude) missed or bypassed. On a pull request it also
+asks `require-evidence-before-fix` and `require-consumer-enumeration` about
+every changed file, against the dossier of the pull request's head branch.

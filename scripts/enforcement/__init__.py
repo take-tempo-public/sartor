@@ -9,8 +9,8 @@ One guard implementation per rule, three consumers:
   `.claude/settings.json` hook names (item 152: no shell wrappers).
 - `adapters/git_hook.py` — native git hooks (`.githooks/`, opt-in via
   `git config core.hooksPath .githooks` — see `.githooks/README.md`).
-- `ci_backstop.py` — a repo-wide secrets scan wired into `.github/workflows/ci.yml`,
-  run on every pull request by the `quality` job.
+- `ci_backstop.py` — a step of `.github/workflows/ci.yml`'s `quality` job: a repo-wide
+  secrets scan, and C-7 and C-10 over a pull request's changed files (item 50).
 
 See `docs/governance/enforcement.md` for the gate/witness/tribal split this
 package implements the "gate" side of, and `RELEASE_CHECKLIST.md`'s

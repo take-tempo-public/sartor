@@ -14,7 +14,7 @@ That split is invisible from any single file, and it is load-bearing for the pla
 governance extraction into a separate project: a clause enforced *only* by a Claude Code
 hook does not travel. Discovered while writing C-11/C-12 (2026-08-05) — C-7's and C-10's
 guards were Claude-Code-only, which nothing stated anywhere. Item 50 gave both a commit-time
-check (2026-12-23), so they left the gap.
+check and a pull-request check (2026-12-23), so they left the gap.
 
 **The mechanism, not the note (charter C-11).** The classification below is *derived* from
 the adapters at runtime and compared against a pinned expectation. Adding a new guard, or
@@ -29,6 +29,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from scripts.enforcement import ci_backstop
 from scripts.enforcement.adapters import git_hook
 
 _REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -48,8 +49,8 @@ _BINDS_NON_CLAUDE_AGENTS: dict[str, bool] = {
     # branch's commits for everyone (tests/test_record_rules.py)
     "block_secrets": True,  # also the CI backstop (ci_backstop.py) — the widest reach here
     "block_stale_handoff_stamp": True,  # item 58; git pre-commit only, no Claude Code adapter
-    "require_consumer_enumeration": True,  # charter C-10; at commit time since item 50
-    "require_evidence_before_fix": True,  # charter C-7; at commit time since item 50
+    "require_consumer_enumeration": True,  # charter C-10; at commit and in CI since item 50
+    "require_evidence_before_fix": True,  # charter C-7; at commit and in CI since item 50
     "require_feature_branch": True,
     "route_security_lint": True,
     "ruff_changed": True,
@@ -122,6 +123,19 @@ class TestClassificationMatchesReality:
         assert derived == declared, (
             f"git_hook.py routes {sorted(derived)} but the table declares {sorted(declared)}"
         )
+
+
+class TestThePullRequestCheckIsPinned:
+    def test_ci_backstop_judges_by_c7_and_c10(self) -> None:
+        """Dropping a rule from CI must be a visible edit; `enforcement.md` says both run there."""
+        rules = {rule.__module__.rsplit(".", 1)[-1] for rule in ci_backstop._PULL_REQUEST_RULES}
+        assert rules == {"require_consumer_enumeration", "require_evidence_before_fix"}
+
+    def test_the_quality_job_runs_it(self) -> None:
+        text = (_REPO_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+        quality = text.split("\n  quality:\n", 1)[1].split("\n  wheel-smoke:\n", 1)[0]
+        assert "run: python -m scripts.enforcement.ci_backstop" in quality
+        assert "fetch-depth: 0" in quality, "the check needs the base branch's history"
 
 
 class TestTheExtractionGapIsPinned:

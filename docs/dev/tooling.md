@@ -63,8 +63,8 @@ under several adapters: the Claude dispatchers above, the opt-in git hooks in
 | Guard | Claude adapter | `.githooks/` | CI | What it blocks | Escape hatch |
 |---|---|---|---|---|---|
 | `require-feature-branch` | Edit/Write | yes | — | edits while on `main`/`master` | `CLAUDE_ALLOW_MAIN_EDITS=1`, user-directed only |
-| `require-evidence-before-fix` | Edit/Write | yes | — | production edits on `fix/*`, and a commit holding one, before the diagnosis dossier has `## Observed` (C-7) | none |
-| `require-consumer-enumeration` | Edit/Write | yes | — | edits to a gated surface, and a commit holding one, before the blast-radius dossier names it (C-10) | none |
+| `require-evidence-before-fix` | Edit/Write | yes | yes (`ci_backstop.py`, a pull request's changed files) | production edits on `fix/*`, and a commit or pull request holding one, before the diagnosis dossier has `## Observed` (C-7) | none |
+| `require-consumer-enumeration` | Edit/Write | yes | yes (`ci_backstop.py`, a pull request's changed files) | edits to a gated surface, and a commit or pull request holding one, before the blast-radius dossier names it (C-10) | none |
 | `block-secrets` | Edit/Write and Bash | yes | yes ([`ci_backstop.py`](../../scripts/enforcement/ci_backstop.py), repo-wide) | API keys, and writes to `.api_key` / `.env*` / `*.pem` / `*.key` | none |
 | `validate-context` | Edit/Write | yes | — | malformed `output/**/context_*.json` | none |
 | `route-security-lint` | Edit/Write | yes | — | a new route without `_safe_username` + `_within` (C-1) | none |

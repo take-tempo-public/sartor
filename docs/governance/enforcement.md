@@ -112,8 +112,8 @@ path-level, so it cannot distinguish a signature change from a comment fix insid
 same file; and the computed offenders audit covers first-party **Python** import fan-in
 only, leaving JS, Jinja templates and CSS curation-only — so the `loadComposition()`
 incident that motivates C-10 sits in that blind spot. "Was the dossier written *before* the
-edit" leaves no artifact to check later, so the commit-time check (item 50, "Enforcement
-reach" below) proves only that the dossier is there. CI does not check it.
+edit" leaves no artifact to check later, so the commit-time and pull-request checks
+(item 50, "Enforcement reach" below) prove only that the dossier is there.
 
 ### C3. C-11 — a changed system prompt needs a bumped version (item 181)
 
@@ -146,25 +146,34 @@ Guards reach agents through three adapters with very different coverage:
 | Adapter | Reach | Guards routed |
 |---|---|---|
 | `adapters/git_hook.py` (opt-in `.githooks/`) | **tool-agnostic** — Codex, Cursor, Aider, a human on the CLI | `block_failing_work_items`, `block_merge_to_main`, `block_personal_detail`, `block_record_rewrite`, `block_secrets`, `block_stale_handoff_stamp`, `require_consumer_enumeration`, `require_evidence_before_fix`, `require_feature_branch`, `route_security_lint`, `ruff_changed`, `validate_context` |
-| `ci_backstop.py` + [`../../scripts/gate.py`](../../scripts/gate.py) | **binds everyone**, even with no hooks installed | `block_secrets` (CI backstop); the rules behind `block_personal_detail` and `block_record_rewrite`, run as tests ([`../../tests/test_personal_detail_check.py`](../../tests/test_personal_detail_check.py), [`../../tests/test_record_rules.py`](../../tests/test_record_rules.py)); the C-11 closure bar in [`../../scripts/work_items.py`](../../scripts/work_items.py) |
+| `ci_backstop.py` + [`../../scripts/gate.py`](../../scripts/gate.py) | **binds everyone**, even with no hooks installed | `block_secrets` (CI backstop); `require_consumer_enumeration` and `require_evidence_before_fix`, over a pull request's changed files (CI backstop); the rules behind `block_personal_detail` and `block_record_rewrite`, run as tests ([`../../tests/test_personal_detail_check.py`](../../tests/test_personal_detail_check.py), [`../../tests/test_record_rules.py`](../../tests/test_record_rules.py)); the C-11 closure bar in [`../../scripts/work_items.py`](../../scripts/work_items.py) |
 | `adapters/claude_hook.py` · `claude_dispatcher.py` · `bash_dispatcher.py` · `claude_context_hook.py` · `prompt_witness_hook.py` | **Claude Code only** | `verify_binary_on_path`, `interrogative_witness`, `block_subagent_git_stash`, `block_doubled_backslash`, `block_long_bash_command`, the C-8/C-12 context hooks |
 
 ### The gap, named
 
-**C-7 and C-10 left the gap on 2026-12-23 (item 50), at commit time only.**
+**C-7 and C-10 left the gap on 2026-12-23 (item 50), at commit time and on a pull request.**
 `require_evidence_before_fix` and `require_consumer_enumeration` were Claude Code only. Each
 now also runs at git `pre-commit`, where its own `decide` judges every path the commit adds,
 changes or deletes. A shell write to a tracked file, which no edit hook sees, is judged there
-when it is staged. Stated limits (C-0):
+when it is staged. `ci_backstop.py` asks the same `decide` about every file a pull request
+changes, against its head branch's dossier, inside the required `quality` checks. It exempts
+nobody, so a Dependabot branch that changed a gated surface would be refused too. Stated
+limits (C-0):
 
 - **It judges a finished change.** C-7 and C-10 ask for the dossier *first*; outside Claude
-  Code that order is not enforced, only that the dossier is there by the commit.
+  Code that order is not enforced, only that the dossier is there by the commit, or by the
+  pull request.
 - **The local hook binds only a clone with `core.hooksPath` set.** `git commit --no-verify`
-  skips it, and nothing in CI repeats either rule.
+  skips it. The pull-request check does not depend on it.
+- **A push to `main` is not judged.** It has no head branch to judge by. Branch protection
+  sends every change through a pull request; an admin who bypasses it bypasses this too.
+- **A pull request can change its own check.** CI runs the copy of `ci_backstop.py` and the
+  guards that the pull request carries.
 - **The fix rule keys on the branch name.** A fix on a branch not named `fix/` is not caught.
 - **The plan gate and the interrogative pause have no commit-time form.** A shell write is
   still outside the plan gate.
-- **The dossier is read from the working tree**, so one written but not staged passes.
+- **The dossier is read from the working tree**, so at commit time one written but not staged
+  passes. In CI the working tree is what was pushed, so the pull-request check catches it.
 - **What a merge brings in is not judged.** When a merge is concluded by `git commit`, a file
   staged exactly as the other side has it is that side's change; a file edited on top of it is
   judged. A detached HEAD, as in a rebase, names no branch and is allowed.
@@ -257,8 +266,7 @@ Of the C-11/C-12 mechanisms added 2026-08-05, **only the closure bar binds every
 
 This is a **stated limit, not a defect to paper over** (C-0). The owner decided C-7's and
 C-10's part of it: "Both: local hook and pull-request check", "Required for everyone". The
-local hook is the check described above. The pull-request check is not built yet, and work item
-**50** carries it.
+two checks described above are that decision, built under work item **50**.
 
 **Kept honest by construction.** [`../../tests/test_enforcement_coverage.py`](../../tests/test_enforcement_coverage.py)
 *derives* the routing from `git_hook.py` at runtime and fails if a guard is added without

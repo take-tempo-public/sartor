@@ -112,7 +112,7 @@ Hooks should remain deterministic shell. LLM-backed review is reserved for expli
 
 ## Portable enforcement hooks (git-native, required for a local gate)
 
-The portable guards ([`.githooks/README.md`](.githooks/README.md) lists them per git event) live once in [`scripts/enforcement/`](scripts/enforcement/) and have three consumers: the Claude Code plugin hooks above, native git hooks under [`.githooks/`](.githooks/), and a repo-wide secrets scan in CI (`scripts/enforcement/ci_backstop.py`, a step in `.github/workflows/ci.yml`'s `quality` job, which runs on every pull request).
+The portable guards ([`.githooks/README.md`](.githooks/README.md) lists them per git event) live once in [`scripts/enforcement/`](scripts/enforcement/) and have three consumers: the Claude Code plugin hooks above, native git hooks under [`.githooks/`](.githooks/), and a CI step (`scripts/enforcement/ci_backstop.py`, in `.github/workflows/ci.yml`'s `quality` job, which runs on every pull request) that scans the repo for secrets and refuses a pull request that needs a diagnosis or blast-radius dossier and has none.
 
 The git-native hooks are **not activated by cloning the repo**. Turn them on once per clone:
 
