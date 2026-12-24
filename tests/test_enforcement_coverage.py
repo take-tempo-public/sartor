@@ -40,6 +40,7 @@ _GUARDS_DIR = _REPO_ROOT / "scripts" / "enforcement" / "guards"
 #: `False` = **Claude Code only.** These are the extraction gap: the clause they enforce is
 #:           real, but outside Claude Code nothing enforces it.
 _BINDS_NON_CLAUDE_AGENTS: dict[str, bool] = {
+    "block_failing_work_items": True,  # run A3; the gate runs the same check for everyone
     "block_merge_to_main": True,
     "block_personal_detail": True,  # the commit-time half of item 213; the gate test
     # (tests/test_personal_detail_check.py) runs the same search over the whole tree for everyone

@@ -25,6 +25,7 @@ if str(_REPO_ROOT) not in sys.path:
 
 from scripts.enforcement import gitutil  # noqa: E402
 from scripts.enforcement.guards import (  # noqa: E402
+    block_failing_work_items,
     block_merge_to_main,
     block_personal_detail,
     block_record_rewrite,
@@ -58,6 +59,7 @@ def _pre_commit() -> int:
         block_personal_detail.git_precommit_check,
         block_record_rewrite.git_precommit_check,
         block_stale_handoff_stamp.git_precommit_check,
+        block_failing_work_items.git_precommit_check,
         require_evidence_before_fix.git_precommit_check,
         require_consumer_enumeration.git_precommit_check,
         route_security_lint.git_precommit_check,
