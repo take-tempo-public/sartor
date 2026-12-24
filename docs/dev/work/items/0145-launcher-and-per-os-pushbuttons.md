@@ -2,12 +2,12 @@
 schema = 1
 id = 145
 kind = "item"
-title = "Stdlib launcher (doctor/install/up/down/status/logs/update/open) + per-OS pushbutton wrappers"
+title = "One-line install: a starter per system that sets up and runs the Sartor container"
 status = "open"
 decision_owner = "agent"
 branches = ["chore/release-v1.1.0"]
 refs = ["app.py", "Dockerfile", ".github/workflows/release.yml", ".github/workflows/docker.yml", "docs/dev/work/items/0099-*.md", "docs/dev/work/items/0100-*.md"]
-summary = "Owner pre-launch requirement (2026-08-16), unfiled till now: stdlib launcher, two backends, per-OS one-click wrappers."
+summary = "A pasted line fetches a starter: engine, image, data volume, key, icon, backup. No PyPI. Drafted as run K1."
 ```
 
 **Owner decisions, 2026-08-16** (chat, sartor session `77c25381`). Until now they lived only in
@@ -150,3 +150,39 @@ Quoted from `docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`, which qu
 - The install method (owner, chat, "The alpha's install method, decided 2026-12-18"): "my main users are not technical. this has to be ridiculsouly easy and simple to install and use"; "let's assume those OS floors. we cant use pypi for this, so what is the github only install method that is dead simple. preference for running in a container and keeping things simple that way"; "let's run with this for the alpha". The doc's table of what this supersedes: `a3-145-pip` superseded; `a3-145-bare` superseded for users; `a4-145-data` container only, backup and restore stay; `a3-145-index` stands; `a3-145-charter` to re-check in run K; `a3-145-name` and `a4-name`: "The lookup is done; PyPI is not used"; "Item 145's design (launcher package, two backends, three wrappers) | Rewritten in run K around the starter".
 - Planning session (question dialogs, "The owner's answers at the planning session"): signing, "i will not pay for the apple developer fee. we need a method that a user can install themselves without the grace of apple or anyone else", then "One pasted line, then an icon (Recommended)"; Linux, "Yes, same one-line install (Recommended)".
 - **Run:** K1 ("item 145 and item 216 rewritten"), per the revised run sequence ("The program as revised, 2026-12-18 (current)"). The revised program supersedes this item's title and scope; its status is kept here and run K1 rewrites it.
+
+### 2026-12-24 -- the scope, rewritten around the starter (run `a4-leftovers`, unit `k1draft`)
+
+**This section is the item's current scope.** Everything above stays as the record, and where it disagrees with this
+section, this section holds. The source is the owner's decision of 2026-12-18 (`docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`,
+"The alpha's install method, decided 2026-12-18"). The status is unchanged. The title was "Stdlib launcher
+(doctor/install/up/down/status/logs/update/open) + per-OS pushbutton wrappers" and the summary "Owner pre-launch
+requirement (2026-08-16), unfiled till now: stdlib launcher, two backends, per-OS one-click wrappers."
+
+**What this item delivers now:** one install, the container, through one starter file per system, fetched from GitHub.
+
+1. **One pasted line** in PowerShell (Windows) or Terminal (macOS, Linux) fetches and runs the starter. No signing.
+2. **The starter** refuses a system below the floor (macOS 13, Windows 10) with one message; finds or helps install a
+   container engine (Podman); fetches the image by exact version; creates the data volume; takes the API key once into
+   the data folder; starts the app; opens the browser.
+3. **A desktop icon** starts the app from then on. The starter also stops, updates, backs up and restores.
+4. **An image override** names a local image and skips the download. No image is published, and the owner's answer for
+   K1's attended test (2026-12-24) is "Image built locally (Recommended)".
+5. **The image carries the recall index** (`a3-145-index`, "Ship the index without measuring"), and its build fails
+   without it. H2 above is the open defect. A second one, read from code and not seen in a container: the text-search
+   tier runs `git grep` (`recall/sources/git_grep_source.py`), and the image has no git, so that tier returns nothing.
+6. **A required CI check** that the image builds, starts and makes a PDF. The starters' own CI tests are item 216.
+7. **`docs/user/install.md`** rewritten around the pasted line, without PyPI.
+
+**Superseded, not to be built:** the stdlib Python launcher package and its verbs, the `sartor[app]` extra, the
+`--native` backend and managed venv, the wrappers that `pip install --user sartor` (branches 2 and 3 above), and
+anything on PyPI. Branch 1 (`feat/data-root`) is built and stands: the starter rests on its single `/data` volume.
+
+**Only with the owner present:** `release.yml` publishes to PyPI on a `v*` tag under a name that is not ours. Those
+jobs go, and the starters and their checksums are attached to the GitHub release, before any tag is pushed.
+
+**Done when:** the starters and the image check are on `main`; the owner has installed on their Windows machine from a
+locally built image; and the release workflow is changed. The download from GitHub cannot be proven before a publish,
+so it belongs to run K2, with the two-person test that gates the cut.
+
+The draft of the run, its units and the owner's open questions: `docs/dev/diagnosis/run-k1-draft.md`.
