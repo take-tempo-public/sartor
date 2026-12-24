@@ -3,7 +3,7 @@ schema = 1
 id = 50
 kind = "item"
 status = "deferred"
-blocked_on = "the pull-request half: unit pr50 of run a3-commit-gate, the next unit"
+blocked_on = "the owner's word on the pull-request half: written, not gated, commit 12830462 on local branch chore/run-a3-pr50-parked"
 decision_owner = "user"
 branches = ["chore/run-a3-commit-gate"]
 title = "C-7 and C-10 are enforced by Claude Code hooks only - the clauses do not travel to other agents or an extracted governance package"
@@ -14,7 +14,7 @@ refs = [
   "scripts/enforcement/path_rules.py",
   "tests/test_commit_time_dossier_rules.py",
 ]
-summary = "C-7 and C-10's guards run at git pre-commit since 2026-12-23; the pull-request check is not built."
+summary = "C-7 and C-10's guards run at git pre-commit since 2026-12-23; the pull-request check is written but parked, not landed."
 ```
 
 Found 2026-08-05 on `feat/enforcement-first-governance`, by reading the adapters rather than
@@ -121,3 +121,10 @@ handoff line 45: a shell write to a tracked file is judged when it is staged. Th
 The item stays `deferred`, now on the pull-request half (`a3-50-where`: "Both: local hook and pull-request check").
 That is the run's next unit, `pr50`, and the item closes there. The status was not moved to `open` in between: both
 halves are in one run and nothing would have read it.
+
+### 2026-12-23 -- the pull-request half is written and parked (run `a3-commit-gate`, unit `pr50`)
+
+The unit stopped on a hook refusal of a proof command, before its gate, so the check did not land and the item is back
+to `deferred`. The code and its tests are commit `12830462` on the local branch `chore/run-a3-pr50-parked`. None of the
+23 open Dependabot branches would be refused by it. What was checked, and the owner's question, are in
+`docs/dev/diagnosis/run-a3-commit-gate/pr50.md`.
