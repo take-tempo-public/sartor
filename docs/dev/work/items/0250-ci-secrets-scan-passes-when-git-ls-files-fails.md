@@ -3,15 +3,20 @@ schema = 1
 id = 250
 kind = "item"
 title = "The CI secrets scan passes with zero files scanned when git ls-files fails"
-status = "watching"
+status = "closed"
 decision_owner = "agent"
-branches = ["chore/run-a3-commit-gate"]
+branches = ["chore/run-a3-commit-gate", "chore/run-a4-leftovers"]
 refs = [
   "scripts/enforcement/ci_backstop.py",
   "scripts/enforcement/__init__.py",
   "docs/dev/diagnosis/run-a3-commit-gate/pr50.md",
 ]
 summary = "ci_backstop lists no files when git ls-files fails, so the scan would say 0 files, clean, and pass. Read, not seen."
+resolution = "The scan refuses with exit 1 when git ls-files fails or lists nothing, and prints git's own reason. The stale docstring sentence now says the scan runs on every pull request."
+verified_by = [
+  "tests/test_ci_backstop_secrets_scan.py::test_a_failed_listing_is_refused_with_gits_own_reason",
+  "tests/test_ci_backstop_secrets_scan.py::test_an_empty_listing_is_refused",
+]
 ```
 
 **Found** in unit `pr50` of run `a3-commit-gate` (2026-12-23), by reading the code. `ci_backstop.py:_tracked_files`
@@ -29,3 +34,9 @@ the git remote activates. It runs in CI's `quality` job today (unit `govtext`).
 
 `watching`: nothing is being built. The parked commit `12830462` (item 50) edits the same file, so do this after the
 owner decides on it.
+
+### 2026-12-24 -- closed by run `a4-leftovers`, unit `ci250`
+
+Now seen: with the real `git ls-files` failing in a directory that is no repository, the old code printed
+`ci_backstop: 0 tracked files scanned, clean.` and returned 0. Still not seen inside a CI checkout. The owner took
+item 50's parked commit before this ran, so the wait above is over; unit `prcheck` resolves the two edits.

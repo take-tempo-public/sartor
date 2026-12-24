@@ -29,6 +29,7 @@ from scripts.enforcement.guards import block_secrets  # noqa: E402
 
 
 def _tracked_files() -> list[str]:
+    """Every tracked path; empty, with git's own reason on stderr, when the listing fails."""
     result = subprocess.run(
         ["git", "ls-files"],  # noqa: S607 - `git` intentionally resolved from PATH
         cwd=_REPO_ROOT,
@@ -39,13 +40,25 @@ def _tracked_files() -> list[str]:
         check=False,
     )
     if result.returncode != 0:
+        print(result.stderr.strip(), file=sys.stderr)
         return []
     return [line for line in result.stdout.splitlines() if line]
 
 
 def main() -> int:
-    """Scan every tracked file for secret-shaped content; exit 1 if any is found."""
+    """Scan every tracked file for secret-shaped content; exit 1 if any is found.
+
+    A listing that failed or came back empty is refused too: no scan happened (item 250).
+    """
     tracked = _tracked_files()
+    if not tracked:
+        print(
+            "BLOCKED (ci_backstop): `git ls-files` listed no files, so no file was scanned "
+            "for secrets.",
+            file=sys.stderr,
+        )
+        return 1
+
     offenders: list[str] = []
     for rel_path in tracked:
         path = _REPO_ROOT / rel_path

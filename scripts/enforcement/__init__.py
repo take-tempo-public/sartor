@@ -10,7 +10,7 @@ One guard implementation per rule, three consumers:
 - `adapters/git_hook.py` — native git hooks (`.githooks/`, opt-in via
   `git config core.hooksPath .githooks` — see `.githooks/README.md`).
 - `ci_backstop.py` — a repo-wide secrets scan wired into `.github/workflows/ci.yml`,
-  authored now and inert until the git remote activates (Sprint 8.7).
+  run on every pull request by the `quality` job.
 
 See `docs/governance/enforcement.md` for the gate/witness/tribal split this
 package implements the "gate" side of, and `RELEASE_CHECKLIST.md`'s
