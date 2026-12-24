@@ -85,7 +85,10 @@ tool's foreground limit, so:
      close-out writes and commits its handoff **before** the full gate.
 
    (Owner's answer, 2026-12-17: "Docs-only reorder"; the check itself is unchanged.) Then start
-   the gate in the background, its output to a log file in your scratchpad.
+   the gate from a foreground call, its log in your scratchpad:
+   `nohup python -m scripts.gate --fast > <log> 2>&1 &` (no `--fast` for the full gate).
+   Detach it that way, never the harness's `run_in_background`, which can kill the gate
+   partway. The method is Gate #1 in [`n1-baseline-pipeline.md`](n1-baseline-pipeline.md).
 2. Wait in the **foreground**: `python scripts/run_queue.py wait-gate <log>` (exit 0 passed, 1
    failed, 2 still running; repeat on 2). Never end your turn to wait for a notification.
 3. On a pass, mark the unit:
