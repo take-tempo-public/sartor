@@ -18,6 +18,11 @@ does not apply this time, so the rule cannot be advice. See
 what you saw.** If you cannot fill in `## Observed`, you have not looked yet — and that is the
 finding, not an obstacle to it.
 
+**At `git commit` too (item 50).** `git_precommit_check` asks this same `decide` about every
+path the commit changes, for any tool that commits in a clone with `core.hooksPath` set. It
+judges a finished change: it proves the dossier is there, not that it was written first, and it
+reads the dossier from the working tree, so one left unstaged passes.
+
 Exemptions, each load-bearing:
 - `docs/**` — **the dossier lives here.** Block it and the guard forbids its own remedy.
 - `tests/**` — **the instrument and the reproduction are tests.** C-7's first clause is "the
@@ -46,6 +51,7 @@ from scripts.enforcement.evidence import (
 )
 from scripts.enforcement.gitutil import git_branch, repo_root
 from scripts.enforcement.guards.result import GuardResult
+from scripts.enforcement.path_rules import judge_commit
 
 #: Path prefixes that stay writable on a `fix/*` branch with no evidence yet. These are the
 #: tools for *producing* the evidence — see the module docstring.
@@ -121,8 +127,12 @@ def _message(
     )
 
 
-def decide(file_path: str, env: Mapping[str, str]) -> GuardResult:
-    """Pure decision: may we edit `file_path` given the current branch and its dossier?"""
+def decide(file_path: str, env: Mapping[str, str], branch: str | None = None) -> GuardResult:
+    """Pure decision: may we edit `file_path` given the current branch and its dossier?
+
+    `branch` is for a caller that already knows it (`path_rules`); without it, the branch of the
+    checkout holding the file is looked up.
+    """
     norm_path = (file_path or "").replace("\\", "/")
     if not norm_path:
         return GuardResult.allow()
@@ -131,10 +141,11 @@ def decide(file_path: str, env: Mapping[str, str]) -> GuardResult:
     if _is_exempt(norm_path, repo_root):
         return GuardResult.allow()
 
-    directory = posixpath.dirname(norm_path) or "."
-    while directory not in ("/", ".") and not Path(directory).is_dir():
-        directory = posixpath.dirname(directory) or "."
-    branch = git_branch(directory)
+    if branch is None:
+        directory = posixpath.dirname(norm_path) or "."
+        while directory not in ("/", ".") and not Path(directory).is_dir():
+            directory = posixpath.dirname(directory) or "."
+        branch = git_branch(directory)
     if not branch.startswith(_BRANCH_PREFIX):
         return GuardResult.allow()
 
@@ -156,3 +167,11 @@ def claude_check(payload: dict[str, Any], env: Mapping[str, str] | None = None) 
         env = os.environ
     file_path = (payload.get("tool_input") or {}).get("file_path", "") or ""
     return decide(file_path, env)
+
+
+def git_precommit_check() -> GuardResult:
+    """git pre-commit adapter (cwd = the repository being committed to)."""
+    branch = git_branch(".")
+    if not branch.startswith(_BRANCH_PREFIX):  # the rule's own test, before listing files
+        return GuardResult.allow()
+    return judge_commit("require-evidence-before-fix", decide, branch)

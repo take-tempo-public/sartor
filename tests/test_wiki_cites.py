@@ -34,8 +34,7 @@ def _violations(tmp_path: Path, page_text: str, extra: dict[str, str] | None = N
     files.update(extra or {})
     files[PAGE] = page_text
     tree = _tree(tmp_path, files)
-    violations, _ = wc.check_page(PAGE, page_text, tree)
-    return [v.rule for v in violations]
+    return [v.rule for v in wc.check_page(PAGE, page_text, tree)]
 
 
 class TestE3SymbolCites:
@@ -75,7 +74,7 @@ class TestE3SymbolCites:
 
 class TestE2LineRange:
     def test_a_line_inside_the_file_is_in_range(self, tmp_path: Path) -> None:
-        assert _violations(tmp_path, "See `mod.py:5`.\n") == []
+        assert "E2" not in _violations(tmp_path, "See `mod.py:5`.\n")
 
     def test_a_line_past_the_end_fails(self, tmp_path: Path) -> None:
         assert "E2" in _violations(tmp_path, "See `mod.py:900`.\n")
@@ -89,6 +88,14 @@ class TestE2LineRange:
 
 
 class TestE1LineCitesAreCounted:
+    """A bare line cite is an error, with no allowance for any page (item 178)."""
+
+    @staticmethod
+    def _e1_lines(tmp_path: Path, text: str) -> list[int]:
+        files = {"mod.py": "def real_symbol():\n    pass\n\n\nclass Thing: ...\n", PAGE: text}
+        found = wc.check_page(PAGE, text, _tree(tmp_path, files))
+        return [v.lineno for v in found if v.rule == "E1"]
+
     @pytest.mark.parametrize(
         ("text", "expected"),
         [
@@ -99,29 +106,31 @@ class TestE1LineCitesAreCounted:
             ("In [`mod.py`](../../../mod.py)\n(lines 2–4).\n", 1),
             ("A sentence about line 4 of nothing.\n", 0),
             ("See `mod.py:real_symbol`.\n", 0),
+            # The forms six cites used on the shipped pages, unseen until item 178.
+            ("In [`mod.py`](../../../mod.py) (lines\n2–4).\n", 1),
+            ("In `mod.py`\na call is made\nthere (line 4).\n", 1),
+            ("The fallback (line 4)\nis in\n`mod.py`.\n", 1),
+            ("See `mod.py:real_symbol` and `:2-5`.\n", 1),
+            ("See [`real_symbol:2`](../../../mod.py).\n", 1),
+            # Not line cites.
+            ("In `mod.py`.\n\nAnother paragraph, line 4 of nothing.\n", 0),
+            ("Run `mod.py`, then open `http://localhost:5000`.\n", 0),
+            ("The host in `mod.py` may be `::1`.\n", 0),
+            ("```\nmod.py:5\n```\n", 0),
         ],
     )
     def test_counts(self, tmp_path: Path, text: str, expected: int) -> None:
-        files = {"mod.py": "def real_symbol():\n    pass\n\n\nclass Thing: ...\n", PAGE: text}
-        tree = _tree(tmp_path, files)
-        _, count = wc.check_page(PAGE, text, tree)
-        assert count == expected
+        assert len(self._e1_lines(tmp_path, text)) == expected
 
-    def test_an_exact_count_passes_and_one_more_fails(self) -> None:
-        assert wc.ratchet({PAGE: 2}, {PAGE: 2}) == []
-        assert [v.rule for v in wc.ratchet({PAGE: 3}, {PAGE: 2})] == ["E1"]
+    def test_a_violation_names_the_line_of_its_cite(self, tmp_path: Path) -> None:
+        text = "First.\n\nIn `mod.py`\n(lines 2–4) and `mod.py:5`.\n"
+        assert self._e1_lines(tmp_path, text) == [4, 4]
 
-    def test_one_fewer_fails_until_the_entry_is_lowered(self) -> None:
-        """The ratchet only tightens: fixing a cite forces the allowlist down."""
-        violations = wc.ratchet({PAGE: 1}, {PAGE: 2})
-        assert [v.rule for v in violations] == ["E1"]
-        assert "lower" in violations[0].message
-
-    def test_a_new_page_has_no_allowance(self) -> None:
-        assert [v.rule for v in wc.ratchet({"docs/wiki/pages/new.md": 1}, {})] == ["E1"]
-
-    def test_an_entry_for_a_page_with_no_cites_left_is_stale(self) -> None:
-        assert [v.rule for v in wc.ratchet({}, {PAGE: 1})] == ["E1"]
+    def test_no_page_has_an_allowance(self, tmp_path: Path) -> None:
+        """Red before item 178: this page was allowed two line cites."""
+        page = "docs/wiki/pages/diagnostics-console.md"
+        tree = _tree(tmp_path, {"mod.py": "x = 1\n", page: "See `mod.py:1` and `mod.py:1-1`.\n"})
+        assert [v.rule for v in wc.check_tree(tree)] == ["E1", "E1"]
 
 
 class TestE4RemovedCites:
@@ -184,7 +193,7 @@ class TestTheRealTree:
         return [line for line in out.stdout.splitlines() if line.strip()]
 
     def test_the_shipped_wiki_has_no_cite_violations(self) -> None:
-        violations, _ = wc.check_tree(wc.Tree(self._tracked()))
+        violations = wc.check_tree(wc.Tree(self._tracked()))
         assert violations == [], "\n".join(str(v) for v in violations)
 
     def test_the_scan_is_not_vacuous(self) -> None:
@@ -195,8 +204,3 @@ class TestTheRealTree:
         cites = [c for p in pages for c in wc.extract_cites(p, tree.text(p) or "", tree)]
         symbols = [c for c in cites if c.kind == "symbol" and c.path]
         assert len(symbols) > 200, f"only {len(symbols)} resolved symbol cites"
-
-    def test_every_allowlist_entry_names_a_real_page(self) -> None:
-        tracked = set(self._tracked())
-        stale = [page for page in wc.ALLOWED_LINE_CITES if page not in tracked]
-        assert stale == []

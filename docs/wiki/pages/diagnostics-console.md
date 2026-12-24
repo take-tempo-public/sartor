@@ -110,8 +110,8 @@ would inflate every column
 
 The aggregation helpers are **pure** (record list in, dict out, no I/O except
 [`_load_baseline`](../../../dashboard/routes.py)) so they unit-test without a live
-app `[synthesis]`. They populate five tabbed bento grids of tiles, each opening an
-inline full-width detail panel ([`dashboard.html:135–137`](../../../dashboard/templates/dashboard.html); Chart.js — vendored at
+app `[synthesis]`. They populate the bento grids of tiles on four of the five tabs (Annotate
+has none), each tile opening an inline full-width detail panel ([`dashboard.html:openDetail`](../../../dashboard/templates/dashboard.html); Chart.js — vendored at
 [`static/vendor/chart.umd.min.js`](../../../static/vendor/chart.umd.min.js), no
 runtime CDN; lazy-init on open):
 
@@ -366,10 +366,10 @@ all paid except grounding-score, which scores locally on CPU) are gated by both 
 `acquire()` returns an owner token (or null), and `release(token)` only succeeds when the token
 matches, making the lock idempotent and safe against declined or already-finished callers
 (item 119). While any one run is in flight, the other buttons are disabled and a prominent opaque
-`#runLockBanner` (sticky, positioned under the sticky tabs) warns the user not to close the tab
+`#runLockBanner` (sticky, above the sticky tabs) warns the user not to close the tab
 `[synthesis]`. Deterministic runs like seed-export do not acquire the lock and may run in parallel.
-The banner stacks under the sticky tab bar via CSS `:has()` selector
-([`dashboard/templates/dashboard.html`](../../../dashboard/templates/dashboard.html), line 73)
+While the banner shows, a CSS `:has()` rule on
+[`runLockBanner`](../../../dashboard/templates/dashboard.html) moves the sticky tab bar down to sit under it
 `[synthesis]`.
 
 Tabs are themselves sticky ([`dashboard/templates/dashboard.html`](../../../dashboard/templates/dashboard.html),

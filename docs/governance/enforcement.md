@@ -111,9 +111,9 @@ which is where the judgment belongs (the same witness-vs-blocker split as §D).
 path-level, so it cannot distinguish a signature change from a comment fix inside the
 same file; and the computed offenders audit covers first-party **Python** import fan-in
 only, leaving JS, Jinja templates and CSS curation-only — so the `loadComposition()`
-incident that motivates C-10 sits in that blind spot. There is also no CI backstop:
-"was a dossier written before the edit" leaves no server-side artifact to check, unlike
-`ci_backstop.py`'s secret scan.
+incident that motivates C-10 sits in that blind spot. "Was the dossier written *before* the
+edit" leaves no artifact to check later, so the commit-time check (item 50, "Enforcement
+reach" below) proves only that the dossier is there. CI does not check it.
 
 ### C3. C-11 — a changed system prompt needs a bumped version (item 181)
 
@@ -145,23 +145,39 @@ Guards reach agents through three adapters with very different coverage:
 
 | Adapter | Reach | Guards routed |
 |---|---|---|
-| `adapters/git_hook.py` (opt-in `.githooks/`) | **tool-agnostic** — Codex, Cursor, Aider, a human on the CLI | `block_merge_to_main`, `block_personal_detail`, `block_secrets`, `require_feature_branch`, `route_security_lint`, `ruff_changed`, `validate_context` |
-| `ci_backstop.py` + [`../../scripts/gate.py`](../../scripts/gate.py) | **binds everyone**, even with no hooks installed | `block_secrets` (CI backstop); the C-11 closure bar in [`../../scripts/work_items.py`](../../scripts/work_items.py) |
-| `adapters/claude_hook.py` · `claude_dispatcher.py` · `bash_dispatcher.py` · `claude_context_hook.py` · `prompt_witness_hook.py` | **Claude Code only** | `require_evidence_before_fix`, `require_consumer_enumeration`, `verify_binary_on_path`, `interrogative_witness`, `block_subagent_git_stash`, `block_doubled_backslash`, `block_long_bash_command`, the C-8/C-12 context hooks |
+| `adapters/git_hook.py` (opt-in `.githooks/`) | **tool-agnostic** — Codex, Cursor, Aider, a human on the CLI | `block_failing_work_items`, `block_merge_to_main`, `block_personal_detail`, `block_record_rewrite`, `block_secrets`, `block_stale_handoff_stamp`, `require_consumer_enumeration`, `require_evidence_before_fix`, `require_feature_branch`, `route_security_lint`, `ruff_changed`, `validate_context` |
+| `ci_backstop.py` + [`../../scripts/gate.py`](../../scripts/gate.py) | **binds everyone**, even with no hooks installed | `block_secrets` (CI backstop); the rules behind `block_personal_detail` and `block_record_rewrite`, run as tests ([`../../tests/test_personal_detail_check.py`](../../tests/test_personal_detail_check.py), [`../../tests/test_record_rules.py`](../../tests/test_record_rules.py)); the C-11 closure bar in [`../../scripts/work_items.py`](../../scripts/work_items.py) |
+| `adapters/claude_hook.py` · `claude_dispatcher.py` · `bash_dispatcher.py` · `claude_context_hook.py` · `prompt_witness_hook.py` | **Claude Code only** | `verify_binary_on_path`, `interrogative_witness`, `block_subagent_git_stash`, `block_doubled_backslash`, `block_long_bash_command`, the C-8/C-12 context hooks |
 
 ### The gap, named
 
-**`require_evidence_before_fix` (C-7) and `require_consumer_enumeration` (C-10) are Claude
-Code only.** Both clauses are real and both are enforced *here* — but outside Claude Code
-nothing enforces either one. The same is true of C-8's `restore-evidence`/`capture-before-compact`
-and C-12's compaction disclosure.
+**C-7 and C-10 left the gap on 2026-12-23 (item 50), at commit time only.**
+`require_evidence_before_fix` and `require_consumer_enumeration` were Claude Code only. Each
+now also runs at git `pre-commit`, where its own `decide` judges every path the commit adds,
+changes or deletes. A shell write to a tracked file, which no edit hook sees, is judged there
+when it is staged. Stated limits (C-0):
 
-**`verify_binary_on_path` (`feat/verify-dont-assume-guard`) is Claude Code only too — and,
-unlike C-7/C-10, deliberately has no planned git-native path.** It parses a Bash
+- **It judges a finished change.** C-7 and C-10 ask for the dossier *first*; outside Claude
+  Code that order is not enforced, only that the dossier is there by the commit.
+- **The local hook binds only a clone with `core.hooksPath` set.** `git commit --no-verify`
+  skips it, and nothing in CI repeats either rule.
+- **The fix rule keys on the branch name.** A fix on a branch not named `fix/` is not caught.
+- **The plan gate and the interrogative pause have no commit-time form.** A shell write is
+  still outside the plan gate.
+- **The dossier is read from the working tree**, so one written but not staged passes.
+- **What a merge brings in is not judged.** When a merge is concluded by `git commit`, a file
+  staged exactly as the other side has it is that side's change; a file edited on top of it is
+  judged. A detached HEAD, as in a rebase, names no branch and is allowed.
+
+C-8's `restore-evidence`/`capture-before-compact` and C-12's compaction disclosure are still
+Claude Code only: outside it nothing enforces them.
+
+**`verify_binary_on_path` (`feat/verify-dont-assume-guard`) is Claude Code only, and
+deliberately has no planned git-native path.** It parses a Bash
 command-string, a shape that exists only in the Claude PreToolUse contract; a git
 `pre-commit`/`pre-push` hook never sees a proposed shell command, so there is no equivalent
 input to route this guard from. Named here rather than left to be discovered during
-extraction, same as the other two.
+extraction.
 
 **`interrogative_witness` (work item 87) is Claude Code only by NATURE, not by gap.** The
 "was the triggering user prompt a question or a directive?" pause it enforces — one
@@ -174,13 +190,18 @@ deterministic — both halves are witnesses that force the consideration, not ga
 prove intent, and every failure path fails open by design. The pause is scoped to the main
 agent: a PreToolUse payload carrying `agent_id` (a subagent's) is skipped (item 94,
 `docs/dev/diagnosis/witness-subagent-scope.md`). Item 164
-(`docs/dev/diagnosis/recurrence-guardrails.md`) closed two more gaps:
+(`docs/dev/diagnosis/recurrence-guardrails.md`) closed two more gaps, and item 169 widened the
+first:
 
-- **A notification does not arm the pause.** A background-task or subagent hand-back reaches
-  the hook as a `UserPromptSubmit` whose `prompt` begins `<task-notification>` (observed 2 of
-  2; the payload carries no `origin` field). That turn moves the event counter only. Limits: a
-  prompt shape not seen still arms, which is today's behavior and the safe direction, and an
-  owner who pastes text starting with that tag gets no pause for that turn.
+- **A notification or a subagent hand-back does not arm the pause.** Both reach the hook as a
+  `UserPromptSubmit`, and only the start of the `prompt` tells them from a typed one: the
+  payload carries no `origin` field. A background-task notification begins
+  `<task-notification>` (observed 2 of 2). A subagent's hand-back begins with an
+  `<agent-message` tag that carries a `from=` attribute (item 169, observed 2 of 2 once the
+  trace recorded tags; `docs/dev/diagnosis/run-a2-guards/witness169.md`). Either turn moves the
+  event counter only. Limits: a prompt shape not seen still arms, which is the safe direction; a
+  cron firing also arms, because the hook receives the bare scheduled text with no marker; and
+  an owner who pastes text starting with either tag gets no pause for that turn.
 - **A paused call's batch-mates are refused with it.** A PreToolUse hook judges one call and
   cannot see its batch: at hook time the paused call is not in the transcript yet (observed 2
   of 2). So for `SARTOR_WITNESS_BATCH_WINDOW_S` seconds (default 3, 0 disables) after a pause,
@@ -230,16 +251,14 @@ exists because long heredoc'd scripts were refused six times, a C-11 recurrence.
 - `tests/test_bash_backslash_collapse.py` pins the 8,186 cut against the guard's constant.
 
 Of the C-11/C-12 mechanisms added 2026-08-05, **only the closure bar binds every agent**
-(it rides `gate.py` + CI); the observed-citation floor and the compaction receipt are Claude
-Code hooks, and the handoff recurrence section is a script anyone *can* run but nothing
+(it rides `gate.py` + CI); the observed-citation floor is part of C-7's rule, so it runs at
+`pre-commit` with it (above), the compaction receipt is a Claude Code hook, and the handoff recurrence section is a script anyone *can* run but nothing
 *forces* a non-Claude agent to.
 
-This is a **stated limit, not a defect to paper over** (C-0). Closing it means giving C-7 and
-C-10 a `git_hook.py` path — which is a real design question, since both depend on knowing the
-current branch and the file being edited, and a git `pre-commit` hook sees a different slice
-of that than a PreToolUse hook does. It is deliberately **not** decided here; it is the
-open question the README's pending tool-agnostic-enforcement decision already tracks, and
-work item **50** carries it.
+This is a **stated limit, not a defect to paper over** (C-0). The owner decided C-7's and
+C-10's part of it: "Both: local hook and pull-request check", "Required for everyone". The
+local hook is the check described above. The pull-request check is not built yet, and work item
+**50** carries it.
 
 **Kept honest by construction.** [`../../tests/test_enforcement_coverage.py`](../../tests/test_enforcement_coverage.py)
 *derives* the routing from `git_hook.py` at runtime and fails if a guard is added without
@@ -265,7 +284,8 @@ would itself violate the charter.
 > **Status 2026-09-30 (Epic D D3):** everything in the list below has shipped. That includes
 > items 1–2 and the four forward-sequenced gates in item 5; the ship-state columns of §A and
 > §B above are current. The dispatcher consolidation described at the end has since grown:
-> the Edit/Write dispatcher runs seven guards and a Bash dispatcher runs seven. The live roster
+> as of 2026-12-23 the Edit/Write dispatcher runs the plan gate and eight guards, and a Bash
+> dispatcher runs eight. The live roster
 > is [`../dev/tooling.md`](../dev/tooling.md). The list and paragraphs below are kept as the
 > record of how the v1.0.7 slice was sequenced.
 

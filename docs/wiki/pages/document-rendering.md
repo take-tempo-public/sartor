@@ -181,7 +181,7 @@ Three application points enforce the list:
   templates, inheriting Word docDefaults). On template capture, fonts pass through
   faithfully to the proto; at output write, [`generator.py:_apply_run_proto`](../../../generator.py)
   maps them via `map_to_approved_font`, so an off-list template font never reaches the
-  output ([`generator.py:_apply_run_proto`](../../../generator.py) line 617).
+  output (the `run_font_name` branch of [`generator.py:_apply_run_proto`](../../../generator.py)).
 
 - Cover-letter `.docx`: [`generator.py:_cover_letter_font_name`](../../../generator.py)
   reads the persona's CSS font stack (via `pdf_render.persona_font_family`), extracts
@@ -197,10 +197,9 @@ Three application points enforce the list:
   `{"from": original, "to": approved}` — feeding both the CSS header comment and the
   companion sidecar JSON so they never disagree `[synthesis]`.
 
-Bundled personas lead with approved families: [`personas/bundled/classic.css`](../../../personas/bundled/classic.css)
-leads Arial, [`personas/bundled/modern.css`](../../../personas/bundled/modern.css) leads
-Calibri ([`personas/bundled/classic.css`](../../../personas/bundled/classic.css) line 43,
-[`personas/bundled/modern.css`](../../../personas/bundled/modern.css) line 48).
+Bundled personas lead with approved families: the page-wide `font-family` in
+[`personas/bundled/classic.css:Arial`](../../../personas/bundled/classic.css) leads Arial, and the one in
+[`personas/bundled/modern.css:Calibri`](../../../personas/bundled/modern.css) leads Calibri.
 
 A test gate [`tests/test_ats_structure.py`](../../../tests/test_ats_structure.py)
 asserts generated `.docx` structure (single column, no tables/text boxes, no header-footer

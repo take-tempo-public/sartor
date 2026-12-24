@@ -56,3 +56,11 @@ Four more instances of this gap, each declared by its own session and never file
 
 Nothing new about the mechanism; the count of handoff commits that sit outside a local gate keeps growing. Status
 unchanged (`decision_owner = "user"`).
+
+### 2026-12-23 -- the narrow fix was measured and parked, not built (run a3-commit-gate, unit gate52)
+
+The plan parked the unit if the run's own machinery leaves an untracked file, and it does: on a feature branch the
+PreCompact hook creates `docs/dev/ledger/<session>.jsonl`. The refusal and the Linux mypy step are both unbuilt. The
+owner decides whether to build the refusal anyway (recommended), exempt the ledger, or move the row. The Linux pass
+costs about 9 s warm and 256 s cold with its own cache directory. Evidence and options:
+`docs/dev/diagnosis/run-a3-commit-gate/gate52.md`. Status unchanged.

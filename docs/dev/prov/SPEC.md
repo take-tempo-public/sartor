@@ -79,9 +79,11 @@ Each line, in this field order:
 
 - `event` — one of `generated`, `consumed`, `failed`, `blocked`.
   - `generated`: a doc was produced and passed structural + verbatim
-    validation against its template.
+    validation against its template, and its stamp's `commit=` passed the
+    check in §4.
   - `failed`: a doc was produced but validation failed at generation time
-    (authoring corruption — e.g. a heading dropped mid-edit). Surfaced,
+    (authoring corruption — e.g. a heading dropped mid-edit, or a stamp
+    naming a commit the doc cannot have been written against). Surfaced,
     never silently patched over.
   - `consumed`: a later session read the doc, validation passed, and its
     fingerprint matched the most recent `generated` event on record for
@@ -178,6 +180,14 @@ has no `commit=` or its value is not a hex sha of 7 to 40 characters, the
 template is outside the repo, or git cannot produce the file at that
 commit (an unknown or ambiguous commit, or no template in it). The script
 does not fall back to the working-tree template in any of these cases.
+
+**The stamp's commit at `generated`.** `--event generated` also **fails** a
+doc whose stamp's `commit=` git cannot resolve, or resolves to a commit that
+is neither `HEAD` nor an ancestor of it: the doc cannot have been written
+against it (§1). A doc with no usable `commit=` (no stamp, or a value that is
+not a hex sha, such as a placeholder) fails too, since a consume would block
+it. An older ancestor than the one really written against passes. A run with
+no `--event` does not look at the stamp.
 
 **Stated limits.** `commit=` is usually the tip *before* the doc's own
 commit (§1). A branch that edits the template and stamps its handoff

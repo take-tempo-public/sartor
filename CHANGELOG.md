@@ -13,6 +13,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added: commit-time checks for the evidence rule, the consumer rule, handoff stamps and the backlog (`chore/run-a3-commit-gate`; items 50, 58, 178)
+
+Developer tooling only: no product change.
+
+- **The evidence rule and the consumer rule run at `git commit`** (item 50, local half). On a `fix/*` branch, a commit that changes production code needs the diagnosis note; on any branch, a commit that changes a gated surface needs the consumer list that names it. Each guard's own decision judges the paths the commit adds, changes or deletes, so a shell write is judged too. What a merge brings in unchanged is not judged. It binds a clone with `core.hooksPath` set, and it proves the note is there, not that it was written first.
+- **New `pre-commit` guard, `block-stale-handoff-stamp`** (item 58). A staged handoff must be the text its newest `generated` ledger row records. The message names the one command that clears it.
+- **New `pre-commit` guard, `block-failing-work-items`.** A commit that touches `docs/dev/work/` is refused while `work_items check` fails.
+- **`verify_doc_template.py --event generated` checks the stamp's commit.** A handoff whose `commit=` is missing, does not resolve, or is not `HEAD` or an ancestor of it now fails.
+- **A bare line cite in the wiki is an error on every page** (item 178). The 15 allowed ones, and six the check could not see, are symbol cites now, and the allowance list is gone.
+- **Docs.** The guard counts and lists, and the description of a subagent's hand-back, match the code (`CLAUDE.md`, `docs/governance/enforcement.md`). `CONTRIBUTING.md` says what the two rules ask of a contributor.
+- **Not built.** The pull-request half of item 50 is written but not on this branch. The gate's refusal of untracked files and its Linux type-check (item 52) are unbuilt. Both wait for the owner.
+
 ### Changed: the agent guards block on their own errors, false-block less, and refuse a rewrite of a record (`chore/run-a2-guards`; items 227, 229, 53, 226, 169, 234, 245, 206, 77, 224)
 
 Developer tooling only: no product change.

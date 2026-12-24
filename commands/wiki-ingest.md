@@ -34,8 +34,8 @@ of truth**; the wiki is a compiled, link-back artifact — never a copy of the c
      (`context-set-contract.md`, `llm-routing.md`).
    - **`[[backlinks]]`** to related page slugs, kept **bidirectional** — a page names what
      it depends on and what depends on it.
-   - **`path:line` cites** for every code claim; prefer a **symbol or anchor**
-     (`analyzer.py:SYSTEM_PROMPT`) over a bare line number — line numbers drift.
+   - **`path:symbol` cites** for every code claim (`analyzer.py:SYSTEM_PROMPT`), or a
+     heading for a document. A bare line number fails `scripts/wiki_cites.py`.
    - **`[synthesis]`** tag on any statement that is *concluded* rather than quoted, so a
      later [`/wiki-audit`](wiki-audit.md) knows to fact-check it.
 3. **Hold the one grounding rule.** *A wiki page may not assert anything its cited sources

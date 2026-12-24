@@ -104,3 +104,13 @@ the Edit tool (the `tools2` and `tools3` entries say theirs did).
 Filed with the evidence above, all re-read from the entries named, at `main` `5a94ce36`. No status change. Run `a2-guards`
 (attended) applies the interim rule: its brief states it under "Limits", and its handoff says each time a refusal was met
 and which way through was taken.
+
+### 2026-12-23 -- two more cases, from run `a3-commit-gate` (unattended)
+
+- **A stop.** Unit `pr50` parked its finished work because `block-merge-to-main` refused a proof command, a merge in a
+  throwaway clone. The message names the pull-request flow and the owner's hatch, neither of which a unit may use.
+  `docs/dev/tooling.md` lists ways round this guard's known over-blocks; the message does not. Whether a unit may take a
+  way that is documented but not in the message is a question for the sitting. Evidence:
+  `docs/dev/diagnosis/run-a3-commit-gate/pr50.md`.
+- **Ways through taken**, each named by the refusal's own message: the dossier write, the Write and Edit tools, the re-run
+  of a paused call. They are in the "Refusals" sections of the unit entries. No status change.

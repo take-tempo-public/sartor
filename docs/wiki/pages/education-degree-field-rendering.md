@@ -39,8 +39,7 @@ persona join them with a single canonical separator `[synthesis]`.
 ## The canonical joiner: `education_position_text`
 
 The single presentation-boundary helper for joining the two fields is
-[`json_resume.py:education_position_text`](../../../json_resume.py) (lines
-674–698). It takes a JSON Resume education entry and returns a position string
+[`json_resume.py:education_position_text`](../../../json_resume.py). It takes a JSON Resume education entry and returns a position string
 combining `area` and `studyType`:
 
 ```python
@@ -59,8 +58,8 @@ character nor a dot. So `"B.S. in Computer Science"` with `studyType`
 keeps it. An empty `area` drops nothing, and `area` itself is never changed
 (item 202: a field the degree already names is printed once) `[synthesis]`.
 
-The separator is [`json_resume.py:EDUCATION_FIELD_SEPARATOR`](../../../json_resume.py)
-(line 671), defined as `" — "` (em dash, U+2014, deliberately not the en dash
+The separator is [`json_resume.py:EDUCATION_FIELD_SEPARATOR`](../../../json_resume.py),
+defined as `" — "` (em dash, U+2014, deliberately not the en dash
 U+2013 used by `format_date_range` for dates). The two dashes stay
 distinguishable so that when an institution is present, the em dash never
 collides with the institution/position boundary split
@@ -75,16 +74,16 @@ entirely; Modern and Tech had not (`corpus_to_json_resume.py:_collect_education`
 `[synthesis]`.
 
 The inverse helper [`json_resume.py:split_education_position`](../../../json_resume.py)
-(lines 733–743) parses the joined line back into `(area, studyType)` for
+parses the joined line back into `(area, studyType)` for
 round-trip fidelity `[synthesis]`.
 
 ## Rendering: `.docx` and all other formats
 
 **`.docx` generation.** [`generator.py:_write_docx_from_json_resume`](../../../generator.py)
-(lines 920–935) renders education entries by calling `education_position_text`
-directly when building the entry header (line 929). This ensures the `.docx`
-education line is the same string the preview and `.md` render
-([`generator.py:927-928`](../../../generator.py)) `[synthesis]`.
+renders education entries by calling
+[`education_position_text`](../../../generator.py) directly when building the
+entry header. This ensures the `.docx` education line is the same string the
+preview and `.md` render (the comment above that call) `[synthesis]`.
 
 **Corpus résumé text and the prompt.**
 [`db/build_context.py:_education_line`](../../../db/build_context.py) also calls
@@ -111,23 +110,24 @@ templates apply the same rule `education_position_text` does. `classic.html`,
 `spacious.html` and `tech.html` put the two inline with an em-dash separator
 written in the template; `modern.html` puts `studyType` in its own paragraph
 under the header, with no separator. Neither field is reordered
-([`docs/dev/diagnosis/b1-education-render.md:247-253`](../../dev/diagnosis/b1-education-render.md))
+([`docs/dev/diagnosis/b1-education-render.md`, "The fix"](../../dev/diagnosis/b1-education-render.md#the-fix))
 `[synthesis]`.
 
 ## Known edge cases
 
 **Institution-less entries.** When `institution` is absent, the emitted markdown
 is just `"Area — StudyType"` (no leading comma). The markdown parser's fallback
-(`_split_h3_header`, lines 457–458) then treats the whole string as the
+([`json_resume.py:_split_h3_header`](../../../json_resume.py)) then treats the whole string as the
 name/position boundary and re-parses it, moving `studyType`'s value into the
 `area` key. This is **not a regression** — pre-fix the field was dropped
 entirely; post-fix it survives, re-keyed (`docs/dev/diagnosis/b1-education-render.md:F1`,
-lines 326–350) `[synthesis]`. The shape is not reachable from the product's own
+under "Known limits (C-0)") `[synthesis]`. The shape is not reachable from the product's own
 forms today (the corpus rejects empty `institution` at create/edit per
-`blueprints/corpus/career_assets.py:150-152` and `:245-247`), and fixing it would require
+[`create_education`](../../../blueprints/corpus/career_assets.py) and
+[`update_education`](../../../blueprints/corpus/career_assets.py)), and fixing it would require
 changing `_split_h3_header`'s shared fallback, which serves `work`/`project`
-entries too — deliberately left for a separate work item per diagnosis lines
-355–360 `[synthesis]`.
+entries too — deliberately left for a separate work item, per the same
+section of the diagnosis `[synthesis]`.
 
 ## Related
 

@@ -228,6 +228,12 @@ ACKNOWLEDGED_NOT_GATED: dict[str, str] = {
     "blueprints/corpus/_bp.py": (
         "8 non-test importers; a Blueprint registration object, not a data or call shape."
     ),
+    "scripts/enforcement/__init__.py": (
+        "8 non-test importers, but the file holds no code: a docstring and a __future__ "
+        "import. The audit counts every `from scripts.enforcement import <module>` here; "
+        "the module that import names is what gets used, and it is classified on its own. "
+        "Decide again if this file ever defines or re-exports something."
+    ),
 }
 
 # NOTE: `app.py` and `config.py` are deliberately ABSENT. Both look widely consumed at a

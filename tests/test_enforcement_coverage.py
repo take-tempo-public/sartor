@@ -12,8 +12,9 @@ different coverage:
 
 That split is invisible from any single file, and it is load-bearing for the planned
 governance extraction into a separate project: a clause enforced *only* by a Claude Code
-hook does not travel. Discovered while writing C-11/C-12 (2026-08-05) — **C-7's and C-10's
-guards are Claude-Code-only**, which nothing stated anywhere.
+hook does not travel. Discovered while writing C-11/C-12 (2026-08-05) — C-7's and C-10's
+guards were Claude-Code-only, which nothing stated anywhere. Item 50 gave both a commit-time
+check (2026-12-23), so they left the gap.
 
 **The mechanism, not the note (charter C-11).** The classification below is *derived* from
 the adapters at runtime and compared against a pinned expectation. Adding a new guard, or
@@ -39,19 +40,21 @@ _GUARDS_DIR = _REPO_ROOT / "scripts" / "enforcement" / "guards"
 #: `False` = **Claude Code only.** These are the extraction gap: the clause they enforce is
 #:           real, but outside Claude Code nothing enforces it.
 _BINDS_NON_CLAUDE_AGENTS: dict[str, bool] = {
+    "block_failing_work_items": True,  # run A3; the gate runs the same check for everyone
     "block_merge_to_main": True,
     "block_personal_detail": True,  # the commit-time half of item 213; the gate test
     # (tests/test_personal_detail_check.py) runs the same search over the whole tree for everyone
     "block_record_rewrite": True,  # item 206; the gate runs the same rules over the
     # branch's commits for everyone (tests/test_record_rules.py)
     "block_secrets": True,  # also the CI backstop (ci_backstop.py) — the widest reach here
+    "block_stale_handoff_stamp": True,  # item 58; git pre-commit only, no Claude Code adapter
+    "require_consumer_enumeration": True,  # charter C-10; at commit time since item 50
+    "require_evidence_before_fix": True,  # charter C-7; at commit time since item 50
     "require_feature_branch": True,
     "route_security_lint": True,
     "ruff_changed": True,
     "validate_context": True,
     # --- the gap -------------------------------------------------------------------------
-    "require_evidence_before_fix": False,  # charter C-7 — Claude Code PreToolUse only
-    "require_consumer_enumeration": False,  # charter C-10 — Claude Code PreToolUse only
     "verify_binary_on_path": False,  # feat/verify-dont-assume-guard — Claude Code PreToolUse only;
     # no git-native adapter was built (out of scope for this branch — the Bash-command-string
     # parsing this guard does has no equivalent in a git pre-commit/pre-push hook's input shape)
@@ -125,16 +128,14 @@ class TestTheExtractionGapIsPinned:
     def test_gap_membership_is_pinned_exactly(self) -> None:
         """Closing (or widening) the gap must be a deliberate, visible edit.
 
-        If a future branch gives C-7 or C-10 a git-hook path, this fails — which is the
-        point: that is a governance-coverage change and it should not land silently.
+        Item 50 gave C-7 and C-10 a git-hook path and had to edit this list to do it — which
+        is the point: a governance-coverage change should not land silently.
         """
         assert sorted(EXTRACTION_GAP) == [
             "block_doubled_backslash",
             "block_long_bash_command",
             "block_subagent_git_stash",
             "interrogative_witness",
-            "require_consumer_enumeration",
-            "require_evidence_before_fix",
             "verify_binary_on_path",
         ]
 
