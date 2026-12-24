@@ -202,6 +202,17 @@ class TestADriftedHandoffIsRefused:
         assert "could not be checked" in capsys.readouterr().err
 
 
+class TestItRefusesWhenGitFails:
+    def test_an_index_git_cannot_read(self, repo: Path) -> None:
+        """Called directly: in the whole hook an earlier guard refuses the same index first."""
+        from scripts.enforcement.guards import block_stale_handoff_stamp as guard
+
+        (repo / ".git" / "index").write_bytes(b"not an index")
+        result = guard.git_precommit_check()
+        assert result.blocked
+        assert "could not be checked" in result.messages[0]
+
+
 class TestAHandoffOnMainIsNotThisGuardsBusiness:
     def test_an_old_one_arriving_with_a_merge_of_main(self, repo: Path) -> None:
         """14 handoffs on main have no `generated` row; merging main must not trip on them."""

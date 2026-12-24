@@ -52,7 +52,7 @@ from scripts.enforcement.evidence import (
 )
 from scripts.enforcement.gitutil import git_branch, repo_root
 from scripts.enforcement.guards.result import GuardResult
-from scripts.enforcement.path_rules import judge_commit
+from scripts.enforcement.path_rules import judge_commit, not_utf8
 
 #: Path prefixes that stay writable on a `fix/*` branch with no evidence yet. These are the
 #: tools for *producing* the evidence — see the module docstring.
@@ -155,6 +155,8 @@ def decide(file_path: str, env: Mapping[str, str], branch: str | None = None) ->
         text = dossier.read_text(encoding="utf-8")
     except OSError:
         return GuardResult.block(*_message(branch, dossier, repo_root, exists=False))
+    except UnicodeDecodeError as exc:
+        return not_utf8("require-evidence-before-fix", dossier, repo_root, exc)
     if not has_observed_evidence(text, template_text(repo_root)):
         return GuardResult.block(*_message(branch, dossier, repo_root, exists=True))
     if not has_observed_citation(text):

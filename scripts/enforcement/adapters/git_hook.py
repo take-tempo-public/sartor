@@ -74,8 +74,13 @@ def _pre_commit() -> int:
 
 
 def _pre_merge_commit() -> int:
+    """A merge without conflicts: git runs this hook for it, and not `pre-commit`.
+
+    The backlog check is here because two sound sides can merge cleanly into a failing backlog.
+    """
     branch = gitutil.git_branch(".")
-    return _emit(block_merge_to_main.git_operation_check(branch))
+    code = _emit(block_merge_to_main.git_operation_check(branch))
+    return code or _emit(block_failing_work_items.git_precommit_check())
 
 
 def _pre_push() -> int:

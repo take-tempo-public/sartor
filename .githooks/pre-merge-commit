@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Portable-enforcement-core git-native hook (feat/portable-enforcement-core,
 # 2026-07-08). Blocks a non-fast-forward merge landing on main/master unless
-# CLAUDE_CONFIRM_MERGE=1 is set. Fast-forward merges create no merge commit
-# and never invoke this hook.
+# CLAUDE_CONFIRM_MERGE=1 is set, and on any branch a merge that brings in a
+# work item or board change while `work_items check` fails. Fast-forward
+# merges create no merge commit and never invoke this hook.
 #
 # Activation is OPT-IN: see .githooks/README.md
 # ("git config core.hooksPath .githooks"). Not activated automatically.
