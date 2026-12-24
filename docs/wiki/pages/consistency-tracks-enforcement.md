@@ -141,9 +141,16 @@ records a split that is invisible from any single file and went unrecorded until
 2026-08-05: guards reach agents through **three adapters with different coverage**. The
 git-hook adapter is tool-agnostic (Codex, Cursor, Aider, a human on the CLI);
 `ci_backstop.py` + `scripts/gate.py` bind everyone even with no hooks installed; but
-`require_evidence_before_fix` (C-7), `require_consumer_enumeration` (C-10), `interrogative_witness` (work item 87), the C-8/C-12
-context hooks, `verify_binary_on_path`, `block_subagent_git_stash` (`scripts/enforcement/guards/block_subagent_git_stash.py:claude_check`), `block_doubled_backslash`, and `block_long_bash_command` are **Claude Code only**. Unlike C-7/C-10, `interrogative_witness` is by *nature* — it depends on Claude's *session* prompt/turn structure, which git hooks cannot access; see [`docs/governance/enforcement.md` §"The gap, named"](../../governance/enforcement.md). Of the C-11/C-12
+`interrogative_witness` (work item 87), the C-8/C-12
+context hooks, `verify_binary_on_path`, `block_subagent_git_stash` (`scripts/enforcement/guards/block_subagent_git_stash.py:claude_check`), `block_doubled_backslash`, and `block_long_bash_command` are **Claude Code only**. `interrogative_witness` is so by *nature* — it depends on Claude's *session* prompt/turn structure, which git hooks cannot access; see [`docs/governance/enforcement.md` §"The gap, named"](../../governance/enforcement.md). Of the C-11/C-12
 mechanisms, the closure bar and the system-prompt lock bind every agent.
+
+The rules behind C-7 and C-10 were on that list until 2026-12-23. `require_evidence_before_fix`
+and `require_consumer_enumeration` now also run at git `pre-commit`, over the paths the commit
+adds, changes or deletes, leaving out what a merge brings in unchanged ([`scripts/enforcement/path_rules.py:judge_commit`](../../../scripts/enforcement/path_rules.py)).
+That judges a finished change: outside Claude Code it proves the dossier is there, not that it was
+written first, and it binds only a clone with the git hooks turned on. CI repeats neither rule
+([`docs/governance/enforcement.md`](../../governance/enforcement.md) §"The gap, named").
 
 So the honest statement of this page's thesis at HEAD is narrower than it looks:
 consistency tracks enforcement, **and enforcement tracks which agent you are**. That

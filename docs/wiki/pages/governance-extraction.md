@@ -147,11 +147,16 @@ The load-bearing fact: **a clause enforced only by a Claude Code hook does not t
 — not to Codex, Cursor or Aider today, and not into a governance package extracted
 into another project tomorrow. Guards route through three adapters with very different
 coverage (per [`enforcement.md` §"Enforcement reach"](../../governance/enforcement.md) — a tool-agnostic opt-in git-hook path; a CI/`gate.py` path that binds everyone;
-and a Claude-Code-only PreToolUse path). C-7's `require_evidence_before_fix`, C-10's
-`require_consumer_enumeration`, `interrogative_witness`, the C-8/C-12 context hooks, `verify_binary_on_path`, `block_subagent_git_stash` (`scripts/enforcement/guards/block_subagent_git_stash.py:claude_check`), `block_doubled_backslash`, and `block_long_bash_command`
+and a Claude-Code-only PreToolUse path). `interrogative_witness`, the C-8/C-12 context hooks, `verify_binary_on_path`, `block_subagent_git_stash` (`scripts/enforcement/guards/block_subagent_git_stash.py:claude_check`), `block_doubled_backslash`, and `block_long_bash_command`
 are all on the third. `verify_binary_on_path` has **no planned git-native
 path** — it parses a Bash command string, a shape a `pre-commit` hook never sees, so
 there is no equivalent input to route it from. `interrogative_witness`, by contrast, is Claude Code only **by nature, not by gap** `[synthesis]` — it enforces a pause based on whether the user prompt is a question or directive, a property of Claude *sessions* that git hooks do not have, so extraction closes nothing here.
+
+C-7's `require_evidence_before_fix` and C-10's `require_consumer_enumeration` were on the third
+path alone until 2026-12-23: `git_hook.py` now routes both at `pre-commit` as well
+([`scripts/enforcement/adapters/git_hook.py:_pre_commit`](../../../scripts/enforcement/adapters/git_hook.py)).
+What travels is the check that a dossier exists by the commit. The order (dossier first, then the
+edit) is still enforced only inside Claude Code, and no CI step repeats either rule.
 
 The split was invisible from any single file, which is exactly why it went unrecorded
 until 2026-08-05. It is now declared as a **stated limit rather than papered over**

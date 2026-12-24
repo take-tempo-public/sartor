@@ -32,3 +32,9 @@ a later branch.
 ### 2026-12-23 -- filed at the close-out of run `a2-guards`
 
 Filed from the unit entry's "Not in this unit's scope, filed at close-out" note. `watching`: nothing is being built.
+
+### 2026-12-23 -- a second instance, from the sitting for run `a3-commit-gate`
+
+The sitting's first approval was made in the linked worktree `sartor-monitor`, so by this item's finding it does not
+retire. The owner moved the run to the main checkout, where the plan was approved again
+(`docs/dev/diagnosis/run-a3-commit-gate.md`, "Where the run runs"). No status change.

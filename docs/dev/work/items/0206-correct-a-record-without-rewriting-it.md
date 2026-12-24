@@ -134,3 +134,9 @@ Fixed in the same pass, each shown failing first: letter case on Windows (a resp
 ### 2026-12-23 -- status `watching`, by the owner (run `a2-guards`, close-out)
 
 the owner, question dialog, 2026-12-23: "Watching (Recommended)". The record guard is built and done (`block-record-rewrite`, the pre-commit check, the gate's branch check). What this item now watches is the quote check: unbuilt by the owner's pick of 2026-12-21, with `tests/test_record_rules.py::test_the_quote_check_tripwire` failing on the first erratum row. The session's design calls in unit `record206` stand unless the owner overrules them; they are listed in the run's handoff.
+
+### 2026-12-23 -- two open notes from the A2 handoff kept here (run `a3-commit-gate`, close-out)
+
+Both are from that handoff's own block, which the next handoff does not copy forward. How the mid-file ledger rows get where
+they are (the hook's ordering, or a branch that took `main` in) was not traced. The guard had six weaknesses found by two
+automated reviews, all fixed, and that handoff recorded no human review of it. No status change.

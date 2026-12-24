@@ -2,7 +2,7 @@
 
 Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-edited. Regenerate with `python -m scripts.work_items board --write`.
 
-**Open 9 / 10 ceiling** | Blocked 27 | Deferred 13 | Watching 39 | Epics 7 | Closed 161
+**Open 9 / 10 ceiling** | Blocked 27 | Deferred 13 | Watching 40 | Epics 7 | Closed 161
 
 ## Open
 
@@ -85,6 +85,7 @@ Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-e
 - **246** -- run-unit-orientation.md says to start the gate "in the background" and names no method; n1-baseline-pipeline.md names one and forbids the harness's background mode (`agent`) -- Two pages a unit reads disagree on how to launch the gate; the orientation should cite the one method.
 - **248** -- The plan gate writes no branch stamp in a linked worktree, so an approval there does not retire when its branch merges (`user`) -- In a linked worktree the plan gate writes no branch stamp, so an approval outlives its branch's merge.
 - **249** -- Three guard false blocks seen in run a2-guards and not fixed there: two in verify-binary-on-path, one in block-merge-to-main (`agent`) -- Two verify-binary-on-path false blocks on grep patterns; the merge guard refuses a read-only merge-base loop.
+- **250** -- The CI secrets scan passes with zero files scanned when git ls-files fails (`agent`) -- ci_backstop lists no files when git ls-files fails, so the scan would say 0 files, clean, and pass. Read, not seen.
 
 ## Epics
 

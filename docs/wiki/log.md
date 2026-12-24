@@ -4138,3 +4138,23 @@ unfixed certification-requirement defect (item 194).
 - **Review** (orchestrator): none.
 
 **Coverage ledger:** one record, `--tip 5f2adb23`: six paths, all verified-no-edit. **Checkpoint:** not advanced (scoped pass).
+
+## 2026-12-23 — scoped close-out pass, `chore/run-a3-commit-gate` (two pages edited here, five earlier on the branch)
+
+**Mode:** scoped, the branch's own diff `e91b85ad` to `34093bd0`. **Wiki-relevant paths** (`is_wiki_relevant()` over the diff, 7 of 49 changed files): `CLAUDE.md`, `CONTRIBUTING.md`, `docs/dev/tooling.md`, `docs/governance/enforcement.md`, `scripts/enforcement/adapters/git_hook.py`, `scripts/verify_doc_template.py`, `scripts/wiki_cites.py`.
+
+**Edited** (by the orchestrators, no scribe):
+- `pages/consistency-tracks-enforcement.md` and `pages/governance-extraction.md`: both listed `require_evidence_before_fix` (C-7) and `require_consumer_enumeration` (C-10) as Claude Code only. False since item 50's local half: `git_hook.py` runs both at `pre-commit`. The lists are corrected and each page gained a paragraph with the limits.
+- Earlier on the branch (unit `cites178`, commit `64d538d1`): every bare line cite became a symbol cite, on `pages/diagnostics-console.md`, `pages/document-rendering.md`, `pages/education-degree-field-rendering.md`, `pages/governance-extraction.md` and `pages/route-surface.md`. Three wrong sentences found on the way were corrected. `SCHEMA.md` now allows no bare line cite.
+
+**Verified no-edit:**
+- `scripts/verify_doc_template.py`: `consistency-tracks-enforcement.md` cites `required_headings` and `match_headings`, and what it says of them still holds. No page describes the stamp check.
+- `scripts/wiki_cites.py`: no page under `pages/` names it.
+- `CLAUDE.md`, `CONTRIBUTING.md`, `docs/dev/tooling.md`: pages name them as homes of a rule or a roster; none quotes the guard counts or the table rows that changed (grep over `docs/wiki/pages/`).
+
+**Catches, kept apart:**
+- **Cite check** (`wiki_cites --base HEAD --strict-removed`): "OK (0 violation(s), 0 removed cite(s) listed)".
+- **Auditor** (Sonnet `wiki-grounding-auditor`, fresh context, the two close-out passages): 18 SUPPORTED / 0 DRIFTED / 1 UNSUPPORTED. The one is an older sentence this branch did not change: "Of the C-11/C-12 mechanisms, the closure bar and the system-prompt lock bind every agent". The auditor read it against `enforcement.md` §"The gap, named" ("only the closure bar"), and itself notes that §C3 supports the lock's half. **Left as it stands:** the source's "only" is about the mechanisms added 2026-08-05, and the lock came later. The `cites178` audits: 35 SUPPORTED / 0 / 2 UNSUPPORTED, both corrected and re-audited (`docs/dev/diagnosis/run-a3-commit-gate/cites178.md`).
+- **Review** (orchestrator): two scope words in this pass's first draft. "Every path the commit adds, changes or deletes" ignored what a merge brings in; "left the third path" read as if the Claude Code hook were gone. Both corrected before the audit.
+
+**Coverage ledger:** one record, `--tip 34093bd0`: `enforcement.md` and `git_hook.py` edited, the other five verified-no-edit. **Checkpoint:** not advanced (scoped pass).
