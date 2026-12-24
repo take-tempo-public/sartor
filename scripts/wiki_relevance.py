@@ -144,6 +144,7 @@ RELEVANT_OVERRIDES = frozenset(
         "scripts/enforcement/ci_backstop.py",
         "scripts/enforcement/guards/block_subagent_git_stash.py",
         "scripts/enforcement/guards/route_security_lint.py",
+        "scripts/enforcement/path_rules.py",
         "scripts/gate.py",
         "scripts/generate_openapi_spec.py",
         "scripts/prompt_lock.py",

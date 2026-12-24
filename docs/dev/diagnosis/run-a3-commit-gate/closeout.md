@@ -31,6 +31,15 @@ One entry per unit is beside this file. No check this run added was reverted.
   stop on a refusal whose way round is documented but not in the message) and 248 (a second instance).
 - **Handoff:** `docs/dev/handoffs/run-a3-commit-gate.md`.
 
+## Gates
+
+- **First full gate, at `8fe48dcd`: FAILED** in the non-browser tests, `1 failed, 5694 passed, 12 skipped, 1 xfailed`;
+  free memory at its start 1.94 GB. The failure was this unit's own: a wiki page now cites
+  `scripts/enforcement/path_rules.py`, so `test_relevant_overrides_equal_wiki_cited_mixed_files` demanded that file in
+  `scripts/wiki_relevance.py`'s `RELEVANT_OVERRIDES`. It is a gated surface: its consumers were listed in the branch's
+  dossier (rows 35 to 38) before the edit. The plan did not name the file; the change is that one entry.
+- The second gate runs after this commit and the handoff's.
+
 ## Refusals
 
 - `block-long-bash-command`, on a heredoc'd script. Its message names the way: the script was written with the Write tool.

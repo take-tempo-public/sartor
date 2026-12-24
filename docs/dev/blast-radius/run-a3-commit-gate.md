@@ -131,6 +131,17 @@ Unit `commit50`, consumers of `scripts/enforcement/gitutil.py` and of the two gu
 | 33 | `tests/test_commit_guards_item226.py`, `test_personal_detail_commit_guard.py`, `test_shared_commit_pattern.py` | no change | They use the existing functions. |
 | 34 | `tests/test_enforcement_coverage.py`, `docs/governance/enforcement.md`, `docs/dev/tooling.md`, `.githooks/README.md`, `.githooks/pre-commit`, `CONTRIBUTING.md` | update | They state which guards run at `pre-commit`. |
 
+Unit `closeout`: `scripts/wiki_relevance.py`, one path added to `RELEVANT_OVERRIDES`. No signature changes. Searched for
+`wiki_relevance`, `RELEVANT_OVERRIDES` and `is_wiki_relevant` over every tracked `*.py`, `*.yml`, `*.json`, `*.toml` and
+`.githooks/`.
+
+| # | Site | Decision | Rationale |
+|---|---|---|---|
+| 35 | `scripts/wiki_freshness.py` (its two call sites) and the merge guard behind it | no change | They call `is_wiki_relevant`; the new path now counts as drift until a pass covers it. This branch's pass records it. |
+| 36 | `tests/test_wiki_relevance_classification.py` | no change | `test_relevant_overrides_equal_wiki_cited_mixed_files` demands the entry, since a page cites the file. |
+| 37 | `tests/test_hook_witnesses.py` | no change | Asks about `analyzer.py` only. |
+| 38 | `scripts/enforcement/blast_radius.py`, `tests/test_blast_radius_classification.py`, `tests/test_consumer_enumeration_gate.py`, `tests/test_ci_wait.py`, `tests/test_tree_walk_gate.py` | no change | They name the file and do not read the set. |
+
 ---
 
 ## Deferred
