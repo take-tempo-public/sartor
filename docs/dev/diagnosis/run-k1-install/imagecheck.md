@@ -62,3 +62,32 @@ On `87486fd2`, 2.85 GB free at the start:
 223 passed, 5796 deselected in 726.60s (0:12:06)
 gate --result: PASSED on this tree -- exit 0, failed step None
 ```
+
+## The job's first run was red: the image could not be built
+
+Pull request #303, CI run 51773069232, job 160054854927, commit `2c726655`. The required checks were green
+(`ci_wait` exit 0). The image job failed after 38 s, in the build:
+
+```text
+/usr/local/lib/python3.13/site-packages/playwright/driver/node: error while loading shared libraries:
+libatomic.so.1: cannot open shared object file: No such file or directory
+```
+
+This is not from this branch's changes. `pyproject.toml` allows any Playwright below 2.0, the image gets the newest
+(1.66.1), and the `node` inside it needs a library the slim base image does not have. Read from the two Linux wheels, without
+running them, `libatomic.so.1` is the only library that 1.66.1 needs and 1.60.0 (the version on this machine) does not.
+Which release between them began to need it was not looked up.
+
+**The fix, this unit's one fix round:** the `Dockerfile` installs `libatomic1` before Playwright runs. Red first:
+
+```text
+E   AssertionError: the Dockerfile does not install libatomic1
+```
+
+**What the failure had hidden** was tried here, in a plain folder with the image's exact package versions (61 of them, from
+the job's log, less `sartor`): the index built in 53 s with 10,244 chunks; with the network blocked, the three
+searches found 21, 20 and 20; the new Playwright made the same 45,044-byte PDF. That was on Windows, not in a container.
+
+The job's last step, which prints the app's log after a failure, no longer adds a second error when there is no container.
+
+`pip-audit` was red too. It is advisory, and its red was already known (the plan's answer 15); its log was not read here.

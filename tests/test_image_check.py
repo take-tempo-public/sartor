@@ -69,6 +69,15 @@ class TestTheJob:
                 assert len(step["uses"].split("@", 1)[1]) == 40, step["uses"]
 
 
+class TestTheImageBuild:
+    def test_the_library_playwrights_node_needs_is_installed_before_it_runs(self) -> None:
+        """The job's first run (51773069232): node would not start without libatomic.so.1."""
+        text = (REPO_ROOT / "Dockerfile").read_text(encoding="utf-8")
+        library = text.find("apt-get install -y --no-install-recommends libatomic1 ")
+        assert library != -1, "the Dockerfile does not install libatomic1"
+        assert library < text.index("python -m playwright install")
+
+
 class TestPlant:
     def test_every_planted_file_is_one_git_ignores(self) -> None:
         """A tracked name would be a file the image may well need."""

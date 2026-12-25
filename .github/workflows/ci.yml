@@ -133,7 +133,7 @@ jobs:
 
       - name: The app's log
         if: failure()
-        run: docker logs --tail 200 sartor-image-check
+        run: docker logs --tail 200 sartor-image-check || true # no container if the build failed
 
   pip-audit:
     # PX-54 (2026-07 efficiency review, F-tci-09): a minimal dependency-vulnerability

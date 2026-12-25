@@ -47,6 +47,10 @@ RUN python -m pip install --upgrade pip \
     # Editable install: deps + the `sartor` console script; source stays under /app
     # so Flask finds templates/static/personas relative to app.py.
     && pip install -e . \
+    # Playwright's own `node` needs libatomic.so.1 (seen from 1.66.1) and the slim base has none, so
+    # it cannot start, not even to run `--with-deps` below.
+    && apt-get update \
+    && apt-get install -y --no-install-recommends libatomic1 \
     # Chromium + the exact OS libs it needs (apt, as root). Core PDF feature.
     && python -m playwright install --with-deps chromium \
     # Bake the assistant's search index (~30 MB model download). An image without it must

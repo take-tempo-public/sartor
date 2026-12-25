@@ -71,6 +71,7 @@ the tree, because that job is the pattern this one follows.
 | `tests/test_egress_allowlist.py` | no change: the check speaks HTTP to the container on 127.0.0.1, and `tests/` is outside its scan. That is also the right home: the check is a test and must ship in neither the wheel nor the image |
 | `tests/test_wheel_install.py`, `tests/test_release_workflows.py` | no change: they read other jobs |
 | `blueprints/assistant.py` `_build_sources`, `recall` types, `parser.py` | no change: the probe calls them inside the image, so renaming one turns the job red |
+| `Dockerfile`'s one build step, read by `docker.yml`, `tests/test_shipped_files_search.py` and `tests/test_data_root.py` | **update** (the job's first run was red): it installs `libatomic1` before Playwright runs. The readers are unchanged: none reads the lines before Chromium |
 
 ## Deferred
 
