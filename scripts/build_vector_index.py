@@ -19,6 +19,7 @@ Usage:
     python -m scripts.build_vector_index --full        # cold rebuild (clear the sidecar first)
     python -m scripts.build_vector_index --model minishlab/potion-base-2M
     python -m scripts.build_vector_index --check       # report staleness (index sha vs HEAD); no rebuild
+    python -m scripts.build_vector_index --from-tree   # the image build: no git, list the folder's files
 """
 
 from __future__ import annotations
@@ -26,6 +27,7 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+import os
 import subprocess
 from collections.abc import Iterable, Sequence
 from datetime import datetime, timezone
@@ -51,18 +53,33 @@ MANIFEST_NAME = "manifest.json"
 # Tracked files to index: code + docs (the vocabulary-bridge corpus the lexical tiers miss).
 _INDEX_SUFFIXES = (".py", ".md")
 
+# `--from-tree` (item 145): the container image has no git, so the build lists the files the
+# image was given and saves the list beside the index. The assistant's text-search tier reads
+# only the files on it (`blueprints/assistant.py` names the same file).
+SHIPPED_FILES_NAME = "shipped_files.txt"
+# `.dockerignore` keeps user data and local clutter out of the image. These are the second
+# lock, because whatever is listed here can reach the assistant's prompt. Any name that starts
+# with a dot is left out too (`.api_key`, `.env`).
+_USER_DATA_DIRS = frozenset({"configs", "resumes", "output", "logs", "scratchpad"})
+_SKIP_DIRS = frozenset({"__pycache__", "node_modules", "venv", "env", "build", "dist"})
+_SKIP_SUFFIXES = (".pem", ".key", ".p12", ".crt", ".log", ".pyc")
+_BINARY_PROBE_BYTES = 8000  # git's own rule: a NUL byte this early marks a file as binary
+
 
 def _git(args: list[str]) -> str:
     """Run a local `git` subcommand from the repo root; exit on failure."""
-    result = subprocess.run(  # noqa: S603 - fixed argv, no shell, local git only
-        ["git", *args],  # noqa: S607 - `git` intentionally resolved from PATH
-        cwd=REPO_ROOT,
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-        check=False,
-    )
+    try:
+        result = subprocess.run(  # noqa: S603 - fixed argv, no shell, local git only
+            ["git", *args],  # noqa: S607 - `git` intentionally resolved from PATH
+            cwd=REPO_ROOT,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            check=False,
+        )
+    except OSError as exc:
+        raise SystemExit(f"could not run git {' '.join(args)}: {exc}") from exc
     if result.returncode != 0:
         raise SystemExit(f"git {' '.join(args)} failed: {result.stderr.strip()}")
     return result.stdout
@@ -77,9 +94,60 @@ def _tracked_files() -> list[str]:
     ]
 
 
-def _documents(head_sha: str) -> Iterable[Document]:
-    """Yield one `Document` per indexable tracked file (text decoded permissively)."""
-    for rel in _tracked_files():
+def _keep_dir(rel_dir: str, name: str) -> bool:
+    """Whether the `--from-tree` walk enters `name`, a folder inside `rel_dir` ("" at the top)."""
+    if name.startswith(".") or name in _SKIP_DIRS or name.endswith(".egg-info"):
+        return False
+    if rel_dir == "":
+        return name not in _USER_DATA_DIRS
+    # `personas/<user>/` holds uploaded templates; only the bundled ones ship.
+    return (rel_dir != "personas" or name == "bundled") and (rel_dir, name) != (
+        "db",
+        VECTOR_INDEX_DIR.name,
+    )
+
+
+def _keep_file(path: Path) -> bool:
+    """Whether the `--from-tree` walk lists `path`: a text file that is not data or a secret."""
+    name = path.name
+    if name.startswith((".", "sartor-instance.json")) or name.endswith(_SKIP_SUFFIXES):
+        return False
+    if ".sqlite" in name or path.is_symlink():
+        return False
+    with path.open("rb") as handle:
+        return b"\0" not in handle.read(_BINARY_PROBE_BYTES)
+
+
+def _files_from_tree() -> list[str]:
+    """Repo-relative paths of the text files under the root, in `git ls-files` order."""
+    found: list[str] = []
+    for folder, dirs, names in os.walk(REPO_ROOT):
+        base = Path(folder)
+        rel_dir = "" if base == REPO_ROOT else base.relative_to(REPO_ROOT).as_posix()
+        dirs[:] = [d for d in dirs if _keep_dir(rel_dir, d)]
+        prefix = f"{rel_dir}/" if rel_dir else ""
+        found += [prefix + name for name in names if _keep_file(base / name)]
+    return sorted(found, key=str.encode)
+
+
+def _write_shipped_files() -> list[str]:
+    """List the folder's files for a build without git, save the list, and return it."""
+    if (REPO_ROOT / ".git").exists():
+        raise SystemExit(
+            f"--from-tree is for a folder without git, and {REPO_ROOT} is a git checkout. "
+            "Run without the flag."
+        )
+    files = _files_from_tree()
+    VECTOR_INDEX_DIR.mkdir(parents=True, exist_ok=True)
+    (VECTOR_INDEX_DIR / SHIPPED_FILES_NAME).write_text(
+        "".join(f"{rel}\n" for rel in files), encoding="utf-8"
+    )
+    return files
+
+
+def _documents(files: Iterable[str], head_sha: str) -> Iterable[Document]:
+    """Yield one `Document` per file (text decoded permissively)."""
+    for rel in files:
         try:
             text = (REPO_ROOT / rel).read_text(encoding="utf-8", errors="replace")
         except OSError as exc:
@@ -200,6 +268,11 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="report index staleness (manifest sha vs HEAD) and exit; no model load, no rebuild",
     )
+    parser.add_argument(
+        "--from-tree",
+        action="store_true",
+        help="list the files by walking the folder, not with git (the container image build)",
+    )
     args = parser.parse_args(argv)
 
     logging.basicConfig(level=logging.INFO, format="%(message)s")
@@ -212,26 +285,33 @@ def main(argv: list[str] | None = None) -> int:
             (VECTOR_INDEX_DIR / name).unlink(missing_ok=True)
         logger.info("--full: cleared the existing sidecar index (model kept)")
 
-    model = _load_model(args.model, VECTOR_MODEL_DIR)
-    embedder = _embedder_from(model)
-    head_sha = _git(["rev-parse", "HEAD"]).strip()
+    # The file list comes first, so a missing git fails before the model download.
+    if args.from_tree:
+        head_sha = ""  # the image does not know its commit; citations carry none
+        files = [rel for rel in _write_shipped_files() if rel.endswith(_INDEX_SUFFIXES)]
+    else:
+        head_sha = _git(["rev-parse", "HEAD"]).strip()
+        files = _tracked_files()
+    embedder = _embedder_from(_load_model(args.model, VECTOR_MODEL_DIR))
 
     source = VectorSource(
         VECTOR_INDEX_DIR,
         embedder,
         lambda _path: Audience.DEV,  # unused at build — search applies the live SCHEMA resolver
-        document_provider=lambda: _documents(head_sha),
+        document_provider=lambda: _documents(files, head_sha),
     )
     source.refresh(None)
 
     meta = json.loads((VECTOR_INDEX_DIR / "chunks.json").read_text(encoding="utf-8"))
+    if not meta["count"]:
+        raise SystemExit(f"indexed nothing: no .py or .md text found under {REPO_ROOT}")
     _write_manifest(VECTOR_INDEX_DIR, head_sha=head_sha, model_id=args.model, meta=meta)
     logger.info(
         "vector index built: %d chunks (dim %d) at %s (manifest @ %s)",
         meta["count"],
         meta["dim"],
         VECTOR_INDEX_DIR,
-        head_sha[:10],
+        head_sha[:10] or "no commit",
     )
     return 0
 

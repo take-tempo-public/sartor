@@ -215,6 +215,8 @@ offer → (later) `session.observe(turn)` ingests the exchange, no LLM.
 > (parallel metadata) + the saved model — with brute-force cosine (fine at the current
 > ~3k chunks). Reach for a BLOB table or the `sqlite-vec` extension only if you outgrow
 > brute force or want SQL-native KNN.
+> The container image has no git, so its build runs with `--from-tree` and also writes
+> `shipped_files.txt` there: the only files the S2 text search reads in the image (item 145).
 
 ---
 

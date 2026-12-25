@@ -126,10 +126,8 @@ Then run `sartor --doctor` to confirm what your machine supports.
 > [source install](#install-from-source-the-path-that-works-today).
 
 Once published, the container is the lowest-friction path — Chromium (PDF) is
-**baked into the image**, so you need nothing but an API key. The semantic-recall
-index is **not** baked in: the step that builds it fails inside the image today
-(see "Recall index" below), so the assistant runs on its lexical tiers. The same
-image runs under Docker or Podman.
+**baked into the image**, and so is the assistant's search index, so you need
+nothing but an API key. The same image runs under Docker or Podman.
 
 ### The command to use
 
@@ -233,11 +231,8 @@ stated rather than asserted:
 3. The published image itself (built by CI and pulled from GHCR), and Docker
    rather than Podman.
 
-**Recall index.** The image does not contain the semantic-recall index. The build
-step that creates it needs `git`, the base image has none, and the build carries
-on without the index (observed). `sartor --setup` inside the container would run
-the same step and, reading the code, fail the same way; that has not been run, so
-no workaround is documented here.
+**Recall index.** The image build creates the assistant's search index and stops
+if it cannot, so there is no setup step to run inside the container.
 
 ## First-run setup for a source install (`sartor --setup`)
 

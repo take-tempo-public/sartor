@@ -186,3 +186,11 @@ locally built image; and the release workflow is changed. The download from GitH
 so it belongs to run K2, with the two-person test that gates the cut.
 
 The draft of the run, its units and the owner's open questions: `docs/dev/diagnosis/run-k1-draft.md`.
+
+### 2026-12-25 -- the recall index and text search work without git (run `k1-install`, unit `recall`)
+
+Point 5 of the scope above, both defects. The image build runs `scripts/build_vector_index.py --from-tree`, which lists
+the copied files itself and stops the build when no index comes out. The text-search tier reads the files on that list
+when there is no git checkout. Seen in a plain folder with no git on the path, holding what the image ships; not yet
+seen in a container, which is unit `imagecheck`'s job. Tests: `tests/test_shipped_files_search.py`. A wheel install
+still has neither.
