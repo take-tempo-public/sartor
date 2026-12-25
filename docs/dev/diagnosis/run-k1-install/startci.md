@@ -105,3 +105,12 @@ The three tests that Windows skips passed on both systems in that run: the typed
 
 **A trap:** two `pytest` runs at once, without `-n`, use the same ports, and one failed with `port-moved`. Give one of them
 another `PYTEST_XDIST_WORKER`, or use one run with `-n`.
+
+The second full gate, on `051cefe2`, 2.35 GB free at the start:
+
+```text
+5942 passed, 17 skipped, 1 xfailed in 1168.83s (0:19:28)
+[ux] networkidle pre-drain: 2 stall(s) in 115 reach(es), 25.3 s waiting
+223 passed, 5960 deselected in 759.39s (0:12:39)
+gate: all steps passed.
+```
