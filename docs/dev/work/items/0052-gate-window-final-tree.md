@@ -64,3 +64,20 @@ PreCompact hook creates `docs/dev/ledger/<session>.jsonl`. The refusal and the L
 owner decides whether to build the refusal anyway (recommended), exempt the ledger, or move the row. The Linux pass
 costs about 9 s warm and 256 s cold with its own cache directory. Evidence and options:
 `docs/dev/diagnosis/run-a3-commit-gate/gate52.md`. Status unchanged.
+
+### 2026-12-24 -- the narrow fix is built (run a4-leftovers, unit gate52)
+
+The owner chose the refusal as first planned, with no exemption for a ledger shard. `scripts/gate.py` now does two more
+things, on the full gate and on `--fast`:
+
+- **Refuses before any step while git lists an untracked file that is not ignored** (`_check_untracked`). It names the
+  files and says to `git add` or ignore them, and it also refuses when git cannot list them. This closes the instance
+  of 2026-10-21.
+- **Runs `mypy --platform linux .` with its own cache directory** when the host is not Linux. This closes the first
+  instance of 2026-10-28.
+
+Tests: `tests/test_gate_result_and_hooks_path.py`, `TestUntrackedPreflight` and `TestLinuxMypyStep`.
+
+**Still open, so the status stays `watching`:** whatever is committed after the gate (a handoff, an amend) still lands
+without a local gate; `gate --result` reports it as STALE, but nothing refuses the push. Linux-only failures in the
+tests are still seen first in CI. The wider choice remains the owner's.
