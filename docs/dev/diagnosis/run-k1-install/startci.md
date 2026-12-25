@@ -1,0 +1,60 @@
+# Run k1-install, unit startci
+
+Branch `chore/run-k1-install`. The run's brief is `docs/dev/diagnosis/run-k1-install.md`.
+
+## What was done
+
+- **A new CI job in `.github/workflows/ci.yml`, run on three systems.** The names, for the owner, once they have been
+  stable: `Starter: Windows`, `Starter: macOS`, `Starter: Linux`. No starter parked, so each has its job.
+- **Each runs its starter's tests and the contract page's,** with the stand-in engine. It installs four packages and not the
+  app, so it is quick and nothing but a starter can turn it red.
+- **A missing shell fails these jobs.** The tests skip without one, and a job in which everything skipped would be green.
+- **Every run then breaks the starter on purpose** (a wrong label on the container, in the runner's own copy) and wants the
+  test to fail. That is item 216's "turns its own job red", shown on each system with no broken commit.
+- `tests/test_starter_ci.py` pins all of this.
+
+macOS is `macos-15`, not `macos-latest`, so a new version is a change somebody makes. `ubuntu-latest` is Ubuntu 26.04.
+
+## Changed in the tests, from reading them for macOS and Linux
+
+None of these four was seen to fail: this machine has neither system. Each is reasoned from the code.
+
+- **The search for the test's key followed links.** The `wget` test links every program of the computer into its folder, so
+  each start would have read them all, and stopped at one it may not read. Links are now passed over.
+- **Ports.** macOS and Linux keep a port busy for up to a minute after its last connection. A worker has 20 blocks of
+  ports, so a quick one could have run out. The tests now ask for such a port to be given.
+- **The stand-in app looked up the computer's name** when it started, which can take seconds on a Mac.
+- **The typed-key test slept half a second** for the echo to go off. It now waits until it is off.
+
+## Red first
+
+`tests/test_starter_ci.py` before the job existed: 6 failed, 1 skipped.
+
+```text
+E   KeyError: 'starters'
+```
+
+## The job's steps, run here before the push
+
+In a copy of the tree, in a new environment with only the four packages:
+
+- Windows: 75 passed, 1 skipped, in 3 min 51 s with 8 workers. The starter broken: exit code 1, 1 failed.
+- The macOS and Linux starter, under Git's `dash`: 67 passed, 3 skipped. Broken: exit code 1, 1 failed.
+- With PowerShell taken off the path: `Failed: this job must run the starter: needs Windows PowerShell`.
+
+## Item 216
+
+Reopened: its old `blocked_on` named an answered question. It is set back to `blocked` on the one thing left, the result of
+this push, because nothing may be committed after `green`. The close-out reads the result in this unit's card and closes it.
+
+## Refusals
+
+- `verify-binary-on-path`: `free` is not on this machine. The command was run without it.
+- The one-time pause on the first Write (item 87) fired; the call was re-run.
+
+## Not seen
+
+- The three jobs themselves: their result comes after the push and is in the unit's card.
+- A real engine, an installer, a real browser or an icon being double-clicked, on any system.
+- Windows 10 or 11: the Windows runner is Windows Server. An Intel Mac, macOS 13, 14 or 26.
+- busybox, Fedora, Arch and the other Linux systems the page names.

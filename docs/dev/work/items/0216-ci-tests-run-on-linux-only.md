@@ -5,14 +5,14 @@ kind = "item"
 title = "CI runs each starter's tests on its own system: Windows, macOS and Linux"
 status = "blocked"
 decision_owner = "user"
-blocked_on = "the owner's answer: which OS, which tier, before 1.1.0 or not"
-branches = ["chore/board-picks-sweep"]
+blocked_on = "the first CI result of its three jobs; run K1's close-out records it and closes the item"
+branches = ["chore/board-picks-sweep", "chore/run-k1-install"]
 refs = [
   ".github/workflows/ci.yml",
   "docs/dev/work/items/0200-ci-gaps-found-in-the-release-readiness-review.md",
   "docs/dev/work/items/0145-launcher-and-per-os-pushbuttons.md",
 ]
-summary = "Owner picked starter tests only, engine stubbed; no Windows or macOS run of the main suite. Built in run K1."
+summary = "Three jobs run each starter's tests on its own system, engine stubbed. Built in run K1; first result pending."
 ```
 
 Split out of item 200 (point 1) on the owner's pick of 2026-12-13: "Split into three items".
@@ -71,3 +71,13 @@ is the known case, above), and Windows beyond the owner's own machine.
 
 **Done when:** the starter jobs run on a pull request and pass on all three systems, and a starter broken on purpose
 turns its own job red.
+
+### 2026-12-25 -- the jobs are built (run `k1-install`, unit `startci`)
+
+Reopened by this unit, since the question in `blocked_on` had its answer: "Starter tests and the image check only
+(Recommended)". Now `blocked` on one thing, the first result of the jobs, which arrives after the last commit this unit may
+make. Run K1's close-out reads it and closes the item.
+
+`ci.yml` has `Starter: Windows`, `Starter: macOS` and `Starter: Linux`. Each runs its starter's tests with the stand-in
+engine, then breaks the starter in the runner's own copy and wants the test to fail. `tests/test_starter_ci.py` pins them.
+They are not required checks; making them so is the owner's step, once they have been stable.

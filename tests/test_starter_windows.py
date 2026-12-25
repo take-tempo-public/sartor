@@ -16,6 +16,7 @@ from pathlib import Path
 import pytest
 
 from tests.starters import contract
+from tests.starters.harness import cannot_run
 from tests.starters.scenarios import Kind, Shared, Starter, ended, said
 
 DOWNLOADS = "https://github.com/containers/podman/releases/latest"
@@ -47,7 +48,7 @@ WINDOWS = Kind(
 @pytest.fixture
 def starter(tmp_path: Path) -> Iterator[Starter]:
     if WINDOWS.command is None:
-        pytest.skip("needs Windows PowerShell")
+        cannot_run("needs Windows PowerShell")
     made = Starter(WINDOWS, tmp_path)
     yield made
     made.engine.close()

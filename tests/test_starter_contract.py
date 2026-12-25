@@ -25,7 +25,7 @@ import pytest
 import instance
 import save_key
 from tests.starters import contract
-from tests.starters.harness import APP_EXITS, HEALTHZ, SECRET, StandIn, posix_shell
+from tests.starters.harness import APP_EXITS, HEALTHZ, SECRET, StandIn, cannot_run, posix_shell
 
 IMAGE = "ghcr.io/take-tempo-public/sartor:1.1.0-alpha.1"
 SHELL = "powershell" if os.name == "nt" else "sh"
@@ -114,6 +114,8 @@ def _powershell() -> str | None:
 def test_every_call_reaches_a_program_as_the_page_writes_it(engine, tmp_path, shell):
     program = _powershell() if shell == "powershell" else posix_shell()
     if program is None:
+        if shell == SHELL:
+            cannot_run(f"no {shell} on this system")
         pytest.skip(f"no {shell} on this system")
     engine.set(only_record=True)
     fields = {"image": IMAGE, "port": "5001", "file": "./sartor backup (1).tar"}
@@ -151,7 +153,7 @@ def in_a_real_shell(tmp_path: Path):
     """Run one command of the page with `/data` and `/tmp` as folders here."""
     sh = posix_shell()
     if sh is None:
-        pytest.skip("no sh on this system")
+        cannot_run("no sh on this system")
 
     # Git's own tools before Windows' `tar` and `find`, which are other programs.
     # A file, not `-c`: Git Bash misreads a double quote in its own arguments (item 157).

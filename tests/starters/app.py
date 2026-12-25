@@ -10,6 +10,7 @@ rest of an engine call.
 
 from __future__ import annotations
 
+import socketserver
 import sys
 import threading
 import time
@@ -17,6 +18,12 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
 SERVE_FOR_S = 300
+
+
+class Server(HTTPServer):
+    def server_bind(self) -> None:
+        """Without `HTTPServer`'s search for this computer's name, which can take seconds on a Mac."""
+        socketserver.TCPServer.server_bind(self)
 
 
 def serve(folder: Path, port: int, *, silent: bool) -> None:
@@ -34,7 +41,7 @@ def serve(folder: Path, port: int, *, silent: bool) -> None:
         def log_message(self, format: str, *args: object) -> None:
             """Say nothing: nobody reads this process's output."""
 
-    server = HTTPServer(("127.0.0.1", port), Handler)
+    server = Server(("127.0.0.1", port), Handler)
     threading.Thread(target=server.serve_forever, args=(0.05,), daemon=True).start()
     until = time.monotonic() + SERVE_FOR_S
     while (folder / "serving").exists() and time.monotonic() < until:

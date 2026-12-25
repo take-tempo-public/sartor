@@ -215,3 +215,37 @@ over `*.py`, `*.toml`, `*.yml`, `*.md`, `*.ps1`, `*.sh`.
 
 - The backup and restore commands in a real container: no unit runs them. The attended install on the owner's computer is
   the first.
+
+---
+
+# Unit `startci` (item 216)
+
+## Surface
+
+No gated surface is edited. Shared things are:
+
+- `.github/workflows/ci.yml`: a new job, `starters`, once for each of three systems.
+- `tests/starters/harness.py`: a missing program fails a test instead of skipping it where CI says so; a port left waiting by
+  an earlier test can be used again; the search for the test's key does not follow links.
+- `tests/starters/app.py`: its server no longer looks up this computer's name.
+
+## Enumeration
+
+`git grep -nE "port_block|posix_shell|secret_seen_in|HTTPServer|pytest.skip" -- tests/starters "tests/test_starter*"` and
+`git grep -lE "ci.yml" -- tests scripts docs`, records excluded.
+
+## Consumers
+
+| Consumer | Decision |
+|---|---|
+| `tests/test_enforcement_coverage.py` (cuts the file between `quality:` and `wheel-smoke:`) | no change: the job goes after `image-check` |
+| `tests/test_ci_workflow_timeouts.py`, `tests/test_image_check.py`, `tests/test_wheel_install.py` | no change: each reads its own job |
+| `scripts/ci_wait.py` | no change: the jobs are advisory until the owner makes them required |
+| `tests/test_starter_windows.py`, `tests/test_starter_unix.py`, `tests/test_starter_contract.py` | **update**: their "no such shell here" skips go through the harness |
+| `tests/starters/scenarios.py` | **update**: the port a test takes itself is bound as the harness binds one |
+| `tests/starters/engine.py` | no change: it starts `app.py` with the same arguments |
+| the `quality` job | no change: it also runs these files, on Linux, without the setting, so a skip stays a skip there |
+
+## Deferred
+
+- The jobs' names in branch protection: the owner's step, once they have been stable.

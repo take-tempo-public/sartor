@@ -22,7 +22,9 @@ import shutil
 import socket
 import sys
 from pathlib import Path
-from typing import Any
+from typing import Any, NoReturn
+
+import pytest
 
 from tests.starters import contract
 from tests.starters.engine import port_taken, wait_until
@@ -38,6 +40,13 @@ HEALTHZ = "healthz"
 EMPTY_COPY = "empty-copy"
 
 
+def cannot_run(reason: str) -> NoReturn:
+    """Skip the test, or fail it in the CI job that is there to run it: all skipped is green too."""
+    if os.environ.get("SARTOR_TESTS_MUST_RUN"):
+        pytest.fail(f"this job must run the starter: {reason}")
+    pytest.skip(reason)
+
+
 def posix_shell() -> str | None:
     """A POSIX shell. On Windows, `dash` or else `sh` beside Git, never WSL's."""
     if os.name != "nt":
@@ -46,6 +55,17 @@ def posix_shell() -> str | None:
     folders = [p / "usr" / "bin" for p in Path(git).resolve().parents] if git else []
     found = [folder / name for folder in folders for name in ("dash.exe", "sh.exe")]
     return next((str(p) for p in found if p.is_file()), None)
+
+
+def bind(sock: socket.socket, host: str, port: int) -> None:
+    """Take `port`, also when an earlier test's closed connections still wait on it.
+
+    macOS and Linux keep those for up to a minute. Windows does not need the option, and there it
+    would let two programs have one port.
+    """
+    if os.name != "nt":
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    sock.bind((host, port))
 
 
 _blocks = itertools.count()
@@ -64,7 +84,7 @@ def port_block() -> int:
         port = first + 25 * (next(_blocks) % 20)
         with socket.socket() as sock:
             try:
-                sock.bind(("127.0.0.1", port))
+                bind(sock, "127.0.0.1", port)
             except OSError:
                 continue
             return port
@@ -213,6 +233,9 @@ class StandIn:
         """Where `SECRET` can be read back, other than in the volume's key file."""
         seen = [f"environment of {c['step']}" for c in self.calls() if c["secret_in_env"]]
         for file in self.root.rglob("*"):
+            # A link here is a test's own, to a system program: large, and not always readable.
+            if file.is_symlink():
+                continue
             if file.is_file() and file != self.volume / ".api_key":
                 data = file.read_bytes()
                 if SECRET.encode() in data or SECRET.encode("utf-16-le") in data:

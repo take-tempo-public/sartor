@@ -22,7 +22,7 @@ import pytest
 
 from scripts import release_version
 from tests.starters import contract
-from tests.starters.harness import APP_EXITS, EMPTY_COPY, HEALTHZ, SECRET, StandIn, port_block
+from tests.starters.harness import APP_EXITS, EMPTY_COPY, HEALTHZ, SECRET, StandIn, bind, port_block
 
 REPOSITORY = "ghcr.io/take-tempo-public/sartor"
 
@@ -239,7 +239,7 @@ class Shared:
         starter.installed()
         kind, host = (socket.AF_INET, "127.0.0.1") if family == "ipv4" else (socket.AF_INET6, "::1")
         with socket.socket(kind) as other:
-            other.bind((host, starter.port))
+            bind(other, host, starter.port)
             other.listen()
             done = starter.run()
         assert done.returncode == 0, done.stdout

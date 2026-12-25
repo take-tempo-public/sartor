@@ -23,7 +23,7 @@ from pathlib import Path
 import pytest
 
 from tests.starters import contract
-from tests.starters.harness import SECRET, posix_shell
+from tests.starters.harness import SECRET, cannot_run, posix_shell
 from tests.starters.scenarios import Kind, Shared, Starter, ended, said
 
 DOWNLOADS = "https://github.com/containers/podman/releases/latest"
@@ -55,7 +55,7 @@ UNIX = Kind(
 @pytest.fixture
 def starter(tmp_path: Path) -> Iterator[Starter]:
     if UNIX.command is None:
-        pytest.skip("no sh on this system")
+        cannot_run("no sh on this system")
     made = Starter(UNIX, tmp_path)
     yield made
     made.engine.close()
@@ -298,6 +298,7 @@ class TestOnARealSystem:
 
     def test_a_typed_key_is_not_shown(self, starter):
         import pty
+        import termios
 
         starter.installed(key=False)
         assert UNIX.command is not None
@@ -319,7 +320,9 @@ class TestOnARealSystem:
                 break
             seen += chunk
             if not typed and b"It stays hidden." in seen and b"without one." in seen:
-                time.sleep(0.5)  # it turns the echo off after the words
+                # It turns the echo off after the words.
+                while termios.tcgetattr(main)[3] & termios.ECHO and time.monotonic() < until:
+                    time.sleep(0.02)
                 os.write(main, SECRET.encode() + b"\n")
                 typed = True
         assert running.wait(timeout=30) == 0, seen
