@@ -16,6 +16,7 @@ import subprocess
 import tarfile
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -415,6 +416,22 @@ class Shared:
         assert (done.returncode, said(done)) == (0, ["backup-start", "backup-done"])
         assert not {"stop", "rm", "run"} & set(starter.engine.steps()[before:])
         assert len(starter.backups()) == 2
+
+    def test_a_backup_never_takes_the_place_of_another(self, starter):
+        """Two in one second have one name. A restore could so lose the very file it was given."""
+        starter.with_data("one")
+        folder = starter.engine.documents / "Sartor backups"
+        folder.mkdir()
+        now = datetime.now()
+        names = [f"{now + timedelta(seconds=n):%Y-%m-%d-%H%M%S}" for n in range(8)]
+        taken = [folder / f"sartor-backup-{name}.tar" for name in names]
+        for file in taken:
+            file.write_text("an earlier one", "ascii")
+        done = starter.run("backup")
+        assert done.returncode == 0, done.stdout
+        assert {file.read_bytes() for file in taken} == {b"an earlier one"}
+        (made,) = set(starter.backups()) - set(taken)
+        assert made.name in done.stdout
 
     def test_nothing_to_back_up(self, starter):
         ended(starter.run("backup"), "backup-nothing")

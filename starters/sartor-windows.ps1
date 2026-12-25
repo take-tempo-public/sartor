@@ -517,8 +517,13 @@ function Backup-Data([string]$State) {
 
 # The name ends in .partial until the file is whole.
 function Copy-DataOut([string]$Image, [string]$Folder) {
-    $name = 'sartor-backup-{0}.tar' -f [DateTime]::Now.ToString('yyyy-MM-dd-HHmmss', [Globalization.CultureInfo]::InvariantCulture)
-    $path = Join-Path $Folder $name
+    # Two backups in one second would have one name.
+    while ($true) {
+        $name = 'sartor-backup-{0}.tar' -f [DateTime]::Now.ToString('yyyy-MM-dd-HHmmss', [Globalization.CultureInfo]::InvariantCulture)
+        $path = Join-Path $Folder $name
+        if (-not (Test-Path -LiteralPath $path)) { break }
+        Start-Sleep -Seconds 1
+    }
     $made = Invoke-Engine 'run', '--name', 'sartor-backup', '-v', 'sartor-data:/data:ro', $Image, 'tar', '-C', '/data',
         '--exclude=./.api_key', '--exclude=./sartor-instance.json', '-cf', '/tmp/sartor-backup.tar', '.'
     if ($made.Code -ne 0) { throw $made.Last }

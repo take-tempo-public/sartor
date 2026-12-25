@@ -778,7 +778,14 @@ make_backup() {
         STATE=exited
     fi
     remove_helpers
-    copy_data_out "$1" "sartor-backup-$(date +%Y-%m-%d-%H%M%S).tar"
+    # Two backups in one second would have one name, and the second would replace the first.
+    while
+        name=sartor-backup-$(date +%Y-%m-%d-%H%M%S).tar
+        [ -e "$BACKUPS/$name" ]
+    do
+        sleep 1
+    done
+    copy_data_out "$1" "$name"
     made=$?
     remove_helpers
     return "$made"

@@ -69,3 +69,39 @@ On `35918f09`, 2.66 GB free at the start:
 223 passed, 5958 deselected in 761.57s (0:12:41)
 gate: all steps passed.
 ```
+
+## The first push was red: a backup could replace another
+
+CI run 51813614945 on `add7baf5`. `Starter: Windows` and `Starter: macOS` passed. `Starter: Linux` failed, and so did two
+required checks that run the same tests on Linux (Python 3.12 and 3.13; 3.11 passed).
+
+```text
+tests/starters/scenarios.py:417: in test_a_backup_is_a_dated_file_without_the_key
+E   AssertionError: assert 1 == 2
+tests/starters/scenarios.py:464: in test_a_restore_puts_everything_back_but_the_key
+E   AssertionError: assert 'two' == 'one'
+```
+
+**This is a defect of the starters, not of the tests.** A backup is named by the second. Two in one second had one name,
+and on macOS and Linux the second replaced the first. A restore makes a backup of what is there before it reads the given
+file, so it could replace the very backup it was given, and then "restore" the present data. A person would have to
+restore within a second of a backup, or get the same name again when the clocks go back. On Windows it ended in
+`backup-failed`, with nothing lost.
+
+**The fix, this unit's one fix round:** both starters wait for the next second while a file of that name is there, and the
+contract page says so. A new shared test puts files at the next eight names. Red first, on both starters:
+
+```text
+E   AssertionError: assert {b'././@PaxHe... earlier one'} == {b'an earlier one'}
+E     The backup was not made: Exception calling "MoveTo" with "1" argument(s): "Cannot create a file when that file already exists.
+```
+
+After it, the four starter test files together: 144 passed, 4 skipped.
+
+The three tests that Windows skips passed on both systems in that run: the typed key is not shown, `wget` does without
+`curl`, and the real system is known. The broken starter failed its test on Windows and macOS; Linux did not get that far.
+
+`pip-audit` was red too: advisory, and already known (the plan's answer 15). Its log was not read here.
+
+**A trap:** two `pytest` runs at once, without `-n`, use the same ports, and one failed with `port-moved`. Give one of them
+another `PYTEST_XDIST_WORKER`, or use one run with `-n`.

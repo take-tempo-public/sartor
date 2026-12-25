@@ -197,7 +197,8 @@ step, so a new key needs no restart. Leaving demo mode does: `SARTOR_DEMO` is se
 
 **What it is:** one file, `sartor-backup-YYYY-MM-DD-HHMMSS.tar`, in the backup folder, holding
 everything in the volume except the API key and the running copy's instance file. Backups get
-copied and mailed; the key must not travel with them.
+copied and mailed; the key must not travel with them. When a file of that name is there, the starter
+waits for the next second: a backup never takes the place of another.
 
 **Making one:** without a volume, `backup-nothing`. It runs in the image that last started the app,
 or, when that one is gone, in this starter's own: only its tar program is used. Say `backup-start`, and

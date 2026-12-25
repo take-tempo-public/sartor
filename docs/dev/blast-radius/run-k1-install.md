@@ -228,6 +228,7 @@ No gated surface is edited. Shared things are:
 - `tests/starters/harness.py`: a missing program fails a test instead of skipping it where CI says so; a port left waiting by
   an earlier test can be used again; the search for the test's key does not follow links.
 - `tests/starters/app.py`: its server no longer looks up this computer's name.
+- `docs/dev/starters.md` and both starters, in the fix round: a backup waits for a name that is not taken.
 
 ## Enumeration
 
@@ -244,6 +245,8 @@ No gated surface is edited. Shared things are:
 | `tests/test_starter_windows.py`, `tests/test_starter_unix.py`, `tests/test_starter_contract.py` | **update**: their "no such shell here" skips go through the harness |
 | `tests/starters/scenarios.py` | **update**: the port a test takes itself is bound as the harness binds one |
 | `tests/starters/engine.py` | no change: it starts `app.py` with the same arguments |
+| every maker of a backup in the starters (`backup`, `update`, a yes to an update, `restore`) | **update**, in the one place that names the file: `copy_data_out`'s caller and `Copy-DataOut` |
+| the readers of the name (`tests/starters/scenarios.py`; a person) | no change: the form of the name is the same |
 | the `quality` job | no change: it also runs these files, on Linux, without the setting, so a skip stays a skip there |
 
 ## Deferred
