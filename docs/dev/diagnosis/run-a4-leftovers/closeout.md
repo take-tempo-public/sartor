@@ -38,10 +38,20 @@ Each is a fast gate that passed. The full gate is this unit's.
 - **CHANGELOG:** one entry for the run.
 - **Wiki, scoped pass:** eight wiki-relevant paths, three pages corrected. The auditor found nothing wrong and the cite
   check passed. Details in `docs/wiki/log.md`. The checkpoint is not advanced.
-- **Items:** 251 filed (guards that still read a failed read as an empty one; found by `ci250` and `gaps3`, read, not
+- **Items:** 252 filed (the test that failed the first full gate, below). 251 filed (guards that still read a failed read as an empty one; found by `ci250` and `gaps3`, read, not
   seen). Notes added to 247 (the owner's answer on refusals) and 249 (one more false match). Item 52's two pointers to
   its class study now name the archive.
 - **Handoff:** `docs/dev/handoffs/run-a4-leftovers.md`.
+
+## Full gates
+
+- **First, at `973b6665`: FAILED** in the browser tests, 1 failed and 221 passed (13m56s); the rest passed, 5732 tests in
+  12m42s. Free memory at its start: 2.99 GB. The test is `test_restore_scroll_y_loses_to_post_restore_growth`, and it failed
+  its own setup check: `growth trigger didn't fire -- experiment invalid, not a defect finding`. The same line was seen
+  once before, in a full gate on 2026-08-12. This branch changes no app code and no browser test. Alone, on the same
+  tree, it passed 6 of 6; CI has 0 failures in 350 recorded attempts. The test was not changed: the plan does not cover
+  it, and how to fix it is a choice already left open once (item 46). It is item 252 now.
+- The second runs after this commit and the handoff's.
 
 ## Refusals
 
