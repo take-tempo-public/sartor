@@ -58,3 +58,14 @@ this push, because nothing may be committed after `green`. The close-out reads t
 - A real engine, an installer, a real browser or an icon being double-clicked, on any system.
 - Windows 10 or 11: the Windows runner is Windows Server. An Intel Mac, macOS 13, 14 or 26.
 - busybox, Fedora, Arch and the other Linux systems the page names.
+
+## The full gate
+
+On `35918f09`, 2.66 GB free at the start:
+
+```text
+5940 passed, 17 skipped, 1 xfailed in 1226.97s (0:20:26)
+[ux] networkidle pre-drain: 2 stall(s) in 115 reach(es), 26.2 s waiting
+223 passed, 5958 deselected in 761.57s (0:12:41)
+gate: all steps passed.
+```
