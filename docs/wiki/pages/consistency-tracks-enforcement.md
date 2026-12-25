@@ -149,12 +149,15 @@ The rules behind C-7 and C-10 were on that list until 2026-12-23. `require_evide
 and `require_consumer_enumeration` now also run at git `pre-commit`, over the paths the commit
 adds, changes or deletes, leaving out what a merge brings in unchanged ([`scripts/enforcement/path_rules.py:judge_commit`](../../../scripts/enforcement/path_rules.py)).
 That judges a finished change: outside Claude Code it proves the dossier is there, not that it was
-written first, and it binds only a clone with the git hooks turned on. CI repeats neither rule
+written first, and it binds only a clone with the git hooks turned on. Since 2026-12-24 CI asks both
+rules about every file a pull request changes, against the dossier of its head branch
+([`scripts/enforcement/ci_backstop.py:check_pull_request`](../../../scripts/enforcement/ci_backstop.py)),
+with or without those hooks. A push to `main` is not judged
 ([`docs/governance/enforcement.md`](../../governance/enforcement.md) §"The gap, named").
 
 So the honest statement of this page's thesis at HEAD is narrower than it looks:
 consistency tracks enforcement, **and enforcement tracks which agent you are**. That
-gap is declared rather than papered over (C-0), carried by work item 50, and kept
+gap is declared in that section rather than papered over (C-0), and kept
 honest by construction — `tests/test_enforcement_coverage.py` *derives* the routing
 from the adapter at runtime and fails if a guard is added without declaring its reach,
 if the declared table drifts, or if that section stops naming the gapped guards

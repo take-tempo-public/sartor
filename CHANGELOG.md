@@ -13,6 +13,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added: pull requests are checked for their dossiers, and the gate refuses untracked files (`chore/run-a4-leftovers`; items 50, 52, 246, 250)
+
+Developer tooling only: no product change.
+
+- **CI refuses a pull request that needs a diagnosis or blast-radius dossier and has none** (item 50, the second half). The CI step that scans for secrets now also asks the evidence rule and the consumer rule about every file a pull request changes, against its head branch's dossier. Nobody is exempt. A push to `main` is not judged.
+- **The gate refuses untracked files and also type-checks for Linux** (item 52, the narrow fix). `python -m scripts.gate`, with or without `--fast`, stops before any step while git lists a file that is neither tracked nor ignored: `git add` new files first. Away from Linux it also runs `mypy --platform linux .`, about 9 s once its cache is warm. A commit made after the gate still has no local gate.
+- **The CI secrets scan refuses when git lists no files** (item 250). It used to report 0 files, clean, and pass.
+- **Three gaps in the commit-time checks refuse instead of passing.** A clean merge is checked against the backlog. The handoff-stamp and personal-detail guards refuse when git cannot list the staged files. A dossier that is not UTF-8 gets a refusal that names the encoding, not a traceback.
+- **Docs.** The run-unit orientation names the one way to launch the gate (item 246). Run K1, the install proof, is drafted for the owner (`docs/dev/diagnosis/run-k1-draft.md`), and items 145 and 216 are rescoped to one starter per system, container only, no PyPI.
+
 ### Added: commit-time checks for the evidence rule, the consumer rule, handoff stamps and the backlog (`chore/run-a3-commit-gate`; items 50, 58, 178)
 
 Developer tooling only: no product change.

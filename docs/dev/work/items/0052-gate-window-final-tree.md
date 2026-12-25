@@ -6,7 +6,7 @@ title = "Gate-window gap: post-gate artifacts (handoffs, staged modes, amends) a
 status = "watching"
 decision_owner = "user"
 refs = [
-  "docs/dev/gate-window-class-study.md",
+  "docs/dev/archive/gate-window-class-study.md",
   "scripts/gate.py",
   "docs/dev/handoffs/fix-plan-approval-marker-pr-merge.md",
 ]
@@ -21,7 +21,7 @@ chain's Case 2 double-defect and Case 4's amend re-hash), the shared mechanism
 (everything after the gate mutates the tree: index-vacuous tests, structurally
 un-gateable handoffs, post-citation amends), what already catches it and when,
 and three candidate mechanisms — lives in
-[`docs/dev/gate-window-class-study.md`](../../gate-window-class-study.md). This
+[`docs/dev/archive/gate-window-class-study.md`](../../archive/gate-window-class-study.md). This
 item exists so the class study has a tracked owner-visible handle; the study is
 the source of record, not this stub.
 
