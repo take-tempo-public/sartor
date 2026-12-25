@@ -252,3 +252,31 @@ No gated surface is edited. Shared things are:
 ## Deferred
 
 - The jobs' names in branch protection: the owner's step, once they have been stable.
+
+# Unit `docs` (item 145)
+
+## Surface
+
+No gated surface is edited. `docs/user/install.md` is rewritten, and other pages and code point at its headings.
+
+## Enumeration
+
+`git grep -nE "install\.md|releasing\.md|SECURITY\.md#"` over the tree, records excluded, and `rg "What gets"` in
+`dashboard/`.
+
+## Consumers
+
+| Consumer | Decision |
+|---|---|
+| `docs/user/walkthrough.md` (`#troubleshooting`), `README.md` (`#local-development-headless--container--ci-runs-f-18`) | no change: both headings stay |
+| `dashboard/templates/dashboard.html` (names the section "What gets downloaded & why") and the `what-gets-downloaded` anchor | no change: both stay |
+| `docs/wiki/pages/troubleshooting.md` (names the section "API key: keep it out of your shell history") | no change: it stays |
+| `app.py` (names the "Local development" section), `tests/test_preflight.py`, `tests/test_pdf_capability_ui.py` | no change: the source install stays in the guide |
+| `tests/image_check.py` (starts the container "as `docs/user/install.md` does") | no change: the run by hand stays, shorter |
+| `tests/test_release_workflows.py` (`TestReleasingRunbook`) | no change: the runbook keeps the tag pushed by name and still says what the TestPyPI job is |
+| `scripts/doc_registry.py`, `scripts/wiki_relevance.py` | no change: no page is added, moved or removed |
+
+## Deferred
+
+- `README.md` still plans `pip install sartor` and shows a container command without a version. The plan gives this unit
+  three pages; the card tells the close-out.

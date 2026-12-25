@@ -226,3 +226,10 @@ two shells that come with Git for Windows, with the stand-in engine: no Mac, no 
 Both starters make a dated backup in the Documents folder without the API key, put one back after a typed yes and a backup
 of what is there, and back up before every update. Tested with the stand-in engine only; the page's two `tar` commands also
 ran under a real GNU tar, outside a container. No backup has been made or restored in a real container.
+
+### 2026-12-25 -- the install guide around the pasted line (run `k1-install`, unit `docs`)
+
+Point 7 of the scope above. `docs/user/install.md` leads with the pasted line for each system, marked not yet published, and
+lists what has not been tried. The source install, which is what works today, stays in it. `docs/dev/releasing.md` says what
+must change in `release.yml` before any tag, and `SECURITY.md` has the sentence on what the starter downloads and from where.
+`tests/test_install_guide.py` compares the guide with the starters and runs both lines against a server on this computer.
