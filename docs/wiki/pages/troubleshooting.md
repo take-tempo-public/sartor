@@ -48,7 +48,8 @@ is expected, and the assistant still works without it (`app.py:_run_setup`).
   a data directory (containing `.api_key`, `configs/`, `resumes/`, `output/`, `personas/` for
   uploaded templates, the SQLite database, and the LLM call log).
   [synthesis] The location depends on how you installed sartor: if you cloned the repo or ran
-  `pip install -e .` (editable), it's at the repo root; if you ran `pip install sartor`
+  `pip install -e .` (editable), it's at the repo root; if you run Sartor in its container, it's under
+  `/data` there, on the volume you gave it; if you installed a built package
   (non-editable wheel), it's in your OS user-data folder (`sartor_home.py:platform_data_dir`):
   `%LOCALAPPDATA%\sartor` on Windows (`~/AppData/Local/sartor` if `LOCALAPPDATA` is unset),
   `$XDG_DATA_HOME/sartor` on Linux when that variable is set and non-empty,

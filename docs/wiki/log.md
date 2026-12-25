@@ -4179,3 +4179,25 @@ unfixed certification-requirement defect (item 194).
 - **Review** (orchestrator): none.
 
 **Coverage ledger:** one record, `--tip b8009403`: `enforcement.md`, `ci_backstop.py` and `gate.py` edited, the other five verified-no-edit. **Checkpoint:** not advanced (scoped pass).
+
+## 2026-12-25 — scoped close-out pass, `chore/run-k1-install` (four pages edited)
+
+**Mode:** scoped, the branch's own diff `1d5a538a` to `2b4ec2d6`. **Wiki-relevant paths** (`is_wiki_relevant()` over the diff, 19 of 56 changed files): `.dockerignore`, `.gitattributes`, `Dockerfile`, `SECURITY.md`, `app.py`, `blueprints/assistant.py`, `docs/dev/README.md`, `docs/dev/architecture.md`, `docs/dev/memory-architecture.md`, `docs/dev/releasing.md`, `docs/dev/starters.md`, `docs/user/install.md`, `pyproject.toml`, `recall/sources/git_grep_source.py`, `save_key.py`, `scripts/build_vector_index.py`, `scripts/doc_registry.py`, `starters/sartor-unix.sh`, `starters/sartor-windows.ps1`.
+
+**Edited** (by the orchestrator, no scribe):
+- `pages/code-module-map.md`: a row for `save_key.py`, a paragraph on the install starters, `app.py`'s line count, and where `_write_api_key` now comes from.
+- `pages/machine-capability-preflight.md`: how the container image builds the search index without git; the key file's mode is cited where the function now lives.
+- `pages/non-dependency-downloads.md`: the first list is for a source install; what the image already holds.
+- `pages/troubleshooting.md`: where the data is in a container. The page said "if you ran `pip install sartor`"; that name on PyPI belongs to another project, so it now says "a built package".
+
+**Verified no-edit** (a grep of `docs/wiki/pages/` for each file's name and subject, not a full read of every page):
+- `SECURITY.md`: `diagnostics-console.md` cites its §User data residency, which did not change.
+- `docs/dev/architecture.md`, `docs/dev/README.md`, `pyproject.toml`, `blueprints/assistant.py`, `scripts/doc_registry.py`: pages cite other parts of them than the lines that changed.
+- `.dockerignore`, `.gitattributes`, `docs/dev/memory-architecture.md`, `docs/dev/releasing.md`, `recall/sources/git_grep_source.py`: no page names them.
+
+**Catches, kept apart:**
+- **Cite check** (`wiki_cites --base HEAD`): 0 violations, 1 removed cite listed. `app.py:_write_api_key` left `machine-capability-preflight.md` on purpose: the function moved to `save_key.py:write_api_key`, which is cited in its place.
+- **Auditor** (Sonnet `wiki-grounding-auditor`, fresh context, the edited passages): 17 SUPPORTED / 1 DRIFTED / 0 UNSUPPORTED. The one is a wrong catch: it read `app.py` as 449 lines. `git show HEAD:app.py | wc -l` and a count in Python both give 501, so the sentence stands. The auditor has no shell.
+- **Review** (orchestrator): two sentences of this pass's first draft. "Readable only by its owner" ignored Windows, where the mode does little; "not in a folder you can open" ignored a mounted folder. Both corrected before the audit.
+
+**Coverage ledger:** one record, `--tip 2b4ec2d6`: the eight files behind the edits as edited, the other eleven verified-no-edit. **Checkpoint:** not advanced (scoped pass).

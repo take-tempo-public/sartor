@@ -3,16 +3,20 @@ schema = 1
 id = 216
 kind = "item"
 title = "CI runs each starter's tests on its own system: Windows, macOS and Linux"
-status = "blocked"
+status = "closed"
 decision_owner = "user"
-blocked_on = "the first CI result of its three jobs; run K1's close-out records it and closes the item"
 branches = ["chore/board-picks-sweep", "chore/run-k1-install"]
 refs = [
   ".github/workflows/ci.yml",
   "docs/dev/work/items/0200-ci-gaps-found-in-the-release-readiness-review.md",
   "docs/dev/work/items/0145-launcher-and-per-os-pushbuttons.md",
 ]
-summary = "Three jobs run each starter's tests on its own system, engine stubbed. Built in run K1; first result pending."
+summary = "Three CI jobs run each starter's tests on its own system, engine stubbed. Green on PR #303."
+resolution = "ci.yml runs each starter's tests on Windows, macOS and Linux with a stand-in engine, and each run breaks the starter on purpose and wants its test to fail."
+verified_by = [
+  "tests/test_starter_ci.py",
+  "CI run 51819504084 (PR #303): Starter: Windows, Starter: macOS and Starter: Linux passed",
+]
 ```
 
 Split out of item 200 (point 1) on the owner's pick of 2026-12-13: "Split into three items".
@@ -81,3 +85,13 @@ make. Run K1's close-out reads it and closes the item.
 `ci.yml` has `Starter: Windows`, `Starter: macOS` and `Starter: Linux`. Each runs its starter's tests with the stand-in
 engine, then breaks the starter in the runner's own copy and wants the test to fail. `tests/test_starter_ci.py` pins them.
 They are not required checks; making them so is the owner's step, once they have been stable.
+
+### 2026-12-25 -- closed by run `k1-install`, unit `closeout`
+
+The owner's pick, 2026-12-18: "Starter tests and the image check only (Recommended)". CI run 51819504084 on
+`b5102936`, job results read again with `gh pr checks 303`: `Starter: Windows`, `Starter: macOS` and `Starter: Linux`
+all passed. Unit `startci`'s card gives the counts (76, 93 and 99 passed; 1, 7 and 1 skipped) and says that on all three
+the starter broken on purpose failed its test. The jobs' first run had failed on Linux and found a real defect, a backup that
+replaced another (`docs/dev/diagnosis/run-k1-install/startci.md`).
+
+Not covered, as scoped: the app's own tests on Windows or macOS, and any real container engine.

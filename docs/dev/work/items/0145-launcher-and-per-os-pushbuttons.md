@@ -233,3 +233,10 @@ Point 7 of the scope above. `docs/user/install.md` leads with the pasted line fo
 lists what has not been tried. The source install, which is what works today, stays in it. `docs/dev/releasing.md` says what
 must change in `release.yml` before any tag, and `SECURITY.md` has the sentence on what the starter downloads and from where.
 `tests/test_install_guide.py` compares the guide with the starters and runs both lines against a server on this computer.
+
+### 2026-12-25 -- what is left after run K1 (run `k1-install`, unit `closeout`)
+
+Of the "Done when" above: the starters and the image check are on pull request #303, not merged when this was written. The
+install on the owner's Windows machine and the change to `release.yml` are the owner's, and still open. Also open, none
+of it in the run's scope: `README.md`'s Install section still says a `pip install sartor` is planned; the starters have no
+uninstall command; the Windows icon is PowerShell's own.

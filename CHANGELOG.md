@@ -13,6 +13,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added: one-line install starters, and the container image built and checked in CI (`chore/run-k1-install`; items 145, 216, 252)
+
+Not published yet: there is no release to download, so the pasted line ends in a "Not Found" error. No starter has run with a real container engine; their tests use a stand-in.
+
+- **Two install starters** (item 145): `starters/sartor-windows.ps1` for Windows PowerShell 5.1 and `starters/sartor-unix.sh` for macOS and Linux. Each finds a container engine or helps get Podman, gets the Sartor image, asks for the API key with hidden typing, starts the app, opens the browser and puts an icon on the desktop. If port 5000 is taken it uses the next free one and remembers it. An empty key starts demo mode. `docs/dev/starters.md` is their contract, and their tests read it.
+- **Back up, restore and update**, in both. A backup is a dated `.tar` in `Documents/Sartor backups`, without the API key, and never replaces another. A restore wants the whole word "yes" and first backs up what is there. An update backs up first.
+- **`python -m save_key`** stores the API key from standard input, so it is never a command argument or an environment setting. `sartor --setup` uses the same writing function.
+- **The assistant works fully in the image.** The image build makes the search index without git, and now fails when there is no index. Text search in the image reads the files that ship. Before, both were missing there. An installed wheel still has neither.
+- **Fixed: the image builds again.** The newest Playwright needs `libatomic1`, which the slim base image lacks. `.dockerignore` now also keeps out `.env` files, database side files, logs and local build output.
+- **CI** builds the image on every pull request, checks its contents with no network, starts it, makes a PDF and checks that the data survives a new container. It also runs each starter's tests on Windows, macOS and Linux (item 216). None of these jobs is a required check yet.
+- **Docs.** The install guide leads with the pasted line and lists what has not been tried; the source install, which is what works today, stays. The release runbook matches a container-only release and says no tag may be pushed until `release.yml` is changed. `SECURITY.md` says what a starter downloads and from where.
+- **Tests.** The scroll growth test waits for the page change, up to 15 s, not a fixed 150 ms (item 252).
+
 ### Added: pull requests are checked for their dossiers, and the gate refuses untracked files (`chore/run-a4-leftovers`; items 50, 52, 246, 250)
 
 Developer tooling only: no product change.
