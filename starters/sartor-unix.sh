@@ -832,7 +832,7 @@ put_back() {
     remove_helpers
     put=1
     if engine create --name sartor-restore --user 0 -v sartor-data:/data "$1" sh -c \
-        'set -e; if tar -tf /tmp/sartor-restore.tar ./db/resume.sqlite; then find /data -mindepth 1 -delete; tar -C /data --numeric-owner -xpf /tmp/sartor-restore.tar; else exit 3; fi' &&
+        'set -e; if tar -tf /tmp/sartor-restore.tar ./db/resume.sqlite; then find /data -mindepth 1 -delete; tar -C /data --numeric-owner -xpf /tmp/sartor-restore.tar; rm -rf /data/.api_key /data/sartor-instance.json; else exit 3; fi' &&
         engine_in "${2%/*}/" cp "./${2##*/}" sartor-restore:/tmp/sartor-restore.tar; then
         engine start -a sartor-restore
         case $STATUS in

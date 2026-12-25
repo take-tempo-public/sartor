@@ -224,7 +224,8 @@ On macOS and Linux only the person can read the file, and the folder if the star
 4. `helper-rm`, `restore-create`, `copy-in`, `restore`, `helper-rm`. The command in
    `restore-create` first reads the file to its end and looks for the database in it. Only then does it
    empty the volume and unpack, so a damaged or wrong file changes nothing: `restore-bad`, and the
-   app starts again if it was running.
+   app starts again if it was running. A key in the file is removed after unpacking: a file from
+   someone else must not bring a key of theirs.
 5. If `restore` ends with anything but 0 or 3, the volume may be half filled: `restore-half`, which
    names the backup made at 3, or the given file when there was none. The app is not started on it.
 6. Say `restore-done`. Unless in demo mode, say `restore-key`, because the key was not in the
@@ -266,7 +267,7 @@ folder: an engine can read the colon in `C:\` as the end of a container's name.
 | `helper-rm` | `rm -f sartor-backup sartor-restore` |
 | `backup` | `run --name sartor-backup -v sartor-data:/data:ro {image} tar -C /data --exclude=./.api_key --exclude=./sartor-instance.json -cf /tmp/sartor-backup.tar .` |
 | `copy-out` | `cp sartor-backup:/tmp/sartor-backup.tar {file}` |
-| `restore-create` | `create --name sartor-restore --user 0 -v sartor-data:/data {image} sh -c 'set -e; if tar -tf /tmp/sartor-restore.tar ./db/resume.sqlite; then find /data -mindepth 1 -delete; tar -C /data --numeric-owner -xpf /tmp/sartor-restore.tar; else exit 3; fi'` |
+| `restore-create` | `create --name sartor-restore --user 0 -v sartor-data:/data {image} sh -c 'set -e; if tar -tf /tmp/sartor-restore.tar ./db/resume.sqlite; then find /data -mindepth 1 -delete; tar -C /data --numeric-owner -xpf /tmp/sartor-restore.tar; rm -rf /data/.api_key /data/sartor-instance.json; else exit 3; fi'` |
 | `copy-in` | `cp {file} sartor-restore:/tmp/sartor-restore.tar` |
 | `restore` | `start -a sartor-restore` |
 

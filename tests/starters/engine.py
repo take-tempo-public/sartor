@@ -293,6 +293,8 @@ class Engine:
                 shutil.rmtree(self.data)
                 self.data.mkdir()
                 tar.extractall(self.data, filter="data")
+            for name in LEFT_OUT:
+                (self.data / name).unlink(missing_ok=True)
         except (OSError, tarfile.TarError) as exc:
             raise Refused(f"tar: {exc}\n{TAR_ENDS}", 3) from exc
 

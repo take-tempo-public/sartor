@@ -43,6 +43,18 @@ caught. Two of those results were not good at first:
 
 The new tests, but for `test_nothing_to_back_up`, also pass on the macOS and Linux starter under Git's `sh`, which is bash 5.
 
+## A key inside a backup
+
+The commit's security review found that a restored file could hold an API key: the starter would then find a key and not
+ask, and the person's data would go to someone else's account. The command in the container now removes the key file after
+unpacking. The test with the real `tar`, before the fix:
+
+```text
+E   AssertionError: assert not True
+```
+
+A restored file is otherwise trusted: whoever made it chose the data. The question before a restore does not say so.
+
 ## A trap on the page
 
 A `|` in a call breaks the page's table, for Markdown and for the tests' parser: 108 tests failed at once on a command with

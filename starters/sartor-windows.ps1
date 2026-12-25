@@ -568,7 +568,7 @@ function Find-Backup([string]$Name) {
 # Puts the data back from the file. Says how it went: 'done', 'unchanged', or 'half' when it stopped
 # partway or may have. $script:Down is the engine's last words.
 function Restore-Data([string]$Image, [IO.FileInfo]$File) {
-    $command = 'set -e; if tar -tf /tmp/sartor-restore.tar ./db/resume.sqlite; then find /data -mindepth 1 -delete; tar -C /data --numeric-owner -xpf /tmp/sartor-restore.tar; else exit 3; fi'
+    $command = 'set -e; if tar -tf /tmp/sartor-restore.tar ./db/resume.sqlite; then find /data -mindepth 1 -delete; tar -C /data --numeric-owner -xpf /tmp/sartor-restore.tar; rm -rf /data/.api_key /data/sartor-instance.json; else exit 3; fi'
     Remove-Helpers
     try {
         $step = Invoke-Engine 'create', '--name', 'sartor-restore', '--user', '0', '-v', 'sartor-data:/data', $Image, 'sh', '-c', $command
