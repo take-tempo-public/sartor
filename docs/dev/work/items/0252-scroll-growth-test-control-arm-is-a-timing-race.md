@@ -3,15 +3,19 @@ schema = 1
 id = 252
 kind = "item"
 title = "A scroll test fails its own setup check when the page's change has not run 150 ms after it was scheduled"
-status = "watching"
+status = "closed"
 decision_owner = "user"
-branches = ["chore/run-a4-leftovers"]
+branches = ["chore/run-a4-leftovers", "chore/run-k1-install"]
 refs = [
   "tests/ux/regression/test_20260708_busy_states_and_chip.py",
   "docs/dev/work/items/0046-torn-read-control-arm-ci-flake.md",
   "docs/dev/diagnosis/run-a4-leftovers/closeout.md",
 ]
-summary = "Seen in two local full gates (2026-08-12, 2026-12-24), never in 350 CI attempts. The fix is the owner's pick."
+summary = "Seen in two local full gates (2026-08-12, 2026-12-24), never in 350 CI attempts. Fixed by choice (a)."
+resolution = "The test waits, up to 15 s, for the page change and ten frames after it. A second test holds the frames back 600 ms, so a return to a fixed wait fails."
+verified_by = [
+  "tests/ux/regression/test_20260708_busy_states_and_chip.py::test_post_restore_growth_is_judged_when_frames_run_late",
+]
 ```
 
 `tests/ux/regression/test_20260708_busy_states_and_chip.py::test_restore_scroll_y_loses_to_post_restore_growth`
@@ -47,3 +51,12 @@ The animation frame ran later than 150 ms because the machine was busy. Nothing 
 
 **No mechanism yet (charter C-11, declared).** This is a recurrence, and the fix is known to be small. It was not made in
 run `a4-leftovers` because the run's approved plan does not cover the test.
+
+## Updates
+
+### 2026-12-25 -- closed by run `k1-install`, unit `scroll252`
+
+The owner's pick, 2026-12-24: "Fix it first in K1 (Recommended)", choice (a). With frames held back 600 ms, the old
+150 ms wait failed with the line quoted under "Observed"; with the new wait it passes. That test is the mechanism the
+note above said was missing. It shows that late frames cause this failure; nothing recorded why the frames were late
+in the two gates. Evidence: `docs/dev/diagnosis/run-k1-install/scroll252.md`.

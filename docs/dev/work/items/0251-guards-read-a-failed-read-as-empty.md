@@ -30,3 +30,11 @@ elsewhere (item 250, and `gitutil.staged_blob_ids`). None of these was seen happ
 
 **What would close it:** each failed read is a refusal that says so, with a test that fails without the change.
 `gitutil.py` is a gated surface: list the callers of both functions first.
+
+## Updates
+
+### 2026-12-25 -- the secrets scan's count (run `k1-install`, unit `closeout`)
+
+Filed on the owner's answer of 2026-12-24, "K1's close-out files both (Recommended)". The second bullet above is the
+sighting run A4 left: `check_secrets` counts a listed file that it could not read as scanned, so its "N files, clean" line
+can be higher than the number of files it read. Still read from the code, not seen. No status change.

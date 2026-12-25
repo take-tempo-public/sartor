@@ -186,3 +186,57 @@ locally built image; and the release workflow is changed. The download from GitH
 so it belongs to run K2, with the two-person test that gates the cut.
 
 The draft of the run, its units and the owner's open questions: `docs/dev/diagnosis/run-k1-draft.md`.
+
+### 2026-12-25 -- the recall index and text search work without git (run `k1-install`, unit `recall`)
+
+Point 5 of the scope above, both defects. The image build runs `scripts/build_vector_index.py --from-tree`, which lists
+the copied files itself and stops the build when no index comes out. The text-search tier reads the files on that list
+when there is no git checkout. Seen in a plain folder with no git on the path, holding what the image ships; not yet
+seen in a container, which is unit `imagecheck`'s job. Tests: `tests/test_shipped_files_search.py`. A wheel install
+still has neither.
+
+### 2026-12-25 -- a CI job builds and checks the image (run `k1-install`, unit `imagecheck`)
+
+Point 6 of the scope above. The job `Container image: build, start, PDF, data` in `ci.yml` builds the image for amd64 on
+every pull request, checks what is in it, starts it, makes a PDF and checks that the data survives a new container
+(`tests/image_check.py`). It becomes a required check when the owner adds that name to branch protection. Not covered:
+arm64, Podman, and an update from an older image.
+
+### 2026-12-25 -- the starters' contract (run `k1-install`, unit `contract`)
+
+`docs/dev/starters.md` says what both starters do; `tests/starters/` is a stand-in engine that accepts the page's calls and
+no others; `python -m save_key` stores the key from standard input. Nothing here ran on a real engine. **For the owner:**
+Podman 6.0 dropped Windows 10 and Intel Macs, which the floors of 2026-12-18 allow. The question and a recommendation are
+in `docs/dev/diagnosis/run-k1-install/contract.md`.
+
+### 2026-12-25 -- the Windows starter (run `k1-install`, unit `startwin`)
+
+`starters/sartor-windows.ps1` does every step of the contract page except back up, restore and update (unit `backup`). Its
+tests run under Windows PowerShell 5.1 with the stand-in engine. It has not run with a real engine.
+
+### 2026-12-25 -- the macOS and Linux starter (run `k1-install`, unit `startunix`)
+
+`starters/sartor-unix.sh`, one POSIX shell script, does every step of the contract page except back up, restore and update
+(unit `backup`). The tests both starters share are now one set, `tests/starters/scenarios.py`. It has run only under the
+two shells that come with Git for Windows, with the stand-in engine: no Mac, no Linux computer, no real engine. CI's jobs
+(unit `startci`) are the first real macOS and Linux.
+
+### 2026-12-25 -- back up, restore and update (run `k1-install`, unit `backup`)
+
+Both starters make a dated backup in the Documents folder without the API key, put one back after a typed yes and a backup
+of what is there, and back up before every update. Tested with the stand-in engine only; the page's two `tar` commands also
+ran under a real GNU tar, outside a container. No backup has been made or restored in a real container.
+
+### 2026-12-25 -- the install guide around the pasted line (run `k1-install`, unit `docs`)
+
+Point 7 of the scope above. `docs/user/install.md` leads with the pasted line for each system, marked not yet published, and
+lists what has not been tried. The source install, which is what works today, stays in it. `docs/dev/releasing.md` says what
+must change in `release.yml` before any tag, and `SECURITY.md` has the sentence on what the starter downloads and from where.
+`tests/test_install_guide.py` compares the guide with the starters and runs both lines against a server on this computer.
+
+### 2026-12-25 -- what is left after run K1 (run `k1-install`, unit `closeout`)
+
+Of the "Done when" above: the starters and the image check are on pull request #303, not merged when this was written. The
+install on the owner's Windows machine and the change to `release.yml` are the owner's, and still open. Also open, none
+of it in the run's scope: `README.md`'s Install section still says a `pip install sartor` is planned; the starters have no
+uninstall command; the Windows icon is PowerShell's own.

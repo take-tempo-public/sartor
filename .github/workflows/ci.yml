@@ -100,6 +100,103 @@ jobs:
           cd "$RUNNER_TEMP"
           "$RUNNER_TEMP/wheel-venv/bin/python" -m scripts.wheel_smoke --installed
 
+  image-check:
+    # Item 145 (2026-12-25): the container is the one way a user installs Sartor, and no pull
+    # request had ever built it (`docker.yml` runs only for a version tag). This job builds the
+    # image as `docker.yml` does, for amd64 only and with no push, then runs it the way an
+    # install does: `tests/image_check.py` says what it checks.
+    #
+    # No build cache, on purpose: the build downloads Chromium and the search model, and a
+    # cached layer would hide a download that no longer works. If it is red, look first for a
+    # download that failed (apt, PyPI, Playwright, Hugging Face).
+    #
+    # NOT a required check until the owner adds its name to branch protection.
+    name: "Container image: build, start, PDF, data"
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+
+      # A checkout holds no user data, so "none in the image" would pass whatever
+      # .dockerignore said. Put some in the build's way first.
+      - name: Plant files that must not ship
+        run: python3 -m tests.image_check plant .
+
+      - name: Build the image
+        run: docker build --platform linux/amd64 --tag sartor:ci .
+
+      - name: Check the image (contents, start, PDF, data after a new container)
+        run: python3 -m tests.image_check check sartor:ci
+
+      - name: Image size
+        run: docker image ls sartor:ci
+
+      - name: The app's log
+        if: failure()
+        run: docker logs --tail 200 sartor-image-check || true # no container if the build failed
+
+  starters:
+    # Item 216 (2026-12-25): each starter's tests, on the system it is for, with the stand-in
+    # engine of `tests/starters/`. The app's own tests stay on Linux, because every user runs the
+    # same Linux image. `quality` runs these files on Linux too; here a missing shell is a failure.
+    #
+    # No conftest and no app: these tests need the four packages below, not the whole install.
+    #
+    # macOS is a named version, so that a new image is a change somebody makes. `shell: bash`
+    # everywhere, because a PowerShell 5.1 started from inside PowerShell 7 looks for its own
+    # modules in the wrong place.
+    #
+    # NOT required checks until the owner adds their names to branch protection.
+    name: "Starter: ${{ matrix.system }}"
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - system: Windows
+            os: windows-latest
+            tests: tests/test_starter_windows.py
+            script: starters/sartor-windows.ps1
+          - system: macOS
+            os: macos-15
+            tests: tests/test_starter_unix.py
+            script: starters/sartor-unix.sh
+          - system: Linux
+            os: ubuntu-latest
+            tests: tests/test_starter_unix.py
+            script: starters/sartor-unix.sh
+    env:
+      SARTOR_TESTS_MUST_RUN: "1"
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+
+      - name: Set up Python 3.13
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.13"
+
+      - name: Install what the tests need
+        run: python -m pip install "pytest>=8.0,<10.0" "pytest-xdist>=3.5,<4.0" "packaging>=23.0" "pyyaml>=6.0,<7.0"
+
+      - name: The starter's tests
+        run: python -m pytest --noconftest -n auto -rs tests/test_starter_contract.py tests/test_starter_ci.py ${{ matrix.tests }}
+
+      # A green job says little if nothing could turn it red. This breaks the checkout's copy of the
+      # starter (a wrong label on the container) and wants exactly pytest's "a test failed".
+      - name: The same starter, broken on purpose, fails
+        run: |
+          sed -i.whole 's/app.sartor.starter=1/app.sartor.starter=2/g' "${{ matrix.script }}"
+          code=0
+          python -m pytest --noconftest ${{ matrix.tests }} -k test_the_whole_way_from_nothing || code=$?
+          if [ "$code" -ne 1 ]; then
+            echo "::error::The broken starter was not noticed (pytest exit code $code)."
+            exit 1
+          fi
+
   pip-audit:
     # PX-54 (2026-07 efficiency review, F-tci-09): a minimal dependency-vulnerability
     # scan riding PX-26's badge/Dependabot work. Deliberately a SEPARATE job with

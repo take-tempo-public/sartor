@@ -184,6 +184,9 @@ py-modules = [
     # item 145). A stdlib-only leaf: omitting it would ship a wheel whose `config.py`
     # fails at import.
     "sartor_home",
+    # Imported at RUNTIME by `app.py`, and run as `python -m save_key` by the starters
+    # (item 145).
+    "save_key",
     "scraper",
 ]
 
@@ -477,6 +480,7 @@ module = [
     "instance",
     "preflight",
     "sartor_home",
+    "save_key",
     "web_infra.*",
     "recall.*",
     "onboarding.*",

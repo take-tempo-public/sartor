@@ -40,6 +40,7 @@ from blueprints import (
 )
 from config import STATIC_DIR, TEMPLATES_DIR, Config
 from dashboard import dashboard_bp
+from save_key import write_api_key as _write_api_key
 from web_infra.openapi import app_version
 
 # P7 Observability: structured logging
@@ -207,22 +208,6 @@ def _claim_port_or_exit(port: int, no_browser: str | None) -> None:
         )
     print(file=sys.stderr)
     raise SystemExit(1)
-
-
-def _write_api_key(key: str, base_dir: Path | None = None) -> Path:
-    """Write `key` to the `.api_key` file with owner-only permissions. Returns the path.
-
-    Created via `os.open` with mode 0o600 rather than `Path.write_text` so the file is
-    never, even briefly, world-readable: `write_text` creates at 0o666-minus-umask and a
-    follow-up `chmod` leaves a window in between. On Windows the POSIX mode is largely
-    inert — stated, not papered over (C-0); the ACL is the real control there, and this
-    does not attempt to set one.
-    """
-    path = preflight.api_key_path(base_dir)
-    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    with os.fdopen(fd, "w", encoding="utf-8") as handle:
-        handle.write(key.strip() + "\n")
-    return path
 
 
 def _prompt_for_api_key(base_dir: Path | None = None) -> None:

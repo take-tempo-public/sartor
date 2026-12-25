@@ -1,12 +1,10 @@
 # Installing Sartor
 
-> **Purpose:** end-to-end install guide for users on Windows, macOS,
-> or Linux. The minimum-friction path to a running app + first
-> generated résumé.
+> **Purpose:** how to install Sartor on Windows, macOS or Linux, start it, and look after it
+> (stop, back up, restore, update), up to a first generated résumé.
 > **Audience:** `user` — humans installing Sartor for the first time.
-> **Authoritative for:** OS-specific install steps, the Playwright
-> Chromium download step, what gets downloaded & why, API-key setup,
-> troubleshooting.
+> **Authoritative for:** the pasted-line install and what it asks for, the source install, what
+> gets downloaded and why, API-key setup, troubleshooting.
 > Sibling docs:
 > [`README.md`](../../README.md) (overview),
 > [`docs/user/walkthrough.md`](walkthrough.md) (screen-by-screen guide + flow diagrams),
@@ -14,20 +12,26 @@
 > [`docs/dev/architecture.md`](../dev/architecture.md) (developer view).
 > **Type:** how-to
 
+> **Not published yet (2026-12-25).** The [pasted line](#install-with-one-pasted-line) is how
+> Sartor will be installed, but there is no release to download, so today the line ends in a
+> "404" or "Not Found" error and changes nothing. What works today is the
+> [source install](#install-from-source), which needs Python and `git`.
+
 ---
 
-## Prerequisites
+## What you need
 
-- **Python 3.11 or newer.** Verify with `python --version` (or
-  `python3 --version` on macOS/Linux).
-- **An Anthropic API key.** An API (application programming interface) key is the
-  credential that lets Sartor call Claude. Get one at
-  [console.anthropic.com](https://console.anthropic.com/). See
-  [What an application costs](#what-an-application-costs) below.
-  You do **not** need one to try Sartor — see
-  [demo mode](#try-it-without-an-api-key-demo-mode).
-- **A modern browser** (Chrome / Edge / Firefox / Safari).
-  Sartor runs as a local Flask app you access in your browser.
+| | |
+|---|---|
+| **Windows** | Windows 11. Windows 10 works only if Podman or Docker is already on it, because Podman no longer makes a version for it |
+| **macOS** | macOS 13 or newer, on a Mac with Apple silicon. An Intel Mac works only if Podman or Docker is already on it, for the same reason |
+| **Linux** | any system that Podman or Docker runs on, with `curl` |
+| **Memory** | no minimum is stated, because none has been measured |
+| **Disk space** | about 2.7 GB for Sartor (measured with Docker on Linux), plus Podman and your own data |
+| **A browser** | Chrome, Edge, Firefox or Safari. Sartor runs on your computer and you use it in the browser |
+| **An Anthropic API key** | optional at first. An API (application programming interface) key is the credential that lets Sartor call Claude. Get one at [console.anthropic.com](https://console.anthropic.com/), or start in [demo mode](#try-it-without-an-api-key-demo-mode) without one |
+
+This table is for the pasted line. The [source install](#install-from-source) has its own needs.
 
 ### What an application costs
 
@@ -46,11 +50,171 @@ downloading).
 **Sartor has no built-in spending limit.** To cap what you can spend, set a limit in
 [Anthropic's usage limits](https://console.anthropic.com/settings/limits).
 
+---
+
+## Install with one pasted line
+
+*Not published yet: see the note at the top.*
+
+1. **Open a window for commands.**
+   - **Windows:** press the Windows key, type `PowerShell`, and press Enter.
+   - **macOS:** press `Cmd + Space`, type `Terminal`, and press Enter.
+   - **Linux:** open your system's terminal.
+
+2. **Copy the line for your system, paste it into the window, and press Enter.**
+
+   Windows:
+
+   ```powershell
+   $f = "$env:TEMP\sartor-windows.ps1"; Invoke-WebRequest -UseBasicParsing "https://github.com/take-tempo-public/sartor/releases/download/v1.0.9/sartor-windows.ps1" -OutFile $f; if ($?) { powershell -NoProfile -ExecutionPolicy Bypass -File $f }
+   ```
+
+   macOS and Linux:
+
+   ```bash
+   f=$(mktemp) && curl -fsSL -o "$f" "https://github.com/take-tempo-public/sartor/releases/download/v1.0.9/sartor-unix.sh" && sh "$f"
+   ```
+
+3. **Answer its questions.** It asks before it gets Podman, and it asks for your API key.
+   Both are explained below.
+
+4. **Sartor opens in your browser**, and a Sartor icon is on your desktop. From now on, use
+   [the icon](#every-day-after-that). Then see the
+   [first-run walkthrough](#first-run-walkthrough).
+
+The line downloads a small script, the **starter**, to a file and runs it. You can read it
+first: both starters are in [`starters/`](../../starters/), and
+[what each one does](../dev/starters.md), step by step, is written down too.
+
+If the starter stops before Sartor has opened, fix what it names and **paste the same line
+again** in a new window. The icon is made last, so until it is there, "start Sartor again"
+means the line. The starter looks at what is already done and goes on from there.
+
+### Podman, the first time
+
+Sartor runs inside a **container**: a closed box that holds the app and everything it needs.
+A free program, Podman, runs the box. If you already have Podman or Docker, the starter uses
+it and skips this step. If not, it asks once whether to get Podman:
+
+- **Windows and macOS:** it opens Podman's download page and names the file to choose. Install
+  that file, close the window, open a new one, and paste the line again. The starter then
+  sets Podman up, which downloads more files and can take several minutes.
+- **Windows** may also be missing a part called WSL (Windows Subsystem for Linux), which
+  Podman needs. The starter offers to install it. Windows asks for an administrator, and you
+  restart the computer afterwards.
+- **Linux:** on Debian, Ubuntu, Linux Mint, Fedora, CentOS Stream, Arch, Manjaro, Alpine and
+  openSUSE, it shows the command of your system's own package manager and runs it, which asks
+  for your password. On any other system it opens Podman's install page.
+
+Podman alone is enough. Podman Desktop is a different program: on one Mac, installing it did not
+bring the `podman` command that the starter looks for.
+
+### Your API key
+
+The starter asks for the key once. **Nothing shows while you paste it**; press Enter when you
+have. The key is stored with your Sartor data on this computer, and never in the command
+history or in the starter's settings. The starter does not check it with Anthropic, so a wrong key
+shows at the first AI step.
+
+Press Enter alone to start in [demo mode](#try-it-without-an-api-key-demo-mode). To enter or
+change a key later, use the `key` command below.
+
+### Every day after that
+
+Open the **Sartor icon** on your desktop. On Linux it is also in the menu of programs. It starts
+Sartor if it is not running, opens your browser, and leaves a small window open for the
+commands below.
+
+Closing that window, or the browser tab, does not stop Sartor. To stop it, type `stop` in the
+window, or choose **Settings → Quit Sartor** in the app.
+
+### The commands
+
+Type one of these in the icon's window and press Enter.
+
+| Command | What it does |
+|---|---|
+| `stop` | stops Sartor and keeps everything |
+| `key` | asks for an API key and saves it in place of any earlier one; ends demo mode |
+| `backup` | saves a copy of your data in your Documents folder |
+| `restore <file>` | puts a backup back |
+| `update` | makes a backup, then starts this version of Sartor anew |
+| `help` | lists the commands |
+
+### Backups, and moving to another computer
+
+`backup` stops Sartor for a moment and writes one file, with the date and time in its name, to
+the `Sartor backups` folder in your Documents. It holds your résumé data, your documents and your
+settings, but **not your API key**. If your Documents folder is copied to a cloud service such as
+OneDrive or iCloud, the backup is too.
+
+To put one back, type `restore`, a space, and the file's name. The backup **replaces all Sartor
+data on this computer**, so the starter first makes a backup of what is there, and goes on only
+if you type the whole word `yes`. It then asks for your API key again. Restore only a file that
+you made yourself.
+
+To move to another computer, copy the file there, install Sartor with the pasted line, and
+restore the file.
+
+To get a single résumé out, download it in the browser as from any web page. No backup is needed.
+
+### Updating
+
+Sartor does not look for new versions. To update, copy the line from the newer release's version
+of this page and paste it. The starter asks before it changes anything, and makes a backup first.
+
+To go back, use the earlier version's line, then `restore` the backup from before the update. The
+backup matters: an older Sartor may not open data that a newer one has used.
+
+### What the window may say
+
+| Message | What to do |
+|---|---|
+| `Sartor needs macOS 13 or newer. This computer has macOS 12.7.6.` | Update the system, or try the [source install](#install-from-source) |
+| `The Podman download page is open in your browser. Download podman-installer-windows-amd64.msi, install it, close this window, then start Sartor again.` | As it says; "start Sartor again" means pasting the line in a new window |
+| `Podman no longer makes a version for Windows 10, so Sartor cannot install it here. If you already have Podman or Docker, start it and try again.` | Without either, use the [source install](#install-from-source) |
+| `Restart Windows when the WSL setup has finished, then start Sartor again.` | Restart, then paste the line again |
+| `Podman is installed but does not answer: (the reason)` | Start Podman, or restart the computer, and try again. The words at the end are Podman's own |
+| `Another container named sartor is already here, and this starter did not make it. Rename or remove it, then start Sartor again.` | You, or someone, ran Sartor [by hand](#run-the-container-by-hand). The starter leaves that container alone |
+| `Sartor could not be downloaded: (the reason)` | Check the internet connection and try again |
+| `That does not look like an API key. It is one line with no spaces.` | Copy the key again. You have three tries |
+| `Port 5000 is in use by another program, so Sartor uses 5001.` | Nothing. Your browser opens at the right address, and the starter remembers it |
+| `Sartor started but did not answer within 120 seconds.` | Start it again. The lines printed under the message help if you report the problem |
+| `The restore stopped partway, so your data here may not be complete: (the reason). Run restore again, with this backup or another: (the file)` | Do that before you use Sartor again |
+
+### What has not been tried yet
+
+Stated so that you know what you are relying on:
+
+- **The pasted line has not downloaded a real release**, because there is none. It has fetched
+  and run a file from a test server. Windows and macOS block some downloaded programs; that a
+  pasted line avoids this is expected, not seen.
+- **No starter has run with a real Podman or Docker.** Their tests pass on Windows, macOS and
+  Linux with a stand-in that records what the starter asks for.
+- **Getting Podman through the starter** has not been tried on any system: not the download page,
+  not the Linux commands, not the Windows part (WSL).
+- **Backup, restore and update** have not run in a real container.
+- **The container itself** has been built and run: by CI (continuous integration, the project's
+  automatic checks) with Docker on Linux, where it started, made a PDF and kept its data when the
+  container was replaced, and by hand with Podman on Windows in October 2026. The version for
+  Apple silicon and other ARM computers has never been built.
+- **There is no uninstall command.**
+
+---
+
+## Install from source
+
+This works today. It is meant for people who are at home with a terminal: you need
+**Python 3.11 or newer** (`python --version`, or `python3 --version` on macOS and Linux) and
+[`git`](https://git-scm.com/downloads).
+
+Jump to your platform: [Windows](#windows) · [macOS](#macos) · [Linux](#linux).
+
 ### Check your machine first: `sartor --doctor`
 
-Once the code is installed (any path below), one command tells you what will
-actually work here — Python version, OS, whether a key is found, whether PDF
-output can render, whether the assistant's semantic tier is built:
+Once the code is installed, one command tells you what will work here: Python version, operating
+system, whether a key is found, whether PDF output can render, whether the assistant's semantic
+search is built:
 
 ```bash
 sartor --doctor
@@ -61,187 +225,207 @@ Run it before `sartor --setup` if you want to know what you are in for. It exits
 non-zero only when Python itself is below the floor; everything else it reports
 is an optional feature, and Sartor runs without any of them.
 
-### Version floors
-
-Only floors this project has actually **hit and traced** are listed. Where a
-row says *none measured*, that means exactly that — not "any version works".
-`sartor --doctor` is the reliable answer for your specific machine.
-
-| | Source install | Container |
-|---|---|---|
-| **Python** | 3.11+ | not needed (baked into the image) |
-| **macOS** | none measured | **13+** — Podman's `applehv` VM backend requires it |
-| **Windows** | none measured | none measured |
-| **Linux** | none measured | none measured |
-| **PDF output** | **macOS 13+**; no measured floor elsewhere | included in the image |
-
-**The macOS 13 floor is not cosmetic, and it fails obscurely.** On macOS 12,
-`podman machine start` reports `vfkit exited unexpectedly with exit code 1`;
-the real cause (`unsupported macOS version`) appears only under
-`--log-level=debug`. On the same machine, `python -m playwright install
-chromium` also fails — current Playwright releases ship no Chromium build for
-macOS 12 — so **PDF output is unavailable on macOS 12 regardless of install
-method**. Sartor still runs: DOCX, Markdown, and the live in-browser preview
-need no Chromium, and the app hides the PDF option when it cannot render one.
-
-**Optional — only if you want PDF output:** **~150 MB of free disk space** for
-the Chromium binary Playwright downloads (`python -m playwright install
-chromium`). DOCX, Markdown, and the live in-browser preview don't need it — so
-if PDF isn't a priority you can skip this step and add it later. The binary
-lives in your OS user cache (`%LOCALAPPDATA%\ms-playwright` on Windows,
-`~/.cache/ms-playwright` on Linux, `~/Library/Caches/ms-playwright` on macOS) —
-**outside** the repo, not committed.
+**PDF output needs macOS 13 or newer, and about 150 MB of disk space for Chromium** (see
+[what gets downloaded](#what-gets-downloaded--why)). Current Playwright releases ship no Chromium build
+for macOS 12, so PDF output is unavailable there. Sartor still runs: DOCX, Markdown and the live
+in-browser preview need no Chromium, and the app turns the PDF option off when it cannot make one.
+No other floor has been measured for a source install.
 
 **A note on `pip install --user` (macOS).** Console scripts installed that way
 land in a directory that is not on the default macOS `PATH`, so `sartor` will
 not be found even though the install succeeded. Either use a virtualenv, or
 invoke it as `python3 -m app` / `python3 app.py` from the repo.
 
----
+### Windows
 
-## Install from source (the path that works today)
+1. **Install Python** from [python.org](https://www.python.org/downloads/).
+   During install, check **"Add Python to PATH"**.
 
-> **Read this first.** The container image and the PyPI wheel described below
-> are **not published yet** — no version tag has been pushed, so neither
-> `ghcr.io/take-tempo-public/sartor` nor `pip install sartor` resolves to
-> anything. Verified 2026-09-02 and again 2026-09-29: `git ls-remote --tags origin` returns nothing,
-> `gh release list` is empty, and neither publish workflow has ever run. Both
-> sections are kept because they describe the intended shape and the commands
-> are correct once a release exists — but **today, the source clone is the
-> install method**, not a developer footnote. Publication is tracked in
-> [`docs/dev/work/items/0099-install-docs-document-unpublished-paths.md`](../dev/work/items/0099-install-docs-document-unpublished-paths.md)
-> and gated on the one-time maintainer setup in
-> [`docs/dev/releasing.md`](../dev/releasing.md).
+2. **Open a terminal** — press `Win + R`, type `cmd`, press Enter.
+   (PowerShell users: open Windows Terminal or press `Win + X → Terminal`.
+   All commands below work in both; see the API-key step for the
+   PowerShell equivalent of `set`.)
 
-Jump to your platform: [Windows](#windows) · [macOS](#macos) · [Linux](#linux).
-Then run `sartor --doctor` to confirm what your machine supports.
+3. **Clone the repo and navigate into it:**
+   ```cmd
+   git clone https://github.com/take-tempo-public/sartor
+   cd sartor
+   ```
 
----
+4. **Install dependencies:**
+   ```cmd
+   pip install -e .
+   ```
+   If `pip` is not found (common with Windows Store Python), use:
+   ```cmd
+   python -m pip install -e .
+   ```
 
-## Run in a container (Docker or Podman) — *not yet published*
+5. **Optional — one-time setup for PDF output + the assistant's semantic
+   search** (idempotent; safe to re-run; skip it if you only need
+   DOCX/Markdown output and the in-browser preview — you can run this later):
+   ```cmd
+   sartor --setup
+   ```
+   This installs the Chromium binary (~150 MB, PDF output) and builds the
+   doc-grounded assistant's semantic-recall index (~30 MB model, one-time).
+   Without it: PDF export needs Chromium first, and the assistant falls back
+   to its lexical/wiki search tiers until the index is built.
 
-> **This image does not exist yet.** `docker pull` / `podman pull` on the tag
-> below fails with a manifest error. The commands are documented so they are
-> ready and reviewed when the first tag ships; until then use the
-> [source install](#install-from-source-the-path-that-works-today).
+6. **Set your API key.**
 
-Once published, the container is the lowest-friction path — Chromium (PDF) is
-**baked into the image**, so you need nothing but an API key. The semantic-recall
-index is **not** baked in: the step that builds it fails inside the image today
-(see "Recall index" below), so the assistant runs on its lexical tiers. The same
-image runs under Docker or Podman.
+   - **Recommended — let `--setup` prompt you** (step 5 above already did this
+     if you ran it). It reads the key without echoing and writes `.api_key`
+     itself, so the key never lands in your command history:
+     ```cmd
+     sartor --setup
+     ```
+   - **Environment variable** — convenient, but this line goes into your shell
+     history in plaintext:
+     ```cmd
+     set ANTHROPIC_API_KEY=your-key-here
+     ```
+     PowerShell equivalent:
+     ```powershell
+     $env:ANTHROPIC_API_KEY = "your-key-here"
+     ```
+     Permanent (both shells): `Win + R` → `sysdm.cpl` → Advanced →
+     Environment Variables → New under "User variables".
+   - **Key file:** create a file named `.api_key` in the repo
+     root (or in the folder `SARTOR_HOME` names, if you set it)
+     containing only your key.
 
-### The command to use
+7. **Run the app:**
+   ```cmd
+   python app.py
+   ```
 
-Name the container and mount volumes from the start:
+8. **Open your browser** and visit `http://localhost:5000`.
 
-```bash
-podman run --name sartor -p 127.0.0.1:5000:5000 \
-  -e ANTHROPIC_API_KEY=your-key-here \
-  -v sartor-data:/data \
-  ghcr.io/take-tempo-public/sartor
-```
+### macOS
 
-(`docker run` is identical — substitute the command name.)
+1. **Install Python** (if not already):
+   ```bash
+   brew install python
+   ```
+   Or download from [python.org](https://www.python.org/downloads/).
 
-**One volume holds everything you own.** The image sets `SARTOR_HOME=/data`, so
-your database, the telemetry log, uploaded templates, `configs/`, `resumes/` and
-`output/` all live under `/data`. Nothing you own is kept anywhere else, so
-updating to a newer image never touches it.
+2. **Open Terminal** — `Cmd + Space`, type `Terminal`, Enter.
 
-`-p 127.0.0.1:5000:5000` keeps Sartor loopback-only on your machine (the app
-binds `0.0.0.0` **inside** the container only). Open `http://localhost:5000`.
+3. **Clone and enter the repo:**
+   ```bash
+   git clone https://github.com/take-tempo-public/sartor ~/sartor
+   cd ~/sartor
+   ```
 
-**Restart the same container later — do not `run` again:**
+4. **Install dependencies:**
+   ```bash
+   pip3 install -e .
+   ```
 
-```bash
-podman start -a sartor      # resume the named container
-podman ps -a                # list containers, including stopped ones
-```
+5. **Optional — one-time setup for PDF output + the assistant's semantic
+   search** (idempotent; safe to re-run; skip if you only need DOCX/Markdown
+   output and the in-browser preview):
+   ```bash
+   sartor --setup
+   ```
+   This installs the Chromium binary (~150 MB, PDF output) and builds the
+   doc-grounded assistant's semantic-recall index (~30 MB model, one-time).
+   Without it: PDF export needs Chromium first, and the assistant falls back
+   to its lexical/wiki search tiers until the index is built.
 
-### Why the short form is not the default
+6. **Set your API key.**
 
-A bare `podman run … ghcr.io/take-tempo-public/sartor` with no `-v` and no
-`--name` **strands your work.** The image declares `/data` a `VOLUME`, so without
-a name the engine gives that container its own anonymous one. It survives
-`stop` → `start` of the *same* container, but a second `run` creates a *new*
-container with a new, empty volume — and with no `--name`, the first one is an
-unnamed row in `podman ps -a` you have no reason to connect to your corpus.
-(Reasoned from the engines' documented `VOLUME` behaviour; not run.)
+   **Recommended** — `sartor --setup` (step 5) prompts for it without echoing
+   and writes `.api_key` with owner-only permissions. Nothing reaches your
+   history. If you skipped step 5, run it now:
+   ```bash
+   sartor --setup
+   ```
 
-Use the bare form only for a genuinely throwaway look:
+   The alternatives below both put the key in `~/.zsh_history` in plaintext —
+   see [API key](#api-key-keep-it-out-of-your-shell-history):
+   ```bash
+   export ANTHROPIC_API_KEY=your-key-here     # also add to ~/.zshrc to persist
+   echo "your-key-here" > .api_key            # same exposure, via the echo line
+   ```
 
-```bash
-podman run --rm -p 127.0.0.1:5000:5000 \
-  -e ANTHROPIC_API_KEY=your-key-here ghcr.io/take-tempo-public/sartor
-```
+7. **Run the app:**
+   ```bash
+   python3 app.py
+   ```
 
-`--rm` is deliberate there: it makes the discard explicit instead of leaving an
-orphan holding data you might later assume was saved.
+8. **Open your browser** to `http://localhost:5000`.
 
-### Mount `/data`, and nothing under `/app`
+### Linux
 
-`/data` is the only place the container keeps your data. `/app` is the program:
-the Python packages, the bundled templates and the recall index built at image
-time. Do not mount anything over a path under `/app` — a mount there shadows
-shipped code, and the app can fail at startup on `import db`. (Earlier
-versions of this page asked for five mounts under `/app`, one of which was
-exactly that trap. With a single `/data` volume there is no reason to mount
-under `/app` at all.)
+1. **Install Python** (most distros include it; verify):
+   ```bash
+   python3 --version
+   ```
+   If missing:
+   ```bash
+   # Ubuntu / Debian
+   sudo apt install python3 python3-pip
+   # Fedora / RHEL
+   sudo dnf install python3 python3-pip
+   # Arch
+   sudo pacman -S python python-pip
+   ```
 
-A **named volume** (`-v sartor-data:/data`) is the default to use: the engine
-manages it, and it is populated with `/data`'s ownership on first use. A host
-**bind mount** (`-v /some/host/path:/data`) works as a place to keep the data,
-but see the ownership note below.
+2. **Clone and enter the repo:**
+   ```bash
+   git clone https://github.com/take-tempo-public/sartor ~/sartor
+   cd ~/sartor
+   ```
 
-If you ran a local build of the older five-volume image, do not mount its old
-`sartor-db` volume over `/data` — the database now lives at `/data/db/`. Copy
-what you want out of the old volumes instead.
+3. **Install dependencies:**
+   ```bash
+   pip3 install -e .
+   ```
 
-### Getting files onto the host
+4. **Optional — one-time setup for PDF output + the assistant's semantic
+   search** (idempotent; safe to re-run; skip if you only need DOCX/Markdown
+   output and the in-browser preview):
+   ```bash
+   sartor --setup
+   ```
+   This installs the Chromium binary (~150 MB, PDF output) and builds the
+   doc-grounded assistant's semantic-recall index (~30 MB model, one-time).
+   Without it: PDF export needs Chromium first, and the assistant falls back
+   to its lexical/wiki search tiers until the index is built.
 
-For a document or two, **you do not need a mount at all** — download from the
-app in your browser exactly as you would from any web page. That is the right
-answer for one-off retrieval and skips the volume question entirely.
+   On some distros Playwright also needs system libraries. If the Chromium
+   install step warns about missing deps, follow its on-screen instructions
+   (usually one `apt install` line). On Ubuntu 22.04+ the canonical fallback
+   is:
+   ```bash
+   sudo apt install libnss3 libatk1.0-0 libatk-bridge2.0-0 \
+                    libxkbcommon0 libxcomposite1 libxdamage1 \
+                    libxfixes3 libxrandr2 libgbm1 libpango-1.0-0 \
+                    libcairo2 libasound2
+   ```
 
-For bulk access to everything generated, keep the data volume and bind-mount
-just the output folder over its `output/` directory:
+5. **Set your API key.**
 
-```bash
-podman run --name sartor -p 127.0.0.1:5000:5000 \
-  -e ANTHROPIC_API_KEY=your-key-here \
-  -v sartor-data:/data -v "$PWD/output:/data/output" \
-  ghcr.io/take-tempo-public/sartor
-```
+   **Recommended** — `sartor --setup` (step 4) prompts without echoing and
+   writes `.api_key` itself. The environment-variable form below is written to
+   your shell history in plaintext:
+   ```bash
+   export ANTHROPIC_API_KEY=your-key-here
+   ```
+   Permanent: add to `~/.bashrc` or `~/.zshrc`.
 
-**What has and has not been run.** The image has never been *published*, but a
-local build was run on a rootful Podman machine (2026-10-16) and observed: it
-starts and reports healthy, a fresh named volume at `/data` is owned by the
-container's user, your data survives removing and recreating the container and
-starting a newer image on the same volume, the template, cover-letter and PDF
-features work, and `podman stop` takes about two seconds. Still unverified, and
-stated rather than asserted:
+6. **Run the app:**
+   ```bash
+   python3 app.py
+   ```
 
-1. Under **rootless Podman**, a host bind mount (whole `/data`, or the `output`
-   folder above) may not be writable by the container's uid (10001, per the
-   `Dockerfile`) without `--userns=keep-id:uid=10001,gid=10001`, and a *named*
-   volume may not take on `/data`'s ownership. The machine above was rootful, so
-   this is reasoned from the image definition, not observed.
-2. Mounting a host folder at `/data/output` inside the `sartor-data` volume (a
-   mount nested in a mount) is a standard feature of both engines, but it has
-   not been run here.
-3. The published image itself (built by CI and pulled from GHCR), and Docker
-   rather than Podman.
+7. **Open your browser** to `http://localhost:5000`.
 
-**Recall index.** The image does not contain the semantic-recall index. The build
-step that creates it needs `git`, the base image has none, and the build carries
-on without the index (observed). `sartor --setup` inside the container would run
-the same step and, reading the code, fail the same way; that has not been run, so
-no workaround is documented here.
+### First-run setup (`sartor --setup`)
 
-## First-run setup for a source install (`sartor --setup`)
-
-If you installed from source, run the one-time bootstrap instead of the manual
+Run the one-time bootstrap instead of the manual
 Chromium step:
 
 ```bash
@@ -324,15 +508,58 @@ container (`/.dockerenv`) and defaults both off in that case — a bare
 `python app.py` in a CI smoke step, devcontainer, or Codespace no longer hangs
 on a browser open or prints a debug traceback by surprise. Setting either var
 explicitly always wins over the auto-detection. The shipped `Dockerfile`
-already sets both explicitly (see "Run in a container" above), so this only
+already sets both explicitly, so this only
 matters for an ad-hoc run outside that image.
+
+---
+
+## Run the container by hand
+
+*Not published yet: the pull fails until there is a release.*
+
+For people who run containers already. The [pasted line](#install-with-one-pasted-line) does all of
+this for you. Use one or the other: the starter does not touch a container it did not make, and
+it uses the names `sartor` and `sartor-data`, so the names here are different.
+
+```bash
+podman run --name my-sartor -p 127.0.0.1:5000:5000 \
+  -e ANTHROPIC_API_KEY=your-key-here \
+  -v my-sartor-data:/data \
+  ghcr.io/take-tempo-public/sartor:VERSION
+```
+
+(`docker run` is identical: substitute the command name.) Then open `http://localhost:5000`.
+
+- **Put an exact version in place of `VERSION`**, such as the one in the pasted line without its
+  `v`. A pre-release gets no `latest` tag, so the image's name alone finds nothing until there is
+  a final release.
+- **The key in this command stays in your shell history**: see
+  [below](#api-key-keep-it-out-of-your-shell-history).
+- **Keep `127.0.0.1:` in the port setting.** It keeps Sartor reachable from your computer only. The app
+  has no login.
+- **Name the container and the volume.** All your data is under `/data`. Without `-v` the engine
+  gives each new container its own unnamed volume, so a second `run` starts empty.
+- **Mount nothing under `/app`.** That is the program, and a mount there hides parts of it.
+- **Later, start the same container again**: `podman start -a my-sartor`. To update, remove the container
+  and run the newer image on the same volume.
+
+To have the generated files in a folder of yours, add `-v "$PWD/output:/data/output"`. A mount
+inside a mount is a standard feature of both engines, but it has not been run here. Under
+rootless Podman a folder of yours may not be writable by the container's user (10001) without
+`--userns=keep-id:uid=10001,gid=10001`; that is reasoned from the image, not observed.
+
+---
 
 ## Try it without an API key (demo mode)
 
-Set `SARTOR_DEMO=1` to run without any Anthropic key — every AI step returns a
-canned, deterministic response instead of calling the API, so you can walk the
-full analyze → compose → generate flow with zero spend before deciding to get
-a key:
+In demo mode every AI step returns a canned, deterministic response instead of calling
+the API, so you can walk the full analyze → compose → generate flow with zero spend
+before deciding to get a key.
+
+**With the pasted line:** press Enter alone when it asks for the key. The starter remembers
+the choice. To leave demo mode, type `key` in the icon's window.
+
+**With a source install:** set `SARTOR_DEMO=1`:
 
 ```bash
 SARTOR_DEMO=1 sartor                       # macOS / Linux
@@ -351,24 +578,38 @@ What to expect:
   **not** tailored to what you paste in.
 - No telemetry: demo runs never write to `logs/llm_calls.jsonl`, so the
   diagnostics dashboard's cost/latency numbers stay real.
-- Demo mode never turns on by itself — a missing key without the flag still
-  produces the normal explicit error at the first AI call. And if a real key
+- Demo mode never turns on by itself: in a source install, a missing key without the
+  flag still produces the normal explicit error at the first AI call. And if a real key
   *is* present alongside the flag, demo still wins: nothing spends.
 
-Unset the variable and restart to switch back to real AI calls.
+With a source install, unset the variable and restart to switch back to real AI calls.
 
 ---
 
 <a name="what-gets-downloaded"></a>
 ## What gets downloaded & why
 
+### With the pasted line
+
+| What | From | When |
+|---|---|---|
+| The starter, one small script | GitHub (`github.com`) | when you paste the line |
+| Podman, if you have neither it nor Docker | on Windows and macOS its download page on `github.com`, in your browser; on Linux your system's own package sources | once, if you say yes |
+| Windows only: WSL, if it is missing | Microsoft, through Windows' own `wsl --install` | once, if you say yes |
+| Windows and macOS: the small Linux system that Podman runs containers in | `quay.io`, by Podman | once |
+| Sartor itself, about 2.7 GB on disk | GitHub's container registry (`ghcr.io`) | once for each version |
+
+PDF output and the assistant's search are inside that last download, so there is nothing
+more to set up. None of these downloads sends your résumé data or your API key.
+
+### With a source install
+
 A plain `pip install -e .` pulls the ordinary Python packages (Flask, the
 Anthropic SDK, Pydantic, SQLAlchemy, …). A few things are fetched *outside*
 pip — here's each one, what it's for, and where it lives.
 
 **To run the app you need nothing heavy beyond pip** — just Python, the repo
-clone, a modern browser, and your Anthropic API key (all under
-[Prerequisites](#prerequisites) above). DOCX output, Markdown output, and the
+clone, a modern browser, and your Anthropic API key. DOCX output, Markdown output, and the
 live in-browser preview are all Chromium-free (the preview paginates in your own
 browser).
 
@@ -395,203 +636,10 @@ extras, sizes, and licensing) live in
 
 ---
 
-## Windows
-
-1. **Install Python** from [python.org](https://www.python.org/downloads/).
-   During install, check **"Add Python to PATH"**.
-
-2. **Open a terminal** — press `Win + R`, type `cmd`, press Enter.
-   (PowerShell users: open Windows Terminal or press `Win + X → Terminal`.
-   All commands below work in both; see the API-key step for the
-   PowerShell equivalent of `set`.)
-
-3. **Clone the repo and navigate into it:**
-   ```cmd
-   git clone https://github.com/take-tempo-public/sartor
-   cd sartor
-   ```
-
-4. **Install dependencies:**
-   ```cmd
-   pip install -e .
-   ```
-   If `pip` is not found (common with Windows Store Python), use:
-   ```cmd
-   python -m pip install -e .
-   ```
-
-5. **Optional — one-time setup for PDF output + the assistant's semantic
-   search** (idempotent; safe to re-run; skip it if you only need
-   DOCX/Markdown output and the in-browser preview — you can run this later):
-   ```cmd
-   sartor --setup
-   ```
-   This installs the Chromium binary (~150 MB, PDF output) and builds the
-   doc-grounded assistant's semantic-recall index (~30 MB model, one-time).
-   Without it: PDF export needs Chromium first, and the assistant falls back
-   to its lexical/wiki search tiers until the index is built.
-
-6. **Set your API key.**
-
-   - **Recommended — let `--setup` prompt you** (step 5 above already did this
-     if you ran it). It reads the key without echoing and writes `.api_key`
-     itself, so the key never lands in your command history:
-     ```cmd
-     sartor --setup
-     ```
-   - **Environment variable** — convenient, but this line goes into your shell
-     history in plaintext:
-     ```cmd
-     set ANTHROPIC_API_KEY=your-key-here
-     ```
-     PowerShell equivalent:
-     ```powershell
-     $env:ANTHROPIC_API_KEY = "your-key-here"
-     ```
-     Permanent (both shells): `Win + R` → `sysdm.cpl` → Advanced →
-     Environment Variables → New under "User variables".
-   - **Key file:** create a file named `.api_key` in the repo
-     root (or in the folder `SARTOR_HOME` names, if you set it)
-     containing only your key.
-
-7. **Run the app:**
-   ```cmd
-   python app.py
-   ```
-
-8. **Open your browser** and visit `http://localhost:5000`.
-
----
-
-## macOS
-
-1. **Install Python** (if not already):
-   ```bash
-   brew install python
-   ```
-   Or download from [python.org](https://www.python.org/downloads/).
-
-2. **Open Terminal** — `Cmd + Space`, type `Terminal`, Enter.
-
-3. **Clone and enter the repo:**
-   ```bash
-   git clone https://github.com/take-tempo-public/sartor ~/sartor
-   cd ~/sartor
-   ```
-
-4. **Install dependencies:**
-   ```bash
-   pip3 install -e .
-   ```
-
-5. **Optional — one-time setup for PDF output + the assistant's semantic
-   search** (idempotent; safe to re-run; skip if you only need DOCX/Markdown
-   output and the in-browser preview):
-   ```bash
-   sartor --setup
-   ```
-   This installs the Chromium binary (~150 MB, PDF output) and builds the
-   doc-grounded assistant's semantic-recall index (~30 MB model, one-time).
-   Without it: PDF export needs Chromium first, and the assistant falls back
-   to its lexical/wiki search tiers until the index is built.
-
-6. **Set your API key.**
-
-   **Recommended** — `sartor --setup` (step 5) prompts for it without echoing
-   and writes `.api_key` with owner-only permissions. Nothing reaches your
-   history. If you skipped step 5, run it now:
-   ```bash
-   sartor --setup
-   ```
-
-   The alternatives below both put the key in `~/.zsh_history` in plaintext —
-   see [API key](#api-key-keep-it-out-of-your-shell-history):
-   ```bash
-   export ANTHROPIC_API_KEY=your-key-here     # also add to ~/.zshrc to persist
-   echo "your-key-here" > .api_key            # same exposure, via the echo line
-   ```
-
-7. **Run the app:**
-   ```bash
-   python3 app.py
-   ```
-
-8. **Open your browser** to `http://localhost:5000`.
-
----
-
-## Linux
-
-1. **Install Python** (most distros include it; verify):
-   ```bash
-   python3 --version
-   ```
-   If missing:
-   ```bash
-   # Ubuntu / Debian
-   sudo apt install python3 python3-pip
-   # Fedora / RHEL
-   sudo dnf install python3 python3-pip
-   # Arch
-   sudo pacman -S python python-pip
-   ```
-
-2. **Clone and enter the repo:**
-   ```bash
-   git clone https://github.com/take-tempo-public/sartor ~/sartor
-   cd ~/sartor
-   ```
-
-3. **Install dependencies:**
-   ```bash
-   pip3 install -e .
-   ```
-
-4. **Optional — one-time setup for PDF output + the assistant's semantic
-   search** (idempotent; safe to re-run; skip if you only need DOCX/Markdown
-   output and the in-browser preview):
-   ```bash
-   sartor --setup
-   ```
-   This installs the Chromium binary (~150 MB, PDF output) and builds the
-   doc-grounded assistant's semantic-recall index (~30 MB model, one-time).
-   Without it: PDF export needs Chromium first, and the assistant falls back
-   to its lexical/wiki search tiers until the index is built.
-
-   On some distros Playwright also needs system libraries. If the Chromium
-   install step warns about missing deps, follow its on-screen instructions
-   (usually one `apt install` line). On Ubuntu 22.04+ the canonical fallback
-   is:
-   ```bash
-   sudo apt install libnss3 libatk1.0-0 libatk-bridge2.0-0 \
-                    libxkbcommon0 libxcomposite1 libxdamage1 \
-                    libxfixes3 libxrandr2 libgbm1 libpango-1.0-0 \
-                    libcairo2 libasound2
-   ```
-
-5. **Set your API key.**
-
-   **Recommended** — `sartor --setup` (step 4) prompts without echoing and
-   writes `.api_key` itself. The environment-variable form below is written to
-   your shell history in plaintext:
-   ```bash
-   export ANTHROPIC_API_KEY=your-key-here
-   ```
-   Permanent: add to `~/.bashrc` or `~/.zshrc`.
-
-6. **Run the app:**
-   ```bash
-   python3 app.py
-   ```
-
-7. **Open your browser** to `http://localhost:5000`.
-
----
-
 ## First-run walkthrough
 
 By the end of these eight steps you'll have your first tailored
-résumé sitting in `output/<your-user>/`. Total time: about 5
+résumé, ready to download. Total time: about 5
 minutes of your own time plus the AI's processing time. Cost: see
 [What an application costs](#what-an-application-costs).
 
@@ -627,6 +675,9 @@ review gates — read
 ---
 
 ## Troubleshooting
+
+For what the starter itself says, see
+[What the window may say](#what-the-window-may-say).
 
 **"I just shipped a UI change but the browser still shows the
 old version."**
@@ -668,6 +719,8 @@ one it cannot produce; use DOCX or Markdown, or the live in-browser preview,
 which need no Chromium and match the PDF layout.
 
 **"API key not picked up."**
+With the pasted line, type `key` in the icon's window and enter it again. For a source
+install:
 `sartor --doctor` reports whether a key is found and from where (it never prints
 the key itself). If it says the key is missing, `sartor --setup` will prompt for
 one without echoing it. To check by hand, confirm one of:
@@ -679,6 +732,7 @@ one without echoing it. To check by hand, confirm one of:
   the key, no quotes, no trailing newline.
 
 **Port 5000 already in use.**
+The starter takes the next free port and tells you. For a source install:
 `sartor` says `Port 5000 is in use by another program` and exits when something
 that is not Sartor owns the port. (If it is Sartor, the second launch opens the
 copy already running instead; see
@@ -694,12 +748,13 @@ See the "What gets saved on your machine" section in
 [`README.md`](../../README.md). The short answer: `configs/`,
 `resumes/`, `output/`, `db/resume.sqlite`, `logs/` — all under
 your data root: the repo root for a source install, the folder `SARTOR_HOME`
-names if you set it, `/data` in the container, and your OS user-data folder for
-an installed wheel.
+names if you set it, and `/data` in the container. With the pasted line that is a storage
+area that Podman or Docker manages, named `sartor-data`, not a folder you can open: use
+`backup` in the icon's window for a copy of everything.
 
 ---
 
-## Verifying the install
+## Verifying a source install
 
 `pytest` and `ruff` aren't part of the app itself — they're **dev-only**
 tooling, so the plain install steps above don't pull them in. Install the

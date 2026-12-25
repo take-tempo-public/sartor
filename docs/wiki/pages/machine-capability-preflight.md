@@ -105,7 +105,10 @@ with remedies grouped at the end.
   Outside a source checkout (`sartor_home.py:is_dev_checkout` is false, as in an installed
   wheel) the index step is skipped with a printed note and is not counted as a failure: the
   index is built from `git ls-files` (`scripts/build_vector_index.py:_tracked_files`), which
-  an installed package does not have (item 198).
+  an installed package does not have (item 198). The container image has no git either, so its
+  build passes `--from-tree`, which lists the copied files instead
+  (`scripts/build_vector_index.py:_files_from_tree`), and the image build fails if no index
+  comes out (item 145).
 - Reports degraded features separately (item 102): if Chromium fails but the index succeeds,
   the user learns they have working search but no PDF `[synthesis]`.
 
@@ -132,7 +135,7 @@ deterministic-boundary list names eight modules and `preflight.py` is not one of
   Playwright layout detail, not a documented API. If Playwright stops writing it,
   the probe reports the artifacts as missing (`ok=False`); it returns `None` only
   when the browsers root or the revisions cannot be resolved.
-- The 0o600 file mode used by [`_write_api_key()`](../../../app.py) is largely inert on
+- The 0o600 file mode used by [`save_key.py:write_api_key`](../../../save_key.py) is largely inert on
   Windows — the ACL is the real control there, and this does not attempt to set one.
 
 ## Related

@@ -54,9 +54,9 @@ logger = logging.getLogger(__name__)
 assistant_bp = Blueprint("assistant", __name__)
 
 # Re-derived locally (the dashboard-blueprint precedent) — never imported from app.py.
-# PROJECT_ROOT is used ONLY for the S2 git-grep tier below (a dev-checkout-only
-# feature: it shells out to `git grep`, which is a no-op without a `.git` dir —
-# an accepted limitation for installed wheels, unrelated to this ledger item).
+# PROJECT_ROOT is used ONLY for the S2 text-search tier and the S3 index below. S2 runs
+# `git grep` in a checkout. The container image has no git, so there it reads the files
+# named in `_SHIPPED_FILES_NAME` (item 145). An installed wheel has neither, and S2 finds nothing.
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 # `docs/wiki/` ships as a tiny data-only Python package (`docs/wiki/__init__.py`
@@ -83,6 +83,9 @@ _TOKEN_BUDGET = 4000
 # otherwise the assistant runs on the wiki/git/session tiers alone.
 _VECTOR_INDEX_DIR = PROJECT_ROOT / "db" / "vector_index"
 _VECTOR_MODEL_DIR = _VECTOR_INDEX_DIR / "model"
+# Written beside the index by the image build (`scripts/build_vector_index.py --from-tree`,
+# `SHIPPED_FILES_NAME`): the only files S2 may read where there is no git.
+_SHIPPED_FILES_NAME = "shipped_files.txt"
 
 # The embedder loads the ~30MB model once per process; cache the attempt (the success OR
 # the None "not available" result) so we never re-probe the filesystem/import per request.
@@ -200,7 +203,9 @@ def _build_sources(session_turns: list[Any]) -> list[Any]:
     list is the three Stage-1 tiers.
     """
     wiki = WikiSource(_WIKI_DIR, _INGEST_SHA_PATH, _wiki_audience)
-    git = GitGrepSource(PROJECT_ROOT, _path_audience)
+    git = GitGrepSource(
+        PROJECT_ROOT, _path_audience, shipped_files=_VECTOR_INDEX_DIR / _SHIPPED_FILES_NAME
+    )
     git.refresh(None)
     session = SessionSource()
     for turn in session_turns or []:

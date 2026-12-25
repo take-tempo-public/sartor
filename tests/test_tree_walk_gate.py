@@ -32,6 +32,11 @@ _SCAN_DIRS = ("tests", "scripts")
 
 # repo-relative POSIX path -> (number of walk calls in that file, why none can reach .claude/).
 ALLOWED_WALK_SITES: dict[str, tuple[int, str]] = {
+    "scripts/build_vector_index.py": (
+        1,
+        "the image build's own listing, where there is no git to ask: refuses a git checkout, and "
+        "enters no folder whose name starts with a dot (tests/test_shipped_files_search.py)",
+    ),
     "tests/test_tree_walk_gate.py": (1, "this gate's own listing of tests/ and scripts/"),
     "tests/test_annotation_routes.py": (1, "walks the annotation root of a temp-dir app"),
     "tests/test_capture_cleanup.py": (1, "walks the tmp_path sandbox repo it builds"),
@@ -49,6 +54,8 @@ ALLOWED_WALK_SITES: dict[str, tuple[int, str]] = {
     "tests/test_verify_doc_template.py": (1, "walks named subdirectories of the repo"),
     "tests/test_web_infra_is_leaf.py": (2, "walks web_infra/"),
     "tests/test_wiki_relevance_classification.py": (1, "walks docs/wiki"),
+    "tests/starters/harness.py": (1, "walks the tmp_path one test gave the stand-in engine"),
+    "tests/test_starter_contract.py": (3, "walks the tmp_path data folder a restore writes"),
     "tests/test_witness_trace_item169.py": (2, "walks the tmp_path state dir for trace files"),
     "tests/test_xfail_controls_gate.py": (
         1,

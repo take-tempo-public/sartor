@@ -86,7 +86,13 @@ single-unauthenticated-user boundary is **C-1**.*
   is never fetched. (Not a third destination: at launch Sartor
   connects to its own loopback address to check whether a copy is
   already running — charter C-2; `instance.py` names no other host
-  and a test pins that.)
+  and a test pins that.) The install starter, a separate script that
+  you run yourself, downloads the app's image from GitHub's container
+  registry (`ghcr.io`) and, if you have no container engine and say
+  yes, gets one through Podman's download page on GitHub or your Linux
+  system's package manager, with Podman's virtual machine from
+  `quay.io` and Windows' WSL part from Microsoft, and it sends none of
+  your data to any of them.
 - No background updates / auto-installs / phone-home.
 - No cross-candidate insights — the corpus and applications live
   only on your machine; the tool literally cannot compare you to

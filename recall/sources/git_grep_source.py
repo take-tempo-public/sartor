@@ -6,6 +6,11 @@ target. Because `git grep` only sees tracked files, untracked/ignored content ne
 enters retrieval (a free provenance + privacy property: a local app's ignored user
 data is structurally excluded).
 
+**Without git** (the container image, item 145): when the root has no `.git` and the caller
+names a `shipped_files` list, the same search reads the files on that list and gives the same
+answer. Only listed files are ever opened, which keeps the property above. No list, or a git
+checkout: `git grep`, as before.
+
 **Project-agnostic by construction:** the repo root and the **audience resolver** are
 injected, so this tier hardcodes no project path and no path→audience rule — it stays
 inside the stdlib-only `recall/` substrate (the `recall/sources/` guard in
@@ -85,12 +90,25 @@ class GitGrepSource:
         audience_for_path: Callable[[str], Audience],
         *,
         max_results: int = 20,
+        shipped_files: Path | None = None,
     ) -> None:
-        """Bind the source to `repo_root` and a path-to-`Audience` classifier."""
+        """Bind the source to `repo_root` and a path-to-`Audience` classifier.
+
+        `shipped_files` names a UTF-8 file with one repo-relative path per line, in the order
+        `git ls-files` gives. It is read only when `repo_root` is not a git checkout.
+        """
         self._repo_root = repo_root
         self._audience_for_path = audience_for_path
         self._max_results = max_results
+        self._shipped_files = shipped_files
         self._head_sha = ""
+
+    def _file_list(self) -> Path | None:
+        """The list to search instead of git, or None when git is the way to search."""
+        listing = self._shipped_files
+        if listing is None or (self._repo_root / ".git").exists() or not listing.is_file():
+            return None
+        return listing
 
     def _run_git(self, args: list[str]) -> subprocess.CompletedProcess[str] | None:
         """Run a local `git` subcommand, returning None if git is absent/unrunnable.
@@ -119,6 +137,8 @@ class GitGrepSource:
 
         There is no index to build — `git grep` reads the working tree live on each `search`.
         """
+        if self._file_list() is not None:
+            return  # no repository, so no sha to cache
         result = self._run_git(["rev-parse", "HEAD"])
         if result is not None and result.returncode == 0:
             self._head_sha = result.stdout.strip()
@@ -141,6 +161,9 @@ class GitGrepSource:
         token = self._query_token(query)
         if not token:
             return []
+        listing = self._file_list()
+        if listing is not None:
+            return self._search_listed(listing, token)
         result = self._run_git(
             ["grep", "-n", "-i", f"--max-count={self._max_results}", "-e", token]
         )
@@ -153,6 +176,41 @@ class GitGrepSource:
             return []
         return self._parse(result.stdout)
 
+    def _search_listed(self, listing: Path, token: str) -> list[Unit]:
+        """Search the listed files as `git grep -n -i` would, one file in memory at a time.
+
+        It stops at `max_results`, so only a rare word reads the whole list. The token is
+        ASCII word characters only (`_WORD_RE`), so a lowercased byte search is exact.
+        """
+        needle = token.lower().encode("ascii")
+        units: list[Unit] = []
+        for rel in listing.read_text(encoding="utf-8").splitlines():
+            try:
+                data = (self._repo_root / rel).read_bytes()
+            except OSError as exc:
+                logger.warning("skip listed file %s: %s", rel, exc)
+                continue
+            if needle not in data.lower():
+                continue
+            for number, line in enumerate(data.split(b"\n"), start=1):
+                if needle in line.lower():
+                    units.append(self._unit(rel, number, line.decode("utf-8", errors="replace")))
+                    if len(units) >= self._max_results:
+                        return units
+        return units
+
+    def _unit(self, rel: str, number: int | str, text: str) -> Unit:
+        """One matching line as a Unit."""
+        return Unit(
+            text=text.strip() or "(matched blank line)",
+            tier=Tier.GIT,
+            source_id=self.source_id,
+            citation=f"{rel}:{number}",
+            audience=self._audience_for_path(rel),
+            sha=self._head_sha,
+            score=1.0,
+        )
+
     def _parse(self, stdout: str) -> list[Unit]:
         """Parse `git grep -n` output (`path:line:text` per match) into Units."""
         units: list[Unit] = []
@@ -161,17 +219,7 @@ class GitGrepSource:
             if len(parts) < 3 or not parts[1].isdigit():
                 continue
             rel = parts[0].replace("\\", "/")
-            units.append(
-                Unit(
-                    text=parts[2].strip() or "(matched blank line)",
-                    tier=Tier.GIT,
-                    source_id=self.source_id,
-                    citation=f"{rel}:{parts[1]}",
-                    audience=self._audience_for_path(rel),
-                    sha=self._head_sha,
-                    score=1.0,
-                )
-            )
+            units.append(self._unit(rel, parts[1], parts[2]))
             if len(units) >= self._max_results:
                 break
         return units

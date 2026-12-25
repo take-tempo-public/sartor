@@ -4,10 +4,9 @@
 # `podman build` both consume this file unchanged).
 #
 # Bakes in Chromium (PDF output) so `docker run` needs nothing but an Anthropic API
-# key. The model2vec vector-index step (the assistant's semantic-recall tier) is
-# best-effort and, observed 2026-10-16, does NOT complete in this image: `git` is not
-# installed in the base image and no `.git` is in the build context (item 145 dossier
-# O12), so recall runs on its lexical tiers until that is fixed. The app is installed EDITABLE from the copied
+# key. Also bakes in the assistant's search index and the list of files its text search
+# reads. The base image has no `git` and the build context no `.git`, so that step lists the
+# copied files itself (`--from-tree`). The app is installed EDITABLE from the copied
 # source tree (`pip install -e .`) so Flask resolves templates/ · static/ ·
 # personas/ relative to /app. The wheel now ships those same data dirs too
 # (templates/ · static/ · personas/bundled/ · docs/wiki/ via package-data,
@@ -48,13 +47,15 @@ RUN python -m pip install --upgrade pip \
     # Editable install: deps + the `sartor` console script; source stays under /app
     # so Flask finds templates/static/personas relative to app.py.
     && pip install -e . \
+    # Playwright's own `node` needs libatomic.so.1 (seen from 1.66.1) and the slim base has none, so
+    # it cannot start, not even to run `--with-deps` below.
+    && apt-get update \
+    && apt-get install -y --no-install-recommends libatomic1 \
     # Chromium + the exact OS libs it needs (apt, as root). Core PDF feature.
     && python -m playwright install --with-deps chromium \
-    # Bake the semantic-recall vector index (~30 MB model). Best-effort: a network
-    # flake must not fail the whole image — recall degrades to its lexical/wiki
-    # tiers without it.
-    && (python -m scripts.build_vector_index \
-        || echo "WARN: vector index not baked; assistant recall will be lexical-only") \
+    # Bake the assistant's search index (~30 MB model download). An image without it must
+    # not exist (item 145), so a failure here, a network one included, fails the build.
+    && python -m scripts.build_vector_index --from-tree \
     # Drop privileges. The unprivileged user owns /app and the browser cache, and /data,
     # the data root. /data is created AND chowned here, before `VOLUME`: a named volume
     # copies the image's /data content and ownership in on first use, and any change to

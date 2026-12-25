@@ -327,6 +327,7 @@ routes: `grep -rcE '@[a-z_]+\.(route|get|post|put|patch|delete)\(' blueprints/`)
 | [`docx_to_persona_html.py`](../../docx_to_persona_html.py) | Deterministic HTML+CSS preview companion for an uploaded persona `.docx` (so the live preview matches the template) | `generate_companion()`, `resolve_companion_html()`, `extract_persona_style()`, `detect_layout_fidelity()` | LLM calls, route handling |
 | [`scraper.py`](../../scraper.py) | LinkedIn / portfolio URL fetch (best-effort) | `fetch_url_content()`, `fetch_profile_content()` | LLM calls, processing |
 | [`preflight.py`](../../preflight.py) | Capability preflight: what this machine can do (Python, OS, Chromium, API key, vector index, container), asked before it matters; behind `--doctor` | `probe_all()`, `Capability`, the per-capability probes | LLM calls, installing anything |
+| [`save_key.py`](../../save_key.py) | Save the API key read from standard input; what the [starters](starters.md) run in the container | `main()`, `write_api_key()` | asking Anthropic, anything that imports `app` |
 | [`demo_fixtures.py`](../../demo_fixtures.py) | Canned analyzer payloads for offline demo mode (F-19): the app runs end to end with no API key | `is_demo_mode()`, `demo_analysis()`, `demo_generate()`, and one `demo_*` per analyzer call | real LLM calls, real user data |
 
 **Packages**

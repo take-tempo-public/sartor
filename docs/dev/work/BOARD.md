@@ -2,7 +2,7 @@
 
 Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-edited. Regenerate with `python -m scripts.work_items board --write`.
 
-**Open 9 / 10 ceiling** | Blocked 27 | Deferred 12 | Watching 40 | Epics 7 | Closed 164
+**Open 9 / 10 ceiling** | Blocked 26 | Deferred 12 | Watching 43 | Epics 7 | Closed 166
 
 ## Open
 
@@ -27,7 +27,6 @@ Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-e
 - **201** -- A one-time repair for candidate profile rows that went stale before item 130's fix (`user`) -- Rows stale before item 130's fix are repaired only when Settings is saved again; whether to repair once is undecided. [blocked on: the owner's pick: repair once at start-up, or wait for the next Settings save]
 - **207** -- recommend_summary returns invalid JSON on about a quarter of first replies (`user`) -- 31 of 132 recommend_summary and 14 of 132 recommend first replies were invalid JSON; retries passed; replies unread. [blocked on: a paid probe, the owner's spend]
 - **215** -- A deleted application's id is given to the next application, and the id-keyed routes answer for whoever holds it (`user`) -- SQLite reuses a deleted application id; 21 routes answer by id alone. Stopping it is a migration: decide before 1.1.0. [blocked on: the owner's pick, before 1.1.0]
-- **216** -- CI runs each starter's tests on its own system: Windows, macOS and Linux (`user`) -- Owner picked starter tests only, engine stubbed; no Windows or macOS run of the main suite. Built in run K1. [blocked on: the owner's answer: which OS, which tier, before 1.1.0 or not]
 - **217** -- CodeQL findings never block a merge, and the open alerts are untracked (`user`) -- The required CodeQL checks pass when the scan completes; 311 open alerts on 2026-12-17, 48 high, none reviewed. [blocked on: the owner's two answers]
 - **240** -- Pending and retired skills still reach the prompt (`user`) -- build_context's Skill query has no is_active / is_pending_review filter, so unaccepted and retired skills reach the LLM. [blocked on: run D1 (product correctness), per the revised program; not started in run A1]
 - **241** -- The Edit drawer has no help bubble (`user`) -- #editDrawer is a settings-drawer that _initHelp would accept, but _HELP_REGISTRY has no editDrawer entry. [blocked on: run D1 (product correctness), per the revised program; not started in run A1]
@@ -84,7 +83,10 @@ Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-e
 - **248** -- The plan gate writes no branch stamp in a linked worktree, so an approval there does not retire when its branch merges (`user`) -- In a linked worktree the plan gate writes no branch stamp, so an approval outlives its branch's merge.
 - **249** -- Three guard false blocks seen in run a2-guards and not fixed there: two in verify-binary-on-path, one in block-merge-to-main (`agent`) -- Two verify-binary-on-path false blocks on grep patterns; the merge guard refuses a read-only merge-base loop.
 - **251** -- Some guards still read a failed git or file read as nothing to check (`agent`) -- staged_files, staged_content and the CI secrets scan turn a failed read into an empty one. Read, not seen.
-- **252** -- A scroll test fails its own setup check when the page's change has not run 150 ms after it was scheduled (`user`) -- Seen in two local full gates (2026-08-12, 2026-12-24), never in 350 CI attempts. The fix is the owner's pick.
+- **253** -- The advisory pip-audit job is red on a pillow advisory that names no fix version (`agent`) -- pip-audit (advisory) fails on CVE-2026-137940 in pillow 13.0.0, no fix version listed. For run L.
+- **254** -- The scroll growth test passes with the restore loop broken, though its docstring says it would fail (`agent`) -- A CSS rule alone holds the scroll position, so the test cannot see a broken restore loop. Older than K1.
+- **255** -- The container image takes the newest package versions at build time, so the same commit can stop building (`agent`) -- The image installs from pyproject's ranges, no lock. A newer Playwright had already broken the build.
+- **256** -- The starters' tests make every local gate minutes longer, whatever the branch changes (`agent`) -- The gate's test step went from about 12 to 14 minutes to about 20 on the owner's machine during run K1.
 
 ## Epics
 
@@ -156,7 +158,7 @@ Build the eval redesign (design doc section 9): steps 1-10 are items 181-190, st
 - **197** -- The fabricated-specifics check skips non-bullet lines and false-flags a true derived tenure in a bullet (`agent`) -- compute_fabricated_specifics reads bullets only, and flags a true years figure derived from dates.
 - **209** -- The banned-phrase search marks down a letter for honestly naming a skill the candidate lacks (`user`) -- Grounding 2.50 with a banned-phrase hit, 4.77 without. Owner picked: search the résumé only and fix 4 cells. [blocked on: the owner's decision on the two trap cells (handoff run-loop-2026-12-17.md part 1 line 2)]
 
-## Closed (164)
+## Closed (166)
 
 - 1 -- Quality gate unrunnable by an agent in one shot (2026-07-28, chore/work-item-tracking: root cause found (real ~30min runtime, no mystery kill); -n auto lands for the non-UX tier in scripts/gate.py, cutting it substantially; UX-tier flakiness confirmed as this project's pre-existing, CI-accepted (--reruns 2) characteristic, not a new problem, and deliberately left un-parallelized.)
 - 2 -- Wordmark sweep owed on docs/wiki/ and docs/dev/reviews/ (Closed on the owner's pick a1-b-fixed: the wordmark lint excludes docs/wiki/ and docs/dev/reviews/ as this item required. The sweep itself stays opportunistic.)
@@ -307,6 +309,7 @@ Build the eval redesign (design doc section 9): steps 1-10 are items 181-190, st
 - 212 -- Extraction retries report no cached tokens, and pair prompts may carry no handles for the leak guard (Both observations were explained on 2026-12-12 and need no fix. The two analyzer.py comments now state the per-model cache minimum; the judge-caching idea is item 220.)
 - 213 -- No check stops a local account path or other personal detail from being committed (A check now fails the gate and CI on a local account path, a pytest-of-<name> folder or a non-allow-listed email address in a tracked file (feat/personal-detail-check, 2026-12-12). Ten tip files were scrubbed. Not covered by this close: four older handoffs still hold the path and are exempted by path; git history is unchanged; there is no commit-time or edit-time guard.)
 - 214 -- A local account path can be committed and pushed before the gate sees it (A commit-time guard, block-personal-detail, refuses a git commit whose staged files hold a finding of the item 213 check (feat/personal-detail-commit-guard, 2026-12-12). It runs in the Claude Code Bash dispatcher and in the opt-in .githooks pre-commit hook, on the staged version of each staged file. Not covered by this close: a commit that stages and commits in one command is seen only by the git hook; --no-verify skips the git hook; there is no edit-time guard.)
+- 216 -- CI runs each starter's tests on its own system: Windows, macOS and Linux (ci.yml runs each starter's tests on Windows, macOS and Linux with a stand-in engine, and each run breaks the starter on purpose and wants its test to fail.)
 - 218 -- The Docker base image digest is never updated: dependabot.yml has no docker entry (dependabot.yml has a weekly docker entry holding the 3.13 line (#276, #279), and Dependabot opened its first digest bump from it (PR #280).)
 - 219 -- A test can reach the checkout's own database: no default redirect, and the path is outside Config (Points 1 to 3 built and merged as PR #267 (a6dc8bc9): every test runs on a temp database, and a connect to the checkout's real file is refused and fails the test. Point 5, the database path in Config, is not built; filed as item 223 on the owner's pick 2026-12-14. The limits in the 2026-12-13 update stand.)
 - 221 -- The session harness stops a background gate for low memory: three unattended runs, no mechanism (Accepted as a limit: no mechanism stops the harness's low-memory stop. The retry rule in docs/dev/unattended-runs.md is now stated there as unenforced and accepted.)
@@ -322,3 +325,4 @@ Build the eval redesign (design doc section 9): steps 1-10 are items 181-190, st
 - 245 -- The wiki-freshness reminder still says "file(s) changed since the last ingest" for the un-inspected count, and only names checkpoint passes (The reminder names the figure un-inspected, in the merge guard's words, and takes what clears it from wiki_freshness.CLEAR_HINT (the scoped pass's record step included). _TYPED_FIGURES unchanged.)
 - 246 -- run-unit-orientation.md says to start the gate "in the background" and names no method; n1-baseline-pipeline.md names one and forbids the harness's background mode (The orientation's gate step gives the nohup launch line, says never the harness's run_in_background, and cites the n1 page's Gate #1. A test keeps the two pages in agreement.)
 - 250 -- The CI secrets scan passes with zero files scanned when git ls-files fails (The scan refuses with exit 1 when git ls-files fails or lists nothing, and prints git's own reason. The stale docstring sentence now says the scan runs on every pull request.)
+- 252 -- A scroll test fails its own setup check when the page's change has not run 150 ms after it was scheduled (The test waits, up to 15 s, for the page change and ten frames after it. A second test holds the frames back 600 ms, so a return to a fixed wait fails.)

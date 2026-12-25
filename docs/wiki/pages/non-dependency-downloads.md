@@ -21,6 +21,10 @@
 
 ## (a) To run the basic tool
 
+This list is for a source install. The container image already holds the Python packages, Chromium and
+the assistant's search index ([`Dockerfile`](../../../Dockerfile)); what its install line downloads is in
+[`install.md`](../../user/install.md) §"With the pasted line". That line is not published yet.
+
 1. **Python 3.11+** — the interpreter (supports 3.11–3.13; PX-42 raised
    `pyproject.toml`'s `requires-python` off `>=3.10` because CI and dev tooling
    already required 3.11+ — the 3.10 floor was untested and would fail at

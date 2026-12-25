@@ -15,6 +15,10 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
+# Tests that both starters run live outside a `test_*.py` file; without this a failed assert there
+# shows no values.
+pytest.register_assert_rewrite("tests.starters.scenarios")
+
 
 @pytest.fixture(autouse=True)
 def _default_llm_log_path(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
