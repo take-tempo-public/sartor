@@ -45,3 +45,9 @@ a line in `tooling.md`, not a code change.
 
 `watching`: nothing is being built. The first step for whoever takes it is a reproduction of each shape at the
 branch head, as unit `quote53` did for item 53.
+
+### 2026-12-24 -- one more false match by the merge guard (run a4-leftovers, unit gaps3)
+
+`block-merge-to-main` refused a heredoc script that would have added tests: it read the words for a merge inside the
+tests' text. `block-doubled-backslash` refused the same command, rightly. The Edit tool was used, which carries no
+command for either guard to read. Status unchanged.

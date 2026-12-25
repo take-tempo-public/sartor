@@ -204,6 +204,12 @@ class TestNothingIsSkippedQuietly:
         assert result.blocked
         assert "could not be read" in result.messages[0]
 
+    def test_an_index_git_cannot_read_is_a_refusal(self, repo: Path) -> None:
+        (repo / ".git" / "index").write_bytes(b"not an index")
+        result = block_personal_detail.check_staged(str(repo))
+        assert result.blocked
+        assert "could not be read" in result.messages[0]
+
     def test_a_blob_id_git_does_not_have_is_a_refusal(
         self, repo: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:

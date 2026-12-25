@@ -4158,3 +4158,24 @@ unfixed certification-requirement defect (item 194).
 - **Review** (orchestrator): two scope words in this pass's first draft. "Every path the commit adds, changes or deletes" ignored what a merge brings in; "left the third path" read as if the Claude Code hook were gone. Both corrected before the audit.
 
 **Coverage ledger:** two records, `--tip 34093bd0`: `enforcement.md` and `git_hook.py` edited, the other five verified-no-edit; then `scripts/enforcement/path_rules.py`, edited. That file became wiki-relevant in this pass, because a page now cites it (`scripts/wiki_relevance.py:RELEVANT_OVERRIDES`); the full gate's classification test caught the missing entry. **Checkpoint:** not advanced (scoped pass).
+
+## 2026-12-24 — scoped close-out pass, `chore/run-a4-leftovers` (three pages edited)
+
+**Mode:** scoped, the branch's own diff `14e687c4` to `b8009403`. **Wiki-relevant paths** (`is_wiki_relevant()` over the diff, 8 of 44 changed files): `CONTRIBUTING.md`, `docs/dev/run-unit-orientation.md`, `docs/dev/tooling.md`, `docs/governance/enforcement.md`, `scripts/enforcement/adapters/git_hook.py`, `scripts/enforcement/ci_backstop.py`, `scripts/enforcement/path_rules.py`, `scripts/gate.py`.
+
+**Edited** (by the orchestrator, no scribe):
+- `pages/consistency-tracks-enforcement.md` and `pages/governance-extraction.md`: both said CI repeats neither the C-7 nor the C-10 rule, and that work item 50 carries the gap. False since `ci_backstop.py` judges a pull request's changed files by both, and item 50 is closed.
+- `pages/code-module-map.md`, the `scripts/gate.py` row: it said two preflights and listed no Linux type-check. It now names the untracked-files preflight and the `mypy --platform linux .` step.
+
+**Verified no-edit** (a grep of `docs/wiki/pages/` for each file's name and subject, not a full read of every page):
+- `scripts/enforcement/adapters/git_hook.py`: `governance-extraction.md` cites `_pre_commit`, which did not change. No page describes `_pre_merge_commit`.
+- `scripts/enforcement/path_rules.py`: `consistency-tracks-enforcement.md` cites `judge_commit`, which did not change.
+- `docs/dev/run-unit-orientation.md`: no page names it or the way a gate is launched.
+- `CONTRIBUTING.md`, `docs/dev/tooling.md`: pages name them as homes of a rule or a roster; none quotes the lines that changed.
+
+**Catches, kept apart:**
+- **Cite check** (`wiki_cites --base HEAD --strict-removed`): "OK (0 violation(s), 0 removed cite(s) listed)".
+- **Auditor** (Sonnet `wiki-grounding-auditor`, fresh context, the three passages): 21 SUPPORTED / 0 DRIFTED / 0 UNSUPPORTED. It could not check the two build dates from the files.
+- **Review** (orchestrator): none.
+
+**Coverage ledger:** one record, `--tip b8009403`: `enforcement.md`, `ci_backstop.py` and `gate.py` edited, the other five verified-no-edit. **Checkpoint:** not advanced (scoped pass).

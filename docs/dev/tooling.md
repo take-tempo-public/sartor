@@ -63,14 +63,14 @@ under several adapters: the Claude dispatchers above, the opt-in git hooks in
 | Guard | Claude adapter | `.githooks/` | CI | What it blocks | Escape hatch |
 |---|---|---|---|---|---|
 | `require-feature-branch` | Edit/Write | yes | — | edits while on `main`/`master` | `CLAUDE_ALLOW_MAIN_EDITS=1`, user-directed only |
-| `require-evidence-before-fix` | Edit/Write | yes | — | production edits on `fix/*`, and a commit holding one, before the diagnosis dossier has `## Observed` (C-7) | none |
-| `require-consumer-enumeration` | Edit/Write | yes | — | edits to a gated surface, and a commit holding one, before the blast-radius dossier names it (C-10) | none |
+| `require-evidence-before-fix` | Edit/Write | yes | yes (`ci_backstop.py`, a pull request's changed files) | production edits on `fix/*`, and a commit or pull request holding one, before the diagnosis dossier has `## Observed` (C-7) | none |
+| `require-consumer-enumeration` | Edit/Write | yes | yes (`ci_backstop.py`, a pull request's changed files) | edits to a gated surface, and a commit or pull request holding one, before the blast-radius dossier names it (C-10) | none |
 | `block-secrets` | Edit/Write and Bash | yes | yes ([`ci_backstop.py`](../../scripts/enforcement/ci_backstop.py), repo-wide) | API keys, and writes to `.api_key` / `.env*` / `*.pem` / `*.key` | none |
 | `validate-context` | Edit/Write | yes | — | malformed `output/**/context_*.json` | none |
 | `route-security-lint` | Edit/Write | yes | — | a new route without `_safe_username` + `_within` (C-1) | none |
 | `block-record-rewrite` | Edit/Write | yes | the gate's branch check ([`record_rules.py`](../../scripts/enforcement/record_rules.py), run by `tests/test_record_rules.py`) | a rewrite of a frozen record: a handoff once it is on `main`, a ledger file except by adding rows, a changelog's released section (item 206) | none; the owner's row in [`record-errata.md`](record-errata.md) lifts it for one record on one branch |
 | `block-stale-handoff-stamp` | — | yes | — | a commit whose staged handoff is not the text its newest `generated` row in the staged ledger records, or has no such row; a handoff already on `main` is `block-record-rewrite`'s (item 58) | none; run the command the message names, then stage the handoff and the ledger together |
-| `block-failing-work-items` | — | yes | the gate's `work_items check` step | a commit that adds, changes or deletes a file under `docs/dev/work/` while [`work_items.py`](../../scripts/work_items.py) `check` fails; it judges the working tree, not the index | none; fix the items, regenerate the board, stage both |
+| `block-failing-work-items` | — | yes | the gate's `work_items check` step | a commit, a clean merge's included, that adds, changes or deletes a file under `docs/dev/work/` while [`work_items.py`](../../scripts/work_items.py) `check` fails; it judges the working tree, not the index | none; fix the items, regenerate the board, stage both |
 | `interrogative-witness` | Edit/Write | — | — | nothing: a one-time, self-clearing pause on the first edit after each prompt (item 87) | re-run the same call |
 | `block-merge-to-main` | Bash | yes | — | a local `git merge` or `git push` targeting `main`/`master`, and a push to `main` while the wiki is stale | `CLAUDE_CONFIRM_MERGE=1`, user-directed only (not for the wiki arm) |
 | `ruff-changed` | Bash | yes | — | a commit with ruff errors in staged Python | none |

@@ -19,8 +19,8 @@ scan of the whole tree; the gate test does that. At most `MAX_SCAN_BYTES` of one
 memory at a time. A hook that outruns its timeout does not block, so the cost is part of the
 guard, and `tests/test_personal_detail_commit_guard.py` pins the process count.
 
-**It refuses when it cannot read, and it does not raise.** A staged blob git cannot hand
-over, or an answer that does not parse, is a refusal that says nothing was checked. The
+**It refuses when it cannot read, and it does not raise.** A failed listing, a staged blob git
+cannot hand over, or an answer that does not parse, is a refusal that says nothing was checked. The
 guard shares one process with the other Bash guards, so an exception here would hide theirs.
 
 **The report never holds the value.** File, line and kind only, as `format_report` writes
@@ -39,7 +39,7 @@ them: the hook's output lands in transcripts and terminals.
 - The command is matched by a pattern, not parsed. A commit the pattern cannot see (a git
   alias, a script that commits, `bash -c` with the words split across variables) is not
   checked here.
-- Outside a repository, or when git cannot be run, it allows: there is nothing to read.
+- Outside a repository it allows: there is nothing to read.
 - Only the first `MAX_SCAN_BYTES` (16 MiB) of a staged blob are searched.
 - A submodule entry is not read; its content is another repository's.
 - Every limit of the patterns themselves carries over; see `personal_detail.py`.
@@ -57,6 +57,12 @@ from scripts.enforcement.guards.result import GuardResult
 MAX_SCAN_BYTES = 1 << 24
 
 
+def _in_a_repository(cwd: str | None) -> bool:
+    """Whether `cwd` lies in a checkout. A file lookup, asked only once git has failed."""
+    here = cwd or os.getcwd()
+    return (gitutil.repo_root(here, {}, default=here) / ".git").exists()
+
+
 def check_staged(cwd: str | None = None) -> GuardResult:
     """Decide over the staged files of the repository at `cwd` (default: the process's)."""
     try:
@@ -71,6 +77,8 @@ def check_staged(cwd: str | None = None) -> GuardResult:
             gitutil.staged_blobs(entries, cwd, max_bytes=MAX_SCAN_BYTES)
         )
     except (gitutil.StagedReadError, OSError) as exc:
+        if not _in_a_repository(cwd):
+            return GuardResult.allow()
         # Refuse, and never raise: this guard shares one process with every other Bash
         # guard, and an exception here would stop their refusals from being reported.
         return GuardResult.block(

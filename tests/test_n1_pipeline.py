@@ -34,6 +34,7 @@ SCRIPT_PATH = REPO_ROOT / ".claude" / "workflows" / "n1-baseline.mjs"
 REFUTER_PATH = REPO_ROOT / "agents" / "n1-refuter.md"
 JUDGE_PATH = REPO_ROOT / "agents" / "n1-judge.md"
 DOC_PATH = REPO_ROOT / "docs" / "dev" / "n1-baseline-pipeline.md"
+ORIENTATION_PATH = REPO_ROOT / "docs" / "dev" / "run-unit-orientation.md"
 
 # The six provenance-ledger event types proposed in sec. 16.5.2.2 and
 # explicitly NOT authorized by the owner's sec. 16.7 decision (item 84).
@@ -854,6 +855,15 @@ class TestRunbookDoc:
         # and a mid-run log reads as finished (observed 2026-08-12, twice).
         assert 'until grep -qE "^gate: (all steps passed|FAILED)" gate1.log' in doc_src
         assert "**never** process-name polling" in doc_src
+
+    def test_the_unit_orientation_cites_this_launch_method(self, doc_src: str) -> None:
+        """Item 246: the page a run's unit follows said "in the background" and named no
+        method, so units used the harness's background mode, which this runbook forbids."""
+        orientation = _normalized(ORIENTATION_PATH.read_text(encoding="utf-8"))
+        assert "`nohup python -m scripts.gate --fast > <log> 2>&1 &`" in orientation
+        assert "never the harness's `run_in_background`" in orientation
+        assert "(n1-baseline-pipeline.md)" in orientation
+        assert "**never** the harness's `run_in_background`" in _normalized(doc_src)
 
     def test_preflight_decision_batch_step_present(self, doc_src: str) -> None:
         """Runbook step 0a: one batched preflight question set at kickoff.

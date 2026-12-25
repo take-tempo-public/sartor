@@ -5,11 +5,17 @@ Item 150: `core.hooksPath` was unset on the owner's clone, so `.githooks/pre-mer
 `exit 0` while its log ended `exit=1`, three times; the gate wrote no result of its own, so only
 the log could contradict the notification. These tests stub git and the steps — no real gate
 run, no real git config read.
+
+Item 52: the untracked-files preflight and the Linux mypy step. A gate passed with five new
+files untracked, and CI failed on them; another passed on Windows and CI's Linux mypy failed.
+The preflight is tested against a real throwaway repository.
 """
 
 from __future__ import annotations
 
 import json
+import platform
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -45,6 +51,7 @@ def stubbed(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, object
     monkeypatch.setattr(gate, "_result_path", lambda: tmp_path / "gate-result.json")
     monkeypatch.setattr(gate, "_tree_fingerprint", lambda: state["fingerprint"])
     monkeypatch.setattr(gate, "_check_hooks_path", lambda: 0)
+    monkeypatch.setattr(gate, "_check_untracked", lambda: 0)
     monkeypatch.setattr(gate, "_check_memory_preflight", lambda: 0)
 
     def run_step(name: str, cmd: list[str]) -> int:
@@ -65,6 +72,106 @@ def _record(state: dict[str, object]) -> dict[str, object]:
     loaded = json.loads(path.read_text(encoding="utf-8"))
     assert isinstance(loaded, dict)
     return loaded
+
+
+@pytest.fixture
+def small_repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """A real git repository with one ignore rule, as the current directory."""
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    subprocess.run(["git", "init", "-q"], cwd=repo, check=True, capture_output=True)
+    (repo / ".gitignore").write_text("*.log\n", encoding="utf-8")
+    subprocess.run(["git", "add", ".gitignore"], cwd=repo, check=True, capture_output=True)
+    monkeypatch.chdir(repo)
+    return repo
+
+
+class TestUntrackedPreflight:
+    def test_refuses_and_names_the_file_until_it_is_added(
+        self, small_repo: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        (small_repo / "new_module.py").write_text("x = 1\n", encoding="utf-8")
+        assert gate._check_untracked() == 1
+        err = capsys.readouterr().err
+        assert "new_module.py" in err and "git add" in err and ".gitignore" in err
+
+        subprocess.run(["git", "add", "new_module.py"], check=True, capture_output=True)
+        assert gate._check_untracked() == 0
+
+    def test_an_ignored_file_is_allowed(self, small_repo: Path) -> None:
+        (small_repo / "gate.log").write_text("", encoding="utf-8")
+        assert gate._check_untracked() == 0
+
+    def test_a_file_above_the_current_folder_is_seen(
+        self, small_repo: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        (small_repo / "new_module.py").write_text("", encoding="utf-8")
+        (small_repo / "sub").mkdir()
+        monkeypatch.chdir(small_repo / "sub")
+        assert gate._check_untracked() == 1
+
+    def test_a_long_list_is_cut_and_counted(
+        self, small_repo: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        for n in range(gate._UNTRACKED_SHOWN + 3):
+            (small_repo / f"f{n:03}.txt").write_text("", encoding="utf-8")
+        assert gate._check_untracked() == 1
+        assert "and 3 more" in capsys.readouterr().err
+
+    def test_refuses_when_git_cannot_list(
+        self, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        monkeypatch.setattr(gate, "_git_out", lambda *args: None)
+        assert gate._check_untracked() == 1
+        assert "could not list" in capsys.readouterr().err
+
+    @pytest.mark.parametrize("argv", [[], ["--fast"]])
+    def test_main_refuses_before_any_step(
+        self,
+        stubbed: dict[str, object],
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+        argv: list[str],
+    ) -> None:
+        def no_step(name: str, cmd: list[str]) -> int:
+            raise AssertionError(f"{name} ran")
+
+        monkeypatch.setattr(gate, "_check_untracked", lambda: 1)
+        monkeypatch.setattr(gate, "_run_step", no_step)
+        assert gate.main(argv) == 1
+        assert _record(stubbed)["failed_step"] == "untracked files preflight"
+        assert "\ngate: FAILED at `untracked files preflight` (exit 1)" in capsys.readouterr().err
+
+
+class TestLinuxMypyStep:
+    """PR #204: `sys.platform` narrowing passed mypy on Windows and failed it on CI's Linux."""
+
+    @pytest.mark.parametrize(("host", "runs"), [("Windows", 1), ("Darwin", 1), ("Linux", 0)])
+    def test_runs_only_off_linux(
+        self,
+        stubbed: dict[str, object],
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+        host: str,
+        runs: int,
+    ) -> None:
+        ran: list[str] = []
+
+        def run_step(name: str, _cmd: list[str]) -> int:
+            ran.append(name)
+            return 0
+
+        monkeypatch.setattr(platform, "system", lambda: host)
+        monkeypatch.setattr(gate, "_run_step", run_step)
+        assert gate.main([]) == 0
+        assert ran.count("mypy --platform linux .") == runs
+        assert ran.count("mypy .") == 1
+        assert ("host is Linux" in capsys.readouterr().out) == (host == "Linux")
+
+    def test_checks_the_whole_tree_with_its_own_cache(self) -> None:
+        cmd = dict(gate._STEPS)["mypy --platform linux ."]
+        assert cmd[cmd.index("--platform") + 1] == "linux" and cmd[-1] == "."
+        assert cmd[cmd.index("--cache-dir") + 1] == ".mypy_cache/linux"
 
 
 class TestResultFile:
@@ -128,6 +235,7 @@ class TestFastScope:
             return 0
 
         monkeypatch.setattr(gate, "_run_step", run_step)
+        monkeypatch.setattr(platform, "system", lambda: "Windows")  # Linux skips one more step
         assert gate.main(["--fast"]) == 0
         assert ran == [name for name, _ in gate._STEPS if name != "pytest -m ux"]
         assert _record(stubbed)["scope"] == "fast"

@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import os
 from collections.abc import Iterable, Mapping
+from pathlib import Path
 from typing import Protocol
 
 from scripts.enforcement import gitutil
@@ -50,6 +51,17 @@ def judge_paths(
     more = f" and {len(refused) - _SHOWN} more" if len(refused) > _SHOWN else ""
     return GuardResult.block(
         *messages, "", f"Files this refuses ({len(refused)}): {', '.join(refused[:_SHOWN])}{more}"
+    )
+
+
+def not_utf8(name: str, dossier: Path, root: Path, exc: UnicodeDecodeError) -> GuardResult:
+    """Guard `name`'s refusal of a dossier it cannot decode: an answer, where a traceback was."""
+    shown = dossier.relative_to(root).as_posix()
+    return GuardResult.block(
+        f"BLOCKED ({name}): {shown} is not valid UTF-8 (byte 0x{exc.object[exc.start]:02x} at "
+        f"offset {exc.start}), so it could not be read.",
+        "Save it again as UTF-8. A file that starts with 0xff or 0xfe is usually UTF-16, which "
+        "Windows PowerShell's `>` writes.",
     )
 
 

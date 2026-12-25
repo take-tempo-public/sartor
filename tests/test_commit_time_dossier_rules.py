@@ -222,6 +222,36 @@ class TestItRefusesWhenItCannotRead:
         assert guard in result.messages[0]
         assert "git said no" in result.messages[0]
 
+    @pytest.mark.parametrize(
+        ("branch", "guard", "dossier", "text", "changed"),
+        [
+            ("fix/thing", _EVIDENCE, "docs/dev/diagnosis/thing.md", _OBSERVED, "plain.txt"),
+            ("feat/thing", _CONSUMERS, "docs/dev/blast-radius/thing.md", _NAMES_IT, _GATED),
+        ],
+        ids=["evidence", "consumers"],
+    )
+    def test_a_dossier_that_is_not_utf8_is_refused_by_name(
+        self,
+        repo: Path,
+        branch: str,
+        guard: str,
+        dossier: str,
+        text: str,
+        changed: str,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        """A complete dossier saved as UTF-16, as Windows PowerShell's `>` writes it."""
+        _git(repo, "checkout", "-q", "-b", branch)
+        path = repo / dossier
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(text.encode("utf-16"))
+        _write(repo, changed, "x = 2\n")
+        _git(repo, "add", ".")
+        assert _pre_commit() == 1
+        err = capsys.readouterr().err
+        assert guard in err
+        assert f"{dossier} is not valid UTF-8" in err
+
 
 class TestTheCost:
     @pytest.mark.parametrize("branch", ["fix/thing", "feat/thing"])

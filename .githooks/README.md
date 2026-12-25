@@ -12,7 +12,7 @@
 | Hook | Guards run | git event |
 |---|---|---|
 | [`pre-commit`](pre-commit) | `require-feature-branch`, `block-secrets`, `block-personal-detail`, `block-record-rewrite`, `block-stale-handoff-stamp`, `block-failing-work-items`, `require-evidence-before-fix`, `require-consumer-enumeration`, `route-security-lint`, `ruff-changed`, `validate-context` | before an ordinary commit is created |
-| [`pre-merge-commit`](pre-merge-commit) | `block-merge-to-main` | before a non-fast-forward merge commit is created (git ≥ 2.24) |
+| [`pre-merge-commit`](pre-merge-commit) | `block-merge-to-main`, `block-failing-work-items` | before a non-fast-forward merge commit is created (git ≥ 2.24) |
 | [`pre-push`](pre-push) | `block-merge-to-main` | before a push updates a remote ref |
 
 Each hook is a thin bash wrapper that execs `python3
@@ -75,4 +75,6 @@ project prerequisite — see [`CONTRIBUTING.md`](../CONTRIBUTING.md)).
 `scripts/enforcement/ci_backstop.py` runs a repo-wide secrets scan in
 `.github/workflows/ci.yml`'s `quality` job — it does not depend on
 `core.hooksPath` activation, so it catches anything a contributor's local
-hooks (git-native or Claude) missed or bypassed.
+hooks (git-native or Claude) missed or bypassed. On a pull request it also
+asks `require-evidence-before-fix` and `require-consumer-enumeration` about
+every changed file, against the dossier of the pull request's head branch.

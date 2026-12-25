@@ -9,8 +9,9 @@ repository must pass `scripts/work_items.py`'s own `check`: the items' rules, th
 the board's freshness and the board deferral. Nothing is restated here, so this guard and the
 gate cannot disagree about what a valid backlog is.
 
-**git pre-commit only.** It binds any tool that commits, in a clone with `core.hooksPath` set
-to `.githooks`. The gate runs the same check for everyone.
+**The git hooks only.** It binds any tool that commits, in a clone with `core.hooksPath` set
+to `.githooks`: at `pre-commit`, and at `pre-merge-commit`, which is what git runs instead for a
+merge without conflicts. The gate runs the same check for everyone.
 
 **Cost.** One git call for a commit with no work file in it. With one, every item is parsed,
 because a rule about parents and dependencies needs them all.

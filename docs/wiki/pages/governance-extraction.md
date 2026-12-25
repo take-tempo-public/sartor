@@ -155,12 +155,14 @@ there is no equivalent input to route it from. `interrogative_witness`, by contr
 C-7's `require_evidence_before_fix` and C-10's `require_consumer_enumeration` were on the third
 path alone until 2026-12-23: `git_hook.py` now routes both at `pre-commit` as well
 ([`scripts/enforcement/adapters/git_hook.py:_pre_commit`](../../../scripts/enforcement/adapters/git_hook.py)).
-What travels is the check that a dossier exists by the commit. The order (dossier first, then the
-edit) is still enforced only inside Claude Code, and no CI step repeats either rule.
+Since 2026-12-24 CI also judges a pull request's changed files by both
+([`scripts/enforcement/ci_backstop.py:check_pull_request`](../../../scripts/enforcement/ci_backstop.py)).
+What travels is the check that a dossier exists by the commit or the pull request. The order
+(dossier first, then the edit) is still enforced only inside Claude Code.
 
 The split was invisible from any single file, which is exactly why it went unrecorded
 until 2026-08-05. It is now declared as a **stated limit rather than papered over**
-(C-0), tracked by work item 50, and held in place by
+(C-0), in `enforcement.md` §"The gap, named", and held in place by
 `tests/test_enforcement_coverage.py`, which derives the routing from `git_hook.py` at
 runtime — so a future branch that closes the gap, widens it, or adds a new Claude-only
 guard has to say so in the diff `[synthesis]`.

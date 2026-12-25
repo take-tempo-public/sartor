@@ -31,7 +31,8 @@ Two deliberate departures from `require_evidence_before_fix.py`, both load-beari
 **At `git commit` too (item 50).** `git_precommit_check` asks this same `decide` about every
 path the commit changes, for any tool that commits in a clone with `core.hooksPath` set. It
 judges a finished change: it proves the dossier is there, not that it was written first, and it
-reads the dossier from the working tree, so one left unstaged passes.
+reads the dossier from the working tree, so one left unstaged passes. `ci_backstop.py` asks it
+again about every file a pull request changes, where nobody can skip it.
 
 Exemptions, each load-bearing:
 - `docs/dev/blast-radius/**` — **the dossier lives here.** Block it and the guard
@@ -60,7 +61,7 @@ from scripts.enforcement.blast_radius import Surface, classify
 from scripts.enforcement.evidence import branch_slug, section, substantive
 from scripts.enforcement.gitutil import git_branch, repo_root
 from scripts.enforcement.guards.result import GuardResult
-from scripts.enforcement.path_rules import judge_commit
+from scripts.enforcement.path_rules import judge_commit, not_utf8
 
 BLAST_RADIUS_DIR = "docs/dev/blast-radius"
 
@@ -202,6 +203,8 @@ def decide(file_path: str, env: Mapping[str, str], branch: str | None = None) ->
         text = dossier.read_text(encoding="utf-8")
     except OSError:
         return GuardResult.block(*_message(surface, dossier, repo_root, exists=False))
+    except UnicodeDecodeError as exc:
+        return not_utf8("require-consumer-enumeration", dossier, repo_root, exc)
     if not has_consumer_enumeration(text, surface.path, template_text(repo_root)):
         return GuardResult.block(*_message(surface, dossier, repo_root, exists=True))
     return GuardResult.allow()

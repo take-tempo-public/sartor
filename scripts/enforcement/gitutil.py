@@ -139,8 +139,9 @@ def staged_blob_ids(cwd: str | None = None) -> list[tuple[str, str]]:
     safe to print and would not find the file again. The blob id is what `staged_blobs`
     asks for. Rename detection is off, so a file renamed and edited in one commit is listed
     under its new name as an addition instead of being dropped by the filter. A deletion has
-    no staged content and is left out, as is a submodule entry. `[]` when git cannot be run
-    or fails (not a repository).
+    no staged content and is left out, as is a submodule entry. Raises `StagedReadError` when
+    git cannot be run or fails, a folder in no repository included, so a failed read is never
+    an empty commit. The error holds git's exit code and not its text, which can hold a path.
     """
     try:
         result = subprocess.run(  # fixed argv, no shell, local git only
@@ -158,10 +159,10 @@ def staged_blob_ids(cwd: str | None = None) -> list[tuple[str, str]]:
             capture_output=True,
             check=False,
         )
-    except OSError:
-        return []
+    except OSError as exc:
+        raise StagedReadError("git could not be started") from exc
     if result.returncode != 0:
-        return []
+        raise StagedReadError(f"git diff failed with exit code {result.returncode}")
     # `:<old mode> <new mode> <old id> <new id> <status>` NUL `<path>` NUL, repeated.
     fields = result.stdout.split(b"\0")
     entries: list[tuple[str, str]] = []

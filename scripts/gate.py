@@ -11,6 +11,7 @@ Runs, in order, exactly the steps the CI `quality` job runs:
     ruff check .
     ruff format --check .
     mypy .
+    mypy --platform linux .   (skipped on Linux, where `mypy .` is the same check)
     pytest -m "not ux" -n auto
     pytest -m ux
     work_items check   (docs/dev/work/ backlog validation and board freshness)
@@ -56,6 +57,17 @@ Also before any step runs, a **hooksPath preflight** (item 150) fails the gate w
 hooks never run, and nothing else notices: on the owner's clone it was unset. It is skipped
 when `CI` is set (CI never merges or pushes locally), and the log says so.
 
+Also before any step runs, an **untracked-files preflight** (item 52) refuses while git lists a
+file that is neither tracked nor ignored. Several tests read the tree through `git ls-files`, so
+they cannot see such a file: a gate once passed with five of them and CI failed on two. Staging
+the file is enough. A ledger shard a hook has just created counts too, and committing it is the
+intended answer. Stated limit (C-0): this is a start-of-run check of names. It does not stop a
+commit made after the gate; `--result` reports that one as STALE.
+
+The **Linux mypy step** (item 52) exists because mypy narrows `sys.platform` to the platform it
+checks for, so code can pass on Windows and fail in CI. It keeps its own cache directory, so the
+host's cache stays warm: about 9 s warm and 256 s the first time, measured 2026-12-23.
+
 Every run writes a **result file** (item 151) on every terminal path, including a refusal and
 an interrupt: `gate-result.json` in this checkout's git dir (`git rev-parse --git-dir`, so per
 worktree and never committed). It records the exit code, the failing step, the times, `HEAD` and
@@ -99,6 +111,19 @@ _STEPS: list[tuple[str, list[str]]] = [
     ("ruff check .", [sys.executable, "-m", "ruff", "check", "."]),
     ("ruff format --check .", [sys.executable, "-m", "ruff", "format", "--check", "."]),
     ("mypy .", [sys.executable, "-m", "mypy", "."]),
+    (
+        "mypy --platform linux .",
+        [
+            sys.executable,
+            "-m",
+            "mypy",
+            "--platform",
+            "linux",
+            "--cache-dir",
+            ".mypy_cache/linux",
+            ".",
+        ],
+    ),
     (
         'pytest -m "not ux" -n auto',
         [sys.executable, "-m", "pytest", "-m", "not ux", "-n", "auto"],
@@ -410,6 +435,41 @@ def _check_hooks_path(env: Mapping[str, str] | None = None) -> int:
     return 1
 
 
+#: How many untracked files the refusal names before it only counts the rest.
+_UNTRACKED_SHOWN = 20
+
+
+def _check_untracked() -> int:
+    """Refuse while a file is neither tracked nor ignored (item 52), or git cannot say.
+
+    `:/` lists from the repository root, whatever folder the gate was started in.
+    """
+    print("\n=== gate: untracked files preflight ===", flush=True)
+    listed = _git_out("ls-files", "--others", "--exclude-standard", "--", ":/")
+    if listed is None:
+        print(
+            "gate: REFUSED -- git could not list the untracked files, so the gate cannot tell "
+            "whether its tree is the one that would be committed.",
+            file=sys.stderr,
+            flush=True,
+        )
+        return 1
+    names = listed.splitlines()
+    if not names:
+        print("gate: no untracked files -- proceeding.", flush=True)
+        return 0
+    lines = [f"gate: REFUSED -- {len(names)} file(s) neither tracked nor ignored:"]
+    lines.extend(f"gate:   {name}" for name in names[:_UNTRACKED_SHOWN])
+    if len(names) > _UNTRACKED_SHOWN:
+        lines.append(f"gate:   ... and {len(names) - _UNTRACKED_SHOWN} more")
+    lines.append(
+        "gate: checks that read `git ls-files` cannot see them, and CI will not have them. "
+        "`git add` each one, or add it to .gitignore, then run the gate again."
+    )
+    print("\n".join(lines), file=sys.stderr, flush=True)
+    return 1
+
+
 def _tree_fingerprint() -> tuple[str | None, str | None]:
     """`(HEAD, digest of uncommitted changes + untracked names)`; None parts if unreadable."""
     head = _git_out("rev-parse", "HEAD")
@@ -443,6 +503,18 @@ def _write_result(record: dict[str, Any]) -> None:
 #: (`docs/dev/blast-radius/run-loop-hardening.md`). The UX tier is left out because it is the
 #: long, serial part; a fast run is never the gate, and plain `--result` refuses it.
 _FAST_SKIPS = frozenset({"pytest -m ux"})
+
+
+def _skip_reason(name: str, scope: str) -> str | None:
+    """Why this run leaves step `name` out, or None to run it.
+
+    `platform.system()`, not `sys.platform`: see `_available_memory_gb`.
+    """
+    if scope == "fast" and name in _FAST_SKIPS:
+        return "--fast: not the gate"
+    if name == "mypy --platform linux ." and platform.system() == "Linux":
+        return "the host is Linux, so `mypy .` was this check"
+    return None
 
 
 def check_result(scope: str = "full") -> int:
@@ -533,6 +605,14 @@ def _run_all(scope: str = "full") -> tuple[int, str | None]:
     if hooks_code != 0:
         print(f"\ngate: FAILED at `hooksPath preflight` (exit {hooks_code})", file=sys.stderr)
         return hooks_code, "hooksPath preflight"
+    untracked_code = _check_untracked()
+    if untracked_code != 0:
+        print(
+            f"\ngate: FAILED at `untracked files preflight` (exit {untracked_code})",
+            file=sys.stderr,
+            flush=True,
+        )
+        return untracked_code, "untracked files preflight"
     preflight_code = _check_memory_preflight()
     if preflight_code != 0:
         # The terminal-line contract: every run ends with exactly one of
@@ -546,8 +626,9 @@ def _run_all(scope: str = "full") -> tuple[int, str | None]:
         )
         return preflight_code, "memory preflight"
     for name, cmd in _STEPS:
-        if scope == "fast" and name in _FAST_SKIPS:
-            print(f"\n=== gate: {name} === skipped (--fast: not the gate)", flush=True)
+        reason = _skip_reason(name, scope)
+        if reason is not None:
+            print(f"\n=== gate: {name} === skipped ({reason})", flush=True)
             continue
         code = _run_step(name, cmd)
         if code != 0:

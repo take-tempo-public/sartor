@@ -112,7 +112,7 @@ Hooks should remain deterministic shell. LLM-backed review is reserved for expli
 
 ## Portable enforcement hooks (git-native, required for a local gate)
 
-The portable guards ([`.githooks/README.md`](.githooks/README.md) lists them per git event) live once in [`scripts/enforcement/`](scripts/enforcement/) and have three consumers: the Claude Code plugin hooks above, native git hooks under [`.githooks/`](.githooks/), and a repo-wide secrets scan in CI (`scripts/enforcement/ci_backstop.py`, a step in `.github/workflows/ci.yml`'s `quality` job, which runs on every pull request).
+The portable guards ([`.githooks/README.md`](.githooks/README.md) lists them per git event) live once in [`scripts/enforcement/`](scripts/enforcement/) and have three consumers: the Claude Code plugin hooks above, native git hooks under [`.githooks/`](.githooks/), and a CI step (`scripts/enforcement/ci_backstop.py`, in `.github/workflows/ci.yml`'s `quality` job, which runs on every pull request) that scans the repo for secrets and refuses a pull request that needs a diagnosis or blast-radius dossier and has none.
 
 The git-native hooks are **not activated by cloning the repo**. Turn them on once per clone:
 
@@ -120,7 +120,7 @@ The git-native hooks are **not activated by cloning the repo**. Turn them on onc
 git config core.hooksPath .githooks
 ```
 
-Until you do, a local `python -m scripts.gate` refuses at its hooksPath preflight and prints that command. CI skips the check, because it never merges or pushes locally.
+Until you do, a local `python -m scripts.gate` refuses at its hooksPath preflight and prints that command. CI skips the check, because it never merges or pushes locally. The gate also refuses while a file is neither tracked nor ignored, and names it: `git add` your new files first.
 
 This gives you the same checks from plain `git commit`/`git merge`/`git push`, without a Claude Code session. Two of them ask you to write something down. On a `fix/*` branch, a commit that changes anything but docs, tests or Markdown needs `docs/dev/diagnosis/<branch-name>.md` with what you observed. On any branch, a commit that changes a shared contract (listed in [`scripts/enforcement/blast_radius.py`](scripts/enforcement/blast_radius.py)) needs `docs/dev/blast-radius/<branch-name>.md` naming who uses it. `<branch-name>` leaves out the `fix/` or `feat/` part. The refusal names the exact file and the template to copy. See [`.githooks/README.md`](.githooks/README.md) for the per-hook breakdown and the `CLAUDE_CONFIRM_MERGE=1` / `CLAUDE_ALLOW_MAIN_EDITS=1` escape hatches (same as the Claude Code plugin hooks).
 

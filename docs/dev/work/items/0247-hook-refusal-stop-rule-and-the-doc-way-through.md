@@ -114,3 +114,10 @@ and which way through was taken.
   `docs/dev/diagnosis/run-a3-commit-gate/pr50.md`.
 - **Ways through taken**, each named by the refusal's own message: the dossier write, the Write and Edit tools, the re-run
   of a paused call. They are in the "Refusals" sections of the unit entries. No status change.
+
+### 2026-12-24 -- the owner answered the question `pr50` raised (sitting for run `a4-leftovers`)
+
+Asked whether a unit may take a way round that the docs list and the refusal's message does not, the owner picked "No,
+keep the current rule": only a way named in the refusal's own message. Run A4 ran under the interim rule on that
+answer. Still open for a sitting: where the rule lives, and whether to build either enforcement candidate. No status
+change.

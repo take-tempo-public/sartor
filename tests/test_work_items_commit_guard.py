@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -131,6 +132,53 @@ class TestAFailingBacklogIsRefused:
 
         (repo / ".git" / "index").write_bytes(b"not an index")
         assert guard.git_precommit_check().blocked
+
+
+class TestACleanMergeIsChecked:
+    """git runs `pre-merge-commit` for a merge without conflicts, and not `pre-commit`."""
+
+    @pytest.fixture(autouse=True)
+    def two_sides(self, repo: Path) -> None:
+        """`feat/y` adds an item without its board; `feat/x` changes another file."""
+        _git(repo, "checkout", "-q", "-b", "feat/y")
+        _write_item(repo / _WORK, "0003-new.md", _item_text(id=3))
+        _git(repo, "add", ".")
+        _git(repo, "commit", "-q", "-m", "theirs", "--no-verify")
+        _git(repo, "checkout", "-q", "feat/x")
+        (repo / "a.txt").write_text("b\n", encoding="utf-8")
+        _git(repo, "commit", "-q", "-a", "-m", "ours", "--no-verify")
+
+    def _merge(self, repo: Path) -> subprocess.CompletedProcess[str]:
+        """A real merge, with this checkout's adapter as the repository's only hook."""
+        hook = repo / ".git" / "hooks" / "pre-merge-commit"
+        hook.parent.mkdir(exist_ok=True)
+        python, adapter = Path(sys.executable).as_posix(), Path(git_hook.__file__).as_posix()
+        hook.write_bytes(f'#!/bin/sh\nexec "{python}" "{adapter}" pre-merge-commit\n'.encode())
+        hook.chmod(0o755)
+        return subprocess.run(
+            ["git", "merge", "--no-ff", "-m", "merge", "feat/y"],
+            cwd=repo,
+            check=False,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+        )
+
+    def test_one_that_leaves_a_failing_backlog_is_refused(self, repo: Path) -> None:
+        head = _git(repo, "rev-parse", "HEAD")
+        done = self._merge(repo)
+        assert done.returncode != 0
+        assert _GUARD in done.stderr and "BOARD.md is stale" in done.stderr
+        assert _git(repo, "rev-parse", "HEAD") == head
+
+    def test_one_that_leaves_a_valid_backlog_goes_through(self, repo: Path) -> None:
+        _git(repo, "checkout", "-q", "feat/y")
+        _write_board(repo / _WORK)
+        _git(repo, "commit", "-q", "-a", "-m", "their board", "--no-verify")
+        _git(repo, "checkout", "-q", "feat/x")
+        done = self._merge(repo)
+        assert done.returncode == 0, done.stderr
+        assert len(_git(repo, "rev-list", "--parents", "-1", "HEAD").split()) == 3
 
 
 class TestStatedLimit:
