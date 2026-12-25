@@ -83,7 +83,7 @@ Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-e
 - **248** -- The plan gate writes no branch stamp in a linked worktree, so an approval there does not retire when its branch merges (`user`) -- In a linked worktree the plan gate writes no branch stamp, so an approval outlives its branch's merge.
 - **249** -- Three guard false blocks seen in run a2-guards and not fixed there: two in verify-binary-on-path, one in block-merge-to-main (`agent`) -- Two verify-binary-on-path false blocks on grep patterns; the merge guard refuses a read-only merge-base loop.
 - **251** -- Some guards still read a failed git or file read as nothing to check (`agent`) -- staged_files, staged_content and the CI secrets scan turn a failed read into an empty one. Read, not seen.
-- **253** -- The advisory pip-audit job is red on a pillow advisory that names no fix version (`agent`) -- pip-audit (advisory) fails on CVE-2026-137940 in pillow 13.0.0, no fix version listed. For run L.
+- **253** -- The advisory pip-audit job is red on a pillow advisory that names no fix version (`agent`) -- CVE-2026-137940 in pillow 13.0.0: Sartor does not reach it. Raise pillow once 13.1.0 is on PyPI.
 - **255** -- The container image takes the newest package versions at build time, so the same commit can stop building (`agent`) -- The image installs from pyproject's ranges, no lock. A newer Playwright had already broken the build.
 - **256** -- The starters' tests make every local gate minutes longer, whatever the branch changes (`agent`) -- The gate's test step went from about 12 to 14 minutes to about 20 on the owner's machine during run K1.
 
