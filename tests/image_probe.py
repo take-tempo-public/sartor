@@ -14,6 +14,7 @@ from __future__ import annotations
 import json
 import os
 import sys
+from importlib import metadata
 from pathlib import Path
 from typing import Any
 
@@ -36,6 +37,7 @@ def probe(root: Path, must_be_absent: list[str]) -> dict[str, Any]:
         "listed": len(listing.read_text("utf-8").splitlines()) if listing.is_file() else 0,
         "hits": {s.source_id: len(s.search(QUERY, scope)) for s in _build_sources([])},
         "leaked": [rel for rel in must_be_absent if (root / rel).exists()],
+        "installed": {d.metadata["Name"]: d.version for d in metadata.distributions()},
     }
 
 

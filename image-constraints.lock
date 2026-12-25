@@ -1,0 +1,67 @@
+# The exact package versions the container image installs (item 255). The Dockerfile's
+# pip commands read this file; a source install does not.
+# Written by scripts/image_constraints.py from CI run 51840452833, job 160269757038.
+# That script says how to move to newer versions. The name ends in .lock because
+# Dependabot reads every .txt here as a requirements file, and keeping this one current
+# automatically is undecided (item 171).
+alembic==1.20.1
+annotated-types==0.8.0
+anthropic==0.125.0
+anyio==4.16.0
+beautifulsoup4==4.15.0
+blinker==1.9.0
+certifi==2026.11.20
+cffi==2.1.1
+charset-normalizer==3.5.3
+click==8.5.1
+cryptography==51.0.1
+distro==1.9.0
+docstring-parser==0.18.0
+filelock==4.7.0
+flask==3.1.3
+fsspec==2026.9.0
+greenlet==3.5.6
+h11==0.16.0
+hf-xet==1.8.2
+httpcore==1.0.9
+httpcore2==2.18.2
+httpx==0.29.0
+httpx2==2.18.2
+huggingface-hub==2.8.0
+idna==3.22
+itsdangerous==2.2.0
+jinja2==3.1.6
+jiter==0.21.0
+lxml==6.2.1
+mako==1.4.3
+markdown==3.11.5
+markupsafe==3.0.4
+model2vec==0.13.0
+model2vec-rs==0.6.1
+numpy==2.4.6
+packaging==26.4
+pdfminer-six==20260107
+pdfplumber==0.11.11
+pillow==13.0.0
+pip==26.3.1
+platformdirs==4.16.0
+playwright==1.66.1
+pycparser==3.12
+pydantic==2.14.4
+pydantic-core==2.50.5
+pypdfium2==5.16.0
+python-docx==1.2.0
+pyyaml==6.0.5
+requests==2.34.2
+safetensors==0.8.0
+sniffio==1.3.1
+soupsieve==4.1.6
+spectree==2.0.3
+sqlalchemy==2.1.10
+tokenizers==0.23.3
+tqdm==4.70.2
+truststore==0.10.5
+typing-extensions==4.16.0
+typing-inspection==0.4.5
+urllib3==2.8.1
+werkzeug==3.1.9

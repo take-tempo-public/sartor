@@ -43,10 +43,13 @@ WORKDIR /app
 # .dockerignore keeps tests/, evals/, .git, and the PII data dirs out of the image.
 COPY . /app
 
-RUN python -m pip install --upgrade pip \
+# `--constraint`: exact versions, so the same commit installs the same Python packages later
+# (item 255). scripts/image_constraints.py writes the file and says how to move it. The apt
+# packages are not pinned.
+RUN python -m pip install --upgrade --constraint image-constraints.lock pip \
     # Editable install: deps + the `sartor` console script; source stays under /app
     # so Flask finds templates/static/personas relative to app.py.
-    && pip install -e . \
+    && pip install --constraint image-constraints.lock -e . \
     # Playwright's own `node` needs libatomic.so.1 (seen from 1.66.1) and the slim base has none, so
     # it cannot start, not even to run `--with-deps` below.
     && apt-get update \
