@@ -220,3 +220,9 @@ tests run under Windows PowerShell 5.1 with the stand-in engine. It has not run 
 (unit `backup`). The tests both starters share are now one set, `tests/starters/scenarios.py`. It has run only under the
 two shells that come with Git for Windows, with the stand-in engine: no Mac, no Linux computer, no real engine. CI's jobs
 (unit `startci`) are the first real macOS and Linux.
+
+### 2026-12-25 -- back up, restore and update (run `k1-install`, unit `backup`)
+
+Both starters make a dated backup in the Documents folder without the API key, put one back after a typed yes and a backup
+of what is there, and back up before every update. Tested with the stand-in engine only; the page's two `tar` commands also
+ran under a real GNU tar, outside a container. No backup has been made or restored in a real container.

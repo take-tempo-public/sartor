@@ -13,6 +13,7 @@ from __future__ import annotations
 import re
 import socket
 import subprocess
+import tarfile
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -21,14 +22,9 @@ import pytest
 
 from scripts import release_version
 from tests.starters import contract
-from tests.starters.harness import APP_EXITS, HEALTHZ, SECRET, StandIn, port_block
+from tests.starters.harness import APP_EXITS, EMPTY_COPY, HEALTHZ, SECRET, StandIn, port_block
 
 REPOSITORY = "ghcr.io/take-tempo-public/sartor"
-
-#: What unit `backup` adds. It empties these two.
-LATER_COMMANDS = {"backup", "restore", "update"}
-LATER_MESSAGES = {name for name in contract.messages() if name.startswith(("backup-", "restore-"))}
-LATER_MESSAGES -= {"backup-failed"}
 
 
 @dataclass(frozen=True)
@@ -68,7 +64,7 @@ class Kind:
         assert found == {
             name: (message.exit_code or 0, message.words)
             for name, message in contract.messages().items()
-            if name not in LATER_MESSAGES | left_out
+            if name not in left_out
         }
         body = self.text().partition("\n# --- output")[2]
         used = set(re.findall(r"[a-z]+(?:-[a-z]+)*", body))
@@ -103,6 +99,23 @@ class Starter:
         if status:
             self.engine.set(containers={"sartor": self.container(status)})
         self.settings(port=self.port, image=self.image, mode="key")
+
+    def with_data(self, words: str, *, status: str | None = None, image: str = "") -> None:
+        """Installed, with `words` as the database, and `image` as the one that last ran."""
+        image = image or self.image
+        self.engine.lose_volume()
+        self.installed(status=status)
+        (self.engine.volume / "db").mkdir()
+        (self.engine.volume / "db" / "resume.sqlite").write_text(words, "utf-8")
+        self.engine.set(images=[image])
+        self.settings(port=self.port, image=image, mode="key")
+
+    def data(self) -> str:
+        return (self.engine.volume / "db" / "resume.sqlite").read_text("utf-8")
+
+    def backups(self) -> list[Path]:
+        """Everything in the backup folder, half-made files too."""
+        return sorted((self.engine.documents / "Sartor backups").glob("*"))
 
     def container(self, status: str, label: str = "app.sartor.starter") -> dict[str, object]:
         return {"status": status, "labels": {label: "1"}, "port": self.port, "image": self.image}
@@ -280,7 +293,9 @@ class Shared:
         starter.installed()
         theirs = starter.container("running", label="com.example.other")
         starter.engine.set(containers={"sartor": theirs})
-        for command in ([], ["stop"], ["key"]):
+        (starter.engine.root / "some.tar").write_bytes(b"x")
+        some = ["restore", (starter.engine.root / "some.tar").as_posix()]
+        for command in ([], ["stop"], ["key"], ["backup"], ["update"], some):
             ended(starter.run(*command), "foreign")
         assert starter.engine.state()["containers"] == {"sartor": theirs}
         assert set(starter.engine.steps()) == {"info", "container-inspect"}
@@ -315,14 +330,200 @@ class Shared:
         starter.engine.set(images=[])
         ended(starter.run(answers="n\n"), "update-no")
 
-    def test_a_yes_to_an_update_changes_nothing_without_a_backup(self, starter):
-        """Unit `backup` makes the backup; until then the starter must not go on without one."""
+    def test_a_yes_to_an_update_backs_up_first(self, starter):
         old = f"{REPOSITORY}:0.0.1"
-        starter.installed()
-        starter.settings(port=starter.port, image=old, mode="key")
-        ended(starter.run(answers="y\n"), "backup-failed")
+        starter.with_data("one", status="running", image=old)
+        copy = starter.engine.home / starter.kind.script.name
+        copy.write_text("the earlier starter", "ascii")
+
+        # A download that fails stops nothing.
+        starter.engine.fail("pull", words="no network")
+        ended(starter.run(answers="y\n"), "image-failed")
+        assert starter.engine.state()["containers"]["sartor"]["status"] == "running"
+        assert starter.backups() == []
+
+        # A backup that fails: the earlier app runs again, and nothing else changed.
+        starter.engine.fail(
+            "backup", words="tar: no room\ntar: Error is not recoverable: exiting now"
+        )
+        done = starter.run(answers="y\n")
+        assert "The backup was not made: tar: no room\n" in done.stdout
+        assert said(done)[-2:] == ["starting", "ready"]
+        assert done.returncode == 21
         assert starter.saved()["image"] == old
+        assert starter.engine.state()["containers"]["sartor"]["image"] == old
+        assert copy.read_text("ascii") == "the earlier starter"
+        assert starter.backups() == []
+
+        before = len(starter.engine.steps())
+        done = starter.run(answers="y\n")
+        assert done.returncode == 0, done.stdout
+        assert (
+            starter.engine.steps()[before:]
+            == (
+                "info container-inspect image-inspect volume-inspect image-inspect stop"
+                " helper-rm backup copy-out helper-rm key-check rm run"
+            ).split()
+        )
+        assert starter.engine.called("backup")[-1][5] == old
+        assert len(starter.backups()) == 1
+        assert starter.saved()["image"] == starter.image
+        assert starter.engine.state()["containers"]["sartor"]["image"] == starter.image
+        assert copy.read_bytes() == starter.kind.script.read_bytes()
+
+    def test_an_update_whose_old_image_and_data_are_gone(self, starter):
+        """The image is only lent for its `tar`, and with no data there is nothing to back up."""
+        starter.with_data("one", image="sartor:gone")
+        starter.engine.set(images=[])
+        done = starter.run(answers="y\n")
+        assert done.returncode == 0, done.stdout
+        assert starter.engine.called("backup")[-1][5] == starter.image
+        starter.run("stop")
+        starter.engine.lose_volume()
+        starter.settings(port=starter.port, image="sartor:gone", mode="demo")
+        before = len(starter.engine.steps())
+        done = starter.run(answers="y\n")
+        assert done.returncode == 0, done.stdout
+        assert "backup" not in starter.engine.steps()[before:]
+        assert "volume-create" in starter.engine.steps()[before:]
+
+    def test_the_update_command_backs_up_and_asks_nothing(self, starter):
+        starter.with_data("one", status="running")
+        done = starter.run("update")
+        assert done.returncode == 0, done.stdout
+        assert said(done) == ["backup-start", "backup-done", "starting", "ready"]
+        assert starter.engine.steps().count("run") == 1
+        assert len(starter.backups()) == 1
+
+    def test_a_backup_is_a_dated_file_without_the_key(self, starter):
+        starter.with_data("one", status="running")
+        done = starter.run("backup")
+        assert done.returncode == 0, done.stdout
+        assert said(done) == ["backup-start", "backup-done", "starting", "ready"]
+        (made,) = starter.backups()
+        assert re.fullmatch(r"sartor-backup-\d{4}-\d\d-\d\d-\d{6}\.tar", made.name)
+        assert str(made) in done.stdout or made.as_posix() in done.stdout
+        with tarfile.open(made) as tar:
+            names = tar.getnames()
+        assert "./db/resume.sqlite" in names and "./.api_key" not in names
+        # From inside the folder: an engine can read the colon of a full path as something else.
+        assert starter.engine.called("copy-out")[0][2] == f"./{made.name}.partial"
+        # An app that did not run is not started.
+        starter.run("stop")
+        before = len(starter.engine.steps())
+        done = starter.run("backup")
+        assert (done.returncode, said(done)) == (0, ["backup-start", "backup-done"])
+        assert not {"stop", "rm", "run"} & set(starter.engine.steps()[before:])
+        assert len(starter.backups()) == 2
+
+    def test_nothing_to_back_up(self, starter):
+        ended(starter.run("backup"), "backup-nothing")
+        assert set(starter.engine.steps()) == {"info", "container-inspect", "volume-inspect"}
+
+    @pytest.mark.parametrize(
+        ("step", "code"), [("copy-out", 125), ("copy-out", 0), (EMPTY_COPY, 0)]
+    )
+    def test_a_backup_that_was_not_copied_out(self, starter, step, code):
+        """With 0 the engine says it is done, and there is no file."""
+        starter.with_data("one", status="running")
+        starter.engine.fail(step, code=code, words="no room here")
+        done = starter.run("backup")
+        assert "backup-failed" in said(done)
+        assert ("The backup was not made: no room here" in done.stdout) == (code == 125)
+        assert "backup-done" not in said(done)
+        assert (done.returncode, said(done)[-1]) == (21, "ready")
+        assert starter.backups() == []
+        assert starter.engine.steps().count("helper-rm") == 2
+
+    def test_a_restore_puts_everything_back_but_the_key(self, starter):
+        starter.with_data("one")
+        starter.run("backup")
+        (made,) = starter.backups()
+        starter.with_data("two", status="running")
+        (starter.engine.volume / "new.txt").write_text("not in the backup", "utf-8")
+        before = len(starter.engine.steps())
+        # By its name alone, from the backup folder.
+        done = starter.run("restore", made.name, answers=f"yes\n{SECRET}\n")
+        assert done.returncode == 0, done.stdout
+        assert (
+            said(done)
+            == (
+                "restore-ask backup-start backup-done restore-done restore-key key-ask key-saved"
+                " starting ready"
+            ).split()
+        )
+        assert (
+            starter.engine.steps()[before:]
+            == (
+                "info container-inspect volume-inspect image-inspect image-inspect stop"
+                " helper-rm backup copy-out helper-rm"
+                " helper-rm restore-create copy-in restore helper-rm key-check save-key rm run"
+            ).split()
+        )
+        assert starter.engine.called("copy-in")[0][1] == f"./{made.name}"
+        assert starter.data() == "one"
+        assert not (starter.engine.volume / "new.txt").exists()
+        (safe,) = set(starter.backups()) - {made}
+        with tarfile.open(safe) as tar:
+            assert "./new.txt" in tar.getnames()
+
+    @pytest.mark.parametrize("answer", ["y", ""])
+    def test_a_restore_needs_the_whole_word(self, starter, answer):
+        starter.with_data("one", status="running")
+        file = starter.engine.root / "some.tar"
+        file.write_bytes(b"x")
+        ended(starter.run("restore", file.as_posix(), answers=f"{answer}\n"), "restore-no")
+        assert set(starter.engine.steps()) == {"info", "container-inspect", "volume-inspect"}
+
+    def test_a_restore_without_a_file(self, starter):
+        done = starter.run("restore", "no", "such.tar")  # a space, without quotes
+        ended(done, "restore-missing")
+        assert "no such.tar" in done.stdout
+        assert starter.run("restore").returncode == 2
+        assert starter.run("backup", "here").returncode == 2
+        assert starter.engine.steps() == []
+
+    def test_a_file_that_is_no_backup_changes_nothing(self, starter):
+        starter.with_data("one", status="running")
+        file = starter.engine.root / "some.tar"
+        with tarfile.open(file, "w") as tar:
+            tar.add(starter.engine.home / "settings.txt", arcname="./settings.txt")
+        done = starter.run("restore", file.as_posix(), answers="yes\n")
+        assert (
+            "could not be restored: tar: ./db/resume.sqlite: Not found in archive\n" in done.stdout
+        )
+        assert said(done)[-3:] == ["restore-bad", "starting", "ready"]
+        assert done.returncode == 22
+        assert starter.data() == "one"
+        assert (starter.engine.volume / ".api_key").exists()
+
+    def test_a_restore_that_stops_partway_does_not_start_the_app(self, starter):
+        starter.with_data("one", status="running")
+        file = starter.engine.root / "some.tar"
+        file.write_bytes(b"x")
+        starter.engine.fail("restore", code=2, words="tar: no room")
+        done = starter.run("restore", file.as_posix(), answers="yes\n")
+        ended(done, "restore-half")
+        (safe,) = starter.backups()
+        assert safe.name in done.stdout.splitlines()[-1]
         assert "run" not in starter.engine.steps()
+
+    def test_a_restore_on_a_new_computer_from_the_menu(self, starter):
+        """No data there: nothing to ask, and nothing to back up. The path has a space in it."""
+        starter.with_data("one")
+        starter.run("backup")
+        (made,) = starter.backups()
+        starter.engine.lose_volume()
+        starter.engine.set(images=[])
+        starter.settings(port=starter.port, mode="demo")
+        starter.engine.fail("pull", words="no network")  # the start that comes before the menu
+        before = len(starter.engine.steps())
+        done = starter.run("menu", answers=f'restore "{made.as_posix()}"\n\n')
+        words = ["image-get", "restore-done", "demo", "starting", "ready", "menu-ask"]
+        assert said(done)[-6:] == words, done.stdout
+        assert "backup" not in starter.engine.steps()[before:]
+        assert starter.data() == "one"
+        assert starter.saved()["image"] == starter.image
 
     def test_settings_nobody_can_read_mean_the_defaults(self, starter):
         starter.installed(status="exited")
@@ -375,8 +576,8 @@ class Shared:
     def test_help_lists_the_pages_commands(self, starter):
         page = contract.PAGE.read_text("utf-8").partition("\n## Running a starter\n")[2]
         rows = page.partition("\n## ")[0]
-        commands = set(re.findall(r"(?m)^\| `([a-z]+)", rows)) - LATER_COMMANDS
-        assert commands >= {"menu", "stop", "key", "help"}
+        commands = set(re.findall(r"(?m)^\| `([a-z]+)", rows))
+        assert commands == {*"menu stop key backup restore update help".split()}
         done = starter.run("help")
         assert done.returncode == 0
         listed = set(re.findall(r"(?m)^  ([a-z]+) ", done.stdout))

@@ -35,6 +35,7 @@ _TRAP = "import sys; open(sys.argv[1], 'a').write('called '); sys.exit(97)"
 #: `fail()` takes these besides the page's steps.
 APP_EXITS = "app-exits"
 HEALTHZ = "healthz"
+EMPTY_COPY = "empty-copy"
 
 
 def posix_shell() -> str | None:
@@ -137,8 +138,9 @@ class StandIn:
         """Make `step` fail the next `times` times.
 
         `APP_EXITS` makes the next container stop at once; `HEALTHZ` makes it run and never be ready.
+        `EMPTY_COPY` makes the next copied-out backup a file with nothing in it.
         """
-        if step not in {*contract.calls(), APP_EXITS, HEALTHZ}:
+        if step not in {*contract.calls(), APP_EXITS, HEALTHZ, EMPTY_COPY}:
             raise AssertionError(f"no such step: {step}")
         told = {"exit": code, "words": words, "times": times}
         self.set(fail={**self.state()["fail"], step: told})
@@ -181,6 +183,10 @@ class StandIn:
         """The step of every call, in order."""
         return [call["step"] for call in self.calls()]
 
+    def called(self, step: str) -> list[list[str]]:
+        """The arguments of each call of `step`."""
+        return [call["argv"] for call in self.calls() if call["step"] == step]
+
     def state(self) -> dict[str, Any]:
         """The engine's state as it is now."""
         return dict(json.loads((self.folder / "state.json").read_text("utf-8")))
@@ -189,6 +195,10 @@ class StandIn:
     def volume(self) -> Path:
         """The data volume's folder; it exists only once the volume was made."""
         return self.folder / "volume"
+
+    def lose_volume(self) -> None:
+        """As on a computer that never had the data."""
+        shutil.rmtree(self.volume, ignore_errors=True)
 
     def opened(self) -> list[str]:
         """Each page the starter would have opened, and each command run as administrator."""

@@ -34,6 +34,8 @@ from tests.starters import contract
 ENGINE_ERROR = 125
 DB = "db/resume.sqlite"
 LEFT_OUT = (".api_key", "sartor-instance.json")
+#: GNU tar's last line after an error, which says nothing about the error.
+TAR_ENDS = "tar: Exiting with failure status due to previous errors"
 MACHINE_STEPS = ("info", "machine-list", "machine-init", "machine-start")
 
 
@@ -268,6 +270,8 @@ class Engine:
     def copy_out(self, file: str) -> None:
         self.container("sartor-backup")
         shutil.copyfile(self.folder / "backup.tar", file)
+        if self.told_to_fail("empty-copy"):
+            Path(file).write_bytes(b"")
 
     def restore_create(self, image: str) -> None:
         self.need(image)
@@ -285,12 +289,12 @@ class Engine:
         try:
             with tarfile.open(self.folder / "restore.tar") as tar:
                 if f"./{DB}" not in tar.getnames():
-                    raise Refused(f"tar: ./{DB}: Not found in archive", 2)
+                    raise Refused(f"tar: ./{DB}: Not found in archive\n{TAR_ENDS}", 3)
                 shutil.rmtree(self.data)
                 self.data.mkdir()
                 tar.extractall(self.data, filter="data")
         except (OSError, tarfile.TarError) as exc:
-            raise Refused(f"tar: {exc}", 2) from exc
+            raise Refused(f"tar: {exc}\n{TAR_ENDS}", 3) from exc
 
 
 def main(argv: list[str]) -> int:

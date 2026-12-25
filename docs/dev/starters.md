@@ -12,8 +12,8 @@ A **starter** is one script that a person downloads with one pasted line. It set
 engine, the Sartor image, the data volume and the API key, starts the app and opens the browser.
 After that a desktop icon runs it. Everything it does goes through the engine's command line.
 
-**Status:** both starters are written, except for `backup`, `restore` and `update`. Neither is
-published, and nothing here has run on a real engine except where it says so.
+**Status:** both starters are written. Neither is published, and nothing here has run on a real
+engine except where it says so.
 
 ## Names
 
@@ -68,9 +68,9 @@ into a shell: the script's questions would then read the script itself as the an
 | `menu` | the same, then offers the other commands (`menu-ask`) until an empty answer or the window is closed; what the icon runs |
 | `stop` | stops the app and keeps everything |
 | `key` | asks for an API key and saves it, replacing any saved one; ends demo mode |
-| `backup` | makes a backup |
-| `restore <file>` | puts a backup back |
-| `update` | makes a backup, then starts this starter's image in a new container |
+| `backup` | makes a [backup](#backups) |
+| `restore <file>` | puts a backup back, and starts the app |
+| `update` | makes a backup, then starts this starter's image in a new container, the same image too |
 | `help` | lists these |
 
 - When the steps fail under `menu`, the offer still comes, because the icon's window would otherwise close on the message.
@@ -78,6 +78,7 @@ into a shell: the script's questions would then read the script itself as the an
 - `stop` never sets up or starts an engine: when none answers, nothing runs, so it says `not-running`.
 - `key` uses the image that last started the app, and gets the image and the volume if they are not there. If the mode
   changed while the app runs, it does steps 9 to 12 again.
+- `restore` without a file, or anything after another command, is a wrong command.
 
 ## The steps
 
@@ -90,7 +91,8 @@ at the same place, because each step first looks at what is already there.
    someone else made it: `foreign`, and it is not touched.
 4. **Already running, same image, and it answers:** say `running`, open the browser, and finish.
 5. **Different image from last time** (the `image` setting is set and differs): this is an update.
-   Ask `update-ask`. On yes, make a [backup](#backups) with the image that made the data, then go on.
+   Ask `update-ask`. On yes, do step 6 first, so that a failed download stops nothing. Then make a
+   [backup](#backups), if there is a volume, and go on at step 7.
    On no, go on with the old image if it is still there, or else exit with `update-no`. If the old one is
    running and answers, that is step 4.
 6. **Image.** `image-inspect`; if it is absent, say `image-get` and `pull`. With an override, never pull.
@@ -197,25 +199,41 @@ step, so a new key needs no restart. Leaving demo mode does: `SARTOR_DEMO` is se
 everything in the volume except the API key and the running copy's instance file. Backups get
 copied and mailed; the key must not travel with them.
 
-**Making one:** `stop` the app if it runs. `helper-rm`, `backup`, then `copy-out` to a name ending
-in `.partial`, which is renamed only when it is there and not empty, so a half-made file never looks
-like a backup. `helper-rm` again. Start the app again if it was running, also after a failure. Say
-`backup-done` with the full path.
+**Making one:** without a volume, `backup-nothing`. It runs in the image that last started the app,
+or, when that one is gone, in this starter's own: only its tar program is used. Say `backup-start`, and
+`stop` the app if it runs. `helper-rm`, `backup`, then `copy-out` to a name ending in `.partial`,
+which is renamed only when it is there and not empty, so a half-made file never looks like a
+backup. `helper-rm` again. Say `backup-done` with the full path, or `backup-failed`.
+
+The backup command then starts the app again if it was running (steps 9 to 12, with the image it had).
+A failed backup does so too, whatever it was made for, and ends the command. The message comes
+before the start, so that a start that fails cannot hide it.
+
+On macOS and Linux only the person can read the file, and the folder if the starter made it.
 
 **Restoring one:**
 
-1. If the volume exists, ask `restore-ask`. Only the typed word `yes` goes on; anything else is
-   `restore-no`, and nothing has changed.
-2. Make a backup of what is there now. If that fails, stop: nothing has changed.
-3. `stop`, `helper-rm`, `restore-create`, `copy-in`, `restore`, `helper-rm`. The command in
+1. Find the file. A name without a folder is also looked for in the backup folder. Quotes around the
+   name are dropped, and on macOS and Linux a backslash before a character: that is how a
+   terminal writes a file dropped into it. No such file: `restore-missing`.
+2. Steps 2 and 3. If the volume exists, ask `restore-ask`. Only the typed word `yes` goes on;
+   anything else is `restore-no`, and nothing has changed.
+3. Step 6, with this starter's own image, so that an earlier starter with an earlier backup is the
+   way back to an earlier version. Then a backup of what is there now, which stops the app; if that
+   fails, nothing has changed. Without a volume, step 7 instead.
+4. `helper-rm`, `restore-create`, `copy-in`, `restore`, `helper-rm`. The command in
    `restore-create` first reads the file to its end and looks for the database in it. Only then does it
-   empty the volume and unpack, so a damaged or wrong file changes nothing: `restore-bad`.
-4. Say `restore-key`, because the key was not in the backup, and go on from the key step.
+   empty the volume and unpack, so a damaged or wrong file changes nothing: `restore-bad`, and the
+   app starts again if it was running.
+5. If `restore` ends with anything but 0 or 3, the volume may be half filled: `restore-half`, which
+   names the backup made at 3, or the given file when there was none. The app is not started on it.
+6. Say `restore-done`. Unless in demo mode, say `restore-key`, because the key was not in the
+   backup. Go on from the key step.
 
-**Updating** always makes a backup first, and stops if that fails. There is no check for a newer
-version: a person updates by pasting the newer release's line. A starter also cannot tell an older
-version from a newer one, so going back is an update like any other. The database may not open in
-the older app, and the backup is the way out.
+**Updating** always makes a backup first, when there is data, and stops if that fails. There is no
+check for a newer version: a person updates by pasting the newer release's line. A starter also
+cannot tell an older version from a newer one, so going back is an update like any other. The
+database may not open in the older app, and the backup is the way out.
 
 **Privacy.** On many computers the Documents folder is copied to a cloud service (OneDrive, iCloud).
 A backup holds the person's résumé data, so `backup-done` gives the full path and says so.
@@ -248,7 +266,7 @@ folder: an engine can read the colon in `C:\` as the end of a container's name.
 | `helper-rm` | `rm -f sartor-backup sartor-restore` |
 | `backup` | `run --name sartor-backup -v sartor-data:/data:ro {image} tar -C /data --exclude=./.api_key --exclude=./sartor-instance.json -cf /tmp/sartor-backup.tar .` |
 | `copy-out` | `cp sartor-backup:/tmp/sartor-backup.tar {file}` |
-| `restore-create` | `create --name sartor-restore --user 0 -v sartor-data:/data {image} sh -c 'set -e; tar -tf /tmp/sartor-restore.tar ./db/resume.sqlite; find /data -mindepth 1 -delete; tar -C /data --numeric-owner -xpf /tmp/sartor-restore.tar'` |
+| `restore-create` | `create --name sartor-restore --user 0 -v sartor-data:/data {image} sh -c 'set -e; if tar -tf /tmp/sartor-restore.tar ./db/resume.sqlite; then find /data -mindepth 1 -delete; tar -C /data --numeric-owner -xpf /tmp/sartor-restore.tar; else exit 3; fi'` |
 | `copy-in` | `cp {file} sartor-restore:/tmp/sartor-restore.tar` |
 | `restore` | `start -a sartor-restore` |
 
@@ -260,6 +278,7 @@ What the answers mean:
 - `key-check` exits 0 with a key, 1 without. 125 and above is the engine failing, not an answer.
 - `helper-rm` clears a helper that an earlier, interrupted run left. Its exit code is ignored: some
   engines fail when there is nothing to remove.
+- `restore` exits 3 when the file is no backup, before anything was changed.
 - `restore-create` runs as the container's own root so that it can read the copied file whatever its
   permissions, and put back each file's owner.
 
@@ -267,7 +286,8 @@ What the answers mean:
 
 These exact words, in both starters. All plain ASCII: Windows PowerShell 5.1 reads a script without
 a byte-order mark in the computer's old code page. A starter's own file is ASCII for the same reason.
-`{detail}` is the engine's own last line, leaving out one that only points at `--help`. `{engine}` is `Podman`
+`{detail}` is the engine's own last line, leaving out one that only points at `--help` and the ones with which
+`tar` only says that it stops. `{engine}` is `Podman`
 or `Docker`. For an image of ours, `{old}` and `{new}` are its version, and for any other its name. A dash
 means the starter goes on. Anything unforeseen exits 1, and a wrong command exits 2 after the `help` text.
 
@@ -316,6 +336,7 @@ means the starter goes on. Anything unforeseen exits 1, and a wrong command exit
 | `restore-no` | 22 | `Nothing was changed.` |
 | `restore-missing` | 22 | `There is no file {path}` |
 | `restore-bad` | 22 | `The backup could not be restored: {detail}` |
+| `restore-half` | 22 | `The restore stopped partway, so your data here may not be complete: {detail}. Run restore again, with this backup or another: {path}` |
 | `restore-done` | - | `Your data is restored.` |
 | `restore-key` | - | `A backup never holds your API key, so please enter it again.` |
 

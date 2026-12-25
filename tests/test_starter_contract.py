@@ -225,7 +225,8 @@ def test_a_bad_file_changes_nothing(in_a_real_shell, tmp_path, damage):
         with tarfile.open(target, "w") as tar:
             tar.add(tmp_path / "data" / "large.bin", arcname="./large.bin")
     before = sorted(p.as_posix() for p in (tmp_path / "data").rglob("*"))
-    assert in_a_real_shell(_after_image("restore-create")).returncode != 0
+    done = in_a_real_shell(_after_image("restore-create"))
+    assert (done.returncode, b"tar: " in done.stderr) == (3, True)
     assert sorted(p.as_posix() for p in (tmp_path / "data").rglob("*")) == before
 
 

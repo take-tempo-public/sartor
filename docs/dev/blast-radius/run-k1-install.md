@@ -179,3 +179,39 @@ records excluded.
 ## Deferred
 
 - `backup`, `restore`, `update` and the yes to an update: unit `backup`. Until then a yes stops with `backup-failed`.
+
+---
+
+# Unit `backup` (item 145)
+
+## Surface
+
+No gated surface is edited. Shared things are:
+
+- `docs/dev/starters.md`: the rules for a backup, a restore and an update made exact; one call changed (`restore-create` exits
+  3 when the file is no backup, so a starter can tell "nothing changed" from "stopped partway"); one new message,
+  `restore-half`. Its tables are read by tests.
+- `tests/starters/engine.py`: its restore gives the same exit code 3. `tests/starters/scenarios.py`: `LATER_COMMANDS` and
+  `LATER_MESSAGES` go, and the shared tests of the three commands come.
+- Both starters: the three commands, and a yes to an update.
+
+## Enumeration
+
+`git grep -nE "restore-create|restore-bad|LATER_(COMMANDS|MESSAGES)|update-ask|backup-(done|failed|start|nothing)|Backup-Data|back_up"`
+over `*.py`, `*.toml`, `*.yml`, `*.md`, `*.ps1`, `*.sh`.
+
+## Consumers
+
+| Consumer | Decision |
+|---|---|
+| `tests/test_starter_contract.py` | **update**: a bad file must exit 3, with the real `tar` |
+| `tests/starters/contract.py` | no change: it reads whatever rows the page has |
+| `tests/test_starter_windows.py`, `tests/test_starter_unix.py` | the shared tests reach them through `Shared`; each gets what only its system has |
+| `starters/sartor-windows.ps1`, `starters/sartor-unix.sh` | **update**: they carry the page's messages and calls |
+| `tests/image_check.py`, `.github/workflows/ci.yml` | no change: they make no backup |
+| units `startci`, `docs` | they run the tests and describe the commands as they now are |
+
+## Deferred
+
+- The backup and restore commands in a real container: no unit runs them. The attended install on the owner's computer is
+  the first.

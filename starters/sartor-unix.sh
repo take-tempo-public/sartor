@@ -54,7 +54,17 @@ message() {
     not-running) CODE=0 WORDS='Sartor is not running.' ;;
     update-ask) CODE=0 WORDS='Sartor will change from {old} to {new}. Your data is backed up first. Go on? (y/n)' ;;
     update-no) CODE=20 WORDS='Nothing was changed. The earlier Sartor is not on this computer, so it was not started.' ;;
+    backup-start) CODE=0 WORDS='Making a backup. Sartor stops for a moment.' ;;
+    backup-done) CODE=0 WORDS='Your backup is {path}. It holds your resume data but not your API key. If this folder is copied to a cloud service, the backup is too.' ;;
     backup-failed) CODE=21 WORDS='The backup was not made: {detail}' ;;
+    backup-nothing) CODE=21 WORDS='There is no Sartor data on this computer to back up.' ;;
+    restore-ask) CODE=0 WORDS='This replaces all Sartor data on this computer with the backup. A backup of what is here now is made first. Type yes to go on.' ;;
+    restore-no) CODE=22 WORDS='Nothing was changed.' ;;
+    restore-missing) CODE=22 WORDS='There is no file {path}' ;;
+    restore-bad) CODE=22 WORDS='The backup could not be restored: {detail}' ;;
+    restore-half) CODE=22 WORDS='The restore stopped partway, so your data here may not be complete: {detail}. Run restore again, with this backup or another: {path}' ;;
+    restore-done) CODE=0 WORDS='Your data is restored.' ;;
+    restore-key) CODE=0 WORDS='A backup never holds your API key, so please enter it again.' ;;
     *) CODE=1 WORDS=$1 ;;
     esac
 }
@@ -231,6 +241,15 @@ engine() {
     return $STATUS
 }
 
+# engine_in <folder> <arguments>   The same, from inside a folder.
+engine_in() {
+    folder=$1
+    shift
+    OUT=$(cd -- "$folder" && "$ENGINE" "$@" 2>&1 </dev/null)
+    STATUS=$?
+    return $STATUS
+}
+
 # The same, where only standard output is an answer.
 engine_quiet() {
     OUT=$("$ENGINE" "$@" 2>/dev/null </dev/null)
@@ -264,9 +283,11 @@ show_lines() {
     done
 }
 
-# The engine's own last words into DETAIL. Docker ends an error with a line on how to get help.
+# The engine's own last words into DETAIL. Docker ends an error with a line on how to get help, and
+# tar with one that only says that it stops.
 last_words() {
     DETAIL=$(printf '%s\n' "$OUT" | LC_ALL=C tr -d '\r' | LC_ALL=C grep -v -e '--help' |
+        LC_ALL=C grep -v -E '^tar: (Exiting with failure|Error is not recoverable)' |
         LC_ALL=C grep '[^[:space:]]' | tail -n 1 | LC_ALL=C sed 's/^[[:space:]]*//')
     [ -n "$DETAIL" ] || DETAIL="it gave no reason (exit code $STATUS)"
 }
@@ -489,8 +510,10 @@ prepare_image() {
     stop_with image-failed detail "$DETAIL"
 }
 
+has_volume() { engine volume inspect sartor-data; }
+
 prepare_volume() {
-    engine volume inspect sartor-data && return
+    has_volume && return
     engine volume create sartor-data && return
     last_words
     stop_with volume-failed detail "$DETAIL"
@@ -689,18 +712,151 @@ linux_icon() {
         "Exec=sh \"$COPY\" menu" 'Icon=utilities-terminal' 'Terminal=true' 'Categories=Office;'
 }
 
+# --- backups
+
+find_backup_folder() {
+    if [ -n "${SARTOR_STARTER_DOCUMENTS:-}" ]; then
+        documents=$SARTOR_STARTER_DOCUMENTS
+    elif [ "$KIND" = macos ]; then
+        documents=$HOME/Documents
+    else
+        documents=$(xdg-user-dir DOCUMENTS 2>/dev/null) || documents=
+        # It answers with the home folder when there is no such folder.
+        if [ -z "$documents" ] || [ "${documents%/}" = "${HOME%/}" ]; then
+            documents=$HOME/Documents
+        fi
+    fi
+    BACKUPS="$documents/Sartor backups"
+}
+
+remove_helpers() { engine rm -f sartor-backup sartor-restore || :; }
+
+# back_up   Makes a backup and leaves its path in BACKUP, and the app stopped. When it fails, the
+# app runs again if it ran, and the command ends. Needs STATE and WANTED.
+back_up() {
+    from=$SET_IMAGE
+    if [ -z "$from" ] || ! has_image "$from"; then
+        from=$WANTED
+        prepare_image "$from"
+    fi
+    say backup-start
+    RAN=$STATE
+    if make_backup "$from"; then
+        say backup-done path "$BACKUP"
+    else
+        end_as_it_was backup-failed detail "$DETAIL"
+    fi
+}
+
+# end_as_it_was <id> [<field> <value>]...   A command that changed no data and cannot go on: the
+# message, the app again if it ran and is stopped, and the end. Needs RAN, the state it had.
+end_as_it_was() {
+    say "$@"
+    code=$CODE
+    run_again
+    exit "$code"
+}
+
+run_again() {
+    if [ "$RAN" = running ] && [ "$STATE" != running ]; then
+        start_app "${SET_IMAGE:-$WANTED}" keep
+    fi
+}
+
+make_backup() {
+    find_backup_folder
+    # It holds a person's resume data: nobody else on this computer needs to read it.
+    if ! (umask 077 && mkdir -p "$BACKUPS") 2>/dev/null; then
+        DETAIL="the folder $BACKUPS could not be made"
+        return 1
+    fi
+    if [ "$STATE" = running ]; then
+        if ! engine stop sartor; then
+            last_words
+            return 1
+        fi
+        STATE=exited
+    fi
+    remove_helpers
+    copy_data_out "$1" "sartor-backup-$(date +%Y-%m-%d-%H%M%S).tar"
+    made=$?
+    remove_helpers
+    return "$made"
+}
+
+# copy_data_out <image> <name>   A name ending in .partial until the file is whole.
+copy_data_out() {
+    if ! engine run --name sartor-backup -v sartor-data:/data:ro "$1" tar -C /data \
+        --exclude=./.api_key --exclude=./sartor-instance.json -cf /tmp/sartor-backup.tar . ||
+        ! engine_in "$BACKUPS" cp sartor-backup:/tmp/sartor-backup.tar "./$2.partial"; then
+        last_words
+        rm -f "$BACKUPS/$2.partial"
+        return 1
+    fi
+    BACKUP=$BACKUPS/$2
+    if ! [ -s "$BACKUP.partial" ] || ! chmod 600 "$BACKUP.partial" ||
+        ! mv -f "$BACKUP.partial" "$BACKUP"; then
+        rm -f "$BACKUP.partial"
+        DETAIL="no whole file arrived in $BACKUPS"
+        return 1
+    fi 2>/dev/null
+}
+
+# find_backup <name>   The file a person means, into FILE. A file dropped into a terminal comes in
+# quotes, or on a Mac with a backslash before each space.
+find_backup() {
+    named=$1
+    case $named in
+    \"*\" | \'*\')
+        named=${named#?}
+        named=${named%?}
+        ;;
+    esac
+    find_backup_folder
+    plain=$(printf '%s\n' "$named" | LC_ALL=C sed 's/\\\(.\)/\1/g')
+    for FILE in "$named" "$plain" "$BACKUPS/$named"; do
+        if [ -f "$FILE" ]; then
+            case $FILE in
+            */*) ;;
+            *) FILE=./$FILE ;;
+            esac
+            return
+        fi
+    done
+    stop_with restore-missing path "$named"
+}
+
+# put_back <image> <file>   0 when the data is back, 1 when nothing was changed, 2 when it stopped
+# partway or may have.
+put_back() {
+    remove_helpers
+    put=1
+    if engine create --name sartor-restore --user 0 -v sartor-data:/data "$1" sh -c \
+        'set -e; if tar -tf /tmp/sartor-restore.tar ./db/resume.sqlite; then find /data -mindepth 1 -delete; tar -C /data --numeric-owner -xpf /tmp/sartor-restore.tar; else exit 3; fi' &&
+        engine_in "${2%/*}/" cp "./${2##*/}" sartor-restore:/tmp/sartor-restore.tar; then
+        engine start -a sartor-restore
+        case $STATUS in
+        0) put=0 ;;
+        3) ;;
+        *) put=2 ;;
+        esac
+    fi
+    last_words
+    remove_helpers
+    return "$put"
+}
+
 # --- the commands
 
-# Unit `backup` of run k1-install makes this one. Until then nothing may go on as if it had.
-back_up() {
-    stop_with backup-failed detail 'this starter cannot make backups yet'
+check_floor() {
+    if [ "$KIND" = macos ] && ! at_least "$SYSTEM_VERSION" 13 0; then
+        stop_with floor floor 'macOS 13' found "macOS $SYSTEM_VERSION"
+    fi
 }
 
 do_start() {
     need_web
-    if [ "$KIND" = macos ] && ! at_least "$SYSTEM_VERSION" 13 0; then
-        stop_with floor floor 'macOS 13' found "macOS $SYSTEM_VERSION"
-    fi
+    check_floor
     find_wanted_image
     image=$WANTED keep=
     prepare_engine
@@ -708,7 +864,8 @@ do_start() {
     if [ -n "$SET_IMAGE" ] && [ "$SET_IMAGE" != "$image" ]; then
         say update-ask old "${SET_IMAGE#"$REPOSITORY:"}" new "${image#"$REPOSITORY:"}"
         if read_yes; then
-            back_up
+            update_app
+            return
         elif has_image "$SET_IMAGE"; then
             image=$SET_IMAGE keep=keep
         else
@@ -724,6 +881,64 @@ do_start() {
     prepare_volume
     prepare_key "$image"
     start_app "$image" "$keep"
+}
+
+# The image comes first, so that a download that fails stops nothing.
+update_app() {
+    prepare_image "$WANTED"
+    if has_volume; then back_up; else prepare_volume; fi
+    prepare_key "$WANTED"
+    start_app "$WANTED"
+}
+
+do_update() {
+    need_web
+    check_floor
+    find_wanted_image
+    prepare_engine
+    look_at_app
+    update_app
+}
+
+do_backup() {
+    need_web
+    find_wanted_image
+    prepare_engine
+    look_at_app
+    has_volume || stop_with backup-nothing
+    back_up
+    run_again
+}
+
+# do_restore <file>
+do_restore() {
+    need_web
+    find_backup "$1"
+    find_wanted_image
+    prepare_engine
+    look_at_app
+    safe=$FILE RAN=$STATE
+    if has_volume; then
+        say restore-ask
+        read_answer
+        [ "$ANSWER" = yes ] || stop_with restore-no
+        prepare_image "$WANTED"
+        back_up
+        safe=$BACKUP
+    else
+        prepare_image "$WANTED"
+        prepare_volume
+    fi
+    put_back "$WANTED" "$FILE"
+    case $? in
+    0) ;;
+    1) end_as_it_was restore-bad detail "$DETAIL" ;;
+    *) stop_with restore-half detail "$DETAIL" path "$safe" ;;
+    esac
+    say restore-done
+    [ "$SET_MODE" = demo ] || say restore-key
+    prepare_key "$WANTED"
+    start_app "$WANTED"
 }
 
 do_stop() {
@@ -760,23 +975,38 @@ do_key() {
 }
 
 # What the menu offers, and the help's lines. The two change together.
-OFFERED='stop, key, help'
+OFFERED='stop, key, backup, restore, update, help'
 do_help() {
     printf '%s\n' 'With no command, this starts Sartor and opens it in your browser. The commands:' \
         '  menu     start Sartor, then offer the other commands (what the icon runs)' \
         '  stop     stop Sartor and keep everything' \
         '  key      enter an API key, in place of any saved one' \
+        '  backup   save a copy of your data in your Documents folder' \
+        '  restore  put a backup back: type restore, a space, and the name of the file' \
+        '  update   make a backup, then start this version of Sartor anew' \
         '  help     show this list'
 }
 
-# A subshell: `exit` ends this command and not the menu, and one that failed halfway leaves nothing
-# behind for the next.
+# run_command <line>   A command, and for `restore` the file after it. A subshell: `exit` ends this
+# command and not the menu, and one that failed halfway leaves nothing behind for the next.
 run_command() (
     read_settings
-    case $1 in
+    word=${1%%[[:space:]]*}
+    rest=${1#"$word"}
+    rest=${rest#"${rest%%[![:space:]]*}"}
+    # Only `restore` has a file after it, and it always has.
+    case $word/$rest in
+    restore/) word=wrong ;;
+    restore/* | */) ;;
+    *) word=wrong ;;
+    esac
+    case $word in
     '') do_start ;;
     stop) do_stop ;;
     key) do_key ;;
+    backup) do_backup ;;
+    restore) do_restore "$rest" ;;
+    update) do_update ;;
     help) do_help ;;
     *)
         do_help
@@ -804,7 +1034,7 @@ main() {
     find_home
     case ${1:-} in
     menu) run_menu ;;
-    *) run_command "${1:-}" ;;
+    *) run_command "$*" ;;
     esac
 }
 

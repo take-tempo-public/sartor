@@ -50,7 +50,17 @@ $Messages = @{
     'not-running' = @(0, 'Sartor is not running.')
     'update-ask' = @(0, 'Sartor will change from {old} to {new}. Your data is backed up first. Go on? (y/n)')
     'update-no' = @(20, 'Nothing was changed. The earlier Sartor is not on this computer, so it was not started.')
+    'backup-start' = @(0, 'Making a backup. Sartor stops for a moment.')
+    'backup-done' = @(0, 'Your backup is {path}. It holds your resume data but not your API key. If this folder is copied to a cloud service, the backup is too.')
     'backup-failed' = @(21, 'The backup was not made: {detail}')
+    'backup-nothing' = @(21, 'There is no Sartor data on this computer to back up.')
+    'restore-ask' = @(0, 'This replaces all Sartor data on this computer with the backup. A backup of what is here now is made first. Type yes to go on.')
+    'restore-no' = @(22, 'Nothing was changed.')
+    'restore-missing' = @(22, 'There is no file {path}')
+    'restore-bad' = @(22, 'The backup could not be restored: {detail}')
+    'restore-half' = @(22, 'The restore stopped partway, so your data here may not be complete: {detail}. Run restore again, with this backup or another: {path}')
+    'restore-done' = @(0, 'Your data is restored.')
+    'restore-key' = @(0, 'A backup never holds your API key, so please enter it again.')
 }
 
 # --- output and answers
@@ -64,6 +74,11 @@ function Show-Message([string]$Id, [hashtable]$Fields = @{}) {
 # Ends the command: the message, then its exit code. Invoke-Starter catches it.
 function Stop-Starter([string]$Id, [hashtable]$Fields = @{}) {
     Show-Message $Id $Fields
+    Exit-Starter $Id
+}
+
+# The same, for a message that was already shown.
+function Exit-Starter([string]$Id) {
     $script:StopCode = $Messages[$Id][0]
     throw (New-Object System.OperationCanceledException $Id)
 }
@@ -160,8 +175,10 @@ function Invoke-Engine([string[]]$Arguments, [switch]$Show, [string]$Text) {
     if ($Text) { $Text | & $Engine @Arguments 2>&1 | ForEach-Object $keep }
     else { & $Engine @Arguments 2>&1 | ForEach-Object $keep }
     $code = $LASTEXITCODE
-    # Docker ends an error with a line that only says how to get help.
-    $said = @($lines | Where-Object { $_.Trim() -and $_ -notmatch '--help' })
+    # Docker ends an error with a line that only says how to get help, and tar with one that only
+    # says that it stops.
+    $noise = '--help|^tar: (Exiting with failure|Error is not recoverable)'
+    $said = @($lines | Where-Object { $_.Trim() -and $_ -notmatch $noise })
     $last = "it gave no reason (exit code $code)"
     if ($said.Count) { $last = $said[-1].Trim() }
     return [pscustomobject]@{ Code = $code; Out = ($out -join "`n"); All = ($lines -join "`n"); Last = $last }
@@ -323,8 +340,10 @@ function Initialize-Image([string]$Image) {
     if ($got.Code -ne 0) { Stop-Starter 'image-failed' @{ detail = $got.Last } }
 }
 
+function Test-Volume { return (Invoke-Engine 'volume', 'inspect', 'sartor-data').Code -eq 0 }
+
 function Initialize-Volume {
-    if ((Invoke-Engine 'volume', 'inspect', 'sartor-data').Code -eq 0) { return }
+    if (Test-Volume) { return }
     $made = Invoke-Engine 'volume', 'create', 'sartor-data'
     if ($made.Code -ne 0) { Stop-Starter 'volume-failed' @{ detail = $made.Last } }
 }
@@ -456,17 +475,126 @@ function Save-Copy([bool]$KeepCopy) {
     } catch { Show-Message 'icon-failed' @{ detail = $_.Exception.Message } }
 }
 
-# --- the commands
+# --- backups
 
-# Unit `backup` of run k1-install makes this one. Until then nothing may go on as if it had.
-function Backup-Data {
-    Stop-Starter 'backup-failed' @{ detail = 'this starter cannot make backups yet' }
+function Get-BackupFolder {
+    $own = [Environment]::GetFolderPath('MyDocuments')
+    return Join-Path (Get-Folder $env:SARTOR_STARTER_DOCUMENTS $own) 'Sartor backups'
 }
 
-function Invoke-Start {
+function Remove-Helpers { [void](Invoke-Engine 'rm', '-f', 'sartor-backup', 'sartor-restore') }
+
+# One engine call that names a file of this computer, made from inside its folder.
+function Invoke-EngineIn([string]$Folder, [string[]]$Arguments) {
+    Push-Location -LiteralPath $Folder -ErrorAction Stop
+    try { return Invoke-Engine $Arguments } finally { Pop-Location }
+}
+
+# Makes a backup and gives back its path. It leaves the app stopped. When it fails, the app runs
+# again if it ran, and the command ends.
+function Backup-Data([string]$State) {
+    $image = $Settings.image
+    if (-not $image -or -not (Test-Image $image)) {
+        $image = Get-WantedImage
+        Initialize-Image $image
+    }
+    Show-Message 'backup-start'
+    $left = $State
+    try {
+        $folder = Get-BackupFolder
+        [void][IO.Directory]::CreateDirectory($folder)
+        if ($State -eq 'running') {
+            $stopped = Invoke-Engine 'stop', 'sartor'
+            if ($stopped.Code -ne 0) { throw $stopped.Last }
+            $left = 'exited'
+        }
+        Remove-Helpers
+        try { $path = Copy-DataOut $image $folder } finally { Remove-Helpers }
+    } catch { Stop-AsItWas 'backup-failed' @{ detail = $_.Exception.Message } $State $left }
+    Show-Message 'backup-done' @{ path = $path }
+    return $path
+}
+
+# The name ends in .partial until the file is whole.
+function Copy-DataOut([string]$Image, [string]$Folder) {
+    $name = 'sartor-backup-{0}.tar' -f [DateTime]::Now.ToString('yyyy-MM-dd-HHmmss', [Globalization.CultureInfo]::InvariantCulture)
+    $path = Join-Path $Folder $name
+    $made = Invoke-Engine 'run', '--name', 'sartor-backup', '-v', 'sartor-data:/data:ro', $Image, 'tar', '-C', '/data',
+        '--exclude=./.api_key', '--exclude=./sartor-instance.json', '-cf', '/tmp/sartor-backup.tar', '.'
+    if ($made.Code -ne 0) { throw $made.Last }
+    try {
+        $copied = Invoke-EngineIn $Folder 'cp', 'sartor-backup:/tmp/sartor-backup.tar', "./$name.partial"
+        if ($copied.Code -ne 0) { throw $copied.Last }
+        $file = New-Object IO.FileInfo "$path.partial"
+        if (-not $file.Exists -or $file.Length -eq 0) { throw "no whole file arrived in $Folder" }
+        $file.MoveTo($path)
+    } finally {
+        Remove-Item -LiteralPath "$path.partial" -Force -ErrorAction SilentlyContinue
+    }
+    return $path
+}
+
+# A command that changed no data and cannot go on: the message, the app again if it ran and is
+# stopped, and the end.
+function Stop-AsItWas([string]$Id, [hashtable]$Fields, [string]$Before, [string]$Now) {
+    Show-Message $Id $Fields
+    Restart-App $Before $Now
+    Exit-Starter $Id
+}
+
+function Restart-App([string]$Before, [string]$Now) {
+    if ($Before -ne 'running' -or $Now -eq 'running') { return }
+    $image = $Settings.image
+    if (-not $image) { $image = Get-WantedImage }
+    Start-App $image $Now $true
+}
+
+# The file a person means. One dropped into a console window comes in quotes.
+function Find-Backup([string]$Name) {
+    $Name = $Name.Trim('"', "'", ' ')
+    $places = @($Name)
+    if ($Name -notmatch '[\\/:]') { $places += Join-Path (Get-BackupFolder) $Name }
+    foreach ($place in $places) {
+        # A name that Windows does not allow is an error here, and no file.
+        try {
+            if (Test-Path -LiteralPath $place -PathType Leaf -ErrorAction Stop) {
+                return (Get-Item -LiteralPath $place -Force -ErrorAction Stop)
+            }
+        } catch { }
+    }
+    Stop-Starter 'restore-missing' @{ path = $Name }
+}
+
+# Puts the data back from the file. Says how it went: 'done', 'unchanged', or 'half' when it stopped
+# partway or may have. $script:Down is the engine's last words.
+function Restore-Data([string]$Image, [IO.FileInfo]$File) {
+    $command = 'set -e; if tar -tf /tmp/sartor-restore.tar ./db/resume.sqlite; then find /data -mindepth 1 -delete; tar -C /data --numeric-owner -xpf /tmp/sartor-restore.tar; else exit 3; fi'
+    Remove-Helpers
+    try {
+        $step = Invoke-Engine 'create', '--name', 'sartor-restore', '--user', '0', '-v', 'sartor-data:/data', $Image, 'sh', '-c', $command
+        if ($step.Code -eq 0) {
+            $step = Invoke-EngineIn $File.DirectoryName 'cp', "./$($File.Name)", 'sartor-restore:/tmp/sartor-restore.tar'
+        }
+        $script:Down = $step.Last
+        if ($step.Code -ne 0) { return 'unchanged' }
+        $step = Invoke-Engine 'start', '-a', 'sartor-restore'
+        $script:Down = $step.Last
+        if ($step.Code -eq 0) { return 'done' }
+        if ($step.Code -eq 3) { return 'unchanged' }
+        return 'half'
+    } finally { Remove-Helpers }
+}
+
+# --- the commands
+
+function Assert-Floor {
     if ($SystemVersion.Major -lt 10) {
         Stop-Starter 'floor' @{ floor = 'Windows 10'; found = "Windows version $SystemVersion" }
     }
+}
+
+function Invoke-Start {
+    Assert-Floor
     $image = Get-WantedImage
     Initialize-Engine
     $state = Get-AppState
@@ -474,8 +602,10 @@ function Invoke-Start {
     if ($Settings.image -and $Settings.image -cne $image) {
         $change = @{ old = (Get-ImageLabel $Settings.image); new = (Get-ImageLabel $image) }
         Show-Message 'update-ask' $change
-        if (Read-Yes) { Backup-Data }
-        elseif (Test-Image $Settings.image) {
+        if (Read-Yes) {
+            Update-App $image $state
+            return
+        } elseif (Test-Image $Settings.image) {
             $image = $Settings.image
             $declined = $true
         } else { Stop-Starter 'update-no' }
@@ -489,6 +619,59 @@ function Invoke-Start {
     Initialize-Volume
     Initialize-Key $image
     Start-App $image $state $declined
+}
+
+# The image comes first, so that a download that fails stops nothing.
+function Update-App([string]$Image, [string]$State) {
+    Initialize-Image $Image
+    if (Test-Volume) {
+        [void](Backup-Data $State)
+        if ($State) { $State = 'exited' }
+    } else { Initialize-Volume }
+    Initialize-Key $Image
+    Start-App $Image $State
+}
+
+function Invoke-Update {
+    Assert-Floor
+    $image = Get-WantedImage
+    Initialize-Engine
+    Update-App $image (Get-AppState)
+}
+
+function Invoke-Backup {
+    [void](Get-WantedImage)
+    Initialize-Engine
+    $state = Get-AppState
+    if (-not (Test-Volume)) { Stop-Starter 'backup-nothing' }
+    [void](Backup-Data $state)
+    Restart-App $state 'exited'
+}
+
+function Invoke-Restore([string]$Name) {
+    $file = Find-Backup $Name
+    $image = Get-WantedImage
+    Initialize-Engine
+    $before = Get-AppState
+    $state = $before
+    $safe = $file.FullName
+    if (Test-Volume) {
+        Show-Message 'restore-ask'
+        if ((Read-Answer) -cne 'yes') { Stop-Starter 'restore-no' }
+        Initialize-Image $image
+        $safe = Backup-Data $before
+        if ($state) { $state = 'exited' }
+    } else {
+        Initialize-Image $image
+        Initialize-Volume
+    }
+    $how = Restore-Data $image $file
+    if ($how -eq 'half') { Stop-Starter 'restore-half' @{ detail = $Down; path = $safe } }
+    if ($how -ne 'done') { Stop-AsItWas 'restore-bad' @{ detail = $Down } $before $state }
+    Show-Message 'restore-done'
+    if ($Settings.mode -ne 'demo') { Show-Message 'restore-key' }
+    Initialize-Key $image
+    Start-App $image $state
 }
 
 function Invoke-Stop {
@@ -521,6 +704,9 @@ $Commands = [ordered]@{
     'menu' = 'start Sartor, then offer the other commands (what the icon runs)'
     'stop' = 'stop Sartor and keep everything'
     'key' = 'enter an API key, in place of any saved one'
+    'backup' = 'save a copy of your data in your Documents folder'
+    'restore' = 'put a backup back: type restore, a space, and the name of the file'
+    'update' = 'make a backup, then start this version of Sartor anew'
     'help' = 'show this list'
 }
 
@@ -529,16 +715,23 @@ function Show-Help {
     foreach ($name in $Commands.Keys) { Write-Host ('  {0,-9}{1}' -f $name, $Commands[$name]) }
 }
 
-# Runs one command and gives back its exit code. Every message has been printed by then.
-function Invoke-Starter([string]$Name) {
+# Runs one command, given with the file after it for `restore`, and gives back its exit code. Every
+# message has been printed by then.
+function Invoke-Starter([string]$Line) {
+    $word, $rest = $Line.Trim() -split '\s+', 2
+    # Only `restore` has a file after it, and it always has.
+    if ([bool]$rest -ne ($word -ceq 'restore')) { $word = 'wrong' }
     $script:StopCode = 1
     # Fresh for each command, so that one that failed halfway leaves nothing behind for the next.
     $script:Settings = Read-Settings
     try {
-        switch -CaseSensitive ($Name) {
+        switch -CaseSensitive ($word) {
             '' { Invoke-Start }
             'stop' { Invoke-Stop }
             'key' { Invoke-Key }
+            'backup' { Invoke-Backup }
+            'restore' { Invoke-Restore $rest }
+            'update' { Invoke-Update }
             'help' { Show-Help }
             default {
                 Show-Help
@@ -583,4 +776,5 @@ if ($env:SARTOR_STARTER_SYSTEM) {
 }
 
 if ($Command -ceq 'menu') { exit (Invoke-Menu) }
-exit (Invoke-Starter $Command)
+# A path with a space, given without quotes, comes in parts.
+exit (Invoke-Starter ((@($Command, $File) + $args) -join ' '))

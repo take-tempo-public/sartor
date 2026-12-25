@@ -184,6 +184,40 @@ class TestTheEngine:
         assert starter.engine.steps() == []
 
 
+class TestBackups:
+    def test_a_file_dropped_into_a_macs_terminal(self, starter):
+        """It comes with a backslash before each space and quote."""
+        starter.with_data("one")
+        folder = starter.engine.root / "it's a folder"
+        folder.mkdir()
+        file = folder / "no backup.tar"
+        file.write_bytes(b"x")
+        dropped = re.sub(r"([ '])", r"\\\1", file.as_posix())
+        assert "it\\'s\\ a\\ folder/no\\ backup.tar" in dropped
+        done = starter.run("restore", dropped, answers="yes\n")
+        ended(done, "restore-bad")
+        assert starter.engine.called("copy-in")[0][1] == "./no backup.tar"
+
+    def test_a_linux_without_a_documents_folder(self, starter, tmp_path):
+        """`xdg-user-dir` answers with the home folder there."""
+        starter.with_data("one")
+        person = tmp_path / "person"
+        person.mkdir()
+        ask = starter.engine.path / "xdg-user-dir"
+        ask.write_text('#!/bin/sh\necho "$HOME"\n', "ascii", newline="\n")
+        ask.chmod(0o755)
+        done = starter.run(
+            "backup",
+            SARTOR_STARTER_SYSTEM=UBUNTU,
+            SARTOR_STARTER_DOCUMENTS="",
+            HOME=person.as_posix(),
+        )
+        assert done.returncode == 0, done.stdout
+        (made,) = (person / "Documents" / "Sartor backups").iterdir()
+        if os.name != "nt":
+            assert made.stat().st_mode & 0o777 == 0o600
+
+
 class TestTheIcon:
     def test_a_macs_icon_runs_the_saved_copy(self, starter, tmp_path):
         """Run for real, from a folder whose name needs care."""
