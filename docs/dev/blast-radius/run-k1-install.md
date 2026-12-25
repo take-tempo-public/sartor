@@ -46,3 +46,33 @@ excluded; `rg -l "Dockerfile|dockerignore"` over `tests scripts .github docs/wik
 
 - The architecture and wiki pages that name the index build: `closeout` runs the wiki pass for the branch.
 - A wheel install has no list and no git, so its text-search tier still returns nothing. Unit `recall` covers the image.
+
+---
+
+# Unit `imagecheck` (item 145)
+
+## Surface
+
+A new job, `image-check`, in `.github/workflows/ci.yml`, and three new files under `tests/`. No gated surface is edited.
+The workflow file is the shared thing here: it is edited because its jobs are read by tests and by `scripts/ci_wait.py`.
+
+## Enumeration
+
+`rg -l "ci\.yml|workflows"` over `tests scripts docs .github`, records excluded; `rg "wheel-smoke|Wheel build"` over
+the tree, because that job is the pattern this one follows.
+
+## Consumers
+
+| Consumer | Decision |
+|---|---|
+| `tests/test_enforcement_coverage.py` (cuts the file between `quality:` and `wheel-smoke:`) | no change: the new job goes after `wheel-smoke` |
+| `tests/test_ci_workflow_timeouts.py` | no change: it reads the `ux` job only |
+| `scripts/ci_wait.py` and its drift test | no change: they read the trigger's base branch and branch protection, not the job list. The new job is advisory until the owner makes it required |
+| `tests/test_egress_allowlist.py` | no change: the check speaks HTTP to the container on 127.0.0.1, and `tests/` is outside its scan. That is also the right home: the check is a test and must ship in neither the wheel nor the image |
+| `tests/test_wheel_install.py`, `tests/test_release_workflows.py` | no change: they read other jobs |
+| `blueprints/assistant.py` `_build_sources`, `recall` types, `parser.py` | no change: the probe calls them inside the image, so renaming one turns the job red |
+
+## Deferred
+
+- The job's name in branch protection: the owner's step ("Image now, starters later").
+- arm64: `docker.yml` builds it, this job does not.

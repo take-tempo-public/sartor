@@ -194,3 +194,10 @@ the copied files itself and stops the build when no index comes out. The text-se
 when there is no git checkout. Seen in a plain folder with no git on the path, holding what the image ships; not yet
 seen in a container, which is unit `imagecheck`'s job. Tests: `tests/test_shipped_files_search.py`. A wheel install
 still has neither.
+
+### 2026-12-25 -- a CI job builds and checks the image (run `k1-install`, unit `imagecheck`)
+
+Point 6 of the scope above. The job `Container image: build, start, PDF, data` in `ci.yml` builds the image for amd64 on
+every pull request, checks what is in it, starts it, makes a PDF and checks that the data survives a new container
+(`tests/image_check.py`). It becomes a required check when the owner adds that name to branch protection. Not covered:
+arm64, Podman, and an update from an older image.
