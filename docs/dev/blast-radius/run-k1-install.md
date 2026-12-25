@@ -144,3 +144,38 @@ the tree, because that job is the pattern this one follows.
 ## Deferred
 
 - `backup`, `restore`, `update` and the yes to an update: unit `backup`. Until then a yes stops with `backup-failed`.
+
+---
+
+# Unit `startunix` (item 145)
+
+## Surface
+
+No gated surface is edited. Three shared things are:
+
+- `starters/sartor-unix.sh`, a new file. `*.sh` has its line-ending rule, and `starters` is already on the wiki list.
+- `docs/dev/starters.md`: a section on the icon, and three rules made exact. No row of a table that tests read changes.
+- `tests/starters/`: the tests both starters share move from `tests/test_starter_windows.py` to `scenarios.py`, and
+  `harness.py` gains `posix_shell()`, which was `_sh()` in `tests/test_starter_contract.py`.
+
+## Enumeration
+
+`git grep -nE "starters|test_starter|LATER_COMMANDS|LATER_MESSAGES|StandIn"` over `*.py`, `*.toml`, `*.yml`, `*.md`,
+records excluded.
+
+## Consumers
+
+| Consumer | Decision |
+|---|---|
+| `tests/test_starter_windows.py` | **update**: it runs the moved tests through `Shared`; the names are compared in the entry |
+| `tests/test_starter_contract.py` | **update**: it takes `posix_shell()` from the harness, and so runs its calls under `dash` here |
+| `tests/conftest.py` | **update**: one line, so that a failed assert in the moved tests shows its values |
+| `tests/test_tree_walk_gate.py` | no change: no new recursive walk |
+| `tests/starters/contract.py` | no change: it reads three tables by their headings, which stay |
+| unit `backup` | empties `LATER_COMMANDS` and `LATER_MESSAGES`, now in `tests/starters/scenarios.py`, once for both starters |
+| unit `startci` | runs `tests/test_starter_unix.py` on macOS and Linux, with `curl` and `wget` present on Linux |
+| the wheel and the image | no change: as for the Windows starter |
+
+## Deferred
+
+- `backup`, `restore`, `update` and the yes to an update: unit `backup`. Until then a yes stops with `backup-failed`.

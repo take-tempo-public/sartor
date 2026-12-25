@@ -18,6 +18,7 @@ import itertools
 import json
 import os
 import re
+import shutil
 import socket
 import sys
 from pathlib import Path
@@ -34,6 +35,16 @@ _TRAP = "import sys; open(sys.argv[1], 'a').write('called '); sys.exit(97)"
 #: `fail()` takes these besides the page's steps.
 APP_EXITS = "app-exits"
 HEALTHZ = "healthz"
+
+
+def posix_shell() -> str | None:
+    """A POSIX shell. On Windows, `dash` or else `sh` beside Git, never WSL's."""
+    if os.name != "nt":
+        return shutil.which("sh")
+    git = shutil.which("git")
+    folders = [p / "usr" / "bin" for p in Path(git).resolve().parents] if git else []
+    found = [folder / name for folder in folders for name in ("dash.exe", "sh.exe")]
+    return next((str(p) for p in found if p.is_file()), None)
 
 
 _blocks = itertools.count()
@@ -143,9 +154,12 @@ class StandIn:
         path = next((kept.pop(k) for k in list(kept) if k.upper() == "PATH"), "")
         program = self.cmd_program if shell == "powershell" else self.sh_program
         chosen = program.as_posix() if engine is None else engine
+        # Git's own tools go before Windows' `sort` and `find`, which are other programs.
+        git_sh = posix_shell() if shell == "sh" and os.name == "nt" else None
+        tools = [str(Path(git_sh).parent)] if git_sh else []
         return {
             **kept,
-            "PATH": os.pathsep.join([str(self.path), path]),
+            "PATH": os.pathsep.join([str(self.path), *tools, path]),
             **({"SARTOR_STARTER_ENGINE": chosen} if chosen else {}),
             "SARTOR_STARTER_HOME": self.home.as_posix(),
             "SARTOR_STARTER_DOCUMENTS": self.documents.as_posix(),

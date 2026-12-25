@@ -213,3 +213,10 @@ in `docs/dev/diagnosis/run-k1-install/contract.md`.
 
 `starters/sartor-windows.ps1` does every step of the contract page except back up, restore and update (unit `backup`). Its
 tests run under Windows PowerShell 5.1 with the stand-in engine. It has not run with a real engine.
+
+### 2026-12-25 -- the macOS and Linux starter (run `k1-install`, unit `startunix`)
+
+`starters/sartor-unix.sh`, one POSIX shell script, does every step of the contract page except back up, restore and update
+(unit `backup`). The tests both starters share are now one set, `tests/starters/scenarios.py`. It has run only under the
+two shells that come with Git for Windows, with the stand-in engine: no Mac, no Linux computer, no real engine. CI's jobs
+(unit `startci`) are the first real macOS and Linux.

@@ -12,7 +12,7 @@ A **starter** is one script that a person downloads with one pasted line. It set
 engine, the Sartor image, the data volume and the API key, starts the app and opens the browser.
 After that a desktop icon runs it. Everything it does goes through the engine's command line.
 
-**Status:** the Windows starter is written, except for `backup`, `restore` and `update`. No starter is
+**Status:** both starters are written, except for `backup`, `restore` and `update`. Neither is
 published, and nothing here has run on a real engine except where it says so.
 
 ## Names
@@ -84,7 +84,7 @@ into a shell: the script's questions would then read the script itself as the an
 In this order. A step that fails prints its message and exits; running the starter again picks up
 at the same place, because each step first looks at what is already there.
 
-1. **System floor.** Below macOS 13 or Windows 10: `floor`.
+1. **System floor.** Below macOS 13 or Windows 10: `floor`. Linux has none.
 2. **Engine.** See [the engine rule](#the-engine).
 3. **Our container.** `container-inspect`. If a container named `sartor` exists without the label,
    someone else made it: `foreign`, and it is not touched.
@@ -107,6 +107,7 @@ at the same place, because each step first looks at what is already there.
 12. **Settings, icon, browser.** Write the settings, save the starter's copy, make the icon if there
     is none, open `http://localhost:<port>`, and say `ready`. After a no at step 5, keep the copy that is there:
     it goes with the image that runs. An icon that cannot be made is `icon-failed`, and the start goes on.
+    See [the icon](#the-icon).
 
 ## The engine
 
@@ -149,6 +150,20 @@ and the [6.0.0 release notes](https://github.com/containers/podman/releases/tag/
   brings the `podman` command; the engine is inside the virtual machine, which `machine-init`
   downloads from `quay.io`. That is why those two steps are the starter's own. The starter does not
   point at Podman Desktop, which on a tester's Mac had left no engine (item 100).
+
+- **On Linux the starter shows each `sudo` command, then runs it in the same window**, so that the
+  password and any question of the package manager work as usual. After the last one it looks for the
+  engine on the `PATH` and goes on. A command that fails is `engine-failed`, with its exit code.
+
+## The icon
+
+- **Windows:** a shortcut on the desktop, `Sartor.lnk`.
+- **macOS:** a file on the desktop that Terminal runs, `Sartor.command`.
+- **Linux:** `sartor.desktop`, on the desktop and in the menu of programs
+  (`${XDG_DATA_HOME:-~/.local/share}/applications`), because many Linux desktops show no icons on the
+  desktop. GNOME also wants the one on the desktop marked as trusted, which the starter tries.
+
+Each runs the saved copy with `menu`, in a window of its own.
 
 ## The port
 
@@ -313,13 +328,16 @@ and change no rule above.
 
 | Variable | Effect |
 |---|---|
-| `SARTOR_STARTER_ENGINE` | the engine program to use, with no search; `none` means none is found |
+| `SARTOR_STARTER_ENGINE` | the engine program to use, with no search; `none` means none is found, until a package manager has run |
 | `SARTOR_STARTER_SYSTEM` | the system and version to report, such as `macos-arm64 12.7`, `windows-amd64 10.0.19045`, `ubuntu-amd64 24.04` |
 | `SARTOR_STARTER_HOME` | the settings folder |
 | `SARTOR_STARTER_DOCUMENTS` | the Documents folder |
-| `SARTOR_STARTER_DESKTOP` | the folder the icon goes in |
+| `SARTOR_STARTER_DESKTOP` | the folder the icon goes in, and the only one |
 | `SARTOR_STARTER_OPEN` | a file: each page that would be opened, and each command that would be run as administrator, is added to it as a line, and nothing is opened or run |
 | `SARTOR_STARTER_WAIT` | the seconds to wait in step 11 |
+
+The macOS and Linux starter asks the app whether it is ready with `curl`, or with `wget` where there is
+no `curl`. With neither it says so and exits 1.
 
 When standard input is not a terminal, every answer, the key included, is read from it, one line
 each. The end of the input counts as an empty answer.

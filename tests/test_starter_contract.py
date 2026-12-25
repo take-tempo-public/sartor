@@ -25,7 +25,7 @@ import pytest
 import instance
 import save_key
 from tests.starters import contract
-from tests.starters.harness import APP_EXITS, HEALTHZ, SECRET, StandIn
+from tests.starters.harness import APP_EXITS, HEALTHZ, SECRET, StandIn, posix_shell
 
 IMAGE = "ghcr.io/take-tempo-public/sartor:1.1.0-alpha.1"
 SHELL = "powershell" if os.name == "nt" else "sh"
@@ -110,20 +110,9 @@ def _powershell() -> str | None:
     return shutil.which("powershell") if os.name == "nt" else None
 
 
-def _sh() -> str | None:
-    """A POSIX `sh`. On Windows, the one beside Git, never WSL's."""
-    if os.name != "nt":
-        return shutil.which("sh")
-    git = shutil.which("git")
-    if git is None:
-        return None
-    found = [p / "usr" / "bin" / "sh.exe" for p in Path(git).resolve().parents]
-    return next((str(p) for p in found if p.is_file()), None)
-
-
 @pytest.mark.parametrize("shell", ["powershell", "sh"])
 def test_every_call_reaches_a_program_as_the_page_writes_it(engine, tmp_path, shell):
-    program = _powershell() if shell == "powershell" else _sh()
+    program = _powershell() if shell == "powershell" else posix_shell()
     if program is None:
         pytest.skip(f"no {shell} on this system")
     engine.set(only_record=True)
@@ -160,7 +149,7 @@ def test_every_call_reaches_a_program_as_the_page_writes_it(engine, tmp_path, sh
 @pytest.fixture
 def in_a_real_shell(tmp_path: Path):
     """Run one command of the page with `/data` and `/tmp` as folders here."""
-    sh = _sh()
+    sh = posix_shell()
     if sh is None:
         pytest.skip("no sh on this system")
 
