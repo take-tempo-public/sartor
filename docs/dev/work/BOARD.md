@@ -2,7 +2,7 @@
 
 Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-edited. Regenerate with `python -m scripts.work_items board --write`.
 
-**Open 9 / 10 ceiling** | Blocked 27 | Deferred 12 | Watching 40 | Epics 7 | Closed 164
+**Open 9 / 10 ceiling** | Blocked 27 | Deferred 12 | Watching 39 | Epics 7 | Closed 165
 
 ## Open
 
@@ -84,7 +84,6 @@ Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-e
 - **248** -- The plan gate writes no branch stamp in a linked worktree, so an approval there does not retire when its branch merges (`user`) -- In a linked worktree the plan gate writes no branch stamp, so an approval outlives its branch's merge.
 - **249** -- Three guard false blocks seen in run a2-guards and not fixed there: two in verify-binary-on-path, one in block-merge-to-main (`agent`) -- Two verify-binary-on-path false blocks on grep patterns; the merge guard refuses a read-only merge-base loop.
 - **251** -- Some guards still read a failed git or file read as nothing to check (`agent`) -- staged_files, staged_content and the CI secrets scan turn a failed read into an empty one. Read, not seen.
-- **252** -- A scroll test fails its own setup check when the page's change has not run 150 ms after it was scheduled (`user`) -- Seen in two local full gates (2026-08-12, 2026-12-24), never in 350 CI attempts. The fix is the owner's pick.
 
 ## Epics
 
@@ -156,7 +155,7 @@ Build the eval redesign (design doc section 9): steps 1-10 are items 181-190, st
 - **197** -- The fabricated-specifics check skips non-bullet lines and false-flags a true derived tenure in a bullet (`agent`) -- compute_fabricated_specifics reads bullets only, and flags a true years figure derived from dates.
 - **209** -- The banned-phrase search marks down a letter for honestly naming a skill the candidate lacks (`user`) -- Grounding 2.50 with a banned-phrase hit, 4.77 without. Owner picked: search the résumé only and fix 4 cells. [blocked on: the owner's decision on the two trap cells (handoff run-loop-2026-12-17.md part 1 line 2)]
 
-## Closed (164)
+## Closed (165)
 
 - 1 -- Quality gate unrunnable by an agent in one shot (2026-07-28, chore/work-item-tracking: root cause found (real ~30min runtime, no mystery kill); -n auto lands for the non-UX tier in scripts/gate.py, cutting it substantially; UX-tier flakiness confirmed as this project's pre-existing, CI-accepted (--reruns 2) characteristic, not a new problem, and deliberately left un-parallelized.)
 - 2 -- Wordmark sweep owed on docs/wiki/ and docs/dev/reviews/ (Closed on the owner's pick a1-b-fixed: the wordmark lint excludes docs/wiki/ and docs/dev/reviews/ as this item required. The sweep itself stays opportunistic.)
@@ -322,3 +321,4 @@ Build the eval redesign (design doc section 9): steps 1-10 are items 181-190, st
 - 245 -- The wiki-freshness reminder still says "file(s) changed since the last ingest" for the un-inspected count, and only names checkpoint passes (The reminder names the figure un-inspected, in the merge guard's words, and takes what clears it from wiki_freshness.CLEAR_HINT (the scoped pass's record step included). _TYPED_FIGURES unchanged.)
 - 246 -- run-unit-orientation.md says to start the gate "in the background" and names no method; n1-baseline-pipeline.md names one and forbids the harness's background mode (The orientation's gate step gives the nohup launch line, says never the harness's run_in_background, and cites the n1 page's Gate #1. A test keeps the two pages in agreement.)
 - 250 -- The CI secrets scan passes with zero files scanned when git ls-files fails (The scan refuses with exit 1 when git ls-files fails or lists nothing, and prints git's own reason. The stale docstring sentence now says the scan runs on every pull request.)
+- 252 -- A scroll test fails its own setup check when the page's change has not run 150 ms after it was scheduled (The test waits, up to 15 s, for the page change and ten frames after it. A second test holds the frames back 600 ms, so a return to a fixed wait fails.)

@@ -28,6 +28,7 @@ state is reliably observable before it clears. LLM-free throughout.
 
 from __future__ import annotations
 
+import contextlib
 import os
 import re
 import time
@@ -37,6 +38,7 @@ from typing import Any
 
 import pytest
 from playwright.sync_api import Page, expect
+from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 
 from tests.ux import stubs as ux_stubs
 from tests.ux.seeding import seed_exp_with_bullets, seed_user
@@ -1345,6 +1347,45 @@ def test_restore_scroll_y_loses_to_post_restore_growth(
     -- a regression in either the ordinal/generation checks or the settle
     loop itself will flip this back to red.
     """
+    _run_post_restore_growth(page, live_server, ux_app, monkeypatch, hold_frames_ms=0)
+
+
+@pytest.mark.ux
+def test_post_restore_growth_is_judged_when_frames_run_late(
+    page: Page, live_server: str, ux_app: ModuleType, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Item 252: the test above failed its own setup check twice in local full gates,
+    because it gave the growth a fixed 150 ms to happen. Here every animation frame is
+    held back well past that, so a return to a fixed wait fails every time.
+    """
+    _run_post_restore_growth(page, live_server, ux_app, monkeypatch, hold_frames_ms=600)
+
+
+# Holds every animation frame requested after it is installed until one shared moment.
+# Each callback compares the FRAME's timestamp, which is the same for every callback in
+# a frame, so callbacks are released together and in the order they were registered --
+# the ordering the growth experiment depends on.
+_HOLD_FRAMES_JS = r"""
+(holdMs) => {
+  const realRaf = window.requestAnimationFrame.bind(window);
+  const until = performance.now() + holdMs;
+  window.requestAnimationFrame = (cb) => {
+    const step = (ts) => { if (ts >= until) cb(ts); else realRaf(step); };
+    return realRaf(step);
+  };
+}
+"""
+
+
+def _run_post_restore_growth(
+    page: Page,
+    live_server: str,
+    ux_app: ModuleType,
+    monkeypatch: pytest.MonkeyPatch,
+    *,
+    hold_frames_ms: int,
+) -> None:
+    """The experiment both growth tests run; the first test's docstring explains it."""
     cid = seed_user(ux_app, "alice")
     for i in range(20):
         seed_exp_with_bullets(cid, company=f"Company {i}")
@@ -1371,6 +1412,8 @@ def test_restore_scroll_y_loses_to_post_restore_growth(
     before = page.evaluate("() => window.scrollY")
     assert before > 0, "test setup didn't actually scroll the page"
 
+    if hold_frames_ms:
+        page.evaluate(_HOLD_FRAMES_JS, hold_frames_ms)
     page.evaluate(
         r"""
         () => {
@@ -1381,15 +1424,28 @@ def test_restore_scroll_y_loses_to_post_restore_growth(
             filler.style.height = '20000px';
             filler.id = '__chip2FillerAboveScroll';
             document.body.insertBefore(filler, document.body.firstChild);
+            // Then give the settle loop its frames. It stops after 4 stable ones
+            // (SCROLL_RESTORE_STABLE_TICKS), so 10 outlast it at any frame rate.
+            let framesLeft = 10;
+            const countDown = () => {
+              if (--framesLeft > 0) requestAnimationFrame(countDown);
+              else window.__chip2FramesDone = true;
+            };
+            requestAnimationFrame(countDown);
           });
         }
         """
     )
-    page.wait_for_timeout(150)
+    # Wait for the growth and the frames after it, not for a fixed time: a busy machine
+    # runs them late (item 252). Growth that never comes still fails, on the assert below.
+    with contextlib.suppress(PlaywrightTimeoutError):
+        page.wait_for_function("() => window.__chip2FramesDone === true", timeout=15_000)
     filler_present = page.evaluate("() => !!document.getElementById('__chip2FillerAboveScroll')")
+    frames_done = page.evaluate("() => window.__chip2FramesDone === true")
     after = page.evaluate("() => window.scrollY")
     print(f"\n[chip2-experiment] before={before} after={after} filler_present={filler_present}")
     assert filler_present, "growth trigger didn't fire -- experiment invalid, not a defect finding"
+    assert frames_done, "the frames after the growth didn't all run -- experiment invalid"
     assert after == before, (
         f"the settle loop did not survive post-restore growth: scroll position "
         f"moved from {before} to {after}. Mechanism #3 (docs/dev/diagnosis/"
