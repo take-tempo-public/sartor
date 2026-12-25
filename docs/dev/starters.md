@@ -224,8 +224,8 @@ On macOS and Linux only the person can read the file, and the folder if the star
 4. `helper-rm`, `restore-create`, `copy-in`, `restore`, `helper-rm`. The command in
    `restore-create` first reads the file to its end and looks for the database in it. Only then does it
    empty the volume and unpack, so a damaged or wrong file changes nothing: `restore-bad`, and the
-   app starts again if it was running. A key in the file is removed after unpacking: a file from
-   someone else must not bring a key of theirs.
+   app starts again if it was running. A key in the file is removed after unpacking, also
+   when that failed: a file from someone else must not bring a key of theirs.
 5. If `restore` ends with anything but 0 or 3, the volume may be half filled: `restore-half`, which
    names the backup made at 3, or the given file when there was none. The app is not started on it.
 6. Say `restore-done`. Unless in demo mode, say `restore-key`, because the key was not in the
@@ -267,7 +267,7 @@ folder: an engine can read the colon in `C:\` as the end of a container's name.
 | `helper-rm` | `rm -f sartor-backup sartor-restore` |
 | `backup` | `run --name sartor-backup -v sartor-data:/data:ro {image} tar -C /data --exclude=./.api_key --exclude=./sartor-instance.json -cf /tmp/sartor-backup.tar .` |
 | `copy-out` | `cp sartor-backup:/tmp/sartor-backup.tar {file}` |
-| `restore-create` | `create --name sartor-restore --user 0 -v sartor-data:/data {image} sh -c 'set -e; if tar -tf /tmp/sartor-restore.tar ./db/resume.sqlite; then find /data -mindepth 1 -delete; tar -C /data --numeric-owner -xpf /tmp/sartor-restore.tar; rm -rf /data/.api_key /data/sartor-instance.json; else exit 3; fi'` |
+| `restore-create` | `create --name sartor-restore --user 0 -v sartor-data:/data {image} sh -c 'set -e; if tar -tf /tmp/sartor-restore.tar ./db/resume.sqlite; then find /data -mindepth 1 -delete; code=4; if tar -C /data --numeric-owner -xpf /tmp/sartor-restore.tar; then code=0; fi; rm -rf /data/.api_key /data/sartor-instance.json; exit $code; else exit 3; fi'` |
 | `copy-in` | `cp {file} sartor-restore:/tmp/sartor-restore.tar` |
 | `restore` | `start -a sartor-restore` |
 
@@ -279,7 +279,7 @@ What the answers mean:
 - `key-check` exits 0 with a key, 1 without. 125 and above is the engine failing, not an answer.
 - `helper-rm` clears a helper that an earlier, interrupted run left. Its exit code is ignored: some
   engines fail when there is nothing to remove.
-- `restore` exits 3 when the file is no backup, before anything was changed.
+- `restore` exits 3 when the file is no backup, before anything was changed, and 4 when unpacking failed.
 - `restore-create` runs as the container's own root so that it can read the copied file whatever its
   permissions, and put back each file's owner.
 

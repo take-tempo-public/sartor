@@ -47,10 +47,13 @@ The new tests, but for `test_nothing_to_back_up`, also pass on the macOS and Lin
 
 The commit's security review found that a restored file could hold an API key: the starter would then find a key and not
 ask, and the person's data would go to someone else's account. The command in the container now removes the key file after
-unpacking. The test with the real `tar`, before the fix:
+unpacking. The second review found the first fix incomplete: an unpacking that failed ended the command before the
+removal, and the next start would have used that key. It now happens either way, and a failed unpacking exits 4. The
+fast gate that had started on the first fix was stopped. The test with the real `tar`, before each fix:
 
 ```text
 E   AssertionError: assert not True
+E   assert 2 == 4
 ```
 
 A restored file is otherwise trusted: whoever made it chose the data. The question before a restore does not say so.

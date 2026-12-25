@@ -213,13 +213,19 @@ def test_a_restore_replaces_everything(in_a_real_shell, tmp_path):
     assert (tmp_path / "data" / "db" / "resume.sqlite").read_text("utf-8") == "one"
 
 
-def test_a_key_in_a_backup_is_not_put_back(in_a_real_shell, tmp_path):
+@pytest.mark.parametrize("whole", [True, False])
+def test_a_key_in_a_backup_is_not_put_back(in_a_real_shell, tmp_path, whole):
     """A file from someone else could bring a key of theirs, and the starter would not ask."""
     with tarfile.open(tmp_path / "tmp" / "sartor-restore.tar", "w") as tar:
         tar.add(tmp_path / "data", arcname=".")
         assert "./.api_key" in tar.getnames()
+        if not whole:  # it lists well, and cannot be unpacked to the end
+            broken = tarfile.TarInfo("./link")
+            broken.type, broken.linkname = tarfile.LNKTYPE, "./not there"
+            tar.addfile(broken)
     done = in_a_real_shell(_after_image("restore-create"))
-    assert done.returncode == 0, done.stderr
+    # Never 3, which says that nothing was changed.
+    assert done.returncode == (0 if whole else 4), done.stderr
     assert (tmp_path / "data" / "db" / "resume.sqlite").exists()
     assert not (tmp_path / "data" / ".api_key").exists()
     assert not (tmp_path / "data" / instance.INSTANCE_FILE).exists()
