@@ -80,3 +80,12 @@ E   ModuleNotFoundError: No module named 'save_key'
 - Any real engine: rootless Podman, `cp` and `machine` on Windows or macOS, a key piped through a real `run -i`.
 - Any installer, `wsl --install`, or the download page. The Linux commands are Podman's, quoted, not run.
 - `sh` on macOS and Linux: this machine has Git's only. The real-`tar` tests skip where `tar` is not GNU, so on macOS.
+
+## The first fast gate failed
+
+On `6b96d76e`: 1 failed, 5817 passed. The new tests walk their own temp folders and were not on the reviewed list, which
+unit `recall`'s card had said to do. Listed, and the gate run again; its result is in the unit's card.
+
+```text
+E   AssertionError: Recursive file walk(s) outside the reviewed list.
+```

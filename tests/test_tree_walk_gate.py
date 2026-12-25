@@ -54,6 +54,8 @@ ALLOWED_WALK_SITES: dict[str, tuple[int, str]] = {
     "tests/test_verify_doc_template.py": (1, "walks named subdirectories of the repo"),
     "tests/test_web_infra_is_leaf.py": (2, "walks web_infra/"),
     "tests/test_wiki_relevance_classification.py": (1, "walks docs/wiki"),
+    "tests/starters/harness.py": (1, "walks the tmp_path one test gave the stand-in engine"),
+    "tests/test_starter_contract.py": (3, "walks the tmp_path data folder a restore writes"),
     "tests/test_witness_trace_item169.py": (2, "walks the tmp_path state dir for trace files"),
     "tests/test_xfail_controls_gate.py": (
         1,
