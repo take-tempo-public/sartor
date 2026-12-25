@@ -51,3 +51,14 @@ reported the missing `shipped_files.txt` and the clone's own `.api_key`, as it s
 - Anything that calls the model: the job has no key.
 - The image job's result, its build time and the image's size come after the push. They are in the unit's card and not
   here, because nothing may be committed after `green`.
+
+## The full gate
+
+On `87486fd2`, 2.85 GB free at the start:
+
+```text
+5783 passed, 12 skipped, 1 xfailed in 731.74s (0:12:11)
+[ux] networkidle pre-drain: 2 stall(s) in 115 reach(es), 25.9 s waiting
+223 passed, 5796 deselected in 726.60s (0:12:06)
+gate --result: PASSED on this tree -- exit 0, failed step None
+```
