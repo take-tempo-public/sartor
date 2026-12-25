@@ -60,6 +60,19 @@ search, because it reads every listed file; `git grep` took 0.95 s for one in th
   tool as the way through, and it was used.
 - The one-time pause on the first Write (item 87) fired once; the call was re-run.
 
+## The first fast gate failed
+
+On `aab2d689`: 1 failed, 5755 passed, in 14:46. `tests/test_tree_walk_gate.py` refuses a recursive walk that is not on its
+reviewed list, and the new one was not:
+
+```text
+E       unlisted or wrong count: {'scripts/build_vector_index.py': 1}
+```
+
+The gate exists to keep walks out of `.claude/worktrees`. The usual way, asking git for the files, is what the image
+cannot do. The walk is now listed with its reason: it refuses a git checkout and enters no folder whose name starts
+with a dot. The test for what the list leaves out now has a `.claude/worktrees` file in it.
+
 ## Not seen
 
 - A container: no image was built. The model download inside the image, the index under the image's own user, and

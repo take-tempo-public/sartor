@@ -32,6 +32,11 @@ _SCAN_DIRS = ("tests", "scripts")
 
 # repo-relative POSIX path -> (number of walk calls in that file, why none can reach .claude/).
 ALLOWED_WALK_SITES: dict[str, tuple[int, str]] = {
+    "scripts/build_vector_index.py": (
+        1,
+        "the image build's own listing, where there is no git to ask: refuses a git checkout, and "
+        "enters no folder whose name starts with a dot (tests/test_shipped_files_search.py)",
+    ),
     "tests/test_tree_walk_gate.py": (1, "this gate's own listing of tests/ and scripts/"),
     "tests/test_annotation_routes.py": (1, "walks the annotation root of a temp-dir app"),
     "tests/test_capture_cleanup.py": (1, "walks the tmp_path sandbox repo it builds"),

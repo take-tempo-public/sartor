@@ -106,6 +106,7 @@ def test_the_list_leaves_out_user_data_secrets_and_build_output(image_root: Path
             "logs/llm_calls.jsonl": b"{}",
             "personas/casey/letter.html": b"private",
             ".api_key": b"secret",
+            ".claude/worktrees/other/analyzer.py": b"another checkout",
             ".env": b"KEY=secret",
             "server.pem": b"secret",
             "db/resume.sqlite": b"private",
