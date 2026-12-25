@@ -14,8 +14,11 @@ its own never reaches a real engine. `trapped()` says whether one did.
 from __future__ import annotations
 
 import hashlib
+import itertools
 import json
 import os
+import re
+import socket
 import sys
 from pathlib import Path
 from typing import Any
@@ -31,6 +34,29 @@ _TRAP = "import sys; open(sys.argv[1], 'a').write('called '); sys.exit(97)"
 #: `fail()` takes these besides the page's steps.
 APP_EXITS = "app-exits"
 HEALTHZ = "healthz"
+
+
+_blocks = itertools.count()
+
+
+def port_block() -> int:
+    """A free port, with the 24 after it left to this test: a starter moves on to the next ones.
+
+    Not a port the system picks. Windows hands those out in a row (seen 2026-12-25), so the port
+    after one test's is the one a test beside it was just given. These lie below the ranges that
+    Windows, macOS and Linux pick from, and each xdist worker has its own 500.
+    """
+    worker = re.search(r"[0-9]+$", os.environ.get("PYTEST_XDIST_WORKER", ""))
+    first = 20000 + 500 * (int(worker[0]) % 25 if worker else 0)
+    for _ in range(20):
+        port = first + 25 * (next(_blocks) % 20)
+        with socket.socket() as sock:
+            try:
+                sock.bind(("127.0.0.1", port))
+            except OSError:
+                continue
+            return port
+    raise AssertionError(f"no free port between {first} and {first + 499}")
 
 
 def _write_program(folder: Path, name: str, command: list[str]) -> tuple[Path, Path]:

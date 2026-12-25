@@ -208,3 +208,8 @@ arm64, Podman, and an update from an older image.
 no others; `python -m save_key` stores the key from standard input. Nothing here ran on a real engine. **For the owner:**
 Podman 6.0 dropped Windows 10 and Intel Macs, which the floors of 2026-12-18 allow. The question and a recommendation are
 in `docs/dev/diagnosis/run-k1-install/contract.md`.
+
+### 2026-12-25 -- the Windows starter (run `k1-install`, unit `startwin`)
+
+`starters/sartor-windows.ps1` does every step of the contract page except back up, restore and update (unit `backup`). Its
+tests run under Windows PowerShell 5.1 with the stand-in engine. It has not run with a real engine.

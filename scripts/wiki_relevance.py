@@ -189,6 +189,7 @@ KNOWN_RELEVANT_TOP_LEVEL = frozenset(
         "blueprints",
         "onboarding",
         "web_infra",
+        "starters",
         "static",
         "templates",
         "personas",

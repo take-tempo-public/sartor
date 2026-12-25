@@ -12,8 +12,8 @@ A **starter** is one script that a person downloads with one pasted line. It set
 engine, the Sartor image, the data volume and the API key, starts the app and opens the browser.
 After that a desktop icon runs it. Everything it does goes through the engine's command line.
 
-**Status:** contract only. No starter is published, and nothing here has run on a real engine
-except where it says so.
+**Status:** the Windows starter is written, except for `backup`, `restore` and `update`. No starter is
+published, and nothing here has run on a real engine except where it says so.
 
 ## Names
 
@@ -65,13 +65,19 @@ into a shell: the script's questions would then read the script itself as the an
 | Command | What it does |
 |---|---|
 | (none) | the steps below, in order |
-| `menu` | the same, then offers the other commands until the window is closed; what the icon runs |
+| `menu` | the same, then offers the other commands (`menu-ask`) until an empty answer or the window is closed; what the icon runs |
 | `stop` | stops the app and keeps everything |
 | `key` | asks for an API key and saves it, replacing any saved one; ends demo mode |
 | `backup` | makes a backup |
 | `restore <file>` | puts a backup back |
 | `update` | makes a backup, then starts this starter's image in a new container |
 | `help` | lists these |
+
+- When the steps fail under `menu`, the offer still comes, because the icon's window would otherwise close on the message.
+  The exit code is the steps' own.
+- `stop` never sets up or starts an engine: when none answers, nothing runs, so it says `not-running`.
+- `key` uses the image that last started the app, and gets the image and the volume if they are not there. If the mode
+  changed while the app runs, it does steps 9 to 12 again.
 
 ## The steps
 
@@ -85,19 +91,22 @@ at the same place, because each step first looks at what is already there.
 4. **Already running, same image, and it answers:** say `running`, open the browser, and finish.
 5. **Different image from last time** (the `image` setting is set and differs): this is an update.
    Ask `update-ask`. On yes, make a [backup](#backups) with the image that made the data, then go on.
-   On no, go on with the old image if it is still there, or else exit with `update-no`.
+   On no, go on with the old image if it is still there, or else exit with `update-no`. If the old one is
+   running and answers, that is step 4.
 6. **Image.** `image-inspect`; if it is absent, say `image-get` and `pull`. With an override, never pull.
 7. **Volume.** `volume-inspect`; if it is absent, `volume-create`.
 8. **Key.** See [the key rule](#the-api-key).
-9. **Port.** See [the port rule](#the-port).
-10. **Start.** Remove our stopped container (`stop` first if it is running), then `run`. A container
+9. **Port.** If our container is running, `stop` it first, or its own port would count as taken. See
+   [the port rule](#the-port).
+10. **Start.** Remove our stopped container, then `run`. A container
     is always made new: it holds nothing, because all data is in the volume.
 11. **Wait.** Ask `http://127.0.0.1:<port>/healthz` until it answers with `"app"` equal to `"sartor"`,
     for up to 120 seconds, and look every few seconds at whether the container is still running. This
     is asked from the person's side, so it also proves the port works. It does not use the engine's
     own health state, which an image built in Podman's default format may not carry (not tried here).
 12. **Settings, icon, browser.** Write the settings, save the starter's copy, make the icon if there
-    is none, open `http://localhost:<port>`, and say `ready`.
+    is none, open `http://localhost:<port>`, and say `ready`. After a no at step 5, keep the copy that is there:
+    it goes with the image that runs. An icon that cannot be made is `icon-failed`, and the start goes on.
 
 ## The engine
 
@@ -109,8 +118,8 @@ stopped: `machine-list`; if it lists none, say `machine-new` and run `machine-in
 `machine-start`; then `info` once more. If it still fails: `engine-down`, with the engine's own last
 line. On Windows, a failed `machine-init` first offers `wsl-ask`.
 
-If neither is there, offer once to help (`engine-ask`). On no: `engine-none`. On yes, the table says
-what happens. It rests on Podman's own documentation, read 2026-12-25: the
+If neither is there and the table says `engine-old`, say that and ask nothing. Otherwise offer once to
+help (`engine-ask`). On no: `engine-none`. On yes, the table says what happens. It rests on Podman's own documentation, read 2026-12-25: the
 [installation page](https://podman.io/docs/installation), the
 [Windows guide](https://github.com/containers/podman/blob/v6.2.1/docs/tutorials/podman-for-windows.md)
 and the [6.0.0 release notes](https://github.com/containers/podman/releases/tag/v6.0.0).
@@ -243,8 +252,9 @@ What the answers mean:
 
 These exact words, in both starters. All plain ASCII: Windows PowerShell 5.1 reads a script without
 a byte-order mark in the computer's old code page. A starter's own file is ASCII for the same reason.
-`{detail}` is the engine's own last line. A dash means the starter goes on. Anything
-unforeseen exits 1, and a wrong command exits 2 after the `help` text.
+`{detail}` is the engine's own last line, leaving out one that only points at `--help`. `{engine}` is `Podman`
+or `Docker`. For an image of ours, `{old}` and `{new}` are its version, and for any other its name. A dash
+means the starter goes on. Anything unforeseen exits 1, and a wrong command exits 2 after the `help` text.
 
 | Id | Exit | Words |
 |---|---|---|
@@ -277,6 +287,8 @@ unforeseen exits 1, and a wrong command exits 2 after the `help` text.
 | `start-slow` | 19 | `Sartor started but did not answer within {seconds} seconds.` |
 | `running` | - | `Sartor is already running at http://localhost:{port}` |
 | `ready` | - | `Sartor is ready at http://localhost:{port}` |
+| `icon-failed` | - | `The Sartor icon could not be made: {detail}` |
+| `menu-ask` | - | `Type {commands}, or press Enter alone to close this window. Closing it does not stop Sartor.` |
 | `stopped` | - | `Sartor is stopped. Your data is kept.` |
 | `not-running` | - | `Sartor is not running.` |
 | `update-ask` | - | `Sartor will change from {old} to {new}. Your data is backed up first. Go on? (y/n)` |

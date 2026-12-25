@@ -112,3 +112,35 @@ the tree, because that job is the pattern this one follows.
 ## Deferred
 
 - `sartor --setup` keeps its own prompt. It does more than save a key, and it serves the source install.
+
+---
+
+# Unit `startwin` (item 145)
+
+## Surface
+
+- `starters/sartor-windows.ps1`, a new file in a new root folder.
+- `scripts/wiki_relevance.py` (gated): one new name in `KNOWN_RELEVANT_TOP_LEVEL`, `starters`. No rule changes.
+- `.gitattributes`: a rule for `*.ps1`, the first such file.
+- `docs/dev/starters.md`: two new messages (`menu-ask`, `icon-failed`) and five rules made exact. Its tables are read by
+  tests.
+
+## Enumeration
+
+`git grep -nE "KNOWN_RELEVANT_TOP_LEVEL|gitattributes" -- '*.py' '*.yml'`; `git grep -n "starters"` over `*.py`, `*.toml`,
+`*.yml`, `*.md`, records excluded.
+
+## Consumers
+
+| Consumer | Decision |
+|---|---|
+| `scripts/wiki_relevance.py` `KNOWN_RELEVANT_TOP_LEVEL` | **update**: `starters`, relevant like the other shipped code |
+| `tests/test_wiki_relevance_classification.py`, `scripts/wiki_freshness.py`, the reminder hook | no change: they call the module or compare it with the tree |
+| `tests/test_gitattributes_coverage.py` | no change: it asks git, and fails without the new rule |
+| `tests/starters/contract.py`, `tests/test_starter_contract.py` | no change: they read whatever rows the page has |
+| units `startunix` and `backup` | they build to the page as it now is |
+| the wheel (`pyproject.toml` lists its modules) and the image (it copies the tree) | no change: the wheel leaves `starters/` out; the image gets two small unused files |
+
+## Deferred
+
+- `backup`, `restore`, `update` and the yes to an update: unit `backup`. Until then a yes stops with `backup-failed`.
