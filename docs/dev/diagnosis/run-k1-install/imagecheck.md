@@ -91,3 +91,11 @@ searches found 21, 20 and 20; the new Playwright made the same 45,044-byte PDF. 
 The job's last step, which prints the app's log after a failure, no longer adds a second error when there is no container.
 
 `pip-audit` was red too. It is advisory, and its red was already known (the plan's answer 15); its log was not read here.
+
+The second full gate, on `17fef32f`, 1.37 GB free at the start:
+
+```text
+5784 passed, 12 skipped, 1 xfailed in 850.45s (0:14:10)
+[ux] networkidle pre-drain: 2 stall(s) in 115 reach(es), 26.7 s waiting
+223 passed, 5797 deselected in 764.27s (0:12:44)
+```
