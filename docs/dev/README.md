@@ -43,6 +43,7 @@ request.
 - [memory architecture](memory-architecture.md): the `recall/` substrate and the doc assistant
 - [grounding metric](GROUNDING_METRIC.md): the no-invention metric and its calibration plan
 - [diagnostics](diagnostics.md): the diagnostics console, tab by tab
+- [starters](starters.md): what the one-line install scripts do, step by step
 - [tooling](tooling.md): hooks, guards, commands, subagents, skills
 - [keep ledger](keep-ledger.md): the do-not-regress catalogue for eval and governance
 - [agent failure patterns](AGENT_FAILURE_PATTERNS.md): what agents get wrong here, and how

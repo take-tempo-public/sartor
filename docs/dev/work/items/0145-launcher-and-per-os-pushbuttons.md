@@ -201,3 +201,10 @@ Point 6 of the scope above. The job `Container image: build, start, PDF, data` i
 every pull request, checks what is in it, starts it, makes a PDF and checks that the data survives a new container
 (`tests/image_check.py`). It becomes a required check when the owner adds that name to branch protection. Not covered:
 arm64, Podman, and an update from an older image.
+
+### 2026-12-25 -- the starters' contract (run `k1-install`, unit `contract`)
+
+`docs/dev/starters.md` says what both starters do; `tests/starters/` is a stand-in engine that accepts the page's calls and
+no others; `python -m save_key` stores the key from standard input. Nothing here ran on a real engine. **For the owner:**
+Podman 6.0 dropped Windows 10 and Intel Macs, which the floors of 2026-12-18 allow. The question and a recommendation are
+in `docs/dev/diagnosis/run-k1-install/contract.md`.

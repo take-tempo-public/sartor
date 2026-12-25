@@ -77,3 +77,38 @@ the tree, because that job is the pattern this one follows.
 
 - The job's name in branch protection: the owner's step ("Image now, starters later").
 - arm64: `docker.yml` builds it, this job does not.
+
+---
+
+# Unit `contract` (item 145)
+
+## Surface
+
+- `save_key.py`, a new root module: `python -m save_key` reads the API key from standard input. The function that writes
+  the key file moves there from `app.py`, where `_write_api_key` stays as its name.
+- `scripts/wiki_relevance.py` (gated): two new names in `KNOWN_RELEVANT_TOP_LEVEL`, `save_key.py` and
+  `docs/dev/starters.md`. No rule changes.
+- `docs/dev/starters.md`, a new page. Its tables are read by `tests/starters/`, so their shape is a contract too.
+
+## Enumeration
+
+`git grep -n "_write_api_key"`; `git grep -n "wiki_relevance"` over `*.py`, `*.yml`, `*.json`; `git grep -n "preflight"` in
+`pyproject.toml`, `tests/`, `scripts/` and `docs/dev/architecture.md`, because a root module is registered where that one is.
+
+## Consumers
+
+| Consumer | Decision |
+|---|---|
+| `app.py` `_prompt_for_api_key` | no change: it calls `_write_api_key`, now imported |
+| `tests/test_setup_api_key.py` (calls and replaces `app._write_api_key`) | no change: the name is still in `app` |
+| `scripts/wiki_relevance.py` `KNOWN_RELEVANT_TOP_LEVEL` | **update**: the two names, counted as relevant like their neighbours |
+| `scripts/wiki_freshness.py`, the reminder hook, `scripts/enforcement/blast_radius.py`, `tests/test_wiki_relevance_classification.py` | no change: they call `is_wiki_relevant` or compare the sets with the tree |
+| `pyproject.toml` `py-modules` and the strict typing list | **update**: a module missing from the first is missing from a wheel |
+| `docs/dev/architecture.md` module map | **update**: one row |
+| `scripts/doc_registry.py` `PUBLISHED`, `docs/dev/README.md` | **update**: the page is listed beside `releasing.md` |
+| `Dockerfile` | no change: `python -m save_key` runs from `/app`, where the source is |
+| units `startwin`, `startunix`, `backup`, `startci` | they build to the page and test with `tests/starters/` |
+
+## Deferred
+
+- `sartor --setup` keeps its own prompt. It does more than save a key, and it serves the source install.
