@@ -151,7 +151,7 @@ and the [6.0.0 release notes](https://github.com/containers/podman/releases/tag/
   downloads from `quay.io`. That is why those two steps are the starter's own. The starter does not
   point at Podman Desktop, which on a tester's Mac had left no engine (item 100).
 
-- **On Linux the starter shows each `sudo` command, then runs it in the same window**, so that the
+- **On Linux the starter shows each command, then runs it in the same window**, so that the
   password and any question of the package manager work as usual. After the last one it looks for the
   engine on the `PATH` and goes on. A command that fails is `engine-failed`, with its exit code.
 
@@ -163,7 +163,7 @@ and the [6.0.0 release notes](https://github.com/containers/podman/releases/tag/
   (`${XDG_DATA_HOME:-~/.local/share}/applications`), because many Linux desktops show no icons on the
   desktop. GNOME also wants the one on the desktop marked as trusted, which the starter tries.
 
-Each runs the saved copy with `menu`, in a window of its own.
+Each runs the saved copy as the menu, in a window of its own.
 
 ## The port
 

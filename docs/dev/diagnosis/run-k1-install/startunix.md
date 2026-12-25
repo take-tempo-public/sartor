@@ -58,3 +58,13 @@ no, the icon's path not quoted, any version accepted, the exit code of a shown c
 - Either icon being double-clicked. The Mac one was run by a shell from a folder with a space, a quote and a `$` in its name.
   macOS may ask whether Terminal may use the Desktop folder; GNOME may still ask before it starts a desktop icon.
 - busybox (Alpine), bash 3.2 (macOS), openSUSE's and the others' real names in `/etc/os-release`.
+
+## The first fast gate failed
+
+On `086265e8`: 1 failed, 5901 passed, in 18 minutes with 1.98 GB free at the start. The page's check takes a single word in
+backticks for the id of a message or a call, and two of the new sentences had one. Reworded, and the gate run again; its
+result is in the unit's card.
+
+```text
+FAILED tests/test_starter_contract.py::TestThePage::test_every_id_the_text_uses_is_in_a_table
+```
