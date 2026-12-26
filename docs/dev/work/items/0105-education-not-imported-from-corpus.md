@@ -11,7 +11,7 @@ refs = [
   "blueprints/corpus/_shared.py:270",
   "onboarding/corpus_import.py",
 ]
-summary = "Built: the import stores education for review. Open PR; a measured side effect on roles awaits the owner."
+summary = "Merged (#264): the import stores education for review. Next: a second call for education, to undo a role shift."
 ```
 
 **Observed by the owner during a live import** (2026-09-02, macOS native install). Bullets

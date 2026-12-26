@@ -307,3 +307,26 @@ its first message (finding the engine, the Podman machine, the image, the volume
 on Windows); which of them is slow was not looked at. Measure before changing anything.
 
 **For later, with the other wording and look points above:** say something at once, before the first engine command.
+
+### 2026-12-26 -- the owner's answers to the follow-ups handoff (run `b-evalprep`, unit `records`)
+
+The owner answered in question dialogs on 2026-12-25. The quotes are copied from the run's brief,
+`docs/dev/diagnosis/run-b-evalprep.md`; the questions are in `docs/dev/handoffs/run-k1-followups.md`, part 1. Nothing was
+built from them in this unit.
+
+- **Line 2, is macOS 14 still the right floor:** "Keep 14, recheck at cut (Recommended)". It stays the floor, and is looked
+  at again at the release cut.
+- **Line 3, Windows 10 LTSC 2021 (build 19044):** "Accept refusal (Recommended)". The starter goes on refusing it.
+- **Line 4, `preflight.py:MACOS_CONTAINER_FLOOR`:** "Raise at next change (Recommended)". It goes to 14 with the next change
+  to that file. Until then `sartor --doctor` accepts macOS 13 and the starter refuses it.
+- **Line 6, "Not published yet" and the PyPI lines:** "Yes, same branch (Recommended)". The branch that changes `release.yml`
+  also takes "Not published yet" out of `README.md` and `docs/user/install.md`, and sorts which PyPI lines in
+  `docs/dev/RELEASE_ARC.md` and `docs/dev/RELEASE_CHECKLIST.md` are records.
+
+**Unenforced:** no check reminds anyone of the recheck in line 2, the raise in line 4 or the clean-up in line 6. This
+section is the only reminder.
+
+**The image of the attended install** (from the same brief, seen by session `d11c43b9` on 2026-12-26): it was built from a
+clean export of `main` at `9cdf7689` and passed `tests.image_check check`, run with `podman` in place of `docker`. So the
+image check has now passed under Podman once. Podman 5.8.3 was already on that machine, so an install there cannot test the
+starter getting Podman installed. That needs another computer.
