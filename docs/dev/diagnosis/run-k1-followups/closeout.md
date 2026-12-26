@@ -34,7 +34,7 @@ No unit reported a memory stop.
 - **CHANGELOG:** one entry for the run.
 - **Wiki, scoped pass:** three pages edited, audited 14 of 14 supported. Details in `docs/wiki/log.md`. The checkpoint is
   not advanced.
-- **Items:** a dated section on 145. 255 stays `watching`: its evidence, a green image job, comes after the last commit
+- **Items:** a dated section on 145, and one on 223. 255 stays `watching`: its evidence, a green image job, comes after the last commit
   this branch may take. 253 stays `watching`; PyPI's newest pillow was still 13.0.0 when this unit looked.
 - **Handoff:** `docs/dev/handoffs/run-k1-followups.md`.
 
@@ -42,6 +42,11 @@ No unit reported a memory stop.
 
 `preflight.py:MACOS_CONTAINER_FLOOR` is still macOS 13, so `sartor --doctor` and the starter disagree about a Mac with
 macOS 13. The plan does not name `preflight.py`, so it is not changed. It is on item 145 and in the handoff.
+
+**The first full gate failed,** on `982e49b5`: 5978 passed in the first tier, then `224 passed, 1 error` in the browser tier. The
+guard of item 219 refused a connect to the checkout's own database at the end of `test_populated_corpus_lands_on_tailor`. The
+database was not opened. The test's file then passed 8 of 8 runs. The evidence, and the unproven cause, are on item 223. Nothing
+was fixed. This entry was committed before the second gate.
 
 ## Refusals
 
