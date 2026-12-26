@@ -273,3 +273,26 @@ use is billed, how to paste into the window, that nothing appears while pasting,
 starters show, not only this one. Read for the Windows starter only; the macOS and Linux starters were not read.
 
 **Not decided:** which run does it. Run `b-evalprep` does not: it changes no starter.
+
+### 2026-12-26 -- the attended install, first part (the owner's Windows machine; session `d11c43b9`)
+
+Started with `SARTOR_IMAGE=localhost/sartor:walkthrough`, an image built on the machine from `main` at `9cdf7689`.
+Podman 5.8.3 and a running Podman machine were already there, so the starter getting Podman installed was **not
+tested**.
+
+**Seen:**
+- The starter's own lines, pasted by the owner: "The key is saved on this computer, with your Sartor data.",
+  "Starting Sartor.", "Sartor is ready at http://localhost:5000".
+- Read by the session afterwards: `podman ps` showed container `sartor` on the walkthrough image, healthy, published on
+  `127.0.0.1:5000`; `/healthz` answered 200; `/data/.api_key` was present with mode 600; the starter's copy and
+  `settings.txt` were in the starter's folder under the local application data folder.
+- The icon, `Sartor.lnk`, was on the desktop, which on this machine is the OneDrive desktop folder. The owner:
+  "found it, the icon works".
+
+**Friction, for the starters' wording and look:**
+- The key prompt, in the entry above.
+- The owner had to ask where the icon was ("where is the launcher icon"). The starter does not say where it put it,
+  and it carries PowerShell's own picture.
+
+**Not done yet, the owner's to do at a later sitting:** one real analysis with the saved key (a saved key is not
+shown to be a working one), a backup, and a restore. Item stays open.
