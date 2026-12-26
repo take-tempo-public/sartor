@@ -13,6 +13,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed: the container image installs exact package versions, and the install starters' system floors move (`chore/run-k1-followups`; items 145, 253, 254, 255)
+
+- **The container image installs exact Python package versions** (item 255), from `image-constraints.lock`, so a new release of a package cannot stop an unchanged version of Sartor from building. CI fails when the image holds a package the file does not pin at that version. `scripts/image_constraints.py` rebuilds the file from a CI run's log; nothing runs it automatically. The system packages, `setuptools` and `wheel` are not pinned.
+- **The install starters need macOS 14, or Windows 10 22H2 (build 19045), or newer.** The floors were macOS 13 and any Windows 10. Windows 10 and Intel Macs are accepted only with Podman or Docker already there, and nobody has tried that yet. The install guide gives the rule behind the numbers.
+- **`README.md`'s Install section** says that Sartor is not published yet and points at the install guide. It no longer offers a PyPI package, or a container command without a version, and a test fails if either comes back.
+- **Tests.** A new browser test sees a broken scroll-restore loop, which the older ones could not (item 254).
+
 ### Added: one-line install starters, and the container image built and checked in CI (`chore/run-k1-install`; items 145, 216, 252)
 
 Not published yet: there is no release to download, so the pasted line ends in a "Not Found" error. No starter has run with a real container engine; their tests use a stand-in.

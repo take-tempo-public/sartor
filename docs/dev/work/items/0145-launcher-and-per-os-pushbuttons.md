@@ -247,3 +247,12 @@ Of the "Done when" above: the starters and the image check are on pull request #
 install on the owner's Windows machine and the change to `release.yml` are the owner's, and still open. Also open, none
 of it in the run's scope: `README.md`'s Install section still says a `pip install sartor` is planned; the starters have no
 uninstall command; the Windows icon is PowerShell's own.
+
+### 2026-12-25 -- after run K1's follow-ups (run `k1-followups`, unit `closeout`)
+
+#303 is merged (`0f0bdf99`), and `README.md`'s Install section no longer mentions PyPI: that line of the section above is done.
+The rest of it stands. Two things seen since, neither changed:
+
+- `preflight.py:MACOS_CONTAINER_FLOOR` is still macOS 13, so on a Mac with macOS 13 `sartor --doctor` finds nothing wrong for the
+  container path, and the starter refuses the same Mac.
+- Nothing checks that "Not published yet" is taken out of `README.md` and `docs/user/install.md` at the first release.
