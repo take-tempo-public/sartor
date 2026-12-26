@@ -256,3 +256,20 @@ The rest of it stands. Two things seen since, neither changed:
 - `preflight.py:MACOS_CONTAINER_FLOOR` is still macOS 13, so on a Mac with macOS 13 `sartor --doctor` finds nothing wrong for the
   container path, and the starter refuses the same Mac.
 - Nothing checks that "Not published yet" is taken out of `README.md` and `docs/user/install.md` at the first release.
+
+### 2026-12-26 -- the key prompt gives no instructions (the owner, at the attended install; session `d11c43b9`)
+
+The owner, at the starter's key prompt on their Windows machine: "it prompts me for an api key but no instructions
+for this? are there already plans for making this more user friendly? if not capture that. even a cli needs great ux."
+
+**What the prompt says** (`starters/sartor-windows.ps1`, `key-ask`): "Paste your Anthropic API key and press Enter.
+It stays hidden. Press Enter alone to try Sartor without one." It does not say what a key is, where to get one, that
+use is billed, how to paste into the window, that nothing appears while pasting, or how to add a key later.
+`docs/user/install.md` links to the Anthropic console; the prompt does not.
+
+**No plan covered this:** a search of the work items for the key prompt found only "takes the API key once".
+
+**The requirement, in the owner's words:** "even a cli needs great ux". It covers every message and question the
+starters show, not only this one. Read for the Windows starter only; the macOS and Linux starters were not read.
+
+**Not decided:** which run does it. Run `b-evalprep` does not: it changes no starter.
