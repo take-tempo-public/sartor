@@ -1927,7 +1927,7 @@ def compute_claims_report(
     forbidden_inventions: Sequence[str],
     experiences: Sequence[Mapping[str, Any]] = (),
 ) -> dict[str, Any]:
-    """Report the candidate's tenure, every year claim in the output, and any banned phrase found.
+    """Report the candidate's tenure, every year claim in the output, and any banned phrase in the résumé.
 
     Deterministic and exact, for the eval judge to read instead of doing this work itself.
 
@@ -1944,8 +1944,10 @@ def compute_claims_report(
     number is the right one, only that the dates allow it, so a claim about one skill is checked
     against total tenure too (it cannot exceed it). Understating always passes.
 
-    ``banned_phrases`` runs each ``forbidden_inventions`` regex over both texts. A pattern that does
-    not compile is listed under ``invalid`` and skipped.
+    ``banned_phrases`` runs each ``forbidden_inventions`` regex over the generated résumé only (item
+    209, the owner's pick "Résumé-only"): in a cover letter most hits were the candidate honestly
+    naming a gap, so the letter's wording is left to the judge. A pattern that does not compile is
+    listed under ``invalid`` and skipped.
 
     Whether a claim names the right field, and whether any other wording overstates the source,
     stay the judge's call.
@@ -1956,10 +1958,7 @@ def compute_claims_report(
     if limit is not None:
         claims = _find_year_claims(generated_resume or "", "resume", limit)
         claims += _find_year_claims(generated_cover_letter or "", "cover_letter", limit)
-    banned = _banned_phrase_hits(
-        (("resume", generated_resume or ""), ("cover_letter", generated_cover_letter or "")),
-        forbidden_inventions,
-    )
+    banned = _banned_phrase_hits((("resume", generated_resume or ""),), forbidden_inventions)
     return {"tenure": tenure, "claims": claims, "banned_phrases": banned}
 
 

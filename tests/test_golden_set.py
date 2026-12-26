@@ -1850,13 +1850,30 @@ class TestParser:
             )
 
 
+#: Problems the committed suite is KNOWN to report, each made on purpose by a change to the facts or the
+#: builder that needs the cells rebuilt, and left for run C (the owner's answer of 2026-12-26 for run
+#: b-evalprep: "Yes, list them for run C"). Exact strings: a new problem fails the test, and a cleared one
+#: must be removed here. Every line is listed, with the unit that made it, in that unit's entry under
+#: `docs/dev/diagnosis/run-b-evalprep/`. Empty again once run C rebuilds the cells.
+KNOWN_STALE: tuple[str, ...] = (
+    # i209 (item 209): the ux-design degree field, "Interaction Design" -> "Human-Computer Interaction".
+    *(
+        f"ux-design-{level}: the stored profile differs from a fresh build of facts/ux-design.json; "
+        "the facts or the ladder changed after the cell was written"
+        for level in ("entry", "lead", "mid", "senior")
+    ),
+    "facts/ux-design.json changed since the manifest was written",
+)
+
+
 class TestCommittedSuite:
     """The committed `evals/golden/golden-v1/`, once it exists, passes its own checker."""
 
     def test_the_committed_suite_is_sound(self) -> None:
+        """Sound except for the problems listed in ``KNOWN_STALE``, which must all still be there."""
         if not (gs.SUITE_DIR / "manifest.json").is_file():
             pytest.skip("no committed suite yet")
-        assert gs.check_suite(gs.SUITE_DIR) == []
+        assert sorted(gs.check_suite(gs.SUITE_DIR)) == sorted(KNOWN_STALE)
 
     def test_no_converted_pilot_is_left_and_no_waiver_with_it(self) -> None:
         # The three converted pilots were replaced by generated cells (item 191); a frozen suite has none.

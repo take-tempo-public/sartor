@@ -1716,6 +1716,15 @@ class TestJudgeAsOf:
         text = Path("evals/rubrics/grounding.md").read_text(encoding="utf-8")
         assert "MUST NOT appear in the generated output" in text
 
+    def test_grounding_says_the_banned_phrase_hits_cover_the_resume_only(self):
+        """Item 209: code no longer searches the letter, so the judge must not be told it did."""
+        text = Path("evals/rubrics/grounding.md").read_text(encoding="utf-8")
+        inputs = text.split("## Inputs", 1)[1].split("## Scoring", 1)[0]
+        assert "pattern found in the output" not in inputs
+        assert "found in `generated_resume` only" in inputs
+        # The letter is the judge's to check, and a gap stated honestly there is not an invention.
+        assert "not an invention" in inputs
+
 
 class TestClaimsReportInPayload:
     """Item 195: a golden fixture's judge payload and record carry the code-computed claims report.

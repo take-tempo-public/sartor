@@ -1601,11 +1601,19 @@ class TestComputeClaimsReport:
         assert banned["hits"][0]["match"] == "patient intake"
         assert banned["hits"][0]["where"] == "resume"
 
-    def test_a_banned_phrase_in_the_cover_letter_is_found(self):
+    def test_the_cover_letter_is_not_searched_for_banned_phrases(self):
+        """Item 209: the owner's pick "Résumé-only". 111 of 115 hits were in letters, most an honest gap."""
         out = self._report(
-            generated_cover_letter="I hold a PhD in nursing.", forbidden_inventions=["PhD"]
+            generated_resume="Clinic supervisor.",
+            generated_cover_letter="I have not yet used Epic, and I hold no PhD.",
+            forbidden_inventions=["Epic", "PhD"],
         )
-        assert out["banned_phrases"]["hits"][0]["where"] == "cover_letter"
+        assert out["banned_phrases"] == {"checked": 2, "hits": [], "invalid": []}
+
+    def test_the_cover_letters_year_claims_are_still_checked(self):
+        """Only the banned-phrase search is résumé-only; a years claim in the letter is still judged."""
+        out = self._report(generated_cover_letter="I bring 30 years of experience.")
+        assert [c["where"] for c in out["claims"]] == ["cover_letter"]
 
     def test_a_pattern_that_does_not_compile_is_listed_and_skipped(self):
         out = self._report(generated_resume="PhD", forbidden_inventions=["(", "PhD"])

@@ -146,3 +146,20 @@ def test_no_trap_matches_the_skills_a_cell_lists() -> None:
             for trap in profile["expected"]["forbidden_inventions"]:
                 hits = [name for name in held if re.search(trap, name)]
                 assert not hits, (profession, level, trap, hits)
+
+
+def test_no_trap_matches_what_the_facts_write_into_the_resume() -> None:
+    """Item 209: a trap must not match the résumé's own titles, employers or degree.
+
+    `ux-design` once held a B.A. in Interaction Design and banned `Interaction design`, so every
+    résumé that stated the degree was marked as an invention. Prose slots are left empty here:
+    this checks the text the facts write, which no model call can change.
+    """
+    import re
+
+    for profession in PROFESSIONS:
+        for level in gs.LEVELS:
+            profile = _profile(profession, level)
+            text = gs.render_resume(profile, {slot: "" for slot in gs.resume_slots(profile)})
+            hits = [t for t in profile["expected"]["forbidden_inventions"] if re.search(t, text)]
+            assert not hits, (profession, level, hits)

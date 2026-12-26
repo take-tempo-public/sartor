@@ -542,8 +542,9 @@ tier sizes, retiring `evals/fixtures/synthetic/` and the freeze belong to the fo
 - **The claims report.** For a golden-v1 fixture the judge payload also carries
   `deterministic_analysis.claims_report`, computed by `hardening.compute_claims_report`: tenure from the roles'
   dates to the set's fixed `ASOF`, every "N years" statement with a supported or exceeds verdict (half a year of
-  tolerance), and an exact search of the fixture's `forbidden_inventions`. `grounding.md` and
-  `keyword_coverage.md` tell the judge to take those results as given. Role dates are read from the corpus-rendered
+  tolerance), and an exact search of the generated résumé for the fixture's `forbidden_inventions` (the cover
+  letter is not searched, item 209: `grounding.md` has the judge read the letter, where a gap stated honestly is not
+  an invention). `grounding.md` and `keyword_coverage.md` tell the judge to take those results as given. Role dates are read from the corpus-rendered
   source text; in generate mode, which shows the judge `resume.md`, they come from the fixture's `seed.json`
   (the block is then marked `basis: "candidate_data"`).
 - **A ladder per family.** The four tiers (`entry`, `mid`, `senior`, `lead`) are what results pool on. Each

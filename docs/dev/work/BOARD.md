@@ -154,7 +154,7 @@ Build the eval redesign (design doc section 9): steps 1-10 are items 181-190, st
 - **195** -- The eval judge is given no current date, so it counts tenure to its own sense of now (`agent`) -- Fixed (PR #214): as_of + a code claims report for golden cases; true claim suspected 0 of 12.
 - **196** -- The judge's source résumé drops the study field and the certification issuer, so true details read as invented (`user`) -- Fixed (PR #223): the corpus rendering the judge reads carries the field of study and the certification issuer.
 - **197** -- The fabricated-specifics check skips non-bullet lines and false-flags a true derived tenure in a bullet (`agent`) -- compute_fabricated_specifics reads bullets only, and flags a true years figure derived from dates.
-- **209** -- The banned-phrase search marks down a letter for honestly naming a skill the candidate lacks (`user`) -- Grounding 2.50 with a banned-phrase hit, 4.77 without. Owner picked: search the résumé only and fix 4 cells. [blocked on: the owner's decision on the two trap cells (handoff run-loop-2026-12-17.md part 1 line 2)]
+- **209** -- The banned-phrase search marks down a letter for honestly naming a skill the candidate lacks (`user`) -- Résumé-only search, rubric and ux-design degree field built (run b-evalprep); 4 cells stale for run C. [blocked on: run C: the four ux-design cells rebuilt from the changed facts, then the paid re-judge]
 
 ## Closed (168)
 
