@@ -593,8 +593,10 @@ function Restore-Data([string]$Image, [IO.FileInfo]$File) {
 # --- the commands
 
 function Assert-Floor {
-    if ($SystemVersion.Major -lt 10) {
-        Stop-Starter 'floor' @{ floor = 'Windows 10'; found = "Windows version $SystemVersion" }
+    # Windows 10 and 11 are both 10.0, so the build number decides.
+    if ($SystemVersion -lt [version]'10.0.19045') {
+        $floor = 'Windows 10 22H2 (build 19045)'
+        Stop-Starter 'floor' @{ floor = $floor; found = "Windows version $SystemVersion" }
     }
 }
 

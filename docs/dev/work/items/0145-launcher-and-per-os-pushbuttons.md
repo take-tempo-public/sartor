@@ -209,6 +209,13 @@ no others; `python -m save_key` stores the key from standard input. Nothing here
 Podman 6.0 dropped Windows 10 and Intel Macs, which the floors of 2026-12-18 allow. The question and a recommendation are
 in `docs/dev/diagnosis/run-k1-install/contract.md`.
 
+### 2026-12-25 -- the system floors move (run `k1-followups`, unit `floors`)
+
+Answers the question in the section above, and replaces the floors in point 2 of the scope. Owner, 2026-12-25: "macOS 14,
+Win 10 22H2 (Recommended)". The starters refuse below macOS 14 and below Windows 10 build 19045. Windows 10 22H2 and Intel
+Macs are used with an engine that is already there, untested, and are offered none. The numbers and the rule behind them are
+in `docs/dev/starters.md`, "System floors".
+
 ### 2026-12-25 -- the Windows starter (run `k1-install`, unit `startwin`)
 
 `starters/sartor-windows.ps1` does every step of the contract page except back up, restore and update (unit `backup`). Its
@@ -240,3 +247,12 @@ Of the "Done when" above: the starters and the image check are on pull request #
 install on the owner's Windows machine and the change to `release.yml` are the owner's, and still open. Also open, none
 of it in the run's scope: `README.md`'s Install section still says a `pip install sartor` is planned; the starters have no
 uninstall command; the Windows icon is PowerShell's own.
+
+### 2026-12-25 -- after run K1's follow-ups (run `k1-followups`, unit `closeout`)
+
+#303 is merged (`0f0bdf99`), and `README.md`'s Install section no longer mentions PyPI: that line of the section above is done.
+The rest of it stands. Two things seen since, neither changed:
+
+- `preflight.py:MACOS_CONTAINER_FLOOR` is still macOS 13, so on a Mac with macOS 13 `sartor --doctor` finds nothing wrong for the
+  container path, and the starter refuses the same Mac.
+- Nothing checks that "Not published yet" is taken out of `README.md` and `docs/user/install.md` at the first release.

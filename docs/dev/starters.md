@@ -80,12 +80,28 @@ into a shell: the script's questions would then read the script itself as the an
   changed while the app runs, it does steps 9 to 12 again.
 - `restore` without a file, or anything after another command, is a wrong command.
 
+## System floors
+
+Sartor supports a host system while its vendor still ships security updates for it and a supported
+container engine still runs on it. That rule, and the two numbers, are the owner's (2026-12-25).
+
+| System | Oldest version | In words, the `{floor}` of the message |
+|---|---|---|
+| macOS | `14.0` | `macOS 14` |
+| Windows | `10.0.19045` | `Windows 10 22H2 (build 19045)` |
+
+- Windows 10 and 11 both call themselves 10.0, so the build number is what counts. Linux has no floor.
+- **Windows 10 22H2 and Intel Macs pass the floor but get no engine from the starter**
+  ([`engine-old`](#the-engine)): Podman 6 dropped both. They work only with an engine that is already
+  there, and nobody has tried that on a real one.
+- The numbers do not move by themselves. Look at them again when Apple or Microsoft ends a version.
+
 ## The steps
 
 In this order. A step that fails prints its message and exits; running the starter again picks up
 at the same place, because each step first looks at what is already there.
 
-1. **System floor.** Below macOS 13 or Windows 10: `floor`. Linux has none.
+1. **System floor.** Below [the floor](#system-floors): `floor`. Linux has none.
 2. **Engine.** See [the engine rule](#the-engine).
 3. **Our container.** `container-inspect`. If a container named `sartor` exists without the label,
    someone else made it: `foreign`, and it is not touched.

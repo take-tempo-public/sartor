@@ -21,6 +21,7 @@
 *.ini   text eol=lf
 *.mako  text eol=lf
 *.log   text eol=lf
+*.lock  text eol=lf
 *.tsv   text eol=lf
 
 # Config files — always LF

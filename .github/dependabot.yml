@@ -1,9 +1,9 @@
 # Dependabot version-update config (PX-26, E-2 machine badge set).
 #
 # `pip` ecosystem works directly against pyproject.toml's `dependencies` /
-# `[project.optional-dependencies]` — no lockfile is committed today (out of
-# scope for this branch; a pinned lockfile is a separate owner decision, see
-# RELEASE_CHECKLIST.md Carry-forward ledger). `github-actions` covers the
+# `[project.optional-dependencies]`. The container image's exact versions are in
+# `image-constraints.lock` (item 255), which this entry does not cover: keeping
+# that file current automatically is undecided (item 171). `github-actions` covers the
 # pinned action versions in .github/workflows/*.yml.
 #
 # `groups:` (chore/dependabot-groups) collapses same-ecosystem minor/patch bumps

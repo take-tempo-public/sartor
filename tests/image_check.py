@@ -7,8 +7,9 @@ CI's `image-check` job runs this against the image it has just built:
 
 `check` does what an install does, in this order:
 
-1. In a container with no network, the image reports its search index, one search per source, and
-   any planted file that got in (`image_probe.py`).
+1. In a container with no network, the image reports its search index, one search per source,
+   any planted file that got in, and its packages (`image_probe.py`). A package that
+   `image-constraints.lock` does not pin at that version fails the check (item 255).
 2. It starts on a fresh named volume, published on 127.0.0.1 only, and becomes healthy.
 3. A profile and a role are created, and a PDF is made and read back.
 4. The container is stopped, removed and replaced on the same volume. The profile, the role and the
@@ -34,6 +35,8 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 from typing import Any
+
+from scripts.image_constraints import APP, CONSTRAINTS, canonical, read_pins
 
 PROBE = Path(__file__).with_name("image_probe.py")
 
@@ -134,8 +137,8 @@ def http(method: str, path: str, body: dict[str, Any] | None = None) -> bytes:
         raise CheckFailed(f"{method} {path} failed: {exc}") from exc
 
 
-def probe_failures(facts: dict[str, Any]) -> list[str]:
-    """What is wrong with the image, from what `image_probe.py` printed."""
+def probe_failures(facts: dict[str, Any], pins: dict[str, str]) -> list[str]:
+    """What is wrong with the image, from what `image_probe.py` printed and the pinned versions."""
     failures = []
     missing = sorted(INDEX_FILES - set(facts["index_files"]))
     if missing:
@@ -153,6 +156,18 @@ def probe_failures(facts: dict[str, Any]) -> list[str]:
         failures.append(f"files that must not ship are in the image: {', '.join(facts['leaked'])}")
     if facts["uid"] != APP_UID:
         failures.append(f"the image runs as uid {facts['uid']}, not {APP_UID}")
+    installed = {canonical(name): version for name, version in facts["installed"].items()}
+    if not installed:
+        failures.append("the image names no installed package")
+    unpinned = sorted(
+        f"{name} {version}"
+        for name, version in installed.items()
+        if name != APP and pins.get(name) != version
+    )
+    if unpinned:
+        failures.append(
+            f"{CONSTRAINTS.name} does not pin what the image installed: {', '.join(unpinned)}"
+        )
     return failures
 
 
@@ -167,7 +182,7 @@ def check_contents(image: str) -> None:
         raise CheckFailed(f"the probe printed no result: {out[-500:]}")
     facts = json.loads(lines[0].removeprefix("IMAGE_PROBE="))
     print(f"image_check: contents {facts}", flush=True)
-    failures = probe_failures(facts)
+    failures = probe_failures(facts, read_pins())
     if failures:
         raise CheckFailed("; ".join(failures))
 

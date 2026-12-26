@@ -216,6 +216,7 @@ KNOWN_RELEVANT_TOP_LEVEL = frozenset(
         ".gitignore",
         ".git-blame-ignore-revs",
         "Dockerfile",
+        "image-constraints.lock",  # the image's exact package versions (item 255)
         "promptfooconfig.yaml",
         # container directories (their own children are classified individually below/
         # elsewhere; the container itself still needs an explicit acknowledgment so the

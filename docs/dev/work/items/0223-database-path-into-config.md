@@ -42,3 +42,22 @@ Quoted from `docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`, which qu
 
 - `a1-223` (round 1, "The owner's picks, 2026-12-18"): "Pull into run E" (rec.).
 - **Run:** E, per the revised run sequence ("The program as revised, 2026-12-18 (current)").
+
+### 2026-12-25 -- the guard failed a full gate (run `k1-followups`, unit `closeout`)
+
+**Observed.** The first full gate on `982e49b5` (local Windows) ended `224 passed, 5996 deselected, 1 error` in its browser tier:
+
+```text
+ERROR at teardown of test_populated_corpus_lands_on_tailor
+E   Failed: this test tried to open the checkout's own database 1 time(s) (...\db\resume.sqlite); the connect was refused (item 219)
+```
+
+The test itself passed. The file on disk is unchanged (2,134,016 bytes, modified 2026-12-13). The test's whole file then passed 8
+of 8 runs, two at a time, with reruns off. The branch changes no code that this test runs.
+
+**Inferred, not shown:** a request still running in the app when the test ended, after the test's database path had been put back.
+Item 219 names that limit ("a refused connect from an app worker thread that outlives its test"). The guard does not record who
+made the connect, so nothing here proves it.
+
+**So "no failure today" above no longer holds.** For run E: record the thread and the stack at the refused connect first, then
+decide. The status is the owner's and is unchanged.

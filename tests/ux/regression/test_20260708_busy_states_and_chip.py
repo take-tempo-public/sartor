@@ -1328,7 +1328,7 @@ def test_restore_scroll_y_loses_to_post_restore_growth(
     once the fix landed (charter C-7; diagnosis dossier O-9's mechanism,
     distilled to its essential shape, docs/dev/diagnosis/ux-scroll-position-
     flake.md "## The fix"). Calls the REAL _captureScrollY / _restoreScrollY
-    primitives (app.js:5600-5657) directly, then schedules a synthetic
+    primitives (static/app.js) directly, then schedules a synthetic
     page-growth (a tall filler prepended to <body>, matching O-6's "content
     inserted above the anchor pushes scroll down" scroll-anchoring shape) in
     the animation frame immediately AFTER _restoreScrollY's own first rAF --
@@ -1341,11 +1341,14 @@ def test_restore_scroll_y_loses_to_post_restore_growth(
     capture/restore PRIMITIVE itself is defenseless against post-restore
     growth, independent of which real app feature (summary variants, skills
     editor, etc.) causes that growth in production. Pre-fix this asserted
-    `after != before` (proving the defect, 3/3). Post-fix the settle loop
-    (mechanism #3 in "## The fix") must survive this exact growth within its
-    stability/timeout budget, so the assertion below is now `after == before`
-    -- a regression in either the ordinal/generation checks or the settle
-    loop itself will flip this back to red.
+    `after != before` (proving the defect, 3/3); it is now `after == before`.
+
+    What it checks today is the page as shipped: the position holds through
+    this growth. TWO things hold it, the settle loop (mechanism #3 in "## The
+    fix") and the later CSS rule `overflow-anchor: none` (static/style.css),
+    and either one is enough. So this goes red only when both are gone; a
+    broken loop alone leaves it green (item 254). The loop is judged by itself
+    in test_restore_loop_alone_holds_position_with_scroll_anchoring_on.
     """
     _run_post_restore_growth(page, live_server, ux_app, monkeypatch, hold_frames_ms=0)
 
@@ -1359,6 +1362,40 @@ def test_post_restore_growth_is_judged_when_frames_run_late(
     held back well past that, so a return to a fixed wait fails every time.
     """
     _run_post_restore_growth(page, live_server, ux_app, monkeypatch, hold_frames_ms=600)
+
+
+@pytest.mark.ux
+def test_restore_loop_alone_holds_position_with_scroll_anchoring_on(
+    page: Page, live_server: str, ux_app: ModuleType, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Item 254: judges the settle loop in _restoreScrollY without the CSS rule that
+    hides a broken one. The same growth as above, with the browser's own scroll
+    anchoring turned back on, so only the loop can hold the position: a loop that
+    fires once turns this red.
+    """
+    _run_post_restore_growth(
+        page, live_server, ux_app, monkeypatch, hold_frames_ms=0, scroll_anchoring_on=True
+    )
+
+    # Control: the loop has stopped by now, so the same growth must move the page. If it
+    # doesn't, anchoring was never on, and the pass above says nothing about the loop.
+    before = page.evaluate("() => window.scrollY")
+    page.evaluate(
+        r"""
+        () => {
+          const filler = document.createElement('div');
+          filler.style.height = '20000px';
+          document.body.insertBefore(filler, document.body.firstChild);
+        }
+        """
+    )
+    try:
+        page.wait_for_function("(y) => window.scrollY > y", arg=before, timeout=15_000)
+    except PlaywrightTimeoutError:
+        pytest.fail(
+            "growth with no loop running didn't move the page -- scroll anchoring is "
+            "not on, so this test can't judge the loop"
+        )
 
 
 # Holds every animation frame requested after it is installed until one shared moment.
@@ -1384,8 +1421,9 @@ def _run_post_restore_growth(
     monkeypatch: pytest.MonkeyPatch,
     *,
     hold_frames_ms: int,
+    scroll_anchoring_on: bool = False,
 ) -> None:
-    """The experiment both growth tests run; the first test's docstring explains it."""
+    """The experiment the growth tests run; the first test's docstring explains it."""
     cid = seed_user(ux_app, "alice")
     for i in range(20):
         seed_exp_with_bullets(cid, company=f"Company {i}")
@@ -1407,6 +1445,9 @@ def _run_post_restore_growth(
         timeout=15_000,
     )
     page.wait_for_timeout(150)  # let id=1's _restoreScrollY rAF actually fire before proceeding
+
+    if scroll_anchoring_on:  # undo static/style.css's `overflow-anchor: none`
+        page.add_style_tag(content="html, body { overflow-anchor: auto !important; }")
 
     page.evaluate("() => window.scrollTo(0, 300)")
     before = page.evaluate("() => window.scrollY")
@@ -1447,10 +1488,10 @@ def _run_post_restore_growth(
     assert filler_present, "growth trigger didn't fire -- experiment invalid, not a defect finding"
     assert frames_done, "the frames after the growth didn't all run -- experiment invalid"
     assert after == before, (
-        f"the settle loop did not survive post-restore growth: scroll position "
-        f"moved from {before} to {after}. Mechanism #3 (docs/dev/diagnosis/"
-        f"ux-scroll-position-flake.md '## The fix') should keep re-asserting the "
-        f"restored position until scrollHeight stabilizes -- this is a regression."
+        f"the restored position did not survive post-restore growth: it "
+        f"moved from {before} to {after}. The settle loop, mechanism #3 (docs/dev/diagnosis/"
+        f"ux-scroll-position-flake.md '## The fix'), should keep re-asserting it "
+        f"until scrollHeight stabilizes -- this is a regression."
     )
 
 

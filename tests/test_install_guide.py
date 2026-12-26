@@ -83,6 +83,46 @@ def test_the_messages_are_the_starters():
     assert [words for words in quoted if not any(p.fullmatch(words) for p in patterns)] == []
 
 
+def test_the_floors_are_the_starters():
+    """In the needs table, and in the example of the message a person sees below one."""
+    text = GUIDE.read_text(encoding="utf-8")
+    needs = {
+        name.lower(): words
+        for name, words in re.findall(r"(?m)^\| \*\*(Windows|macOS)\*\* \| (.+) \|$", text)
+    }
+    floors = {system: words for system, (_, words) in contract.floors().items()}
+    assert needs.keys() == floors.keys()
+    assert [words for system, words in floors.items() if words not in needs[system]] == []
+    told = re.findall(r"`Sartor needs (.+?) or newer\.", text)
+    assert told
+    assert set(told) <= set(floors.values())
+
+
+README = contract.REPO_ROOT / "README.md"
+PACKAGE_INDEX = re.compile(
+    r"\b(?:pip3? install|pipx (?:install|run)|uvx|uv (?:tool install|tool run|pip install|add))"
+    r"(?: -\S+)* [\"']?sartor\b"
+)
+IMAGE_WITHOUT_VERSION = re.compile(r"ghcr\.io/take-tempo-public/sartor(?!:v?\d|@sha256:)")
+
+
+@pytest.mark.parametrize(
+    "unwanted", [PACKAGE_INDEX, IMAGE_WITHOUT_VERSION], ids=["package-index", "no-version"]
+)
+def test_the_readme_offers_no_other_install(unwanted):
+    """Sartor is one container image with a version (owner, 2026-12-18), and is not on PyPI."""
+    text = " ".join(README.read_text(encoding="utf-8").split())
+    assert unwanted.findall(text) == []
+
+
+@pytest.mark.parametrize(
+    "words", ["pip install sartor", "pip3 install -U sartor", "uvx sartor", "pipx run 'sartor'"]
+)
+def test_an_install_from_the_package_index_is_recognised(words):
+    assert PACKAGE_INDEX.search(words)
+    assert not PACKAGE_INDEX.search("git clone the-address/sartor cd sartor pip install -e .")
+
+
 class Quiet(SimpleHTTPRequestHandler):
     def log_message(self, format: str, *args: object) -> None:
         pass

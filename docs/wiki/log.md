@@ -4201,3 +4201,23 @@ unfixed certification-requirement defect (item 194).
 - **Review** (orchestrator): two sentences of this pass's first draft. "Readable only by its owner" ignored Windows, where the mode does little; "not in a folder you can open" ignored a mounted folder. Both corrected before the audit.
 
 **Coverage ledger:** one record, `--tip 2b4ec2d6`: the eight files behind the edits as edited, the other eleven verified-no-edit. **Checkpoint:** not advanced (scoped pass).
+
+## 2026-12-25 — scoped close-out pass, `chore/run-k1-followups` (three pages edited)
+
+**Mode:** scoped, the branch's own diff `0f0bdf99` to `85d92aa8`. **Wiki-relevant paths** (`is_wiki_relevant()` over the diff, 8 of 32 changed files): `.gitattributes`, `Dockerfile`, `README.md`, `docs/dev/starters.md`, `docs/user/install.md`, `image-constraints.lock`, `starters/sartor-unix.sh`, `starters/sartor-windows.ps1`.
+
+**Edited** (by the orchestrator, no scribe):
+- `pages/code-module-map.md`: the starters refuse a system below their floors.
+- `pages/machine-capability-preflight.md`: the starters' floors are their own, and the macOS one is higher than the probe's.
+- `pages/non-dependency-downloads.md`: the image's Python packages are exact versions; a source install's are not.
+
+**Verified no-edit** (a grep of `docs/wiki/pages/` for each file's name and subject, not a full read of every page):
+- `README.md`, `docs/user/install.md`: no page repeats the old Install text, the PyPI path or the old floors as the starters' own.
+- `.gitattributes`: no page names it.
+
+**Catches, kept apart:**
+- **Cite check** (`wiki_cites --base HEAD --strict-removed`): "OK (0 violation(s), 0 removed cite(s) listed)".
+- **Auditor** (Sonnet `wiki-grounding-auditor`, fresh context, the three passages): 14 SUPPORTED / 0 DRIFTED / 0 UNSUPPORTED.
+- **Review** (orchestrator): one phrase of the first draft. It called both starter floors "higher" than the probe's, and the probe has no Windows floor. Corrected before the audit.
+
+**Coverage ledger:** one record, `--tip 85d92aa8`: the five files behind the edits as edited, the other three verified-no-edit. **Checkpoint:** not advanced (scoped pass).

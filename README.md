@@ -123,11 +123,14 @@ A sequence of small, inspectable stages — full sequence + diagrams in [`docs/d
 
 ## Install
 
-**Prerequisites:** [`git`](https://git-scm.com/downloads), Python 3.11+, and an
-Anthropic API key ([console.anthropic.com](https://console.anthropic.com/)).
-Full prerequisites + OS-specific notes: [`docs/user/install.md`](docs/user/install.md).
+**Not published yet.** Sartor will install with one pasted line on Windows, macOS and
+Linux, and then start from an icon on your desktop. There is no release to download, so
+that line does not work today. What it will ask for, and which systems it supports:
+[`docs/user/install.md`](docs/user/install.md).
 
-**From source (works today):**
+**From source (works today).** You need [`git`](https://git-scm.com/downloads) and
+Python 3.11 or newer. For the AI steps you also need an Anthropic API key
+([console.anthropic.com](https://console.anthropic.com/)).
 
 ```bash
 git clone https://github.com/take-tempo-public/sartor
@@ -137,33 +140,15 @@ sartor --setup                             # one-time: prompts for your key, the
 sartor                                      # (or: python app.py)
 ```
 
-`sartor --setup` asks for your API key without echoing it and writes `.api_key`
-itself, so the key never enters your shell history. `sartor --doctor` reports
-what your machine supports (Python, OS, key, PDF, recall) and downloads nothing.
+Then open `http://localhost:5000`. `sartor --setup` asks for your API key without
+echoing it and writes `.api_key` itself, so the key never enters your shell history.
+`sartor --doctor` reports what your machine supports (Python, OS, key, PDF, recall) and
+downloads nothing. The steps for each system:
+[Install from source](docs/user/install.md#install-from-source).
 
-**Container (Docker or Podman) — not published yet.** The image below is the
-intended distribution path; no version tag has been pushed, so the pull fails
-today. Use the source install above.
-
-```bash
-docker run --name sartor -e ANTHROPIC_API_KEY=your-key-here -p 127.0.0.1:5000:5000 \
-  -v sartor-data:/data \
-  ghcr.io/take-tempo-public/sartor            # podman run … works identically
-```
-
-Then open `http://localhost:5000`. `sartor --setup` replaces the manual
-`python -m playwright install chromium` step (it also builds the semantic-recall
-index). A **`pip install sartor` / `uvx sartor`** path is planned once the wheel
-ships its data files (tracked follow-up).
-
-When the image does ship, name the container and mount the data volume as shown
-above — the bare `docker run` form strands your corpus on the next run, and the
-one volume at `/data` holds everything you own (mount nothing under `/app`; that
-is the program). Full setup (Windows/macOS/Linux),
-container data-persistence, cost guidance, and troubleshooting:
-[`docs/user/install.md`](docs/user/install.md). Cap spend via
-[Anthropic usage limits](https://console.anthropic.com/settings/limits) — Sartor
-has no built-in budget guard.
+[What an application costs](docs/user/install.md#what-an-application-costs) is in the guide
+too. Sartor has no built-in budget guard, so cap your spend in
+[Anthropic's usage limits](https://console.anthropic.com/settings/limits).
 
 **Try it without an API key** — demo mode serves canned, deterministic AI
 responses (no key, no network calls, no spend), so you can walk the whole

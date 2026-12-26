@@ -81,7 +81,7 @@ class TestTheEngine:
         assert starter.engine.opened() == [DOWNLOADS]
 
     def test_windows_10_is_not_offered_one_but_uses_the_one_it_has(self, starter):
-        old = "windows-amd64 10.0.19045"
+        old = f"windows-amd64 {contract.floors()['windows'][0]}"
         done = starter.run(engine="none", SARTOR_STARTER_SYSTEM=old)
         ended(done, "engine-old")
         assert "Windows 10" in done.stdout
@@ -89,9 +89,17 @@ class TestTheEngine:
         starter.installed()
         assert starter.run(SARTOR_STARTER_SYSTEM=old).returncode == 0
 
-    def test_below_the_floor(self, starter):
-        done = starter.run(SARTOR_STARTER_SYSTEM="windows-amd64 6.3.9600")
+    @pytest.mark.parametrize(
+        ("command", "version"),
+        [((), "10.0.19044.0"), (("update",), "10.0.19044.0"), ((), "6.3.9600.0")],
+    )
+    def test_below_the_floor(self, starter, command, version):
+        """Windows itself gives its version in four parts."""
+        done = starter.run(*command, SARTOR_STARTER_SYSTEM=f"windows-amd64 {version}")
         ended(done, "floor")
+        words = contract.floors()["windows"][1]
+        found = f"This computer has Windows version {version}."
+        assert f"Sartor needs {words} or newer. {found}" in done.stdout
         assert starter.engine.steps() == []
 
     @pytest.mark.parametrize("answer", ["y", "n"])

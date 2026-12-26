@@ -2,7 +2,7 @@
 
 Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-edited. Regenerate with `python -m scripts.work_items board --write`.
 
-**Open 9 / 10 ceiling** | Blocked 26 | Deferred 12 | Watching 43 | Epics 7 | Closed 166
+**Open 9 / 10 ceiling** | Blocked 26 | Deferred 12 | Watching 42 | Epics 7 | Closed 167
 
 ## Open
 
@@ -83,8 +83,7 @@ Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-e
 - **248** -- The plan gate writes no branch stamp in a linked worktree, so an approval there does not retire when its branch merges (`user`) -- In a linked worktree the plan gate writes no branch stamp, so an approval outlives its branch's merge.
 - **249** -- Three guard false blocks seen in run a2-guards and not fixed there: two in verify-binary-on-path, one in block-merge-to-main (`agent`) -- Two verify-binary-on-path false blocks on grep patterns; the merge guard refuses a read-only merge-base loop.
 - **251** -- Some guards still read a failed git or file read as nothing to check (`agent`) -- staged_files, staged_content and the CI secrets scan turn a failed read into an empty one. Read, not seen.
-- **253** -- The advisory pip-audit job is red on a pillow advisory that names no fix version (`agent`) -- pip-audit (advisory) fails on CVE-2026-137940 in pillow 13.0.0, no fix version listed. For run L.
-- **254** -- The scroll growth test passes with the restore loop broken, though its docstring says it would fail (`agent`) -- A CSS rule alone holds the scroll position, so the test cannot see a broken restore loop. Older than K1.
+- **253** -- The advisory pip-audit job is red on a pillow advisory that names no fix version (`agent`) -- CVE-2026-137940 in pillow 13.0.0: Sartor does not reach it. Raise pillow once 13.1.0 is on PyPI.
 - **255** -- The container image takes the newest package versions at build time, so the same commit can stop building (`agent`) -- The image installs from pyproject's ranges, no lock. A newer Playwright had already broken the build.
 - **256** -- The starters' tests make every local gate minutes longer, whatever the branch changes (`agent`) -- The gate's test step went from about 12 to 14 minutes to about 20 on the owner's machine during run K1.
 
@@ -158,7 +157,7 @@ Build the eval redesign (design doc section 9): steps 1-10 are items 181-190, st
 - **197** -- The fabricated-specifics check skips non-bullet lines and false-flags a true derived tenure in a bullet (`agent`) -- compute_fabricated_specifics reads bullets only, and flags a true years figure derived from dates.
 - **209** -- The banned-phrase search marks down a letter for honestly naming a skill the candidate lacks (`user`) -- Grounding 2.50 with a banned-phrase hit, 4.77 without. Owner picked: search the résumé only and fix 4 cells. [blocked on: the owner's decision on the two trap cells (handoff run-loop-2026-12-17.md part 1 line 2)]
 
-## Closed (166)
+## Closed (167)
 
 - 1 -- Quality gate unrunnable by an agent in one shot (2026-07-28, chore/work-item-tracking: root cause found (real ~30min runtime, no mystery kill); -n auto lands for the non-UX tier in scripts/gate.py, cutting it substantially; UX-tier flakiness confirmed as this project's pre-existing, CI-accepted (--reruns 2) characteristic, not a new problem, and deliberately left un-parallelized.)
 - 2 -- Wordmark sweep owed on docs/wiki/ and docs/dev/reviews/ (Closed on the owner's pick a1-b-fixed: the wordmark lint excludes docs/wiki/ and docs/dev/reviews/ as this item required. The sweep itself stays opportunistic.)
@@ -326,3 +325,4 @@ Build the eval redesign (design doc section 9): steps 1-10 are items 181-190, st
 - 246 -- run-unit-orientation.md says to start the gate "in the background" and names no method; n1-baseline-pipeline.md names one and forbids the harness's background mode (The orientation's gate step gives the nohup launch line, says never the harness's run_in_background, and cites the n1 page's Gate #1. A test keeps the two pages in agreement.)
 - 250 -- The CI secrets scan passes with zero files scanned when git ls-files fails (The scan refuses with exit 1 when git ls-files fails or lists nothing, and prints git's own reason. The stale docstring sentence now says the scan runs on every pull request.)
 - 252 -- A scroll test fails its own setup check when the page's change has not run 150 ms after it was scheduled (The test waits, up to 15 s, for the page change and ten frames after it. A second test holds the frames back 600 ms, so a return to a fixed wait fails.)
+- 254 -- The scroll growth test passes with the restore loop broken, though its docstring says it would fail (A new test turns the browser's scroll anchoring back on, so only the loop can hold the position. The old docstring now says what it checks.)

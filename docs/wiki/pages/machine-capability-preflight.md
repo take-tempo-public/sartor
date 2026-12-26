@@ -47,6 +47,8 @@ version. It **deliberately asserts only floors this project measured** — curre
 macOS 13.0+ (the container-path Podman `applehv` backend requirement and
 Playwright-Chromium support floor, both items 100/103). For Windows and Linux,
 it reports "no measured floor" rather than inventing one [`preflight.py:os_capability`](../../../preflight.py).
+The install starters do not use this probe. They refuse a system below their own floors: macOS
+14, higher than the probe's, and Windows 10 build 19045 ([`docs/dev/starters.md`](../../dev/starters.md) §"System floors").
 
 **Chromium (PDF output):** [`chromium_capability()`](../../../preflight.py)
 checks **both** chromium artifacts because they are genuinely different files and the

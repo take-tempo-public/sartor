@@ -168,8 +168,9 @@ The gate and release scripts are invoked by CI; `project_docs_to_mdx.py` is a ma
 [`starters/sartor-windows.ps1`](../../../starters/sartor-windows.ps1) for Windows PowerShell 5.1 and
 [`starters/sartor-unix.sh`](../../../starters/sartor-unix.sh) for macOS and Linux. Each finds or helps
 install a container engine, gets the Sartor image, asks for the API key, starts the app, and can back up,
-restore and update it. Neither is published. What both must do is
-[`docs/dev/starters.md`](../../dev/starters.md), whose tables the starters' tests read.
+restore and update it. Each refuses a macOS or Windows older than the floors in
+[`docs/dev/starters.md`](../../dev/starters.md) §"System floors". Neither is published. That page says what
+both must do, and the starters' tests read its tables.
 
 ## Related
 
