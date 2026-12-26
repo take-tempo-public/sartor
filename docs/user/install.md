@@ -23,13 +23,17 @@
 
 | | |
 |---|---|
-| **Windows** | Windows 11. Windows 10 works only if Podman or Docker is already on it, because Podman no longer makes a version for it |
-| **macOS** | macOS 13 or newer, on a Mac with Apple silicon. An Intel Mac works only if Podman or Docker is already on it, for the same reason |
+| **Windows** | Windows 11. Windows 10 22H2 (build 19045) is accepted only with Podman or Docker already on it, because Podman no longer makes a version for it. Nobody has tried that yet |
+| **macOS** | macOS 14 or newer, on a Mac with Apple silicon. An Intel Mac with macOS 14 or newer is accepted only with Podman or Docker already on it, for the same reason. Nobody has tried that yet |
 | **Linux** | any system that Podman or Docker runs on, with `curl` |
 | **Memory** | no minimum is stated, because none has been measured |
 | **Disk space** | about 2.7 GB for Sartor (measured with Docker on Linux), plus Podman and your own data |
 | **A browser** | Chrome, Edge, Firefox or Safari. Sartor runs on your computer and you use it in the browser |
 | **An Anthropic API key** | optional at first. An API (application programming interface) key is the credential that lets Sartor call Claude. Get one at [console.anthropic.com](https://console.anthropic.com/), or start in [demo mode](#try-it-without-an-api-key-demo-mode) without one |
+
+**The rule for systems:** Sartor supports a system while its maker still ships security updates for
+it and a supported Podman or Docker still runs on it. To see which Windows you have, press the
+Windows key, type `winver`, and press Enter; on a Mac, choose **About This Mac** in the Apple menu.
 
 This table is for the pasted line. The [source install](#install-from-source) has its own needs.
 
@@ -170,7 +174,7 @@ backup matters: an older Sartor may not open data that a newer one has used.
 
 | Message | What to do |
 |---|---|
-| `Sartor needs macOS 13 or newer. This computer has macOS 12.7.6.` | Update the system, or try the [source install](#install-from-source) |
+| `Sartor needs macOS 14 or newer. This computer has macOS 13.7.8.` | Update the system, or try the [source install](#install-from-source) |
 | `The Podman download page is open in your browser. Download podman-installer-windows-amd64.msi, install it, close this window, then start Sartor again.` | As it says; "start Sartor again" means pasting the line in a new window |
 | `Podman no longer makes a version for Windows 10, so Sartor cannot install it here. If you already have Podman or Docker, start it and try again.` | Without either, use the [source install](#install-from-source) |
 | `Restart Windows when the WSL setup has finished, then start Sartor again.` | Restart, then paste the line again |
@@ -193,6 +197,7 @@ Stated so that you know what you are relying on:
   Linux with a stand-in that records what the starter asks for.
 - **Getting Podman through the starter** has not been tried on any system: not the download page,
   not the Linux commands, not the Windows part (WSL).
+- **Windows 10 and Intel Macs**, with an engine that was already there, have not been tried.
 - **Backup, restore and update** have not run in a real container.
 - **The container itself** has been built and run: by CI (continuous integration, the project's
   automatic checks) with Docker on Linux, where it started, made a PDF and kept its data when the

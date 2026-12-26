@@ -83,6 +83,21 @@ def test_the_messages_are_the_starters():
     assert [words for words in quoted if not any(p.fullmatch(words) for p in patterns)] == []
 
 
+def test_the_floors_are_the_starters():
+    """In the needs table, and in the example of the message a person sees below one."""
+    text = GUIDE.read_text(encoding="utf-8")
+    needs = {
+        name.lower(): words
+        for name, words in re.findall(r"(?m)^\| \*\*(Windows|macOS)\*\* \| (.+) \|$", text)
+    }
+    floors = {system: words for system, (_, words) in contract.floors().items()}
+    assert needs.keys() == floors.keys()
+    assert [words for system, words in floors.items() if words not in needs[system]] == []
+    told = re.findall(r"`Sartor needs (.+?) or newer\.", text)
+    assert told
+    assert set(told) <= set(floors.values())
+
+
 class Quiet(SimpleHTTPRequestHandler):
     def log_message(self, format: str, *args: object) -> None:
         pass

@@ -90,11 +90,20 @@ class TestWhatBothDo(Shared):
 
 
 class TestTheEngine:
-    def test_below_the_floor(self, starter):
-        done = starter.run(SARTOR_STARTER_SYSTEM="macos-arm64 12.7.6")
+    @pytest.mark.parametrize("command", [(), ("update",)])
+    def test_below_the_floor(self, starter, command):
+        done = starter.run(*command, SARTOR_STARTER_SYSTEM="macos-arm64 13.7.8")
         ended(done, "floor")
-        assert "Sartor needs macOS 13 or newer. This computer has macOS 12.7.6." in done.stdout
+        words = contract.floors()["macos"][1]
+        assert f"Sartor needs {words} or newer. This computer has macOS 13.7.8." in done.stdout
         assert starter.engine.steps() == []
+
+    def test_the_floor_itself_is_new_enough(self, starter):
+        """With the engine that is there already, on both kinds of Mac."""
+        oldest = contract.floors()["macos"][0]
+        starter.installed()
+        for kind in ("arm64", "amd64"):
+            assert starter.run(SARTOR_STARTER_SYSTEM=f"macos-{kind} {oldest}").returncode == 0
 
     def test_a_mac_gets_the_download_page(self, starter):
         done = starter.run(answers="y\n", engine="none")
@@ -103,7 +112,7 @@ class TestTheEngine:
         assert starter.engine.opened() == [DOWNLOADS]
 
     def test_an_intel_mac_is_not_offered_one_but_uses_the_one_it_has(self, starter):
-        intel = "macos-amd64 13.0"
+        intel = "macos-amd64 15.1"
         done = starter.run(engine="none", SARTOR_STARTER_SYSTEM=intel)
         ended(done, "engine-old")
         assert "engine-ask" not in said(done)

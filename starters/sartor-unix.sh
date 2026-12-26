@@ -856,8 +856,8 @@ put_back() {
 # --- the commands
 
 check_floor() {
-    if [ "$KIND" = macos ] && ! at_least "$SYSTEM_VERSION" 13 0; then
-        stop_with floor floor 'macOS 13' found "macOS $SYSTEM_VERSION"
+    if [ "$KIND" = macos ] && ! at_least "$SYSTEM_VERSION" 14 0; then
+        stop_with floor floor 'macOS 14' found "macOS $SYSTEM_VERSION"
     fi
 }
 

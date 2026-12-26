@@ -58,6 +58,12 @@ def messages() -> dict[str, Message]:
     return found
 
 
+@lru_cache(maxsize=1)
+def floors() -> dict[str, tuple[str, str]]:
+    """Each system that has a floor: its oldest version, and that version in words."""
+    return {system.lower(): (oldest, words) for system, oldest, words in _rows("System floors")}
+
+
 def fill(step: str, **fields: str) -> list[str]:
     """The arguments of `step` with its fields filled in."""
     filled = []

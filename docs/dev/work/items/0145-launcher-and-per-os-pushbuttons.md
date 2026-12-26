@@ -209,6 +209,13 @@ no others; `python -m save_key` stores the key from standard input. Nothing here
 Podman 6.0 dropped Windows 10 and Intel Macs, which the floors of 2026-12-18 allow. The question and a recommendation are
 in `docs/dev/diagnosis/run-k1-install/contract.md`.
 
+### 2026-12-25 -- the system floors move (run `k1-followups`, unit `floors`)
+
+Answers the question in the section above, and replaces the floors in point 2 of the scope. Owner, 2026-12-25: "macOS 14,
+Win 10 22H2 (Recommended)". The starters refuse below macOS 14 and below Windows 10 build 19045. Windows 10 22H2 and Intel
+Macs are used with an engine that is already there, untested, and are offered none. The numbers and the rule behind them are
+in `docs/dev/starters.md`, "System floors".
+
 ### 2026-12-25 -- the Windows starter (run `k1-install`, unit `startwin`)
 
 `starters/sartor-windows.ps1` does every step of the contract page except back up, restore and update (unit `backup`). Its
