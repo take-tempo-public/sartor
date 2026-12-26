@@ -296,3 +296,14 @@ tested**.
 
 **Not done yet, the owner's to do at a later sitting:** one real analysis with the saved key (a saved key is not
 shown to be a working one), a backup, and a restore. Item stays open.
+
+### 2026-12-26 -- a long blank wait before the first message (the owner, same install; session `d11c43b9`)
+
+The owner, after starting Sartor from the icon: "slow starting with long dead screen before feedback that sartor is
+starting. note that for improvement later". The window shows nothing for a long time before "Starting Sartor."
+
+**Not measured:** how long the wait was, or which step it is spent in. The starter runs several engine commands before
+its first message (finding the engine, the Podman machine, the image, the volume, the key check, each a `podman` call
+on Windows); which of them is slow was not looked at. Measure before changing anything.
+
+**For later, with the other wording and look points above:** say something at once, before the first engine command.
