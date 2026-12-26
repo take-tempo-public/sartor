@@ -98,6 +98,31 @@ def test_the_floors_are_the_starters():
     assert set(told) <= set(floors.values())
 
 
+README = contract.REPO_ROOT / "README.md"
+PACKAGE_INDEX = re.compile(
+    r"\b(?:pip3? install|pipx (?:install|run)|uvx|uv (?:tool install|tool run|pip install|add))"
+    r"(?: -\S+)* [\"']?sartor\b"
+)
+IMAGE_WITHOUT_VERSION = re.compile(r"ghcr\.io/take-tempo-public/sartor(?!:v?\d|@sha256:)")
+
+
+@pytest.mark.parametrize(
+    "unwanted", [PACKAGE_INDEX, IMAGE_WITHOUT_VERSION], ids=["package-index", "no-version"]
+)
+def test_the_readme_offers_no_other_install(unwanted):
+    """Sartor is one container image with a version (owner, 2026-12-18), and is not on PyPI."""
+    text = " ".join(README.read_text(encoding="utf-8").split())
+    assert unwanted.findall(text) == []
+
+
+@pytest.mark.parametrize(
+    "words", ["pip install sartor", "pip3 install -U sartor", "uvx sartor", "pipx run 'sartor'"]
+)
+def test_an_install_from_the_package_index_is_recognised(words):
+    assert PACKAGE_INDEX.search(words)
+    assert not PACKAGE_INDEX.search("git clone the-address/sartor cd sartor pip install -e .")
+
+
 class Quiet(SimpleHTTPRequestHandler):
     def log_message(self, format: str, *args: object) -> None:
         pass
