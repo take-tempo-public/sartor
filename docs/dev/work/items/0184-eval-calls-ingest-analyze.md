@@ -43,3 +43,15 @@ Quoted from `docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`, which qu
 
 The two single-call evals the owner added on 2026-10-22 (`generate`, `generate_cover_letter`) were in the design doc's
 section 9 row 4 and on epic 180, but not here. They are now. Status unchanged.
+
+### 2026-12-26 -- the run-size flags are built (run `b-evalprep`, unit `flags`)
+
+`--eval`, `--group`, `--affected-by` and `--full` work in `evals/runner.py`, tested without a paid call. They select
+from the catalog, so each call eval this item adds is picked up when its entry turns `covered`. Until then a covered
+kind is scored through the finished document. What this item still has to settle for them:
+
+- How a single-call case is run: today `resolve_selection` hands cases and rubrics to the whole pipeline.
+- `sentinel` membership (one case per kind); the group is empty and `--group sentinel` is refused.
+- Whether `--full` should run both the generate and the assemble flow; it runs one mode and names what it left out.
+
+Details: `docs/dev/diagnosis/run-b-evalprep/flags.md`. Status unchanged: the call evals wait for item 194.

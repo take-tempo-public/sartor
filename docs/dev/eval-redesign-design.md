@@ -296,6 +296,21 @@ making `--max-spend` unusable for every run; the runtime check is what bounds it
 The owner placed `--eval`, `--group`, `--affected-by` and `--full` in **step 4** on 2026-10-22: they select the
 call evals step 4 builds, and until then there is nothing for them to select.
 
+**The four flags were built on 2026-12-26, ahead of the call evals** (item 184, run `b-evalprep`; the owner's pick
+`a1-52`, "Yes, code first, paid runs after the freeze"). `eval_catalog.select` names the kinds and
+`runner.resolve_selection` finds the cases and rubrics. Until the call evals exist, a covered kind is scored through
+the finished document, so the whole pipeline runs. Departures from the table above:
+
+- **A run says what it did not evaluate, and does not exit 0 for it.** Kinds that are pending, or that the chosen
+  `--mode` does not call, are listed, and a run in which every grading passed then exits 5. A selection with nothing
+  to run is refused (exit 1).
+- **`--full` runs one mode, not both flows.** The assemble flow needs a seed that the synthetic cases do not have, so
+  both flows take two runs.
+- **The `sentinel` group has no member**, so `--group sentinel` is an error until per-kind cases exist.
+- **Cases are ordered by case id, not by kind** (the cache note below): with whole-pipeline runs there is one shared
+  prefix per case, and no kinds to order.
+- `--affected-by` with `--list` prints the blast radius of a prompt for free.
+
 **Cost of the cheapest tier, measured.** One call per kind at the mean cost of that kind on
 the current pins (product rows, else eval rows) sums to **$0.30** for 19 of the 21 kinds. The
 other two, `suggest_skill_from_corpus` and `promote_clarification_to_bullet`, have no row on

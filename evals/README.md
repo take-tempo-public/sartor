@@ -179,6 +179,8 @@ python evals/runner.py [--suite synthetic|real|all|anchor|exploration|golden-v1]
                        [--fixture NAME] [--out-dir PATH]
                        [--prompt-overrides PATH] [--seed PATH]
                        [--list] [--estimate] [--max-spend USD]
+python evals/runner.py (--eval KIND | --group NAME | --affected-by PROMPT_CONST | --full)
+                       [--mode generate|assemble] [the other flags above]
 ```
 
 The same orchestration is importable as `evals.runner.run_suite(...)` (returning an
@@ -221,7 +223,8 @@ Key implementation details:
 | `--prompt-overrides PATH` | Inject a candidate system prompt for this run only (A/B a prompt without editing `analyzer.py`). See [Candidate prompt overrides](#candidate-prompt-overrides---prompt-overrides) below. |
 | `--seed PATH` | Build each fixture's context from a corpus `seed.json` via `build_context_set_from_db` (in-memory SQLite import) instead of the fixture's resume file. The fixture's `jd.txt` + `expected.json` still drive grading. Omit for the byte-identical file-based path. See [Corpus-backed runs](#corpus-backed-runs---seed) below. |
 | `--mode generate\|assemble` | `generate` (default) is the historical `analyzer.generate()` LLM path, byte-identical to before. `assemble` scores the deterministically-ASSEMBLED résumé body instead — REQUIRES `--seed`, or a `seed.json` in every selected fixture (the `golden-v1` suite). See [Assembled runs](#assembled-runs---mode-assemble-f-11) below. |
-| `--list` | Print the eval catalog, one line per LLM call kind, and exit `0`. Reads no key and builds no client. See [The eval catalog](#the-eval-catalog---list---estimate-and---max-spend). |
+| `--eval KIND`, `--group NAME`, `--affected-by PROMPT_CONST`, `--full` | Choose the run by LLM call kind instead of by suite: one kind, a catalog group, every kind that sends a system prompt, or every kind. At most one, and not with `--suite`, `--subset` or `--fixture`. See [Choosing a run by call kind](#choosing-a-run-by-call-kind). |
+| `--list` | Print the eval catalog, one line per LLM call kind, and exit `0`. Reads no key and builds no client. With one of the four flags above, only the kinds it names. See [The eval catalog](#the-eval-catalog---list---estimate-and---max-spend). |
 | `--estimate` | Print what the selected run is set to spend, per call kind, and exit `0` before any key or client exists. A floor. |
 | `--max-spend USD` | A spend cap. Refuses a run whose estimate is over it (exit `4`, nothing spent) and stops a run once its spend reaches it (exit `4`). |
 
@@ -230,15 +233,16 @@ Key implementation details:
 | Code | Meaning |
 |---|---|
 | `0` | Every rubric scored ≥ `PASS_THRESHOLD` (4.0) **and** nothing regressed past `REGRESSION_DELTA` (0.5) vs the committed baseline |
-| `1` | Configuration error (missing fixture, missing API key, etc.) |
+| `1` | Configuration error (missing fixture, missing API key, a call-kind selection with nothing to run, etc.) |
 | `2` | At least one rubric scored below `PASS_THRESHOLD` (4.0) **or** regressed past `REGRESSION_DELTA` (0.5) vs the committed baseline (`baseline_v1.json`) |
 | `4` | `--max-spend` refused the run (the estimate is over the cap) or stopped it (the spend reached the cap). Only a run given `--max-spend` can return it. |
+| `5` | Every grading passed, but the call-kind selection named a kind this run did not evaluate. Only a run given `--group`, `--affected-by` or `--full` can return it. |
 
 CI uses exit `2` to fail the build, distinguishing rubric failures from setup errors. Both arms of the exit-`2` contract are pinned by an LLM-free meta-test — see [Do-not-regress: the gate is machine-enforced](#do-not-regress-the-gate-is-machine-enforced). An unusable `--max-spend` value (not a number, negative, infinite) is argparse's own usage error, which also exits `2`, as an unknown `--suite` does.
 
 ### The eval catalog, `--list`, `--estimate` and `--max-spend`
 
-`evals/catalog/<call>.toml` has one entry for each LLM call kind (23: the 21 product kinds and the two judge kinds). An entry names the model pin and the system prompt the call uses, the groups it belongs to, and whether an eval of it is `covered`, `pending` on a named work item, or `exempt` with an owner-named reason (none is exempt today). [`tests/test_eval_catalog.py`](../tests/test_eval_catalog.py) is the gate, and it fails closed:
+`evals/catalog/<call>.toml` has one entry for each LLM call kind (24: the 21 product kinds, the two judge kinds and the golden set's author). An entry names the model pin and the system prompt the call uses, the groups it belongs to, and whether an eval of it is `covered`, `pending` on a named work item, or `exempt` with an owner-named reason (only `dataset_author` is). [`tests/test_eval_catalog.py`](../tests/test_eval_catalog.py) is the gate, and it fails closed:
 
 - every `call_kind="..."` literal in the production source has an entry, and every entry has a call site;
 - the pin and the prompt each call site really uses, read from the source with `_call_llm`'s defaults applied, equal its entry's (so a call that quietly moves to another model or prompt fails here);
@@ -251,6 +255,23 @@ The loader, [`eval_catalog.py`](eval_catalog.py), is lazy: `names()` lists file 
 - `--estimate` turns the selection (`--suite`, `--subset`, `--fixture`, `--mode`, `--seed`, `--model-override`) into a plan of calls per kind and prices it from [`catalog/costs.json`](catalog/costs.json). **It is a floor.** Retries and prompt-cache misses are not included. A kind with no measured tokens yet (when this was written: both judge kinds, `promote_clarification_to_bullet` and `suggest_skill_from_corpus`) is named and left out of the total, not priced at zero. `recommend_summary` is listed as a call that may fire in `--mode assemble` and is not counted, because it makes no call below two summary variants. A fixture that will not load (the `synthetic/corpus` directory) is named and plans no calls. Under `--model-override` the plan is priced at the candidate model, with the token means measured on the pin, so treat that figure as approximate.
 - `--max-spend` checks the estimate before anything starts, then watches the run. The run's spend is read from the call log by trace id, judge calls included, and checked at phase boundaries (before each fixture, clarify, generate, the distinctiveness judge and each rubric). A run that has spent the cap starts no further phase, so it **can overshoot by up to one phase of paid calls**: the cap bounds when the next phase starts, it does not abort a call in flight. The judge kinds have measured tokens since the item 194 calibration subset (2026-10-31), so the pre-flight prices them; a kind with no measured tokens still cannot be priced up front, and the runtime check is what bounds that part. Records already written are kept, and the result is reported as cancelled with `stop_reason: "max_spend"`.
 - `python -m evals.eval_catalog measure` re-derives `costs.json` from the local call log (`--write` saves it): integer mean tokens per call kind, over the successful rows on that kind's current pin, with retry rows left out. It is a read-only aggregate of token counts. Re-run it after a pin moves; the gate fails if a measurement is for a model that is no longer the pin.
+
+#### Choosing a run by call kind
+
+Four flags pick the run from the catalog instead of naming a suite:
+
+```
+python evals/runner.py --affected-by SYSTEM_PROMPT --list   # free: which kinds send this prompt?
+python evals/runner.py --eval clarify --estimate            # free: what would evaluating clarify cost?
+python evals/runner.py --group analyze-clarify --max-spend 1.00
+python evals/runner.py --full --estimate
+```
+
+- **No kind has a single-call eval yet.** A `covered` kind is scored through the finished document, so the whole pipeline runs on the kinds' catalog cases and only their rubrics are graded. `--eval clarify` therefore still pays for `analyze` and `generate`; it saves the other rubrics' judge calls.
+- **What was left out is always said.** The run first prints the kinds it evaluates, and each kind it does not with the reason: `pending` with its work item, or not called in the chosen `--mode`. When every grading passes but a kind was left out, the exit code is `5`, not `0`. If nothing in the selection can run, it is refused with exit `1` before a key is read. `exempt` kinds are named but do not count as left out.
+- **One mode per run.** `generate` mode never calls `generate_cover_letter`, and `assemble` mode never calls `generate`, so covering both takes two runs. `assemble` still needs `--seed` or a seed in every case.
+- `--affected-by` takes `SYSTEM_PROMPT` or `analyzer.SYSTEM_PROMPT` and matches whole names. It knows the system prompt each call sends, not the text a user prompt is built from. An unknown name is an error, never an empty list.
+- All the cases of one run must come from one suite, because every record carries one suite label.
 
 The token means reflect one person's usage on one machine until the dataset step's calibration run re-measures them on the standard set.
 
