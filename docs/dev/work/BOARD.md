@@ -2,10 +2,11 @@
 
 Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-edited. Regenerate with `python -m scripts.work_items board --write`.
 
-**Open 9 / 10 ceiling** | Blocked 27 | Deferred 11 | Watching 41 | Epics 7 | Closed 168
+**Open 10 / 10 ceiling** | Blocked 26 | Deferred 11 | Watching 41 | Epics 7 | Closed 168
 
 ## Open
 
+- **5** -- Grounding-score persistence gap blocks calibrated L1/L2 metric layers (`agent`) -- Reproduced: Save then Score locks the fixture; a restored draft saves null scores. Next: the fix.
 - **7** -- PX-46 selective memory consolidation (`user`) -- Memory consolidation: 85 deleted, 16 trimmed, 12 merged, index rebuilt; further deletions await owner approval.
 - **105** -- Corpus import produced bullets and skills but no education entries (`agent`) -- Merged (#264): the import stores education for review. Next: a second call for education, to undo a role shift.
 - **145** -- One-line install: a starter per system that sets up and runs the Sartor container (`agent`) -- A pasted line fetches a starter: engine, image, data volume, key, icon, backup. No PyPI. Drafted as run K1.
@@ -17,7 +18,6 @@ Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-e
 ## Blocked
 
 - **3** -- [HUMAN] GitHub toggles: repo rename, PyPI Trusted Publisher, GHCR visibility, enforce_admins (`user`) -- Repo rename to take-tempo-public/sartor gates PyPI Trusted Publisher + GHCR visibility; enforce_admins still false. [blocked on: owner-only GitHub settings actions, no repo file changes; enforce_admins is a standing open decision]
-- **5** -- Grounding-score persistence gap blocks calibrated L1/L2 metric layers (`agent`) -- First diagnosed 2026-07-09 on robert-bootstrap; independently re-found 2026-07-28 on the SAME fixture, still unfixed. [blocked on: the annotate-flow scorer never writes NLI/MiniCheck scores back into the fixture's annotations.json]
 - **8** -- Compose-time rewrite latitude - the 'generate but don't invent' dial (`user`) -- Design doc landed (COMPOSE_REWRITE_DIAL.md); nothing built yet - read it before touching refinement/grounding code. [depends on: 6] [blocked on: evidence-gated on the PX-39 real-corpus run producing a comparison; owner has now excluded the Microsoft JD from that run]
 - **41** -- Domain-vocabulary library for Compose drafting (`user`) -- Field-vocabulary instruction and eval-only score built; the effect is not measured. [blocked on: a paid before-and-after of the three drafting prompts: needs the owner's spend approval]
 - **97** -- Owner direction: evaluate moving chain orchestration OUT of sartor to an external, user-configurable task system, with sartor syncing its dev mapping to it (`user`) -- Orchestration may belong outside the project; sartor's job becomes keeping ARC/CHECKLIST/ledger/BOARD in sync. [blocked on: owner design decision — this is a strategic redirect the owner raised; the tool choice and the scope of any sync layer are the owner's]

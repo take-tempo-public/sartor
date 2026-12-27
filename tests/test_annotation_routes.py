@@ -17,6 +17,8 @@ from types import SimpleNamespace
 
 import pytest
 
+from tests._controls import control
+
 
 @pytest.fixture
 def ann_app(tmp_path, monkeypatch, _migrated_template_db):
@@ -856,6 +858,35 @@ class TestScoreGrounding:
         # …without touching the human's verdict / note.
         assert patched["bullets"][0]["verdict"] == "keep"
         assert patched["bullets"][0]["note"] == "human note"
+
+    @pytest.mark.xfail(
+        strict=True,
+        raises=AssertionError,
+        reason="item 5: scoring rewrites the pinned bootstrap, so the saved fingerprint no "
+        "longer matches and the fixture stops loading",
+    )
+    def test_fixture_still_loads_after_save_then_score(self, ann_app, monkeypatch):
+        """Item 5, fault 1: open, save, score, load again, the way the Annotate tab does it.
+
+        The doc comes from the load route, so it carries the real `bootstrap_fingerprint`;
+        the sibling tests build theirs without one, which is why they never saw this.
+        """
+        fixture_dir, _ = _seed_bootstrap(ann_app.ANNOTATION_ROOT)
+        _write_seed(fixture_dir)
+        monkeypatch.setattr("evals.grounding_signals.run_grounding_signals", _fake_scorer)
+        url = "/api/annotation/fixture/alice/alice-bootstrap"
+        client = ann_app.app.test_client()
+
+        doc = client.get(url).get_json()["annotations"]
+        control(bool(doc["bootstrap_fingerprint"]), "the template carries no fingerprint")
+        for item in doc["bullets"] + doc["skills"]:
+            item["verdict"] = "keep"
+        control(client.post(url, json=doc).status_code == 200, "save failed")
+        control(client.get(url).status_code == 200, "the saved fixture does not load")
+        body = client.post(f"{url}/score").get_data(as_text=True)
+        control("event: done" in body, body)
+
+        assert client.get(url).status_code == 200
 
     def test_no_seed_returns_409(self, ann_app):
         _seed_bootstrap(ann_app.ANNOTATION_ROOT)  # no seed.json written
