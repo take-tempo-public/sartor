@@ -264,3 +264,17 @@ The picks `a1-c1`, `a1-c2` ("Measure, fix and regenerate") and `a1-c3`, code hal
 requirement the résumé does not name word for word, though the résumé's own work shows it. Recommendation: leave such
 a requirement out of the pair's traps, using `theme_skills`; it costs no author spend. Detail and the nine pairs:
 `docs/dev/diagnosis/run-b-evalprep/faults-a.md`.
+
+### 2026-12-26 -- run `b-evalprep`, unit `faults-b`: classes 4 to 6 fixed in the builder, every cell left stale for run C (`chore/run-b-evalprep`)
+
+The picks `a1-c4`, `a1-c5` and `a1-c6`, code half. Nothing was regenerated.
+- **Class 4, measured: 36 postings, not 5**, state requirements in the opening paragraph, 34 of them all 34 enterprise
+  postings; 9 needs lists mark a required skill as preferred. The enterprise voice asked for it. Requirements are now
+  briefed in one place, and `check_jd_requirement_status` rejects new prose that breaks the rule.
+- **Class 5:** the licensure heading appears only where the career has a licence.
+- **Class 6:** repeated work and figures, an entry role's results, degree years, skills that need a credential or
+  another skill, and the apprentice postings are fixed. **Not fixed:** a bullet's skill and work are still paired by
+  hash, so a skill can be forced onto work it does not fit. Run C's reader should look for it.
+- **Stale: all 96 cells.** Regenerating them is about $7.20 at the per-cell cost recorded above; the picked cap is $12.
+
+Detail: `docs/dev/diagnosis/run-b-evalprep/faults-b.md`.

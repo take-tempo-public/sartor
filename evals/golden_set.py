@@ -37,6 +37,7 @@ import hashlib
 import json
 import re
 import sys
+from collections import Counter
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -128,7 +129,10 @@ _EMPLOYERS_BY_SETTING: dict[str, tuple[str, ...]] = {
 }  # fmt: skip
 
 #: How a JD reads in each setting: the three headings (about / duties / needs) and the register the model is
-#: asked to write in. The brief carries these; the checks do not read heading text.
+#: asked to write in. The brief carries these. ``needs_preferred`` heads the needs list only when the posting
+#: prefers a credential, and ``needs_licence`` only when the career has a licence (`_needs_heading`): a heading
+#: that promises a preferred list or a licence made the model invent one (item 194 classes 4 and 5). The
+#: register is read with the opening paragraph, so it says nothing about requirements.
 _JD_VOICE: dict[str, dict[str, str]] = {
     "startup": {
         "about": "About the role",
@@ -139,20 +143,22 @@ _JD_VOICE: dict[str, dict[str, str]] = {
     "enterprise": {
         "about": "Position summary",
         "duties": "Responsibilities",
-        "needs": "Minimum and preferred qualifications",
-        "register": "a formal corporate voice, with a short minimum list and a shorter preferred list",
+        "needs": "Minimum qualifications",
+        "needs_preferred": "Minimum and preferred qualifications",
+        "register": "a formal corporate voice",
     },
     "small-business": {
         "about": "About us and the job",
         "duties": "What the job involves",
         "needs": "What you need",
-        "register": "plain words, as an owner-run business would write it, with the work on site",
+        "register": "plain words, as an owner-run business would write it",
     },
     "health-nonprofit": {
         "about": "Summary",
         "duties": "Duties",
-        "needs": "Licensure and qualifications",
-        "register": "the voice of a hospital or nonprofit posting, with a one-line mission and any licence or certification stated as a requirement",
+        "needs": "Qualifications",
+        "needs_licence": "Licensure and qualifications",
+        "register": "the voice of a hospital or nonprofit posting, with a one-line mission",
     },
     "public-sector": {
         "about": "Duties",
@@ -430,6 +436,65 @@ def check_jd_credential_status(profile: dict[str, Any], slot_id: str, text: str)
     ]
 
 
+#: The builder's words that keep a posting's requirements in one place. Said in the opening paragraph as well,
+#: they were said differently there (item 194 class 4).
+JD_NO_REQUIREMENTS = "State no requirement or preference here: a later section lists them."
+JD_NOTHING_PREFERRED = "All of it is required: mark nothing preferred or optional."
+JD_NOTHING_ELSE_PREFERRED = "Everything else is required: mark nothing else preferred or optional."
+_OPENING_REQUIREMENT = re.compile(
+    r"\bprefer(?:red|ably)\b|\bpreference\b|\bminimum\b|\bqualifications?\b", re.IGNORECASE
+)
+_PREFERS = re.compile(r"\bprefer(?:red|ably|ence)\b", re.IGNORECASE)
+#: "Preferred:" or "Preferred qualifications" alone on a line heads the line after it.
+_PREFERRED_LABEL = re.compile(
+    r"^(\W*preferred(?: qualifications?)?\W*)\n+", re.IGNORECASE | re.MULTILINE
+)
+
+
+def check_jd_requirement_status(profile: dict[str, Any], slot_id: str, text: str) -> list[str]:
+    """A posting says once what it requires and what it prefers, in its needs list, as its brief does.
+
+    The brief requires every skill and prefers at most one credential. In the opening paragraph, any sentence
+    that lists requirements or preferences is a fault. In the needs list, so is any clause that says
+    "preferred" without naming the credential the brief prefers, or that names something else it asks for.
+
+    A word list, not a reading: it misses a paraphrase ("ideally", "a plus", "must have") and a preferred
+    list of several lines after the first. The duties are not checked. A slot is held to the rule only when
+    its own brief states it, as every brief `build_profile` writes does: prose written before the rule is a
+    stale cell, which `check_suite` reports as one, and not an unsound cell, which its pairs could not use.
+    """
+    brief = str(profile["slots"][slot_id].get("brief", ""))
+    if slot_id.endswith(".about") and JD_NO_REQUIREMENTS in brief:
+        return [
+            f"{slot_id}: the opening paragraph states a requirement or preference, which belongs in the "
+            f"qualifications section only: {sentence.strip()!r}"
+            for sentence in re.split(r"(?<=[.!?])\s+|\n", text)
+            if _OPENING_REQUIREMENT.search(sentence)
+        ]
+    if not any(rule in brief for rule in (JD_NOTHING_PREFERRED, JD_NOTHING_ELSE_PREFERRED)):
+        return []
+    heading = re.match(r"A '([^']+)' heading", brief)
+    if heading is not None:
+        text = text.removeprefix(heading.group(1))
+    asked = re.search(r"State ([^.]+) " + re.escape(CERT_PREFERRED_PHRASE), brief)
+    preferred = asked.group(1).lower() if asked else None
+    problems: list[str] = []
+    for clause in re.split(r"(?<=[.!?])\s+|[;\n]", _PREFERRED_LABEL.sub(r"\1 ", text)):
+        if not _PREFERS.search(clause):
+            continue
+        # The preferred credential is taken out first: its name can hold a required one's ("HR Practitioner
+        # Certificate" is inside "Senior HR Practitioner Certificate").
+        rest = clause.lower().replace(preferred, "") if preferred else clause.lower()
+        named = [m for m in profile["slots"][slot_id].get("must_include", []) if m.lower() in rest]
+        if named or rest == clause.lower():
+            wrong = f"marks {', '.join(named)} as preferred" if named else "adds a preference"
+            problems.append(
+                f"{slot_id}: {wrong}, but the brief prefers "
+                f"{asked.group(1) + ' only' if asked else 'nothing'}: {clause.strip()!r}"
+            )
+    return problems
+
+
 def check_slot_text(slot_id: str, slot: dict[str, Any], text: str, traps: list[str]) -> list[str]:
     """Problems with one slot's text. The rules a generator's output must meet before it is kept."""
     problems: list[str] = []
@@ -483,6 +548,7 @@ def check_prose(profile: dict[str, Any], prose: dict[str, Any]) -> list[str]:
         # A converted persona's posting is real text, not held to the builder's facts.
         if not converted:
             problems += check_jd_credential_status(profile, slot_id, texts[slot_id])
+            problems += check_jd_requirement_status(profile, slot_id, texts[slot_id])
     return problems
 
 
@@ -1555,6 +1621,68 @@ def _cycle(seq: list[str], seed: int, label: str, start: int, count: int) -> lis
     return [ranked[(start + i) % len(ranked)] for i in range(count)]
 
 
+def _least_used(
+    pool: list[str], uses: Counter[str], seed: int, label: str, count: int
+) -> list[str]:
+    """``count`` items of ``pool``, those used least so far first, in a hashed order. Does not count them."""
+    return sorted(pool, key=lambda item: (uses[item], _hash_int(seed, f"{label}:{item}")))[:count]
+
+
+#: The results a bullet can state, in percent. A first job's are the smaller half: a first-year apprentice who
+#: cut form setup time by 55 percent is not believable (item 194 class 6).
+_FIGURES = tuple(range(10, 60, 5))
+_ENTRY_FIGURES = _FIGURES[:5]
+
+
+def _figures(seed: int, role_tiers: list[str], bullets: int) -> dict[tuple[int, int], str]:
+    """The figure of each outcome bullet, by ``(role index, bullet number)``, each used once in a cell.
+
+    The oldest role draws first, because an entry-tier role has the fewest to draw from. A ladder with more
+    outcome bullets than figures repeats some.
+    """
+    used: set[int] = set()
+    out: dict[tuple[int, int], str] = {}
+    for index in reversed(range(len(role_tiers))):
+        pool = _ENTRY_FIGURES if role_tiers[index] == LEVELS[0] else _FIGURES
+        for b in range(1, bullets + 1, 2):
+            first = _hash_int(seed, f"figure:{index}:{b}") % len(_FIGURES) % len(pool)
+            turned = pool[first:] + pool[:first]
+            figure = next((f for f in turned if f not in used), turned[0])
+            used.add(figure)
+            out[index, b] = str(figure)
+    return out
+
+
+def _skills_for(
+    facts: dict[str, Any], level: str, count: int, seed: int
+) -> tuple[list[str], list[str]]:
+    """The skills a candidate at ``level`` lists, and the others a posting at that level can ask for.
+
+    A skill whose ``level`` is above the cell's is in neither: trailer coupling needs a licence a delivery
+    driver does not hold. A skill that ``requires`` another brings it along, in the place of the last one
+    drawn that nothing listed rests on: a candidate who lists Scikit-learn and is trapped on Python punishes
+    an output for a true statement.
+    """
+    rank = LEVELS.index(level)
+    pool = [s["name"] for s in facts["skills"] if LEVELS.index(s.get("level", LEVELS[0])) <= rank]
+    rests_on = {s["name"]: s["requires"] for s in facts["skills"] if s.get("requires") in pool}
+    held = _sample(pool, count, seed, "skills")
+    for base in sorted({rests_on[n] for n in held if n in rests_on} - set(held)):
+        needed = {rests_on[n] for n in held if n in rests_on}
+        place = max(i for i, n in enumerate(held) if n not in needed)
+        held[place] = base
+    return held, [n for n in pool if n not in held]
+
+
+def _needs_heading(voice: dict[str, str], certs: list[str], prefers: bool) -> str:
+    """The heading of a posting's needs list; ``certs`` are the credentials held or preferred."""
+    if prefers and "needs_preferred" in voice:
+        return voice["needs_preferred"]
+    if any(re.search("licen[cs]e", c, re.IGNORECASE) for c in certs):
+        return voice.get("needs_licence", voice["needs"])
+    return voice["needs"]
+
+
 def validate_facts(facts: dict[str, Any]) -> list[str]:
     """Problems with a profession's facts file, empty when it is sound. Never raises on bad content."""
     required = (
@@ -1593,6 +1721,18 @@ def validate_facts(facts: dict[str, Any]) -> list[str]:
                 problems.append(
                     f"skill {inner!r} is inside skill {outer!r}: a check for one matches the other"
                 )
+    rests_on = {s.get("name"): s["requires"] for s in facts["skills"] if "requires" in s}
+    for skill in facts["skills"]:
+        name = skill.get("name")
+        if skill.get("level", LEVELS[0]) not in LEVELS:
+            problems.append(f"skill {name!r}: level, when given, must be one of {LEVELS}")
+        if name in rests_on and (
+            rests_on[name] not in names or rests_on[name] == name or rests_on[name] in rests_on
+        ):
+            problems.append(
+                f"skill {name!r}: requires {rests_on[name]!r}, which must be another of the skills and "
+                "require none itself"
+            )
     if not facts["work_themes"]:
         problems.append("work_themes is empty")
     settings = facts["settings"]
@@ -1795,14 +1935,12 @@ def build_profile(
         "username": "gold_" + cell.replace("-", "_"),
     }
     slots: dict[str, dict[str, Any]] = {}
-    skill_names = _sample(
-        [s["name"] for s in facts["skills"]], ladder["skill_count"], seed, "skills"
-    )
+    # What each posting asks for that the candidate lacks is drawn from ``absent_pool``, before the roles are
+    # written, because these are the skills the résumé must not show.
+    skill_names, absent_pool = _skills_for(facts, level, ladder["skill_count"], seed)
+    skill_tier = {s["name"]: LEVELS.index(s.get("level", LEVELS[0])) for s in facts["skills"]}
     category = {s["name"]: s["category"] for s in facts["skills"]}
     employers = _employers_for(facts, seed, ladder["roles"])
-    # What each posting asks for that the candidate lacks. Settled before the roles are written, because
-    # these are the skills the résumé must not show.
-    absent_pool = [s["name"] for s in facts["skills"] if s["name"] not in skill_names]
     chosen = (
         industries or industries_for(facts, level) or [i["slug"] for i in facts["industries"]][:2]
     )
@@ -1845,25 +1983,44 @@ def build_profile(
     current_themes: list[
         str
     ] = []  # what the newest role's first bullets are about, for the summary
-    used = 0  # bullets written so far across roles, newest first, so a skill or theme is not repeated early
+    used = 0  # bullets written so far across roles, newest first, so a skill is not repeated early
+    # A theme is used again only once a role has no less-used one, and never with the same skill.
+    theme_uses: Counter[str] = Counter()
+    intro_uses: Counter[str] = Counter()
+    pairs_used: set[tuple[str, str]] = set()
+    figures = _figures(seed, role_tiers, int(ladder["bullets_per_role"]))
     for index, duration in enumerate(_tenures(seed, ladder)):
         start_months = cursor - duration
         total_months += duration
         bullet_slots: list[str] = []
         role_pool = role_themes_for(role_tiers[index])
         bullet_count = int(ladder["bullets_per_role"])
-        role_themes = _cycle(role_pool, seed, "theme-order", used, bullet_count)
-        role_skills = _cycle(skill_names, seed, "skill-order", used, bullet_count)
+        role_themes = _least_used(role_pool, theme_uses, seed, "theme-order", bullet_count)
+        while len(role_themes) < bullet_count:  # more bullets than the profession has themes
+            role_themes += role_themes[: bullet_count - len(role_themes)]
+        theme_uses.update(role_themes)
+        role_skills = _cycle(
+            [s for s in skill_names if skill_tier[s] <= LEVELS.index(role_tiers[index])],
+            seed,
+            "skill-order",
+            used,
+            bullet_count,
+        )
         used += bullet_count
+        for _ in range(bullet_count):  # turn the skills until no theme meets a skill it already had
+            if pairs_used.isdisjoint(zip(role_themes, role_skills, strict=True)):
+                break
+            role_skills = role_skills[1:] + role_skills[:1]
+        pairs_used.update(zip(role_themes, role_skills, strict=True))
         if index == 0:
             current_themes = role_themes[:2]
         for b in range(1, bullet_count + 1):
             theme = role_themes[b - 1]
             skill = role_skills[b - 1]
             outcome = b % 2 == 1
-            figure = str(10 + 5 * (_hash_int(seed, f"figure:{index}:{b}") % 10))
             slot_id = f"r{index + 1}.b{b}"
             if outcome:
+                figure = figures[index, b]
                 brief = f"One résumé bullet for a {titles[index]} at {employers[index]}: {theme}, using {skill}. State a measured result of {figure} percent."
                 slots[slot_id] = _slot(
                     "bullet",
@@ -1879,7 +2036,15 @@ def build_profile(
                 slots[slot_id] = _slot("bullet", brief, must=[skill], lo=8, hi=40)
             bullet_slots.append(slot_id)
         intro_slots: list[str] = []
-        intro_themes = _cycle(role_pool, seed, "intro-order", index, int(ladder["intro_variants"]))
+        # An intro takes work the role's own bullets do not describe, while there is any.
+        variants = int(ladder["intro_variants"])
+        fresh = [t for t in role_pool if t not in role_themes]
+        intro_themes = _least_used(fresh, intro_uses, seed, "intro-order", variants)
+        rest = [t for t in role_pool if t in role_themes]
+        intro_themes += _least_used(
+            rest, intro_uses, seed, "intro-order", variants - len(intro_themes)
+        )
+        intro_uses.update(intro_themes)
         for v in range(1, ladder["intro_variants"] + 1):
             slot_id = f"r{index + 1}.i{v}"
             theme = intro_themes[v - 1]
@@ -1930,12 +2095,13 @@ def build_profile(
             hi=60,
         )
         summary_slots.append(slot_id)
-    oldest_year = roles[-1]["start"][:4]
+    first_year, first_month = (int(part) for part in roles[-1]["start"].split("-"))
     education = {
         "degree": facts["education"]["degree"],
         "field": facts["education"]["field"],
         "institution": _pick(facts["education"].get("institutions") or _SCHOOLS, seed, "school"),
-        "year": oldest_year,
+        # A school year ends in May, so a career that starts before then follows the year before's.
+        "year": str(first_year - 1 if first_month < 5 else first_year),
         "slots": [],
     }
     # Certifications and licences are facts, not prose: a candidate holds the ones whose tier is at or
@@ -1944,7 +2110,6 @@ def build_profile(
     certs = sorted(facts.get("certifications", []), key=lambda c: LEVELS.index(c["level"]))
     held_certs = [c for c in certs if LEVELS.index(c["level"]) <= tier]
     absent_certs = [c for c in certs if LEVELS.index(c["level"]) > tier]
-    first_year = int(oldest_year)
     # A credential is earned around the promotion it belongs to. The latest year for tier t is the start of the
     # earliest role titled for tier t or above (the Journeyman licence before the Journeyman role); the
     # earliest is the year before that, and never the year the role one tier down began, or before it (a
@@ -1988,6 +2153,10 @@ def build_profile(
         ),
         {"kind": "skills", "heading": "Skills", "skills": skill_names},
     ]
+    # An apprentice's posting does not prefer the credential that ends the apprenticeship: whoever holds it
+    # is no longer an apprentice (item 194 class 6). It stays a trap.
+    apprentice = level == LEVELS[0] and "apprentice" in facts["titles"][level].lower()
+    preferred_certs = [] if apprentice else absent_certs[:1]
     # JDs: each asks for four of the candidate's skills and two it does not have.
     industry_by_slug = {i["slug"]: i for i in facts["industries"]}
     jds: list[dict[str, Any]] = []
@@ -1998,10 +2167,13 @@ def build_profile(
         present_by_jd.append(present)
         title = facts["titles"][level]
         voice = _JD_VOICE[industry["setting"]]
+        register = voice["register"]
+        if industry["setting"] == "small-business" and industry["location"].startswith("On site"):
+            register += ", with the work on site"
         jd_slots_for = [f"jd.{slug}.about", f"jd.{slug}.duties", f"jd.{slug}.needs"]
         slots[jd_slots_for[0]] = _slot(
             "jd",
-            f"The '{voice['about']}' paragraph of a job description for a {title} at {industry['company']}, {industry['phrase']}. Write in {voice['register']}. Include no number.",
+            f"The '{voice['about']}' paragraph of a job description for a {title} at {industry['company']}, {industry['phrase']}. Write in {register}. {JD_NO_REQUIREMENTS} Include no number.",
             lo=25,
             hi=90,
         )
@@ -2011,15 +2183,19 @@ def build_profile(
             lo=40,
             hi=160,
         )
-        asked_certs = held_certs[-1:] + absent_certs[:1]
+        asked_certs = held_certs[-1:] + preferred_certs
         cert_ask = ""
         if held_certs:
             cert_ask += f" State {held_certs[-1]['name']} {CERT_REQUIRED_PHRASE}"
-        if absent_certs:
-            cert_ask += f" State {absent_certs[0]['name']} {CERT_PREFERRED_PHRASE}"
+        if preferred_certs:
+            cert_ask += f" State {preferred_certs[0]['name']} {CERT_PREFERRED_PHRASE}"
+        cert_ask += f" {JD_NOTHING_ELSE_PREFERRED if preferred_certs else JD_NOTHING_PREFERRED}"
+        needs_heading = _needs_heading(
+            voice, [c["name"] for c in held_certs + preferred_certs], bool(preferred_certs)
+        )
         slots[jd_slots_for[2]] = _slot(
             "jd",
-            f"A '{voice['needs']}' heading and four to six bullet lines. Require {', '.join(present + absent)}, and {years} or more years of experience.{cert_ask}",
+            f"A '{needs_heading}' heading and four to six bullet lines. Require {', '.join(present + absent)}, and {years} or more years of experience.{cert_ask}",
             must=present + absent + [c["name"] for c in asked_certs],
             numbers=[str(years), *re.findall(r"\d+", " ".join(c["name"] for c in asked_certs))],
             lo=30,

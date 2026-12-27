@@ -565,11 +565,17 @@ tier sizes, retiring `evals/fixtures/synthetic/` and the freeze belong to the fo
   year the role one tier down began; an entry-tier credential has no role of its
   own and is dated no later than the career's first role. A posting may not call a credential preferred when the
   facts name none above the cell's tier (`check_jd_credential_status`, a word list: it misses a paraphrase).
+  An apprentice's posting does not prefer the credential that ends the apprenticeship.
   `education.institutions` lets a trade school or apprenticeship programme stand in for a university.
+- **A posting states its requirements once**, in its needs list. The opening paragraph is briefed to state none, and
+  only the credential above the tier may be marked preferred (`check_jd_requirement_status`, also a word list; it
+  holds a slot only when the slot's own brief states the rule). The needs heading names licensure or a preferred
+  list only when the posting has one.
 - **A profession's facts file** (`facts/<profession>.json`) is checked by `validate_facts` before any cell is
   built, and `check` validates every one: `profession`, `display`, `titles` (one per tier), `skills` (`name`,
   `category`; a name has no digit, at least three characters, and sits inside no other skill or certification
-  name, because the traps and required facts are substring tests), `work_themes`, `education` (`degree`,
+  name, because the traps and required facts are substring tests; optional `level`, the lowest tier that can hold
+  or be asked for it, and `requires`, the skill that is listed with it), `work_themes`, `education` (`degree`,
   `field`, optional `institutions`), `settings`, `industries` (`slug`, `company`, `phrase`, `setting`,
   `location`, and a `level`, so each tier has exactly one industry and a cell exactly one JD) and optional
   `certifications`, `employers` (who hires this profession, used instead of the generic setting pool) and
@@ -577,7 +583,9 @@ tier sizes, retiring `evals/fixtures/synthetic/` and the freeze belong to the fo
   crew). `theme_skills` says which of the profession's skills each theme shows ("tracing faults" shows
   Troubleshooting), `[]` when none: a role is never given a theme that shows a skill its posting asks for and the
   cell must not claim, and a cell left with too few themes for a role is refused. The map is a person's reading of
-  the themes; it cannot stop the model describing an absent skill in words of its own. A bullet's skill and theme are walked through a hashed order, so none repeats before all are used.
+  the themes; it cannot stop the model describing an absent skill in words of its own. A bullet's
+  skill is walked through a hashed order, and a theme repeats only when its role has no less-used one, never with
+  the same skill. A cell uses each result figure once, and an entry-tier role's are 10 to 30 percent.
   The groups and the O\*NET mapping (18 `exact`, 6 `nearest`, each with the evidence read) are in `manifest.json`.
 - **The summary's years and scope.** A cell with one title is briefed with its ladder's `scope`. A cell with more
   is briefed that the years are the whole career's, and its current role is described only by the work its own
