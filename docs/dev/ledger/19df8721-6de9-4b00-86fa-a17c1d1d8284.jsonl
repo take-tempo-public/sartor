@@ -1,1 +1,2 @@
 {"event": "generated", "doc": "docs/dev/handoffs/run-b-evalprep.md", "session": "19df8721-6de9-4b00-86fa-a17c1d1d8284", "branch": "chore/run-b-evalprep", "commit": "3beb61a4", "actor": "amodal1", "agent": "anthropic/claude-fable-5-2", "ts": "2026-12-27T20:49:22Z", "fingerprint": "12ff0dcf466c"}
+{"event": "consumed", "doc": "docs/dev/handoffs/run-b-evalprep.md", "session": "19df8721-6de9-4b00-86fa-a17c1d1d8284", "branch": "main", "commit": "bb65b69c", "actor": "amodal1", "agent": "anthropic/claude-fable-5-2", "ts": "2026-12-27T22:04:08Z", "fingerprint": "12ff0dcf466c"}
