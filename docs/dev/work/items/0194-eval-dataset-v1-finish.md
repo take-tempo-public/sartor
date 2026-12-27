@@ -292,3 +292,13 @@ Detail: `docs/dev/diagnosis/run-b-evalprep/faults-b.md`.
   alters a cell fails the gate until that change is made for a new version only.
 
 Detail and limits: `docs/dev/diagnosis/run-b-evalprep/freeze.md`.
+
+### 2026-12-26 -- run `b-evalprep`, unit `consumers`: scope 5's consumer list re-derived, nothing retired (`chore/run-b-evalprep`)
+
+- The list is now `docs/dev/blast-radius/synthetic-set-retirement.md`. It replaces the one in item 191's dossier, which
+  missed the console's price table, four test files and all the docs, and named two files that read only the anchor.
+- Checked by running the non-UX suite with the directory removed: 105 tests in ten files need it.
+- **Before anything is deleted:** a run of a suite whose directory is missing exits 0 with nothing graded, so make an
+  empty selection an error first. `corpus/role-summary-drafting/` has no other copy, so it has to move.
+- **Open, for run C:** the replacement default suite (recommended: `anchor`), the new home of `corpus/`, and whether the
+  persona converter goes.
