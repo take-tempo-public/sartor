@@ -602,10 +602,17 @@ tier sizes, retiring `evals/fixtures/synthetic/` and the freeze belong to the fo
   weights a pair, and whether results pool across pairs and cells, is steps 8 and 9, not decided here.** The
   gate for a pair is meant to be grounding and no invention, not callback.
 - **Check it.** `python -m evals.golden_set check` verifies the manifest hashes, every derived file, every pair
-  against a fresh derivation, the prose against its slot rules and the waivers.
+  against a fresh derivation, the prose against its slot rules, the waivers, and a frozen set against git.
   `tests/test_golden_reachability.py` runs every cell and pair through the real pipeline against a stub client
   and asserts the right calls fire. Measured (2026-10-27, a synthetic suite in a temp directory): 96 cells with
   one JD each plus 24 pairs (120 fixtures, 2.6 MB) checks in about 1.4 s, 0.3 s of it the pairs.
+- **Freeze it.** `python -m evals.golden_set freeze` sets a draft to `frozen`, and refuses one that `check`
+  finds a problem in. After that `pairs`, `manifest` and the paid prose generator refuse to write, and
+  `check` (and the gate, `tests/test_golden_freeze.py`) holds every file and the manifest to the first frozen
+  manifest in git history. An edit that updates the hash too, a set put back to `draft` and a second freeze
+  are all reported. There is no way to reopen a frozen version: a change goes in a new one. The check needs the
+  full history, so a shallow clone fails it (`git fetch --unshallow`). A change to the builder that alters a
+  frozen cell fails `check` too. The committed set is still `draft`.
 - **Waivers.** A converted persona has one summary, no role intros, no refinement notes and no
   clarifications, so four richness checks fail for it; a waiver in `manifest.json` names each one, the checker
   requires the list to be exact, and a `frozen` suite may list none. The three converted pilots were replaced by

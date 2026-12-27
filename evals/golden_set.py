@@ -26,8 +26,13 @@ the professions and their O*NET attribution, the author prompt versions and a sh
 adds cells and never edits one in place (design doc 6.4).
 
 Limits, stated: the prose validator cannot tell an invented employer from a real one, only digits,
-required facts, traps and length; the downstream grounding metric is the check on that. Freezing is not
-enforced against git history, so a later commit could rewrite a cell and its manifest hash together.
+required facts, traps and length; the downstream grounding metric is the check on that.
+
+**Freezing.** ``freeze`` sets a sound draft to ``frozen``. From then on every writer here refuses, and
+`check_history` holds the files and the manifest to the first frozen manifest in git, so rewriting a cell
+and its manifest hash together is found. Its limits: it reads HEAD's history, so a freeze that a rebase or an
+amend removed never happened, and it goes by path, so a suite moved to another directory starts again.
+`check` also rebuilds a frozen cell with today's code: a builder change that alters a cell needs a new version.
 """
 
 from __future__ import annotations
@@ -36,6 +41,7 @@ import argparse
 import hashlib
 import json
 import re
+import subprocess
 import sys
 from collections import Counter
 from collections.abc import Callable
@@ -823,7 +829,8 @@ def render_fixtures(profile: dict[str, Any], prose: dict[str, Any]) -> dict[str,
 
 
 def write_cell(root: Path, profile: dict[str, Any], prose: dict[str, Any]) -> None:
-    """Write a cell's two source files and re-render its fixtures. Refuses an unsound cell."""
+    """Write a cell's two source files and re-render its fixtures. Refuses an unsound cell or a frozen suite."""
+    refuse_frozen(root)
     problems = validate_profile(profile) + check_prose(profile, prose)
     if problems:
         raise ValueError("cell is not sound:\n  " + "\n  ".join(problems))
@@ -896,7 +903,8 @@ def tracked_files(root: Path) -> dict[str, str]:
 
 
 def write_manifest(root: Path, manifest: dict[str, Any]) -> dict[str, Any]:
-    """Stamp ``files`` from what is on disk and write ``manifest.json``."""
+    """Stamp ``files`` from what is on disk and write ``manifest.json``. Refuses a frozen suite."""
+    refuse_frozen(root)
     manifest = {**manifest, "files": tracked_files(root)}
     _write(root / "manifest.json", canonical_json(manifest))
     return manifest
@@ -1229,6 +1237,7 @@ def check_pairs(root: Path, manifest: dict[str, Any]) -> list[str]:
 
 def write_pairs(root: Path, manifest: dict[str, Any]) -> list[str]:
     """Write every listed pair's fixture; return the names written. Raises ``ValueError`` on a bad pair."""
+    refuse_frozen(root)
     wanted, problems = _pairs_wanted(root, manifest)
     if problems:
         raise ValueError("pairs are not sound:\n  " + "\n  ".join(problems))
@@ -1321,6 +1330,147 @@ def check_suite(root: Path, author_prompt_sha: dict[str, str] | None = None) -> 
             problems.append(f"fixtures/{name} belongs to no cell")
     problems += check_pairs(root, manifest)
     return problems
+
+
+# --------------------------------------------------------------------------------------------------
+# Freezing: a frozen version is never edited in place
+# --------------------------------------------------------------------------------------------------
+
+
+class FrozenSuiteError(ValueError):
+    """A write was asked of a frozen suite. The way through is a new version, never an edit."""
+
+
+def refuse_frozen(root: Path) -> None:
+    """Raise `FrozenSuiteError` when the suite on disk is frozen. Every writer calls this first."""
+    if (root / "manifest.json").is_file() and load_manifest(root).get("status") == "frozen":
+        raise FrozenSuiteError(
+            f"{root.name} is frozen: a later version adds cells and never edits one in place"
+        )
+
+
+def _checkout_of(root: Path) -> Path | None:
+    """The git checkout that holds ``root``, or ``None``. A worktree's ``.git`` is a file."""
+    return next((p for p in root.resolve().parents if (p / ".git").exists()), None)
+
+
+def _git(checkout: Path, *args: str, stdin: bytes | None = None) -> bytes:
+    """One local git read. A failure is a ``ValueError``, never an empty answer."""
+    try:
+        done = subprocess.run(  # noqa: S603 - fixed argv, no shell, local git only
+            ["git", *args],  # noqa: S607 - `git` intentionally resolved from PATH
+            cwd=checkout,
+            input=stdin,
+            capture_output=True,
+            check=False,
+        )
+    except OSError as exc:
+        raise ValueError(f"git could not run ({exc})") from exc
+    if done.returncode != 0:
+        reason = done.stderr.decode("utf-8", "replace").strip()
+        raise ValueError(f"git {args[0]} failed ({reason})")
+    return done.stdout
+
+
+def _first_frozen(checkout: Path, root: Path) -> tuple[str, dict[str, Any]] | None:
+    """``(commit, manifest)`` of the first commit reachable from HEAD whose manifest is ``frozen``.
+
+    ``--full-history`` keeps the commits git's default history drops when a merge took the other side, so a
+    freeze that a merge undid is still found. Three git processes in all, however many commits there are.
+    """
+    if _git(checkout, "rev-parse", "--is-shallow-repository").strip() == b"true":
+        raise ValueError("this is a shallow clone; run `git fetch --unshallow`")
+    name = (root.resolve() / "manifest.json").relative_to(checkout).as_posix()
+    commits = (
+        _git(
+            checkout, "rev-list", "--full-history", "--topo-order", "--reverse", "HEAD", "--", name
+        )
+        .decode("ascii")
+        .split()
+    )
+    if not commits:
+        return None
+    asked = "".join(f"{commit}:{name}\n" for commit in commits).encode("utf-8")
+    out = _git(checkout, "cat-file", "--batch", stdin=asked)
+    at = 0
+    for commit in commits:
+        end = out.index(b"\n", at)
+        header = out[at:end]
+        at = end + 1
+        if header.endswith(b" missing"):  # this commit deleted the manifest
+            continue
+        size = int(header.rsplit(b" ", 1)[1])
+        blob = out[at : at + size]
+        at += size + 1
+        if b"frozen" not in blob:  # the cheap test first: parsing every old manifest is the cost
+            continue
+        try:
+            manifest = json.loads(blob)
+        except ValueError:
+            continue  # a manifest no reader could load froze nothing
+        if isinstance(manifest, dict) and manifest.get("status") == "frozen":
+            return commit, manifest
+    return None
+
+
+def check_history(root: Path) -> list[str]:
+    """Every way the suite on disk differs from the version git first recorded as ``frozen``.
+
+    `check_suite` holds the files to the manifest beside them, so an edit that rewrites a file and its hash
+    together passes it. This holds the files and the manifest to the FIRST frozen manifest in HEAD's history,
+    so that edit, a frozen suite set back to ``draft``, and a second freeze over the first are all found. A
+    history that cannot be read is a problem, not a pass. A suite that was never frozen has none.
+    """
+    checkout = _checkout_of(root)
+    if checkout is None:
+        try:
+            frozen_here = load_manifest(root).get("status") == "frozen"
+        except (OSError, ValueError) as exc:
+            return [f"manifest.json cannot be read ({exc})"]
+        return ["frozen, but not in a git checkout, so it cannot be checked"] if frozen_here else []
+    try:
+        found = _first_frozen(checkout, root)
+    except ValueError as exc:
+        return [f"the git history of manifest.json cannot be read: {exc}"]
+    if found is None:
+        return []
+    commit, frozen = found
+    where = f"frozen at {commit[:12]}, and never edited in place since:"
+    try:
+        manifest = load_manifest(root)
+    except (OSError, ValueError) as exc:
+        return [f"{where} manifest.json cannot be read ({exc})"]
+    problems = [
+        f"{where} manifest key {key!r} differs"
+        for key in sorted(set(frozen) | set(manifest))
+        if frozen.get(key) != manifest.get(key)
+    ]
+    then: dict[str, str] = frozen.get("files", {})
+    now = tracked_files(root)
+    for path in sorted(set(then) | set(now)):
+        if then.get(path) != now.get(path):
+            what = (
+                "was added" if path not in then else "was removed" if path not in now else "changed"
+            )
+            problems.append(f"{where} {path} {what}")
+    return problems
+
+
+def freeze(root: Path) -> dict[str, Any]:
+    """Set a sound draft's status to ``frozen``. Raises ``ValueError`` and writes nothing otherwise.
+
+    The freeze binds from the commit that records it: until then git holds nothing to compare with.
+    """
+    refuse_frozen(root)
+    problems = check_suite(root) + check_history(root)
+    if not cell_names(root):
+        problems.append("the suite has no cells")
+    manifest = load_manifest(root)
+    if manifest.get("pilot_waivers"):
+        problems.append("a frozen suite has no waiver")
+    if problems:
+        raise ValueError("the suite cannot be frozen:\n  " + "\n  ".join(problems))
+    return write_manifest(root, manifest | {"status": "frozen"})
 
 
 # --------------------------------------------------------------------------------------------------
@@ -2371,12 +2521,13 @@ REACHABILITY: dict[str, tuple[str, str | None]] = {
 
 
 def main(argv: list[str] | None = None) -> int:
-    """``python -m evals.golden_set check|pairs|manifest [--root DIR]``.
+    """``python -m evals.golden_set check|pairs|manifest|freeze [--root DIR]``.
 
-    ``pairs`` writes the fixture of every pair the manifest lists; ``manifest`` re-stamps ``files``.
+    ``pairs`` writes the fixture of every pair the manifest lists; ``manifest`` re-stamps ``files``;
+    ``freeze`` freezes a sound draft for good. ``check`` includes the git-history check.
     """
     ap = argparse.ArgumentParser(prog="python -m evals.golden_set")
-    ap.add_argument("command", choices=("check", "pairs", "manifest"))
+    ap.add_argument("command", choices=("check", "pairs", "manifest", "freeze"))
     ap.add_argument("--root", type=Path, default=SUITE_DIR)
     args = ap.parse_args(argv)
     if args.command == "pairs":
@@ -2390,10 +2541,22 @@ def main(argv: list[str] | None = None) -> int:
         )
         return 0
     if args.command == "manifest":
-        write_manifest(args.root, load_manifest(args.root))
+        try:
+            write_manifest(args.root, load_manifest(args.root))
+        except (OSError, ValueError) as exc:
+            print(f"golden_set: {exc}", file=sys.stderr)
+            return 1
         print(f"golden_set: wrote {args.root / 'manifest.json'}")
         return 0
-    problems = check_suite(args.root)
+    if args.command == "freeze":
+        try:
+            freeze(args.root)
+        except (OSError, ValueError) as exc:
+            print(f"golden_set: {exc}", file=sys.stderr)
+            return 1
+        print(f"golden_set: froze {args.root.name}; commit it, the history check binds from there")
+        return 0
+    problems = check_suite(args.root) + check_history(args.root)
     for problem in problems:
         print(f"golden_set: {problem}", file=sys.stderr)
     print(f"golden_set: {'FAILED' if problems else 'OK'} ({len(cell_names(args.root))} cells)")

@@ -278,3 +278,17 @@ The picks `a1-c4`, `a1-c5` and `a1-c6`, code half. Nothing was regenerated.
 - **Stale: all 96 cells.** Regenerating them is about $7.20 at the per-cell cost recorded above; the picked cap is $12.
 
 Detail: `docs/dev/diagnosis/run-b-evalprep/faults-b.md`.
+
+### 2026-12-26 -- run `b-evalprep`, unit `freeze`: scope 6's freeze code built, the set still `draft` (`chore/run-b-evalprep`)
+
+- `python -m evals.golden_set freeze` freezes a draft that `check` finds nothing wrong with, and refuses any other. Today
+  it refuses `golden-v1`: all 96 cells are stale.
+- Once frozen, `pairs`, `manifest` and the paid prose generator refuse to write.
+- **The git-history check** (`check_history`, in `check` and in the gate through `tests/test_golden_freeze.py`) holds
+  every file and the manifest to the first frozen manifest in git. It finds a cell rewritten together with its hash, a
+  set put back to `draft`, and a second freeze over the first.
+- **Left of scope 6, for run C:** the freeze itself. The dashboard question of a slash-bearing `case_id` was not touched.
+- **To know before freezing:** `check` still rebuilds a frozen cell with today's builder, so a later builder change that
+  alters a cell fails the gate until that change is made for a new version only.
+
+Detail and limits: `docs/dev/diagnosis/run-b-evalprep/freeze.md`.

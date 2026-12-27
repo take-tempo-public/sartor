@@ -607,6 +607,11 @@ def main(argv: list[str] | None = None) -> int:
     wanted = list(dict.fromkeys(wanted))  # a cell named twice is written once
 
     root: Path = args.root
+    try:
+        gs.refuse_frozen(root)  # before any request: a paid cell could not be written
+    except gs.FrozenSuiteError as exc:
+        print(f"golden_author: {exc}", file=sys.stderr)
+        return 1
     manifest = gs.load_manifest(root)
     facts_by_profession: dict[str, dict[str, Any]] = {}
     profiles: list[dict[str, Any]] = []
