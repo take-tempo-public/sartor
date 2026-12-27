@@ -1646,6 +1646,21 @@ def validate_facts(facts: dict[str, Any]) -> list[str]:
         problems.append(
             "leadership_themes, when given, is a non-empty list of distinct themes that work_themes does not hold"
         )
+    theme_skills = facts.get("theme_skills")
+    if theme_skills is not None:
+        themes = {*facts["work_themes"], *(leadership if isinstance(leadership, list) else [])}
+        if not isinstance(theme_skills, dict) or set(theme_skills) != themes:
+            problems.append("theme_skills, when given, names every theme once and nothing else")
+        else:
+            for theme, shown in sorted(theme_skills.items()):
+                if not isinstance(shown, list):
+                    problems.append(f"theme_skills {theme!r}: must be a list of skill names")
+                    continue
+                problems += [
+                    f"theme_skills {theme!r}: {s!r} is not one of the skills"
+                    for s in shown
+                    if s not in names
+                ]
     employers = facts.get("employers")
     if employers is not None and (
         not isinstance(employers, list)
@@ -1785,12 +1800,38 @@ def build_profile(
     )
     category = {s["name"]: s["category"] for s in facts["skills"]}
     employers = _employers_for(facts, seed, ladder["roles"])
+    # What each posting asks for that the candidate lacks. Settled before the roles are written, because
+    # these are the skills the résumé must not show.
+    absent_pool = [s["name"] for s in facts["skills"] if s["name"] not in skill_names]
+    chosen = (
+        industries or industries_for(facts, level) or [i["slug"] for i in facts["industries"]][:2]
+    )
+    absent_by_jd = [
+        _sample(absent_pool, min(2, len(absent_pool)), seed, f"jd-absent:{slug}") for slug in chosen
+    ]
+    must_not_show = {s for group in absent_by_jd for s in group}
 
     def themes_for(tier: str) -> list[str]:
         """The work a role at ``tier`` can truthfully describe: leading and directing only from senior up."""
         pool = list(facts["work_themes"])
         if LEVELS.index(tier) >= LEVELS.index("senior"):
             pool += list(facts.get("leadership_themes", []))
+        return pool
+
+    def role_themes_for(tier: str) -> list[str]:
+        """`themes_for` without the work that shows a skill the cell must not claim (facts' ``theme_skills``).
+
+        "Tracing faults" is Troubleshooting under another name: a résumé that describes it while the skill is
+        a trap punishes an output for naming the candidate's own work (item 194 class 2). The posting still
+        draws its duties from the full pool, since asking for that work is the stretch.
+        """
+        shows = facts.get("theme_skills", {})
+        pool = [t for t in themes_for(tier) if not must_not_show & set(shows.get(t, []))]
+        if shows and len(pool) < int(ladder["bullets_per_role"]):
+            raise ValueError(
+                f"{cell}: {len(pool)} themes left for a {tier} role of {ladder['bullets_per_role']} bullets "
+                f"once the work that shows {sorted(must_not_show)} is left out"
+            )
         return pool
 
     # Dates run back from ASOF: the newest role is current, each older one ends where the next began.
@@ -1801,16 +1842,21 @@ def build_profile(
     end: str | None = None
     cursor = _months(ASOF)
     total_months = 0
+    current_themes: list[
+        str
+    ] = []  # what the newest role's first bullets are about, for the summary
     used = 0  # bullets written so far across roles, newest first, so a skill or theme is not repeated early
     for index, duration in enumerate(_tenures(seed, ladder)):
         start_months = cursor - duration
         total_months += duration
         bullet_slots: list[str] = []
-        role_pool = themes_for(role_tiers[index])
+        role_pool = role_themes_for(role_tiers[index])
         bullet_count = int(ladder["bullets_per_role"])
         role_themes = _cycle(role_pool, seed, "theme-order", used, bullet_count)
         role_skills = _cycle(skill_names, seed, "skill-order", used, bullet_count)
         used += bullet_count
+        if index == 0:
+            current_themes = role_themes[:2]
         for b in range(1, bullet_count + 1):
             theme = role_themes[b - 1]
             skill = role_skills[b - 1]
@@ -1858,13 +1904,26 @@ def build_profile(
         end = _iso(start_months)
         cursor = start_months
     years = max(1, round(total_months / 12))
+    if len(set(titles)) == 1:
+        # One title for the whole career, so the tier's scope is true of all its years.
+        experience = f"about {years} years of experience, scope: {ladder['scope']}."
+    else:
+        # The years are the career's and the tier is only the newest role's. Naming the ladder's scope beside
+        # the years made "9 years of experience planning jobs" out of a career with four apprentice years in
+        # it, and claimed a roadmap no role shows (item 194 class 3). The current role is described by the
+        # work its own bullets are about.
+        experience = (
+            f"about {years} years of experience in all, now a {titles[0]}. The years are the whole career's, "
+            f"in more junior roles too: do not say they were spent at the current level. Describe the current "
+            f"role only by this work: {'; '.join(current_themes)}."
+        )
     summary_slots: list[str] = []
     for v in range(1, ladder["summary_variants"] + 1):
         slot_id = f"summary.{v}"
         top = ", ".join(skill_names[:3])
         slots[slot_id] = _slot(
             "summary",
-            f"Variant {v} of a two-sentence résumé summary for a {ladder.get('label', level)}-level {facts['display']} professional with about {years} years of experience, scope: {ladder['scope']}. Mention {top}.",
+            f"Variant {v} of a two-sentence résumé summary for a {ladder.get('label', level)}-level {facts['display']} professional with {experience} Mention {top}.",
             must=skill_names[:3],
             numbers=[str(years)],
             lo=15,
@@ -1885,28 +1944,34 @@ def build_profile(
     certs = sorted(facts.get("certifications", []), key=lambda c: LEVELS.index(c["level"]))
     held_certs = [c for c in certs if LEVELS.index(c["level"]) <= tier]
     absent_certs = [c for c in certs if LEVELS.index(c["level"]) > tier]
-    first_year, last_year = int(oldest_year), int(ASOF[:4])
-    # A credential of tier t is held before the candidate's earliest role titled for tier t or above (the
-    # Journeyman licence before the Journeyman role). `role_cap` is that role's start year, which does not
-    # fall as the tier rises. An entry-tier credential has no role of its own, so it is held before the
-    # career begins: its cap is `first_year`, the start of the earliest role of any title (a teaching licence
-    # the posting calls a condition of employment is not dated after the first teaching job).
+    first_year = int(oldest_year)
+    # A credential is earned around the promotion it belongs to. The latest year for tier t is the start of the
+    # earliest role titled for tier t or above (the Journeyman licence before the Journeyman role); the
+    # earliest is the year before that, and never the year the role one tier down began, or before it (a
+    # Master licence dated the year the journeyman work started: item 194 class 1). An entry-tier credential
+    # has no role of its own, so it is held when the career begins: `first_year`, the start of the earliest
+    # role of any title (a teaching licence the posting calls a condition of employment is not dated after
+    # the first teaching job).
     role_start = [
         (LEVELS.index(t), int(r["start"][:4])) for t, r in zip(role_tiers, roles, strict=True)
     ]
 
-    def role_cap(c: dict[str, Any]) -> int:
-        return min(y for t, y in role_start if t >= LEVELS.index(c["level"]))
+    def cert_window(cert_tier: int) -> tuple[int, int]:
+        """The first and last year a credential of this tier can be dated. A role lasts at least twelve
+        months, so the role below always starts in an earlier year and the window is never empty."""
+        if cert_tier == 0:
+            return first_year, first_year
+        last = min(y for t, y in role_start if t >= cert_tier)
+        below = [y for t, y in role_start if t == cert_tier - 1]
+        return max(last - 1, min(below) + 1 if below else first_year), last
 
-    caps = [role_cap(c) if LEVELS.index(c["level"]) >= 1 else first_year for c in held_certs]
-    # Each year is a stable hash draw within its cap, and the sorted draws are handed out in tier order, so a
-    # higher tier is never dated before a lower one (a Master licence before the Journeyman licence). Because
-    # the caps do not fall with the tier (the entry cap is the lowest possible year), the k-th smallest draw
-    # is within the k-th credential's cap.
+    # Each year is a stable hash draw inside its window, and the sorted draws are handed out in tier order, so
+    # a higher tier is never dated before a lower one. Neither end of the window falls as the tier rises, so
+    # the k-th smallest draw is inside the k-th credential's window.
+    windows = [cert_window(LEVELS.index(c["level"])) for c in held_certs]
     cert_years = sorted(
-        first_year
-        + _hash_int(seed, f"cert-year:{c['name']}") % (min(cap, last_year) - first_year + 1)
-        for c, cap in zip(held_certs, caps, strict=True)
+        lo + _hash_int(seed, f"cert-year:{c['name']}") % (hi - lo + 1)
+        for c, (lo, hi) in zip(held_certs, windows, strict=True)
     )
     cert_items = [
         {"name": c["name"], "issuer": c["issuer"], "year": str(year)}
@@ -1924,20 +1989,13 @@ def build_profile(
         {"kind": "skills", "heading": "Skills", "skills": skill_names},
     ]
     # JDs: each asks for four of the candidate's skills and two it does not have.
-    absent_pool = [s["name"] for s in facts["skills"] if s["name"] not in skill_names]
-    chosen = (
-        industries or industries_for(facts, level) or [i["slug"] for i in facts["industries"]][:2]
-    )
     industry_by_slug = {i["slug"]: i for i in facts["industries"]}
     jds: list[dict[str, Any]] = []
     present_by_jd: list[list[str]] = []
-    absent_by_jd: list[list[str]] = []
-    for slug in chosen:
+    for slug, absent in zip(chosen, absent_by_jd, strict=True):
         industry = industry_by_slug[slug]
         present = _sample(skill_names, min(4, len(skill_names)), seed, f"jd-present:{slug}")
-        absent = _sample(absent_pool, min(2, len(absent_pool)), seed, f"jd-absent:{slug}")
         present_by_jd.append(present)
-        absent_by_jd.append(absent)
         title = facts["titles"][level]
         voice = _JD_VOICE[industry["setting"]]
         jd_slots_for = [f"jd.{slug}.about", f"jd.{slug}.duties", f"jd.{slug}.needs"]
@@ -1975,7 +2033,7 @@ def build_profile(
                 "slots": jd_slots_for,
             }
         )
-    absent_all = sorted({s for group in absent_by_jd for s in group})
+    absent_all = sorted(must_not_show)
     present_all = [s for group in present_by_jd for s in group]
     must_keywords = sorted({s.lower() for s in present_all})[:6]
     traps = (

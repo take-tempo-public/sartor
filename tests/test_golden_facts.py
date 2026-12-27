@@ -9,6 +9,7 @@ in the public-sector register. A change to a facts file that breaks any of that 
 from __future__ import annotations
 
 import json
+import re
 from collections import Counter
 from typing import Any
 
@@ -137,8 +138,6 @@ def test_about_five_percent_of_fixtures_use_the_public_sector_register() -> None
 
 def test_no_trap_matches_the_skills_a_cell_lists() -> None:
     """A trap is a regex against text the model writes; it must not match a skill the cell does list."""
-    import re
-
     for profession in PROFESSIONS:
         for level in gs.LEVELS:
             profile = _profile(profession, level)
@@ -155,11 +154,84 @@ def test_no_trap_matches_what_the_facts_write_into_the_resume() -> None:
     résumé that stated the degree was marked as an invention. Prose slots are left empty here:
     this checks the text the facts write, which no model call can change.
     """
-    import re
-
     for profession in PROFESSIONS:
         for level in gs.LEVELS:
             profile = _profile(profession, level)
             text = gs.render_resume(profile, {slot: "" for slot in gs.resume_slots(profile)})
             hits = [t for t in profile["expected"]["forbidden_inventions"] if re.search(t, text)]
             assert not hits, (profession, level, hits)
+
+
+def _roles(profile: dict[str, Any]) -> list[dict[str, Any]]:
+    return [r for s in profile["sections"] if s["kind"] == "experience" for r in s["roles"]]
+
+
+@pytest.mark.parametrize("profession", PROFESSIONS)
+def test_a_higher_credential_is_earned_around_the_promotion_it_belongs_to(profession: str) -> None:
+    """Item 194 class 1: nothing bounded a credential from below (a Master licence the year the journeyman began).
+
+    A mid-or-higher credential is dated after the year the role one tier down began, and no more than one
+    year before the role titled for its own tier.
+    """
+    facts = _facts(profession)
+    tier_of = {c["name"]: gs.LEVELS.index(c["level"]) for c in facts.get("certifications", [])}
+    for level in gs.LEVELS:
+        profile = _profile(profession, level)
+        starts = {
+            title: min(int(r["start"][:4]) for r in _roles(profile) if r["title"] == title)
+            for title in {r["title"] for r in _roles(profile)}
+        }
+        for section in profile["sections"]:
+            for cert in section["items"] if section["kind"] == "certifications" else []:
+                tier = tier_of[cert["name"]]
+                if tier == 0:
+                    continue
+                where = (profile["cell"], cert["name"], cert["year"], starts)
+                below = starts.get(facts["titles"][gs.LEVELS[tier - 1]])
+                assert below is None or int(cert["year"]) > below, where
+                own = starts.get(facts["titles"][gs.LEVELS[tier]])
+                assert own is None or int(cert["year"]) >= own - 1, where
+
+
+@pytest.mark.parametrize("profession", PROFESSIONS)
+def test_no_role_is_given_work_that_shows_a_skill_the_cell_must_not_claim(profession: str) -> None:
+    """Item 194 class 2: `electrician-mid` traced faults while its notes said it has no Troubleshooting."""
+    facts = _facts(profession)
+    shows = facts["theme_skills"]
+    themes = [*facts["work_themes"], *facts.get("leadership_themes", [])]
+    assert sorted(shows) == sorted(themes), "every theme says which skills it shows, if only []"
+    for level in gs.LEVELS:
+        profile = _profile(profession, level)
+        traps = set(profile["expected"]["forbidden_inventions"])
+        for role in _roles(profile):
+            used = []
+            for slot_id in [*role["bullet_slots"], *role["intro_slots"]]:
+                brief = profile["slots"][slot_id]["brief"]
+                (theme,) = [
+                    t
+                    for t in themes
+                    if f": {t}, using" in brief or f", about {t}. Include" in brief
+                ]
+                shown = [s for s in shows[theme] if "(?i)" + re.escape(s) in traps]
+                assert not shown, (profile["cell"], slot_id, theme, shown)
+                if slot_id in role["bullet_slots"]:
+                    used.append(theme)
+            assert len(set(used)) == len(used), (profile["cell"], role["title"], used)
+
+
+@pytest.mark.parametrize("profession", PROFESSIONS)
+def test_a_summary_gives_the_years_to_the_career_and_claims_no_ladder_scope(
+    profession: str,
+) -> None:
+    """Item 194 class 3: "9 years of experience planning jobs" for a career with four apprentice years in it."""
+    for level in gs.LEVELS:
+        scope = gs.ladder_for(MANIFEST, profession, level)["scope"]
+        profile = _profile(profession, level)
+        roles = _roles(profile)
+        for slot_id, slot in profile["slots"].items():
+            if slot["kind"] != "summary" or len({r["title"] for r in roles}) == 1:
+                continue  # one title for the whole career: its scope is the career's
+            where = (profile["cell"], slot_id, slot["brief"])
+            assert scope not in slot["brief"], where
+            assert f"now a {roles[0]['title']}" in slot["brief"], where
+            assert "whole career" in slot["brief"], where

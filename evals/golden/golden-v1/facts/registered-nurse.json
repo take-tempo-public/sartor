@@ -127,6 +127,26 @@
       "name": "Clinical documentation"
     }
   ],
+  "theme_skills": {
+    "assessing patients": [
+      "Patient assessment"
+    ],
+    "charting in the record": [
+      "Clinical documentation"
+    ],
+    "coordinating with physicians": [],
+    "giving medications": [
+      "Medication administration"
+    ],
+    "serving as charge nurse for a shift": [],
+    "shift handoff": [
+      "Bedside handoff"
+    ],
+    "supervising nursing aides": [],
+    "teaching patients and families": [
+      "Patient education"
+    ]
+  },
   "titles": {
     "entry": "Graduate Registered Nurse",
     "lead": "Nurse Manager",

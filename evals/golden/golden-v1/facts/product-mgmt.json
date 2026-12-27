@@ -106,6 +106,35 @@
       "name": "Customer discovery"
     }
   ],
+  "theme_skills": {
+    "coaching other product managers": [],
+    "cross-team coordination": [
+      "Stakeholder alignment"
+    ],
+    "customer interviews": [
+      "User interviews",
+      "Customer discovery"
+    ],
+    "feature launches": [
+      "Go-to-market planning"
+    ],
+    "metrics reviews": [
+      "Product analytics"
+    ],
+    "roadmap planning": [
+      "Roadmapping"
+    ],
+    "setting product strategy with leadership": [
+      "Roadmapping",
+      "Stakeholder alignment"
+    ],
+    "vendor and pricing decisions": [
+      "Pricing analysis"
+    ],
+    "writing requirements": [
+      "Requirements writing"
+    ]
+  },
   "titles": {
     "entry": "Associate Product Manager",
     "lead": "Director of Product",

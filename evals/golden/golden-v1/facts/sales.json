@@ -106,6 +106,32 @@
       "name": "Renewal management"
     }
   ],
+  "theme_skills": {
+    "coaching account executives": [],
+    "demos and trials": [
+      "Product demonstrations"
+    ],
+    "handoff to customer success": [],
+    "pipeline reviews": [
+      "Pipeline management"
+    ],
+    "prospecting new accounts": [
+      "Cold outreach"
+    ],
+    "qualifying leads": [
+      "Discovery calls"
+    ],
+    "quotes and contracts": [
+      "Contract negotiation",
+      "Proposal writing"
+    ],
+    "renewals and upsells": [
+      "Renewal management"
+    ],
+    "setting territory and quota plans": [
+      "Territory planning"
+    ]
+  },
   "titles": {
     "entry": "Sales Development Representative",
     "lead": "Sales Manager",

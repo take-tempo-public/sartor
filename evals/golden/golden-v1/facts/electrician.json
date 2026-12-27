@@ -139,6 +139,29 @@
       "name": "Multimeter use"
     }
   ],
+  "theme_skills": {
+    "directing helpers and apprentices": [],
+    "installing panels and fixtures": [
+      "Panel installation",
+      "Lighting installation"
+    ],
+    "planning jobs and ordering materials": [],
+    "pulling and terminating wire": [
+      "Wire pulling"
+    ],
+    "reading plans": [
+      "Blueprint reading"
+    ],
+    "running conduit": [
+      "Conduit bending"
+    ],
+    "testing circuits": [
+      "Circuit testing"
+    ],
+    "tracing faults": [
+      "Troubleshooting"
+    ]
+  },
   "titles": {
     "entry": "Apprentice Electrician",
     "lead": "Electrical Foreman",

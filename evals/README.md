@@ -560,8 +560,9 @@ tier sizes, retiring `evals/fixtures/synthetic/` and the freeze belong to the fo
 - **Certifications and training.** A profession's `certifications` each name an issuer and the first tier that
   holds them. A candidate holds the ones at or below the cell's tier; the next one is a forbidden invention and a
   clarification probe, and the JD names the highest held one as required and the next as preferred. A held
-  credential is dated in tier order, and a mid-or-higher one no later than the start of the earliest role titled for
-  its tier or above (the Journeyman licence before the Journeyman role); an entry-tier credential has no role of its
+  credential is dated in tier order, and a mid-or-higher one in the year the earliest role titled for its tier or
+  above began or the year before (the Journeyman licence around the start of the Journeyman role), always after the
+  year the role one tier down began; an entry-tier credential has no role of its
   own and is dated no later than the career's first role. A posting may not call a credential preferred when the
   facts name none above the cell's tier (`check_jd_credential_status`, a word list: it misses a paraphrase).
   `education.institutions` lets a trade school or apprenticeship programme stand in for a university.
@@ -573,8 +574,14 @@ tier sizes, retiring `evals/fixtures/synthetic/` and the freeze belong to the fo
   `location`, and a `level`, so each tier has exactly one industry and a cell exactly one JD) and optional
   `certifications`, `employers` (who hires this profession, used instead of the generic setting pool) and
   `leadership_themes` (work only the senior tiers can truthfully describe; an apprentice does not direct a
-  crew). A bullet's skill and theme are walked through a hashed order, so none repeats before all are used.
+  crew). `theme_skills` says which of the profession's skills each theme shows ("tracing faults" shows
+  Troubleshooting), `[]` when none: a role is never given a theme that shows a skill its posting asks for and the
+  cell must not claim, and a cell left with too few themes for a role is refused. The map is a person's reading of
+  the themes; it cannot stop the model describing an absent skill in words of its own. A bullet's skill and theme are walked through a hashed order, so none repeats before all are used.
   The groups and the O\*NET mapping (18 `exact`, 6 `nearest`, each with the evidence read) are in `manifest.json`.
+- **The summary's years and scope.** A cell with one title is briefed with its ladder's `scope`. A cell with more
+  is briefed that the years are the whole career's, and its current role is described only by the work its own
+  first bullets are about, so no summary claims a scope for years spent in junior roles.
 - **A cell is the rebuild of its facts.** `check` rebuilds every generated cell from `facts/` and the ladder and
   refuses a cell whose stored profile differs, so editing the facts after a cell was written is found.
 - **Mismatched pairs** test the people the tool is for who are not applying to the job they already do: a

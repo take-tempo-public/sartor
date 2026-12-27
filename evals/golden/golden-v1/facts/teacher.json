@@ -130,6 +130,32 @@
       "name": "Small-group instruction"
     }
   ],
+  "theme_skills": {
+    "adapting work for different learners": [
+      "Differentiated instruction"
+    ],
+    "assessing student progress": [
+      "Formative assessment"
+    ],
+    "classroom routines": [
+      "Classroom management"
+    ],
+    "coaching colleagues on instruction": [],
+    "leading grade-level planning": [
+      "Lesson planning"
+    ],
+    "parent conferences": [
+      "Parent communication"
+    ],
+    "planning daily lessons": [
+      "Lesson planning"
+    ],
+    "small-group reading": [
+      "Small-group instruction",
+      "Reading intervention"
+    ],
+    "team planning with colleagues": []
+  },
   "titles": {
     "entry": "Associate Teacher",
     "lead": "Instructional Coach",

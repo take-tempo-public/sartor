@@ -106,6 +106,29 @@
       "name": "Data visualization"
     }
   ],
+  "theme_skills": {
+    "cleaning raw data": [],
+    "dashboards for stakeholders": [
+      "Data visualization"
+    ],
+    "experiment analysis": [
+      "Experiment design"
+    ],
+    "feature selection": [
+      "Feature engineering"
+    ],
+    "forecasting": [
+      "Statistical modeling"
+    ],
+    "mentoring analysts and scientists": [],
+    "model validation": [
+      "Statistical modeling"
+    ],
+    "presenting findings": [
+      "Data visualization"
+    ],
+    "setting the analytics roadmap with leaders": []
+  },
   "titles": {
     "entry": "Junior Data Scientist",
     "lead": "Data Science Manager",

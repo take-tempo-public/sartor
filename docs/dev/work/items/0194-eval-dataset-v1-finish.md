@@ -247,3 +247,20 @@ Quoted from `docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`, which qu
 ### 2026-12-23 -- the sitting's pick `a1-effort`, recorded (run `a2-guards`)
 
 The owner, question dialog, 2026-12-21, on the pick `a1-effort`, word for word: "rigjt0size effort to the job with themodel". The session reads it as: effort is right-sized to each job and its model, not held at one setting. It **replaces** the earlier "Keep medium". The reading is the session's; the words are the owner's. No code changed here: `AUTHOR_EFFORT` is as it was, and the note above about mixing settings across cells still applies to whoever changes it.
+
+### 2026-12-26 -- run `b-evalprep`, unit `faults-a`: classes 1 to 3 fixed in the builder, cells left stale for run C (`chore/run-b-evalprep`)
+
+The picks `a1-c1`, `a1-c2` ("Measure, fix and regenerate") and `a1-c3`, code half. Nothing was regenerated.
+- **Class 1:** a mid-or-higher credential is dated in the year its tier's role began or the year before, and after the
+  year the role one tier down began.
+- **Class 2, measured first: 53 of 96 cells**, by a hand-made map of each work theme to the skills it shows, which flags
+  all 19 cells found by reading. The map is now `theme_skills` in every facts file, and no role is given a theme that
+  shows a skill the cell must not claim.
+- **Class 3:** a cell with more than one title is briefed that the years are the whole career's, with no ladder scope.
+- **Stale: 82 cells** (every cell above the entry tier and ten entry cells), listed in
+  `tests/test_golden_set.py:KNOWN_STALE`. Regenerating them is about $6 at the per-cell cost recorded above.
+
+**Open, for the owner before run C: 9 of the 36 pairs have class 2 as well.** `render_pair` traps every posting
+requirement the résumé does not name word for word, though the résumé's own work shows it. Recommendation: leave such
+a requirement out of the pair's traps, using `theme_skills`; it costs no author spend. Detail and the nine pairs:
+`docs/dev/diagnosis/run-b-evalprep/faults-a.md`.

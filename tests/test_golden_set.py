@@ -522,6 +522,66 @@ class TestLeadershipThemes:
         )
 
 
+def _theme_facts(**shows: list[str]) -> dict[str, Any]:
+    """FACTS with a ``theme_skills`` map: every theme listed, ``shows`` (underscores for spaces) filled in."""
+    listed = {t.replace("_", " "): s for t, s in shows.items()}
+    return FACTS | {"theme_skills": {t: listed.get(t, []) for t in FACTS["work_themes"]}}
+
+
+class TestThemeSkills:
+    """A role is not given work that shows a skill its own posting asks for and the cell must not claim."""
+
+    def _asked_absent(self, level: str) -> list[str]:
+        profile = gs.build_profile(FACTS, _ladder(level), level)
+        held = {s["name"] for s in profile["skills"]}
+        return sorted(
+            {
+                s
+                for sid, slot in profile["slots"].items()
+                if sid.endswith(".needs")
+                for s in slot["must_include"]
+                if s not in held
+            }
+        )
+
+    def test_the_theme_is_left_out_of_every_role_and_the_posting_does_not_move(self) -> None:
+        absent = self._asked_absent("mid")
+        before = _briefs(gs.build_profile(FACTS, _ladder("mid"), "mid"))
+        in_a_role = [b for sid, b in before.items() if sid.startswith("r") and "cost review" in b]
+        control(len(in_a_role) >= 1, "the plain cell must use the theme, or this shows nothing")
+        after = _briefs(
+            gs.build_profile(_theme_facts(cost_review=[absent[0]]), _ladder("mid"), "mid")
+        )
+        assert not [b for sid, b in after.items() if sid.startswith("r") and "cost review" in b]
+        assert {k: v for k, v in after.items() if k.startswith("jd.")} == {
+            k: v for k, v in before.items() if k.startswith("jd.")
+        }
+
+    def test_a_theme_that_shows_only_held_skills_changes_nothing(self) -> None:
+        plain = gs.build_profile(FACTS, _ladder("mid"), "mid")
+        held = plain["skills"][0]["name"]
+        mapped = gs.build_profile(_theme_facts(cost_review=[held]), _ladder("mid"), "mid")
+        assert gs.canonical_json(mapped) == gs.canonical_json(plain)
+
+    def test_too_few_themes_left_for_a_role_is_refused_before_a_paid_request(self) -> None:
+        absent = self._asked_absent("mid")
+        shows = {t.replace(" ", "_"): [absent[0]] for t in FACTS["work_themes"][:4]}
+        with pytest.raises(ValueError, match="themes left"):
+            gs.build_profile(_theme_facts(**shows), _ladder("mid"), "mid")
+
+    @pytest.mark.parametrize(
+        ("bad", "needle"),
+        [
+            ([], "theme_skills"),
+            ({"cost review": []}, "names every theme"),
+            ({t: "Alphaflow" for t in FACTS["work_themes"]}, "a list of skill names"),
+            ({t: ["Nosuchtool"] for t in FACTS["work_themes"]}, "Nosuchtool"),
+        ],
+    )
+    def test_a_bad_map_is_found(self, bad: Any, needle: str) -> None:
+        assert any(needle in p for p in gs.validate_facts(FACTS | {"theme_skills": bad}))
+
+
 class TestEvenCoverage:
     """Skills and themes are used evenly, not drawn with replacement (one skill in 6 of 12 bullets)."""
 
@@ -1855,14 +1915,28 @@ class TestParser:
 #: b-evalprep: "Yes, list them for run C"). Exact strings: a new problem fails the test, and a cleared one
 #: must be removed here. Every line is listed, with the unit that made it, in that unit's entry under
 #: `docs/dev/diagnosis/run-b-evalprep/`. Empty again once run C rebuilds the cells.
+#: The entry cells no change of run b-evalprep reached: one title, and no theme that showed a trapped skill.
+_CURRENT_CELLS = frozenset(
+    f"{profession}-entry"
+    for profession in (
+        "accounting", "customer-support", "data-ml", "electrician", "hr", "hvac-technician",
+        "logistics-driving", "mobile", "project-mgmt", "sales", "security", "social-services", "sre-ops",
+        "web-backend",
+    )
+)  # fmt: skip
+_PROFESSIONS = sorted(p.stem for p in (gs.SUITE_DIR / "facts").glob("*.json"))
 KNOWN_STALE: tuple[str, ...] = (
-    # i209 (item 209): the ux-design degree field, "Interaction Design" -> "Human-Computer Interaction".
+    # i209 (item 209): the ux-design degree field. faults-a (item 194 classes 1 to 3): every cell above the
+    # entry tier (its summary brief, and some credential years and role themes) and ten entry cells (role themes).
     *(
-        f"ux-design-{level}: the stored profile differs from a fresh build of facts/ux-design.json; "
+        f"{profession}-{level}: the stored profile differs from a fresh build of facts/{profession}.json; "
         "the facts or the ladder changed after the cell was written"
-        for level in ("entry", "lead", "mid", "senior")
+        for profession in _PROFESSIONS
+        for level in gs.LEVELS
+        if f"{profession}-{level}" not in _CURRENT_CELLS
     ),
-    "facts/ux-design.json changed since the manifest was written",
+    # faults-a: every facts file gained `theme_skills`.
+    *(f"facts/{p}.json changed since the manifest was written" for p in _PROFESSIONS),
 )
 
 

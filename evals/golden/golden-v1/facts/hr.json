@@ -118,6 +118,31 @@
       "name": "Exit interviews"
     }
   ],
+  "theme_skills": {
+    "advising managers on employee relations": [
+      "Employee relations"
+    ],
+    "answering benefits questions": [
+      "Benefits administration"
+    ],
+    "employee concerns": [
+      "Employee relations"
+    ],
+    "keeping HR records": [],
+    "leading hiring plans with department heads": [],
+    "new hire paperwork": [
+      "New hire onboarding"
+    ],
+    "policy updates": [
+      "Policy writing"
+    ],
+    "scheduling interviews": [
+      "Interview scheduling"
+    ],
+    "screening candidates": [
+      "Applicant tracking"
+    ]
+  },
   "titles": {
     "entry": "HR Coordinator",
     "lead": "HR Manager",

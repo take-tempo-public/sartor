@@ -106,6 +106,21 @@
       "name": "Signal integrity"
     }
   ],
+  "theme_skills": {
+    "board bring-up": [
+      "Firmware bring-up"
+    ],
+    "component selection with suppliers": [],
+    "design reviews": [],
+    "firmware updates": [
+      "Embedded C"
+    ],
+    "leading design reviews": [],
+    "mentoring junior engineers": [],
+    "prototype testing": [],
+    "specification writing": [],
+    "validation test plans": []
+  },
   "titles": {
     "entry": "Junior Hardware Engineer",
     "lead": "Hardware Engineering Manager",

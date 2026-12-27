@@ -118,6 +118,19 @@
       "name": "Backup and recovery"
     }
   ],
+  "theme_skills": {
+    "backup and recovery tests": [
+      "Backup and recovery"
+    ],
+    "capacity planning": [],
+    "change approvals": [],
+    "on-call rotation": [],
+    "patching cycles": [],
+    "post-incident write-ups": [],
+    "running the on-call rotation for the team": [],
+    "setting reliability targets with product teams": [],
+    "tuning monitoring alerts": []
+  },
   "titles": {
     "entry": "Junior Systems Administrator",
     "lead": "Infrastructure Manager",

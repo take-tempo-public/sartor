@@ -118,6 +118,33 @@
       "name": "Payroll accounting"
     }
   ],
+  "theme_skills": {
+    "audit preparation": [
+      "Audit support"
+    ],
+    "bank reconciliations": [
+      "Account reconciliation"
+    ],
+    "budget variance reports": [
+      "Budget variance analysis"
+    ],
+    "invoice review": [
+      "Accounts payable"
+    ],
+    "month-end close": [
+      "Month-end close"
+    ],
+    "owning the close calendar for the team": [
+      "Month-end close"
+    ],
+    "preparing statements": [
+      "Financial statements"
+    ],
+    "reviewing the work of staff accountants": [],
+    "tax schedules": [
+      "Sales tax filing"
+    ]
+  },
   "titles": {
     "entry": "Staff Accountant",
     "lead": "Accounting Manager",

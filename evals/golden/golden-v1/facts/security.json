@@ -118,6 +118,31 @@
       "name": "Phishing simulation"
     }
   ],
+  "theme_skills": {
+    "access reviews": [
+      "Access reviews"
+    ],
+    "advising leaders on security risk": [],
+    "alert triage": [
+      "Incident response"
+    ],
+    "leading incident response drills": [
+      "Incident response"
+    ],
+    "log monitoring": [
+      "Log analysis"
+    ],
+    "policy documentation": [],
+    "risk assessments": [
+      "Threat modeling"
+    ],
+    "security awareness training": [
+      "Phishing simulation"
+    ],
+    "tracking vulnerability fixes": [
+      "Vulnerability scanning"
+    ]
+  },
   "titles": {
     "entry": "Junior Security Analyst",
     "lead": "Security Operations Manager",

@@ -188,7 +188,7 @@
           "roles": 3,
           "rule_note": "years, scope and counts written for this dataset; no open ladder was found for these professions (design doc 6.4, owner decision 2026-10-21)",
           "rule_source": "authored",
-          "scope": "setting the technical direction for a product area",
+          "scope": "setting the direction for a product area",
           "skill_count": 10,
           "summary_variants": 2,
           "years": [

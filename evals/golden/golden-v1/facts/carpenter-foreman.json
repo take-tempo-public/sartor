@@ -139,6 +139,33 @@
       "name": "Rafter cutting"
     }
   ],
+  "theme_skills": {
+    "building forms for concrete": [
+      "Concrete forming"
+    ],
+    "directing crews and apprentices": [],
+    "framing walls and floors": [
+      "Framing",
+      "Subfloor installation"
+    ],
+    "installing doors, windows and trim": [
+      "Finish trim",
+      "Door and window installation"
+    ],
+    "keeping the site safe": [
+      "Jobsite safety"
+    ],
+    "ordering lumber and materials": [
+      "Material takeoffs"
+    ],
+    "planning jobs and ordering lumber": [
+      "Material takeoffs"
+    ],
+    "reading plans and measuring": [
+      "Blueprint reading",
+      "Layout and measuring"
+    ]
+  },
   "titles": {
     "entry": "Apprentice Carpenter",
     "lead": "Carpentry Foreman",

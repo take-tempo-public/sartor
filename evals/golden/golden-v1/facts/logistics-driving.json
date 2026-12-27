@@ -139,6 +139,34 @@
       "name": "Vehicle maintenance checks"
     }
   ],
+  "theme_skills": {
+    "building driver schedules and routes": [
+      "Route planning",
+      "Delivery scheduling"
+    ],
+    "coordinating with dispatch": [],
+    "delivering to customers on time": [
+      "Delivery scheduling"
+    ],
+    "keeping driver logs": [
+      "Hours-of-service logging",
+      "Fuel and mileage logs"
+    ],
+    "planning routes": [
+      "Route planning"
+    ],
+    "pre-trip vehicle inspections": [
+      "Pre-trip inspections",
+      "Vehicle maintenance checks"
+    ],
+    "reporting vehicle defects": [
+      "Vehicle maintenance checks"
+    ],
+    "securing and checking loads": [
+      "Load securement"
+    ],
+    "training new drivers": []
+  },
   "titles": {
     "entry": "Delivery Driver",
     "lead": "Transportation Supervisor",

@@ -122,6 +122,32 @@
       "name": "Medical records"
     }
   ],
+  "theme_skills": {
+    "completing insurance forms": [
+      "Insurance verification",
+      "Prior authorizations"
+    ],
+    "drawing blood": [
+      "Blood draws"
+    ],
+    "managing clinic supplies and schedules": [
+      "Appointment scheduling"
+    ],
+    "relaying physician instructions": [
+      "Patient messaging"
+    ],
+    "rooming patients": [
+      "Patient intake"
+    ],
+    "scheduling follow-up visits": [
+      "Appointment scheduling"
+    ],
+    "stocking exam rooms": [],
+    "taking vital signs": [
+      "Vital signs"
+    ],
+    "training new medical assistants": []
+  },
   "titles": {
     "entry": "Clinical Assistant",
     "lead": "Clinic Supervisor",

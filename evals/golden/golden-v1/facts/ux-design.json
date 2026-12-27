@@ -106,6 +106,29 @@
       "name": "Design critique"
     }
   ],
+  "theme_skills": {
+    "accessibility fixes": [
+      "Accessibility review"
+    ],
+    "design system components": [
+      "Design systems"
+    ],
+    "handoff to engineering": [],
+    "leading design critiques for the team": [
+      "Design critique"
+    ],
+    "mentoring designers": [],
+    "research synthesis": [
+      "User research"
+    ],
+    "stakeholder reviews": [],
+    "usability sessions": [
+      "Usability testing"
+    ],
+    "wireframes": [
+      "Wireframing"
+    ]
+  },
   "titles": {
     "entry": "Junior UX Designer",
     "lead": "Design Manager",
