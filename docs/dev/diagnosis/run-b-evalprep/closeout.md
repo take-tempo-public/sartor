@@ -118,3 +118,17 @@ $1.1627, all in `edu105` (227 Haiku calls), of the $3 that unit shares with run 
 ## Refusals
 
 - The one-time pause on the first Edit (item 87). The identical call was re-run.
+
+## The full gate
+
+On `f1a88288`, started with 3.74 GB free; `python -m scripts.gate --result` confirms it against the tree. It passed
+on the first run:
+
+- `6324 passed, 17 skipped, 2 xfailed in 1721.45s (0:28:41)` (the first tier)
+- `224 passed, 6343 deselected, 1 xfailed in 1025.48s (0:17:05)` (the browser tier; the one expected failure is item
+  5's new browser test, in its first full-tier run)
+- `gate: all steps passed.`
+
+**Wiki audit, as it came back:** 41 supported, 0 drifted, 2 unsupported. Both were wording slips in this unit's own
+sentences in `eval-harness.md` and were corrected to the source before the gate (`3beb61a4`, `docs/wiki/log.md`).
+
