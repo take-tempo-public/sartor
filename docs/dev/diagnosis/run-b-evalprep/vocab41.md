@@ -63,6 +63,9 @@ no change; `tests/test_handle_prompts.py` needs the no-ids rule to stay last, an
 
 - `block-doubled-backslash` refused one heredoc; the Write tool was used, as its message says. The item-87 pause fired
   once.
+- **The first fast gate failed** on `5b3b636e`: 1 failed, 6323 passed. The unit's own new test walked the packages with
+  `rglob`, which `tests/test_tree_walk_gate.py` does not allow unlisted. The test now takes its files from
+  `tests/_repo_files.py:repo_files`; the gate ran again on the next commit.
 - No golden cell went stale here.
 - Version `2026-12-26.1` is skipped on purpose: it labels edu105's trial calls and sits in its stash.
 - Wiki pages are left for `closeout`'s pass.

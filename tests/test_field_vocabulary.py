@@ -11,6 +11,7 @@ import pytest
 import analyzer
 from evals import field_vocabulary
 from evals.golden_set import SUITE_DIR
+from tests._repo_files import REPO_ROOT, repo_files
 
 RULE_PROMPTS = {
     "DRAFT_SUMMARY_SYSTEM_PROMPT",
@@ -109,10 +110,10 @@ def test_the_command_refuses_an_unknown_profession(tmp_path: Path) -> None:
 
 def test_the_product_never_imports_the_score() -> None:
     """Eval-only: it ships to no user (the owner's design default)."""
-    root = Path(__file__).resolve().parent.parent
-    sources = [*root.glob("*.py")]
-    for package in ("blueprints", "db", "onboarding", "dashboard"):
-        sources += (root / package).rglob("*.py")
+    tooling = {"tests", "scripts", "evals"}
+    sources = [
+        path for path in repo_files(".py") if path.relative_to(REPO_ROOT).parts[0] not in tooling
+    ]
     assert len(sources) > 20
     imports = re.compile(r"^\s*(?:from|import)\b.*\bfield_vocabulary\b", re.MULTILINE)
     assert imports.search("    from evals import field_vocabulary")  # control: it can match
