@@ -256,6 +256,10 @@ The loader, [`eval_catalog.py`](eval_catalog.py), is lazy: `names()` lists file 
 - `--max-spend` checks the estimate before anything starts, then watches the run. The run's spend is read from the call log by trace id, judge calls included, and checked at phase boundaries (before each fixture, clarify, generate, the distinctiveness judge and each rubric). A run that has spent the cap starts no further phase, so it **can overshoot by up to one phase of paid calls**: the cap bounds when the next phase starts, it does not abort a call in flight. The judge kinds have measured tokens since the item 194 calibration subset (2026-10-31), so the pre-flight prices them; a kind with no measured tokens still cannot be priced up front, and the runtime check is what bounds that part. Records already written are kept, and the result is reported as cancelled with `stop_reason: "max_spend"`.
 - `python -m evals.eval_catalog measure` re-derives `costs.json` from the local call log (`--write` saves it): integer mean tokens per call kind, over the successful rows on that kind's current pin, with retry rows left out. It is a read-only aggregate of token counts. Re-run it after a pin moves; the gate fails if a measurement is for a model that is no longer the pin.
 
+#### The field-vocabulary score
+
+`python -m evals.field_vocabulary --profession electrician draft.txt` prints which of the profession's skill names (from its golden facts file) appear in a drafted text. It is free, deterministic and eval-only, and it gates nothing. Use it to compare two drafts of the same input. It cannot tell a renamed real task from an invented one, so read it beside the grounding checks. No runner step calls it yet: that belongs to the compose call evals (item 185).
+
 #### Choosing a run by call kind
 
 Four flags pick the run from the catalog instead of naming a suite:

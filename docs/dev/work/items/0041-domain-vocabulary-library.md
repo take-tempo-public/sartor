@@ -3,11 +3,12 @@ schema = 1
 id = 41
 kind = "item"
 title = "Domain-vocabulary library for Compose drafting"
-status = "deferred"
+status = "blocked"
 decision_owner = "user"
-blocked_on = "post-1.1.0 - owner scheduled this for 1.1.x investigation, not the Final March"
-refs = ["docs/dev/RELEASE_ARC.md", "analyzer.py"]
-summary = "Local lexicons (design, SWE, business, startup) so Compose drafting uses the JD domain's language and conventions."
+blocked_on = "a paid before-and-after of the three drafting prompts: needs the owner's spend approval"
+branches = ["chore/run-b-evalprep"]
+refs = ["docs/dev/RELEASE_ARC.md", "analyzer.py", "evals/field_vocabulary.py", "docs/dev/diagnosis/run-b-evalprep/vocab41.md"]
+summary = "Field-vocabulary instruction and eval-only score built; the effect is not measured."
 ```
 
 Owner-captured 2026-08-03 during Final March planning: a library of domain
@@ -31,3 +32,11 @@ Quoted from `docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`, which qu
 - `a3-41` (round 3, "Round 3 picks, 2026-12-18"): "Keep it in: draft a design for me first". Note: "the goal here is not to match the job description language too closely, but to match industry standard language for the job field and title. present ideas as to how to approach this efficiently with defferred as a remaining option".
 - `a4-41` (round 4, "Round 4 picks and the PyPI project compared, 2026-12-18"): "(a) and (c) together" (the doc: "the prompt instruction in run B, and a measure of field-standard language").
 - **Run:** B ("the field-vocabulary instruction and its measure (41)"), per the revised run sequence ("The program as revised, 2026-12-18 (current)").
+
+### 2026-12-26 -- the instruction and the score built (run `b-evalprep`, unit `vocab41`)
+
+The pick `a4-41` overrides the deferral to 1.1.x. Built: one shared rule in the summary, gap-fill and suggest-skills
+prompts (`analyzer.py`, `_FIELD_VOCABULARY_RULE`, `PROMPT_VERSION` `2026-12-27.1`), and
+`evals/field_vocabulary.py`, which counts a profession's golden skill names in a drafted text. The curated library in
+the first paragraph above was not picked and not built. **The prompt change was not measured:** the run allowed no paid
+call here. Details and what to run next: `docs/dev/diagnosis/run-b-evalprep/vocab41.md`.

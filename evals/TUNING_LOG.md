@@ -3655,3 +3655,28 @@ detached worktree and was removed with it before it was read: about `$0.054`, es
 **Label caveat.** The 34 rows are all labelled `2026-12-13.1`, a version that was never committed, and cover four prompt
 texts (the first arrangement, trials B and D, and the committed text; trial C changed the user prompt only). Tell them
 apart by `prompt_sha256` and run id. The committed version is `2026-12-13.2`.
+
+---
+
+## Field vocabulary in three drafting prompts — 2026-12-26 — `chore/run-b-evalprep` (item 41) — `2026-12-13.2` → `2026-12-27.1`
+
+**What changed.** `_FIELD_VOCABULARY_RULE` is added to `DRAFT_SUMMARY_SYSTEM_PROMPT`, `DRAFT_GAP_FILL_SYSTEM_PROMPT` and
+`SUGGEST_SKILLS_SYSTEM_PROMPT`: call work the evidence already shows by the field's standard term, take the term from the
+field and not from the job description, and add no claim. One OK / NOT OK pair. No other prompt changed.
+
+**Why.** The owner's pick `a4-41`: match industry-standard language for the field and title, without following the job
+description's wording too closely.
+
+**Result: not measured.** No real call was made with the new text (the run's plan allowed no paid call for it), so there is
+no before-and-after, and whether the rule raises invented claims is unknown. `run_suite` does not send these three prompts,
+so no existing eval score moves because of this change.
+
+**The score.** `evals/field_vocabulary.py` counts a profession's golden skill names in a text. On the 96 committed cell
+résumés, each scored highest on its own profession: mean 0.64 (lowest 0.57) against a mean of 0.08 (highest 0.29) for the
+best-scoring other profession. Those résumés were written from the same lists, so this shows that the score tells fields
+apart, not that it measures a draft's quality.
+
+**What did we learn?** The rule and the summary prompt's earlier "the JD's primary domain language" pull in different
+directions where the JD's words are not the field's. Read that case first in the paid check.
+
+**Version label.** `2026-12-26.1` is skipped: it labels item 105's trial calls in the call log and was never committed.

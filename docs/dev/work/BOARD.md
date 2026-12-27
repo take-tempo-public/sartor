@@ -2,7 +2,7 @@
 
 Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-edited. Regenerate with `python -m scripts.work_items board --write`.
 
-**Open 9 / 10 ceiling** | Blocked 26 | Deferred 12 | Watching 41 | Epics 7 | Closed 168
+**Open 9 / 10 ceiling** | Blocked 27 | Deferred 11 | Watching 41 | Epics 7 | Closed 168
 
 ## Open
 
@@ -19,6 +19,7 @@ Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-e
 - **3** -- [HUMAN] GitHub toggles: repo rename, PyPI Trusted Publisher, GHCR visibility, enforce_admins (`user`) -- Repo rename to take-tempo-public/sartor gates PyPI Trusted Publisher + GHCR visibility; enforce_admins still false. [blocked on: owner-only GitHub settings actions, no repo file changes; enforce_admins is a standing open decision]
 - **5** -- Grounding-score persistence gap blocks calibrated L1/L2 metric layers (`agent`) -- First diagnosed 2026-07-09 on robert-bootstrap; independently re-found 2026-07-28 on the SAME fixture, still unfixed. [blocked on: the annotate-flow scorer never writes NLI/MiniCheck scores back into the fixture's annotations.json]
 - **8** -- Compose-time rewrite latitude - the 'generate but don't invent' dial (`user`) -- Design doc landed (COMPOSE_REWRITE_DIAL.md); nothing built yet - read it before touching refinement/grounding code. [depends on: 6] [blocked on: evidence-gated on the PX-39 real-corpus run producing a comparison; owner has now excluded the Microsoft JD from that run]
+- **41** -- Domain-vocabulary library for Compose drafting (`user`) -- Field-vocabulary instruction and eval-only score built; the effect is not measured. [blocked on: a paid before-and-after of the three drafting prompts: needs the owner's spend approval]
 - **97** -- Owner direction: evaluate moving chain orchestration OUT of sartor to an external, user-configurable task system, with sartor syncing its dev mapping to it (`user`) -- Orchestration may belong outside the project; sartor's job becomes keeping ARC/CHECKLIST/ledger/BOARD in sync. [blocked on: owner design decision — this is a strategic redirect the owner raised; the tool choice and the scope of any sync layer are the owner's]
 - **99** -- install.md documents two distribution paths that have never been published (`agent`) -- install.md documents a GHCR image and a PyPI wheel that have never been published; every documented path fails. [depends on: 3] [blocked on: item 3: the owner-only GitHub settings that publishing needs (owner's pick, decisions page, 2026-12-13)]
 - **107** -- First run offers no account-naming step; the account is named after the email address (`agent`) -- Traced: an address in the username field becomes the profile name. The picked naming step needs a new flow. [blocked on: the design sitting, with the owner present]
@@ -36,7 +37,6 @@ Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-e
 
 - **4** -- In-app rendered citation viewer (`user`) -- Avatar citations link out to GitHub; an in-app viewer needs a new route + sanitizer, deliberately not built yet. [blocked on: no friction signal yet; owner reaffirmed 2026-07-23, build only if friction warrants]
 - **24** -- Template-preview fidelity spike (T2) - multi-column/paging out of reach (`user`) -- In-app preview is single-column (python-docx limit); multi-column/paging fidelity needs a spike, never scheduled. [blocked on: not yet scheduled; needs a product-priority decision on investing in the spike before any code work starts]
-- **41** -- Domain-vocabulary library for Compose drafting (`user`) -- Local lexicons (design, SWE, business, startup) so Compose drafting uses the JD domain's language and conventions. [blocked on: post-1.1.0 - owner scheduled this for 1.1.x investigation, not the Final March]
 - **42** -- Template-format investigation - dotx/mht import, locked exact-preview ATS set (`user`) -- Investigate dotx/mht as import formats and lock a small set of bullet-proof ATS templates with exact-preview fidelity. [blocked on: post-1.1.0 - owner scheduled a template epic for a 1.1.x sprint]
 - **43** -- Approved-fonts list expansion beyond Arial/Calibri/Georgia (`user`) -- v1.1.0 ships an approved-fonts list of Arial, Calibri, Georgia (sprint B2); verified additions considered later. [blocked on: post-1.1.0 - additions only after per-font ATS verification, owner-gated]
 - **113** -- Triage the 18 out-of-scope findings from the pre-Epic-C console UX audit (UX-23, UX-25..UX-41) (`user`) -- 18 console UX findings outside Epic C (6 major, 12 minor) await triage; UX-22 is item 112; UX-24 joined C1b. [blocked on: owner triage after Epic C lands: which findings become items, which fold into a later epic, which are dropped]
