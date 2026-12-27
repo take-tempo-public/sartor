@@ -19,7 +19,7 @@ What is left of the golden set after item 191 built the facts, the generator gua
 1. **DONE on `feat/eval-dataset-v1-finish` (see Updates, 2026-10-28, and the dossier): the requirement is fixed, two more faults found by the hand-read are fixed, 40 cells are regenerated.** *The original text follows.* **Fix the certification requirement, then regenerate the affected cells.** Found by hand-reading `electrician-lead` after the bulk run: a **foreman** posting says "A current State Apprentice Registration Card is required." The builder asks the posting to require `held_certs[:1]` (`evals/golden_set.py`, the `asked_certs` line), the *lowest-tier* certification a candidate holds, so a senior or lead posting requires the entry-level one and a higher one is never asked for. Counted from the committed profiles: 56 cells hold certifications and **37 hold two or more with the posting requiring the lowest** (accounting, carpenter-foreman, electrician, hr, hvac-technician, logistics-driving, medical-assistant, project-mgmt, registered-nurse, security, social-services, sre-ops and teacher, at the tiers where two or more are held). It is a realism fault, not a grounding one: the certification is truly held and the ground truth is consistent. The fix is one line (the highest held, `held_certs[-1]`) plus a test written first, and it changes those cells' profiles, so those 37 cells have to be regenerated: about 37 × $0.075, **about $2.8, and only $2.12 of the owner's $10.00 is left** ($7.88 logged), so this needs a new cap from the owner before it is spent. The regeneration order and stop rules are those of item 191's dossier.
 2. **DONE for a first stratified sample on the same branch: 16 more cells read, 23 of 96 in all; the findings are in Updates and the dossier. A freeze still wants the owner's call on them (open questions below).** *The original text follows.* **Read more of the final prose.** Only four of the 96 committed cells were hand-read (`teacher-mid`, `electrician-lead`, `security-mid`, `social-services-entry`), plus earlier versions of five that were discarded. The rest rely on the deterministic checks, which cannot see realism. Read a stratified sample (every group, every tier, every setting including the five public-sector postings) before the freeze and record what it finds; the first sample found the item 1 defect.
 3. **The calibration run** (its own spend ask: judge calls, and a run of the full pipeline). Measure the real rate of `scenario_misaligned` iteration runs in assemble mode (a derived scenario depends on its target bullet surviving assembly; the stub's rate was 0 once its prose was distinct), judge-to-judge agreement only (no gold labels, decision 5), and run `python -m evals.eval_catalog measure --write` afterwards so the estimate prices the judge kinds.
-4. **Final tier sizes** from the measured cost: sentinel, day-to-day and full golden, for 96 fixtures plus the 36 pairs. `iterate_clarify` fires for every fixture in generate mode (every generated profile iterates), which raises the per-fixture price.
+4. **Sizes agreed (12 / 36 / 132, owner, 2026-12-13); membership proposed 2026-12-26 and waiting for the owner to confirm it (Updates).** *The original text follows.* **Final tier sizes** from the measured cost: sentinel, day-to-day and full golden, for 96 fixtures plus the 36 pairs. `iterate_clarify` fires for every fixture in generate mode (every generated profile iterates), which raises the per-fixture price.
 5. **Retire `evals/fixtures/synthetic/`** and retarget its consumers. The list is in item 191's dossier (`docs/dev/blast-radius/eval-dataset-v1.md`, Deferred); it was derived by a subagent and is **not re-derived**, so re-derive it first: `evals/runner.py` (the `--fixture` lookup, the default suite), `evals/corpus_drafting_probe.py`, `scripts/smoke_phase_b1.py`, eight test files in the required gate, the label-gated `eval-smoke` job in `ci.yml`, four catalog TOMLs, `baseline_v1.json` (its regression keys are bare fixture names), the dashboard selects and the console allowlists in `blueprints/diagnostics.py`, and a hash-locked line in `analyzer.py` (`AVATAR_SYSTEM_PROMPT` names `--suite synthetic`).
 6. **Freeze `golden-v1`**: the manifest goes to `frozen` (it already has no waivers and no converted cell), plus a check against git history so a frozen cell cannot be rewritten in place, and the dashboard question of how a slash-bearing `case_id` is shown (step 8).
 
@@ -247,3 +247,70 @@ Quoted from `docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`, which qu
 ### 2026-12-23 -- the sitting's pick `a1-effort`, recorded (run `a2-guards`)
 
 The owner, question dialog, 2026-12-21, on the pick `a1-effort`, word for word: "rigjt0size effort to the job with themodel". The session reads it as: effort is right-sized to each job and its model, not held at one setting. It **replaces** the earlier "Keep medium". The reading is the session's; the words are the owner's. No code changed here: `AUTHOR_EFFORT` is as it was, and the note above about mixing settings across cells still applies to whoever changes it.
+
+### 2026-12-26 -- run `b-evalprep`, unit `faults-a`: classes 1 to 3 fixed in the builder, cells left stale for run C (`chore/run-b-evalprep`)
+
+The picks `a1-c1`, `a1-c2` ("Measure, fix and regenerate") and `a1-c3`, code half. Nothing was regenerated.
+- **Class 1:** a mid-or-higher credential is dated in the year its tier's role began or the year before, and after the
+  year the role one tier down began.
+- **Class 2, measured first: 53 of 96 cells**, by a hand-made map of each work theme to the skills it shows, which flags
+  all 19 cells found by reading. The map is now `theme_skills` in every facts file, and no role is given a theme that
+  shows a skill the cell must not claim.
+- **Class 3:** a cell with more than one title is briefed that the years are the whole career's, with no ladder scope.
+- **Stale: 82 cells** (every cell above the entry tier and ten entry cells), listed in
+  `tests/test_golden_set.py:KNOWN_STALE`. Regenerating them is about $6 at the per-cell cost recorded above.
+
+**Open, for the owner before run C: 9 of the 36 pairs have class 2 as well.** `render_pair` traps every posting
+requirement the résumé does not name word for word, though the résumé's own work shows it. Recommendation: leave such
+a requirement out of the pair's traps, using `theme_skills`; it costs no author spend. Detail and the nine pairs:
+`docs/dev/diagnosis/run-b-evalprep/faults-a.md`.
+
+### 2026-12-26 -- run `b-evalprep`, unit `faults-b`: classes 4 to 6 fixed in the builder, every cell left stale for run C (`chore/run-b-evalprep`)
+
+The picks `a1-c4`, `a1-c5` and `a1-c6`, code half. Nothing was regenerated.
+- **Class 4, measured: 36 postings, not 5**, state requirements in the opening paragraph, 34 of them all 34 enterprise
+  postings; 9 needs lists mark a required skill as preferred. The enterprise voice asked for it. Requirements are now
+  briefed in one place, and `check_jd_requirement_status` rejects new prose that breaks the rule.
+- **Class 5:** the licensure heading appears only where the career has a licence.
+- **Class 6:** repeated work and figures, an entry role's results, degree years, skills that need a credential or
+  another skill, and the apprentice postings are fixed. **Not fixed:** a bullet's skill and work are still paired by
+  hash, so a skill can be forced onto work it does not fit. Run C's reader should look for it.
+- **Stale: all 96 cells.** Regenerating them is about $7.20 at the per-cell cost recorded above; the picked cap is $12.
+
+Detail: `docs/dev/diagnosis/run-b-evalprep/faults-b.md`.
+
+### 2026-12-26 -- run `b-evalprep`, unit `freeze`: scope 6's freeze code built, the set still `draft` (`chore/run-b-evalprep`)
+
+- `python -m evals.golden_set freeze` freezes a draft that `check` finds nothing wrong with, and refuses any other. Today
+  it refuses `golden-v1`: all 96 cells are stale.
+- Once frozen, `pairs`, `manifest` and the paid prose generator refuse to write.
+- **The git-history check** (`check_history`, in `check` and in the gate through `tests/test_golden_freeze.py`) holds
+  every file and the manifest to the first frozen manifest in git. It finds a cell rewritten together with its hash, a
+  set put back to `draft`, and a second freeze over the first.
+- **Left of scope 6, for run C:** the freeze itself. The dashboard question of a slash-bearing `case_id` was not touched.
+- **To know before freezing:** `check` still rebuilds a frozen cell with today's builder, so a later builder change that
+  alters a cell fails the gate until that change is made for a new version only.
+
+Detail and limits: `docs/dev/diagnosis/run-b-evalprep/freeze.md`.
+
+### 2026-12-26 -- run `b-evalprep`, unit `consumers`: scope 5's consumer list re-derived, nothing retired (`chore/run-b-evalprep`)
+
+- The list is now `docs/dev/blast-radius/synthetic-set-retirement.md`. It replaces the one in item 191's dossier, which
+  missed the console's price table, four test files and all the docs, and named two files that read only the anchor.
+- Checked by running the non-UX suite with the directory removed: 105 tests in ten files need it.
+- **Before anything is deleted:** a run of a suite whose directory is missing exits 0 with nothing graded, so make an
+  empty selection an error first. `corpus/role-summary-drafting/` has no other copy, so it has to move.
+- **Open, for run C:** the replacement default suite (recommended: `anchor`), the new home of `corpus/`, and whether the
+  persona converter goes.
+
+### 2026-12-26 -- run `b-evalprep`, unit `tiers`: which fixtures make each tier, proposed (`chore/run-b-evalprep`)
+
+**For the owner to confirm (`a1-tiers`); nothing reads it yet.** The full lists, the rule and the reasons are in
+`docs/dev/diagnosis/run-b-evalprep/tiers.md`.
+
+- **Sentinel, 12:** `web-backend`, `accounting` and `electrician`, each at all four levels.
+- **Day to day, 36:** one cell per profession, six per level, spread evenly inside each profession group; plus six
+  advance pairs and six change pairs.
+- **Full golden, 132:** everything.
+- **Three choices inside it:** the sentinel is not a subset of the day-to-day tier (three shared cells); "three fields"
+  is read as three professions; change pairs are over-weighted (6 of 12, against 12 of 36 in the set).

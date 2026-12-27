@@ -245,3 +245,15 @@ Quoted from `docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`, which qu
 
 - `a1-171` (round 1, "The owner's picks, 2026-12-18"): "Fix ruff, clear by class, then that policy" (rec.).
 - **Run:** L ("171 from the ruff finding"), per the revised run sequence ("The program as revised, 2026-12-18 (current)").
+
+### 2026-12-26 -- the policy also decides who keeps the image's versions current (run `b-evalprep`, unit `records`)
+
+Owner, question dialog, 2026-12-25, on who keeps `image-constraints.lock` current: "Dependabot policy, item 171". The quote
+is copied from `docs/dev/diagnosis/run-b-evalprep.md`; the question is line 5 of `docs/dev/handoffs/run-k1-followups.md`,
+part 1. Status unchanged.
+
+- **What the policy must settle:** the container image installs exactly the versions in that file (item 255), and nothing
+  moves them. Its packages age, security fixes included, until someone moves a pin. The steps are in
+  `scripts/image_constraints.py`. The file ends in `.lock` so that Dependabot does not open pull requests against it.
+- **To fix with it:** a comment in `.github/dependabot.yml` says that no pull-request check builds the image. The job
+  `Container image: build, start, PDF, data` has done so since pull request #303.

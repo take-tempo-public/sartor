@@ -106,6 +106,23 @@
       "name": "Crash reporting"
     }
   ],
+  "theme_skills": {
+    "API integration": [],
+    "accessibility fixes": [],
+    "app start-up time": [],
+    "crash triage": [
+      "Crash reporting"
+    ],
+    "device testing": [],
+    "mentoring developers on the team": [],
+    "offline sync": [],
+    "planning releases with product and design": [
+      "App Store release"
+    ],
+    "release pipeline": [
+      "App Store release"
+    ]
+  },
   "titles": {
     "entry": "Junior Mobile Developer",
     "lead": "Mobile Engineering Manager",

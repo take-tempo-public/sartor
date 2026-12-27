@@ -106,6 +106,18 @@
       "name": "API versioning"
     }
   ],
+  "theme_skills": {
+    "API design and versioning": [
+      "API versioning"
+    ],
+    "database schema changes": [],
+    "deployment pipeline automation": [],
+    "incident follow-up and runbooks": [],
+    "mentoring engineers through code review": [],
+    "service reliability and on-call": [],
+    "setting the team's technical roadmap": [],
+    "tuning slow queries": []
+  },
   "titles": {
     "entry": "Junior Backend Engineer",
     "lead": "Engineering Manager",

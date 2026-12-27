@@ -4221,3 +4221,26 @@ unfixed certification-requirement defect (item 194).
 - **Review** (orchestrator): one phrase of the first draft. It called both starter floors "higher" than the probe's, and the probe has no Windows floor. Corrected before the audit.
 
 **Coverage ledger:** one record, `--tip 85d92aa8`: the five files behind the edits as edited, the other three verified-no-edit. **Checkpoint:** not advanced (scoped pass).
+
+## 2026-12-27 — scoped close-out pass, `chore/run-b-evalprep` (four pages edited)
+
+**Mode:** scoped, the branch's own diff `3afc3436` to `158b3f2f`. **Wiki-relevant paths** (`is_wiki_relevant()` over the diff, 13 of 72 changed files before the close-out's own commits): `analyzer.py`, `docs/dev/architecture.md`, `docs/dev/eval-redesign-design.md`, `evals/README.md`, `evals/TUNING_LOG.md`, `evals/eval_catalog.py`, `evals/field_vocabulary.py`, `evals/golden_author.py`, `evals/golden_set.py`, `evals/prompt_hashes.json`, `evals/rubrics/grounding.md`, `evals/runner.py`, `hardening.py`.
+
+**Edited** (by the orchestrator, no scribe):
+- `pages/eval-harness.md`: a section on choosing a run by call kind and exit code 5; the banned-phrase search reads the résumé only; the facts keys `theme_skills`, and a skill's `level` and `requires`; how themes and figures are drawn; the requirement check on a posting; a paragraph on freezing and the history check; a section on the field-vocabulary score; the `PROMPT_VERSION` value.
+- `pages/prompt-version-discipline.md`: the current value, `2026-12-27.1`, and the one before it. The page had stopped at `2026-12-10.2`.
+- `pages/code-module-map.md`: a row for `evals/field_vocabulary.py`; the freeze in the `golden_set.py` row; `select` in the `eval_catalog.py` row.
+- `pages/diagnostics-console.md`: a known fault in the bootstrap pin (item 5): Save and then Score stops the fixture loading. `blueprints/diagnostics.py` did not change on this branch; the paragraph records what unit `repro5` saw and the test that pins it.
+
+**Verified no-edit** (a grep of `docs/wiki/pages/` for each file's name and subject, not a full read of every page):
+- `docs/dev/eval-redesign-design.md`: no page names it.
+- `evals/TUNING_LOG.md`: pages name it as the home of tuning results; none quotes the sections added.
+- `evals/prompt_hashes.json`: pages describe the lock, not the hashes in it.
+
+**Catches, kept apart:**
+- **Cite check** (`wiki_cites --base HEAD --strict-removed`): "OK (0 violation(s), 0 removed cite(s) listed)", before the audit and again after the corrections.
+- **Auditor** (Sonnet `wiki-grounding-auditor`, fresh context, the added and changed lines of the four pages): 41 SUPPORTED / 0 DRIFTED / 2 UNSUPPORTED, both in `eval-harness.md` and both right. "Each outcome bullet's percentage is used once in a cell" left out the exception in `_figures`'s own docstring ("A ladder with more outcome bullets than figures repeats some"). "Each work theme" narrowed `theme_skills`, which `validate_facts` holds to every work and leadership theme. Both sentences were corrected to the quoted source lines. The corrections were checked by the orchestrator against those lines and were not sent to a second auditor.
+- **Review** (orchestrator): one phrase before the audit. "Its own comment says it was not measured" did not say whose comment; it is the `PROMPT_VERSION` comment.
+
+**Coverage ledger:** one record, `--tip 158b3f2f`: the ten files behind the edits as edited, the other three verified-no-edit. **Checkpoint:** not advanced (scoped pass).
+

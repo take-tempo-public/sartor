@@ -5,14 +5,15 @@ kind = "item"
 title = "The banned-phrase search marks down a letter for honestly naming a skill the candidate lacks"
 status = "blocked"
 decision_owner = "user"
-blocked_on = "the owner's decision on the two trap cells (handoff run-loop-2026-12-17.md part 1 line 2)"
+blocked_on = "run C: the four ux-design cells rebuilt from the changed facts, then the paid re-judge"
 epic = 180
-branches = ["chore/board-picks-2026-12"]
+branches = ["chore/board-picks-2026-12", "chore/run-b-evalprep"]
 refs = [
   "docs/dev/diagnosis/eval-calibration-run.md",
   "docs/dev/diagnosis/owner-options-2026-12.md",
+  "docs/dev/diagnosis/run-b-evalprep/i209.md",
 ]
-summary = "Grounding 2.50 with a banned-phrase hit, 4.77 without. Owner picked: search the résumé only and fix 4 cells."
+summary = "Résumé-only search, rubric and ux-design degree field built (run b-evalprep); 4 cells stale for run C."
 ```
 
 Filed on 2026-12-11 at the owner's direction, from the golden-v1 calibration run of 2026-12-10
@@ -101,3 +102,17 @@ Quoted from `docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`, which qu
 
 - `a1-209` (round 1, "The owner's picks, 2026-12-18"): "(a) Change the degree field in the facts file" (rec.).
 - **Run:** B ("209's code half"), per the revised run sequence ("The program as revised, 2026-12-18 (current)").
+
+### 2026-12-26 -- run `b-evalprep`, unit `i209`: built, cells left stale for run C (`chore/run-b-evalprep`)
+
+Built the owner's pick `a1-209`, "(a) Change the degree field in the facts file", with the code half:
+- `hardening.compute_claims_report` searches the generated résumé only for `forbidden_inventions`; year claims are
+  still read in both texts.
+- `evals/rubrics/grounding.md`: the hits cover `generated_resume` only; the judge reads the letter for the patterns,
+  and a sentence that says the candidate lacks the skill, or asks about it, is not an invention.
+- `facts/ux-design.json`: the degree field is now `Human-Computer Interaction`. A new test,
+  `tests/test_golden_facts.py::test_no_trap_matches_what_the_facts_write_into_the_resume`, holds every profession to it.
+
+Not done: the four `ux-design-*` cells are stale (only their education field differs from a fresh build) and listed in
+`tests/test_golden_set.py:KNOWN_STALE`; `tone` was not changed (see the entry); the re-judge is paid and run C's.
+Detail: `docs/dev/diagnosis/run-b-evalprep/i209.md`.

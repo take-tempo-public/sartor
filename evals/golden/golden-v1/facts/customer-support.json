@@ -106,6 +106,26 @@
       "name": "Onboarding calls"
     }
   ],
+  "theme_skills": {
+    "answering billing questions": [],
+    "coaching new agents": [],
+    "documenting tickets": [
+      "Ticket triage"
+    ],
+    "escalating bugs to engineering": [
+      "Escalation handling"
+    ],
+    "resolving complaints": [
+      "De-escalation"
+    ],
+    "setting support schedules and goals": [],
+    "tracking satisfaction scores": [
+      "Satisfaction surveys"
+    ],
+    "updating help articles": [
+      "Knowledge base writing"
+    ]
+  },
   "titles": {
     "entry": "Customer Support Representative",
     "lead": "Support Team Lead",

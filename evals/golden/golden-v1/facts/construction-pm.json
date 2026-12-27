@@ -113,6 +113,31 @@
       "name": "Punch list closeout"
     }
   ],
+  "theme_skills": {
+    "change order pricing": [
+      "Change orders"
+    ],
+    "coordinating subcontractors": [
+      "Subcontractor coordination"
+    ],
+    "managing project managers and superintendents": [],
+    "negotiating contracts with owners": [
+      "Contract administration"
+    ],
+    "owner meetings": [],
+    "permit and inspection scheduling": [
+      "Permit management"
+    ],
+    "reviewing submittals": [
+      "Submittal tracking"
+    ],
+    "site safety walks": [
+      "Safety planning"
+    ],
+    "tracking budgets and schedules": [
+      "Cost tracking"
+    ]
+  },
   "titles": {
     "entry": "Assistant Project Manager",
     "lead": "Construction Manager",

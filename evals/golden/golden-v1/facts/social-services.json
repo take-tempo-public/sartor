@@ -122,6 +122,33 @@
       "name": "Microsoft Access"
     }
   ],
+  "theme_skills": {
+    "coordinating with schools and clinics": [
+      "Referral coordination"
+    ],
+    "home visits": [
+      "Home visits"
+    ],
+    "intake and assessments": [
+      "Intake interviews",
+      "Needs assessments"
+    ],
+    "keeping case records": [
+      "Case notes",
+      "Caseload tracking"
+    ],
+    "managing program budgets and reports": [],
+    "referring families to housing and food programs": [
+      "Referral coordination"
+    ],
+    "reports for hearings": [
+      "Court reports"
+    ],
+    "supervising case workers": [],
+    "writing service plans": [
+      "Service planning"
+    ]
+  },
   "titles": {
     "entry": "Case Aide",
     "lead": "Program Manager",

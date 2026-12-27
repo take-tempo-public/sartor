@@ -3,9 +3,9 @@ schema = 1
 id = 255
 kind = "item"
 title = "The container image takes the newest package versions at build time, so the same commit can stop building"
-status = "watching"
+status = "closed"
 decision_owner = "agent"
-branches = ["chore/run-k1-install", "chore/run-k1-followups"]
+branches = ["chore/run-k1-install", "chore/run-k1-followups", "chore/run-b-evalprep"]
 refs = [
   "Dockerfile",
   "pyproject.toml",
@@ -13,7 +13,12 @@ refs = [
   "docs/dev/diagnosis/run-k1-followups/lock255.md",
   "docs/dev/work/items/0171-dependabot-merge-policy-and-major-bumps.md",
 ]
-summary = "The image installs from pyproject's ranges, no lock. A newer Playwright had already broken the build."
+summary = "The image now installs the exact Python versions in image-constraints.lock. Keeping them current is item 171."
+resolution = "Both pip installs in the Dockerfile read image-constraints.lock, and the required image job fails on any package the file does not pin."
+verified_by = [
+  "CI run 51883709897 (pull request #304), job `Container image: build, start, PDF, data`",
+  "tests/test_image_check.py",
+]
 ```
 
 ## Observed
@@ -41,3 +46,15 @@ package the file does not pin at that version. `scripts/image_constraints.py` re
 
 Still open: no image has been built with the file yet. The run's pull request is the first. `setuptools`, `wheel` and the apt
 packages are not pinned. Nothing keeps the file current, which is item 171's question.
+
+### 2026-12-26 — closed: an image was built with the file (run b-evalprep, unit records)
+
+Pull request #304 merged on 2026-12-26 as `9cdf7689`. Its image job (CI run 51883709897, job 160408855098) passed. The log
+shows the build step running `pip install --constraint image-constraints.lock -e .`, and `tests.image_check` ending
+"check OK", which includes the comparison of every installed package with the file.
+
+The run's two choices that the plan had not named, that comparison and the `.lock` ending, were put to the owner. Answer,
+question dialog, 2026-12-25: "Both stand (Recommended)" (quoted from `docs/dev/diagnosis/run-b-evalprep.md`).
+
+**Not covered by this closure:** `setuptools`, `wheel` and the apt packages are still not pinned, so a change in one of
+those could still stop a build. Who keeps the file current is recorded on item 171.

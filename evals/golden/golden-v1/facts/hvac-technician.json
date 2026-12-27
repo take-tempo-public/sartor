@@ -134,6 +134,26 @@
       "name": "Work orders"
     }
   ],
+  "theme_skills": {
+    "diagnosing heating and cooling faults": [
+      "System diagnostics"
+    ],
+    "estimating jobs for customers": [
+      "Customer estimates"
+    ],
+    "installing equipment": [],
+    "keeping work orders": [
+      "Work orders"
+    ],
+    "preventive maintenance visits": [
+      "Preventive maintenance"
+    ],
+    "scheduling service calls for the crew": [],
+    "testing for leaks": [
+      "Leak testing"
+    ],
+    "training apprentices": []
+  },
   "titles": {
     "entry": "HVAC Apprentice",
     "lead": "HVAC Service Lead",

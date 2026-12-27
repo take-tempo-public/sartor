@@ -522,6 +522,66 @@ class TestLeadershipThemes:
         )
 
 
+def _theme_facts(**shows: list[str]) -> dict[str, Any]:
+    """FACTS with a ``theme_skills`` map: every theme listed, ``shows`` (underscores for spaces) filled in."""
+    listed = {t.replace("_", " "): s for t, s in shows.items()}
+    return FACTS | {"theme_skills": {t: listed.get(t, []) for t in FACTS["work_themes"]}}
+
+
+class TestThemeSkills:
+    """A role is not given work that shows a skill its own posting asks for and the cell must not claim."""
+
+    def _asked_absent(self, level: str) -> list[str]:
+        profile = gs.build_profile(FACTS, _ladder(level), level)
+        held = {s["name"] for s in profile["skills"]}
+        return sorted(
+            {
+                s
+                for sid, slot in profile["slots"].items()
+                if sid.endswith(".needs")
+                for s in slot["must_include"]
+                if s not in held
+            }
+        )
+
+    def test_the_theme_is_left_out_of_every_role_and_the_posting_does_not_move(self) -> None:
+        absent = self._asked_absent("mid")
+        before = _briefs(gs.build_profile(FACTS, _ladder("mid"), "mid"))
+        in_a_role = [b for sid, b in before.items() if sid.startswith("r") and "cost review" in b]
+        control(len(in_a_role) >= 1, "the plain cell must use the theme, or this shows nothing")
+        after = _briefs(
+            gs.build_profile(_theme_facts(cost_review=[absent[0]]), _ladder("mid"), "mid")
+        )
+        assert not [b for sid, b in after.items() if sid.startswith("r") and "cost review" in b]
+        assert {k: v for k, v in after.items() if k.startswith("jd.")} == {
+            k: v for k, v in before.items() if k.startswith("jd.")
+        }
+
+    def test_a_theme_that_shows_only_held_skills_changes_nothing(self) -> None:
+        plain = gs.build_profile(FACTS, _ladder("mid"), "mid")
+        held = plain["skills"][0]["name"]
+        mapped = gs.build_profile(_theme_facts(cost_review=[held]), _ladder("mid"), "mid")
+        assert gs.canonical_json(mapped) == gs.canonical_json(plain)
+
+    def test_too_few_themes_left_for_a_role_is_refused_before_a_paid_request(self) -> None:
+        absent = self._asked_absent("mid")
+        shows = {t.replace(" ", "_"): [absent[0]] for t in FACTS["work_themes"][:4]}
+        with pytest.raises(ValueError, match="themes left"):
+            gs.build_profile(_theme_facts(**shows), _ladder("mid"), "mid")
+
+    @pytest.mark.parametrize(
+        ("bad", "needle"),
+        [
+            ([], "theme_skills"),
+            ({"cost review": []}, "names every theme"),
+            ({t: "Alphaflow" for t in FACTS["work_themes"]}, "a list of skill names"),
+            ({t: ["Nosuchtool"] for t in FACTS["work_themes"]}, "Nosuchtool"),
+        ],
+    )
+    def test_a_bad_map_is_found(self, bad: Any, needle: str) -> None:
+        assert any(needle in p for p in gs.validate_facts(FACTS | {"theme_skills": bad}))
+
+
 class TestEvenCoverage:
     """Skills and themes are used evenly, not drawn with replacement (one skill in 6 of 12 bullets)."""
 
@@ -613,7 +673,11 @@ class TestSetting:
         for setting, pool in gs._EMPLOYERS_BY_SETTING.items():
             assert len(set(pool)) >= longest_career, setting
         for voice in gs._JD_VOICE.values():
-            assert set(voice) == {"about", "duties", "needs", "register"}
+            assert {"about", "duties", "needs", "register"} <= set(voice)
+            assert set(voice) - {"about", "duties", "needs", "register"} <= {
+                "needs_licence",
+                "needs_preferred",
+            }
 
     def test_the_jd_header_names_the_industrys_place_and_never_a_default(self) -> None:
         profile = gs.build_profile(FACTS, _ladder("mid"), "mid")
@@ -1386,6 +1450,98 @@ class TestJdCredentialStatus:
         assert gs.CERT_PREFERRED_PHRASE not in profile["slots"][slot_id]["brief"]
 
 
+class TestJdRequirementStatus:
+    """Item 194 class 4: a posting says once what it requires and what it prefers, in its needs list."""
+
+    def _check(self, level: str, which: str, text: str) -> list[str]:
+        profile = gs.build_profile(CERT_FACTS, _ladder(level), level)
+        (slot_id,) = [s for s in profile["jds"][1]["slots"] if s.endswith(f".{which}")]
+        return gs.check_jd_requirement_status(profile, slot_id, text)
+
+    def _asked(self, level: str) -> tuple[str, str]:
+        """A skill the posting requires and the credential it asks for last (for a mid, the preferred one)."""
+        profile = gs.build_profile(CERT_FACTS, _ladder(level), level)
+        (slot_id,) = [s for s in profile["jds"][1]["slots"] if s.endswith(".needs")]
+        must = profile["slots"][slot_id]["must_include"]
+        return must[0], must[-1]
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "Preferred qualifications include experience with TestFlight.",
+            "Preference is given to candidates with telecommunications experience.",
+            "Minimum requirements are a technician licence.",
+            "A short list of minimum qualifications appears below.",
+        ],
+    )
+    def test_the_opening_paragraph_may_not_list_requirements(self, text: str) -> None:
+        (found,) = self._check("mid", "about", f"Cedar Bank seeks an operator. {text}")
+        assert text in found
+
+    def test_an_opening_paragraph_about_the_work_passes(self) -> None:
+        text = "You will gather requirements, qualify new leads and learn what customers prefer."
+        assert self._check("mid", "about", text) == []
+
+    def test_a_required_skill_marked_preferred_is_found(self) -> None:
+        skill, credential = self._asked("mid")
+        for text in (
+            f"- Preferred: working knowledge of {skill}.",
+            f"- Runbook upkeep; experience with {skill} is preferred.",
+            f"- Preferred: {credential} and {skill}.",
+        ):
+            assert len(self._check("mid", "needs", text)) == 1, text
+
+    def test_a_preference_the_brief_did_not_give_is_found(self) -> None:
+        assert self._check("lead", "needs", "- Preferred: experience in the banking industry.")
+
+    def test_the_credential_the_brief_prefers_passes_with_its_heading(self) -> None:
+        skill, credential = self._asked("mid")
+        for text in (
+            f"Minimum and preferred qualifications\n- {skill} required; {credential} preferred.",
+            f"- {skill}\n- Preferred: {credential}.",
+            f"- {skill}\nPreferred qualifications:\n- {credential}",
+        ):
+            assert self._check("mid", "needs", text) == [], text
+
+    def test_prose_is_held_only_to_a_rule_its_own_brief_states(self) -> None:
+        profile = gs.build_profile(CERT_FACTS, _ladder("lead"), "lead")
+        for slot_id in profile["jds"][0]["slots"]:
+            text = "Preferred: experience in the banking industry."
+            profile["slots"][slot_id]["brief"] = "An older brief."
+            assert gs.check_jd_requirement_status(profile, slot_id, text) == []
+
+    def test_check_prose_runs_it(self) -> None:
+        profile = gs.build_profile(CERT_FACTS, _ladder("lead"), "lead")
+        slot_id = profile["jds"][0]["slots"][0]
+        prose = {"slots": {sid: "x" for sid in profile["slots"]}}
+        prose["slots"][slot_id] = "Preferred: experience in the freight industry."
+        assert any("requirement or preference" in p for p in gs.check_prose(profile, prose))
+
+
+class TestSkillFacts:
+    """The two optional keys of a skill: the tier it needs, and the skill it rests on."""
+
+    def _facts(self, **extra: Any) -> dict[str, Any]:
+        facts = copy.deepcopy(FACTS)
+        facts["skills"][0].update(extra)
+        return facts
+
+    @pytest.mark.parametrize(
+        "extra", [{"level": "junior"}, {"requires": "Not a skill"}, {"requires": "Alphaflow"}]
+    )
+    def test_a_bad_key_is_refused(self, extra: dict[str, str]) -> None:
+        assert any("Alphaflow" in p for p in gs.validate_facts(self._facts(**extra)))
+
+    def test_a_required_skill_may_not_itself_require_one(self) -> None:
+        facts = self._facts(requires="Betamesh")
+        facts["skills"][1]["requires"] = "Gammaqueue"
+        assert any("Betamesh" in p for p in gs.validate_facts(facts))
+
+    def test_good_keys_pass(self) -> None:
+        facts = self._facts(level="mid", requires="Betamesh")
+        assert gs.validate_facts(facts) == []
+
+
 # ---------------------------------------------------------------------------------------------------
 # Rendering
 # ---------------------------------------------------------------------------------------------------
@@ -1850,13 +2006,34 @@ class TestParser:
             )
 
 
+#: Problems the committed suite is KNOWN to report, each made on purpose by a change to the facts or the
+#: builder that needs the cells rebuilt, and left for run C (the owner's answer of 2026-12-26 for run
+#: b-evalprep: "Yes, list them for run C"). Exact strings: a new problem fails the test, and a cleared one
+#: must be removed here. Every line is listed, with the unit that made it, in that unit's entry under
+#: `docs/dev/diagnosis/run-b-evalprep/`. Empty again once run C rebuilds the cells.
+_PROFESSIONS = sorted(p.stem for p in (gs.SUITE_DIR / "facts").glob("*.json"))
+KNOWN_STALE: tuple[str, ...] = (
+    # All 96 cells. i209 (item 209): the ux-design degree field. faults-a (item 194 classes 1 to 3): every cell
+    # above the entry tier and ten entry cells. faults-b (classes 4 to 6): every posting's briefs.
+    *(
+        f"{profession}-{level}: the stored profile differs from a fresh build of facts/{profession}.json; "
+        "the facts or the ladder changed after the cell was written"
+        for profession in _PROFESSIONS
+        for level in gs.LEVELS
+    ),
+    # faults-a: every facts file gained `theme_skills`.
+    *(f"facts/{p}.json changed since the manifest was written" for p in _PROFESSIONS),
+)
+
+
 class TestCommittedSuite:
     """The committed `evals/golden/golden-v1/`, once it exists, passes its own checker."""
 
     def test_the_committed_suite_is_sound(self) -> None:
+        """Sound except for the problems listed in ``KNOWN_STALE``, which must all still be there."""
         if not (gs.SUITE_DIR / "manifest.json").is_file():
             pytest.skip("no committed suite yet")
-        assert gs.check_suite(gs.SUITE_DIR) == []
+        assert sorted(gs.check_suite(gs.SUITE_DIR)) == sorted(KNOWN_STALE)
 
     def test_no_converted_pilot_is_left_and_no_waiver_with_it(self) -> None:
         # The three converted pilots were replaced by generated cells (item 191); a frozen suite has none.

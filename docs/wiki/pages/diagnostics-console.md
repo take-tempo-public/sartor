@@ -258,6 +258,13 @@ Annotations predating the field are unaffected — the check is skipped, not
 failed `[synthesis]`. `_resolve_bootstrap_path` survives as a thin
 convenience wrapper that discards the reason, for the read-only callers.
 
+**A known fault in this pin (item 5, reproduced 2026-12-26, not fixed).** Scoring rewrites the pinned
+bootstrap file with the scores in it, so after Save and then Score the annotation's fingerprint no longer
+matches and the fixture's load answers 404. The strict expected failure
+[`tests/test_annotation_routes.py`](../../../tests/test_annotation_routes.py)
+(`test_fixture_still_loads_after_save_then_score`) pins it until the fix. Scoring a fixture before
+filling in any verdict avoids it.
+
 The same routes surface F-14 labels so a JD's identity is visible at the moment it
 matters: `annotation_fixtures` passes the bootstrap's `jd_labels` through to the
 fixture dropdown; the collate response adds `anchor_jd_label` next to `anchor_jd`, and

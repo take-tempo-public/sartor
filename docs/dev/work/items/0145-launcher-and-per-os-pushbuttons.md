@@ -256,3 +256,77 @@ The rest of it stands. Two things seen since, neither changed:
 - `preflight.py:MACOS_CONTAINER_FLOOR` is still macOS 13, so on a Mac with macOS 13 `sartor --doctor` finds nothing wrong for the
   container path, and the starter refuses the same Mac.
 - Nothing checks that "Not published yet" is taken out of `README.md` and `docs/user/install.md` at the first release.
+
+### 2026-12-26 -- the key prompt gives no instructions (the owner, at the attended install; session `d11c43b9`)
+
+The owner, at the starter's key prompt on their Windows machine: "it prompts me for an api key but no instructions
+for this? are there already plans for making this more user friendly? if not capture that. even a cli needs great ux."
+
+**What the prompt says** (`starters/sartor-windows.ps1`, `key-ask`): "Paste your Anthropic API key and press Enter.
+It stays hidden. Press Enter alone to try Sartor without one." It does not say what a key is, where to get one, that
+use is billed, how to paste into the window, that nothing appears while pasting, or how to add a key later.
+`docs/user/install.md` links to the Anthropic console; the prompt does not.
+
+**No plan covered this:** a search of the work items for the key prompt found only "takes the API key once".
+
+**The requirement, in the owner's words:** "even a cli needs great ux". It covers every message and question the
+starters show, not only this one. Read for the Windows starter only; the macOS and Linux starters were not read.
+
+**Not decided:** which run does it. Run `b-evalprep` does not: it changes no starter.
+
+### 2026-12-26 -- the attended install, first part (the owner's Windows machine; session `d11c43b9`)
+
+Started with `SARTOR_IMAGE=localhost/sartor:walkthrough`, an image built on the machine from `main` at `9cdf7689`.
+Podman 5.8.3 and a running Podman machine were already there, so the starter getting Podman installed was **not
+tested**.
+
+**Seen:**
+- The starter's own lines, pasted by the owner: "The key is saved on this computer, with your Sartor data.",
+  "Starting Sartor.", "Sartor is ready at http://localhost:5000".
+- Read by the session afterwards: `podman ps` showed container `sartor` on the walkthrough image, healthy, published on
+  `127.0.0.1:5000`; `/healthz` answered 200; `/data/.api_key` was present with mode 600; the starter's copy and
+  `settings.txt` were in the starter's folder under the local application data folder.
+- The icon, `Sartor.lnk`, was on the desktop, which on this machine is the OneDrive desktop folder. The owner:
+  "found it, the icon works".
+
+**Friction, for the starters' wording and look:**
+- The key prompt, in the entry above.
+- The owner had to ask where the icon was ("where is the launcher icon"). The starter does not say where it put it,
+  and it carries PowerShell's own picture.
+
+**Not done yet, the owner's to do at a later sitting:** one real analysis with the saved key (a saved key is not
+shown to be a working one), a backup, and a restore. Item stays open.
+
+### 2026-12-26 -- a long blank wait before the first message (the owner, same install; session `d11c43b9`)
+
+The owner, after starting Sartor from the icon: "slow starting with long dead screen before feedback that sartor is
+starting. note that for improvement later". The window shows nothing for a long time before "Starting Sartor."
+
+**Not measured:** how long the wait was, or which step it is spent in. The starter runs several engine commands before
+its first message (finding the engine, the Podman machine, the image, the volume, the key check, each a `podman` call
+on Windows); which of them is slow was not looked at. Measure before changing anything.
+
+**For later, with the other wording and look points above:** say something at once, before the first engine command.
+
+### 2026-12-26 -- the owner's answers to the follow-ups handoff (run `b-evalprep`, unit `records`)
+
+The owner answered in question dialogs on 2026-12-25. The quotes are copied from the run's brief,
+`docs/dev/diagnosis/run-b-evalprep.md`; the questions are in `docs/dev/handoffs/run-k1-followups.md`, part 1. Nothing was
+built from them in this unit.
+
+- **Line 2, is macOS 14 still the right floor:** "Keep 14, recheck at cut (Recommended)". It stays the floor, and is looked
+  at again at the release cut.
+- **Line 3, Windows 10 LTSC 2021 (build 19044):** "Accept refusal (Recommended)". The starter goes on refusing it.
+- **Line 4, `preflight.py:MACOS_CONTAINER_FLOOR`:** "Raise at next change (Recommended)". It goes to 14 with the next change
+  to that file. Until then `sartor --doctor` accepts macOS 13 and the starter refuses it.
+- **Line 6, "Not published yet" and the PyPI lines:** "Yes, same branch (Recommended)". The branch that changes `release.yml`
+  also takes "Not published yet" out of `README.md` and `docs/user/install.md`, and sorts which PyPI lines in
+  `docs/dev/RELEASE_ARC.md` and `docs/dev/RELEASE_CHECKLIST.md` are records.
+
+**Unenforced:** no check reminds anyone of the recheck in line 2, the raise in line 4 or the clean-up in line 6. This
+section is the only reminder.
+
+**The image of the attended install** (from the same brief, seen by session `d11c43b9` on 2026-12-26): it was built from a
+clean export of `main` at `9cdf7689` and passed `tests.image_check check`, run with `podman` in place of `docker`. So the
+image check has now passed under Podman once. Podman 5.8.3 was already on that machine, so an install there cannot test the
+starter getting Podman installed. That needs another computer.

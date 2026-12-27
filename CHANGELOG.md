@@ -13,6 +13,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed: evaluation prep before the golden set is regenerated, and a field-vocabulary rule in three drafting prompts (`chore/run-b-evalprep`; items 5, 41, 184, 194, 209)
+
+The committed golden set is stale on purpose after this: all 96 cells differ from a fresh build, and a later paid run regenerates them. `tests/test_golden_set.py:KNOWN_STALE` lists every line the check reports, so a new problem still fails the gate.
+
+- **Three drafting prompts gained a field-vocabulary rule** (item 41): `draft_positioning_summary`, `draft_gap_fill_bullets` and `suggest_skills` are told to call work the evidence already shows by the field's standard term, and to add no claim. `PROMPT_VERSION` is `2026-12-27.1`. **Not measured with real calls.** `evals/field_vocabulary.py` is a free, eval-only score of which of a profession's golden skill names a draft uses; it gates nothing.
+- **The banned-phrase search reads the generated résumé only** (item 209). In a cover letter most hits were the candidate naming a gap honestly, so `evals/rubrics/grounding.md` leaves the letter to the judge. Year claims are still checked in both texts.
+- **The golden-set builder, fault classes 1 to 6** (item 194). Credentials are dated beside the role titled for their tier. A role is not given work that shows a skill its posting traps (new facts key `theme_skills`). A summary no longer claims the current scope for the whole career's years. A posting states its requirements once, and a new check, `check_jd_requirement_status`, rejects a paid reply that does not. "Licensure" heads a needs list only where a licence is held or asked for. Figures are used once in a cell, an entry-tier role's results are 10 to 30 percent, and a skill can name the tier it needs (`level`) and the skill it rests on (`requires`). The `ux-design` degree field is now Human-Computer Interaction.
+- **The golden set can be frozen** (item 194): `python -m evals.golden_set freeze`. A frozen set refuses every writer and the paid prose generator, and `check` holds it to the first frozen manifest in git history. A shallow clone fails that check by design. `golden-v1` is still `draft`.
+- **The eval runner can choose a run by call kind** (item 184): `--eval`, `--group`, `--affected-by` and `--full`. A passing run that left a selected kind out exits `5`, not `0`. No kind has a single-call eval yet, so the whole pipeline still runs.
+- **Tests.** Two strict expected failures pin item 5's two faults in the Annotate tab: Save then Score locks the fixture, and a restored draft saves empty scores. Not fixed.
+
 ### Changed: the container image installs exact package versions, and the install starters' system floors move (`chore/run-k1-followups`; items 145, 253, 254, 255)
 
 - **The container image installs exact Python package versions** (item 255), from `image-constraints.lock`, so a new release of a package cannot stop an unchanged version of Sartor from building. CI fails when the image holds a package the file does not pin at that version. `scripts/image_constraints.py` rebuilds the file from a CI run's log; nothing runs it automatically. The system packages, `setuptools` and `wheel` are not pinned.

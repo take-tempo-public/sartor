@@ -13,10 +13,14 @@ Usage:
     python evals/runner.py --list
     python evals/runner.py --suite synthetic --subset smoke --estimate
     python evals/runner.py --suite synthetic --max-spend 1.00
+    python evals/runner.py --eval clarify --estimate
+    python evals/runner.py --affected-by SYSTEM_PROMPT --list
 
 Exit code: 0 if every grading scored >= 4, 2 if any failed, 1 on
 configuration error, 4 when --max-spend refused the run (the estimate is
-over the cap) or stopped it (the spend reached the cap).
+over the cap) or stopped it (the spend reached the cap), 5 when every
+grading passed but a kind that --eval, --group, --affected-by or --full
+named was not evaluated.
 """
 
 from __future__ import annotations
@@ -235,6 +239,9 @@ class EvalRunResult:
 # ``--max-spend``: the run was refused (its estimate is over the cap) or stopped (the spend reached it).
 # 0, 1 and 2 are taken (every grading passed, configuration error, a grading failed or regressed).
 EXIT_OVER_BUDGET = 4
+# A run-size flag's run in which every grading passed but some kind it named was not evaluated. Not 0, so
+# that a script reading "0" as "everything I asked about is fine" cannot be misled (item 184).
+EXIT_INCOMPLETE = 5
 
 
 def _get_client() -> anthropic.Anthropic:
@@ -961,6 +968,25 @@ def _select_fixtures(suite: str, single: str | None) -> list[Path]:
     return fixtures
 
 
+def _case_dir(case_id: str) -> Path:
+    """The fixture directory of a catalog ``case_id`` (``<suite>/<name>``); an unknown one raises."""
+    roots = {
+        "synthetic": FIXTURES_DIR / "synthetic",
+        "real": FIXTURES_DIR / "real",
+        "anchor-v1": ANCHOR_DIR / "fixtures",
+        "exploration": EVALS_DIR / "exploration",
+        "golden-v1": GOLDEN_DIR,
+    }
+    suite, _, name = case_id.partition("/")
+    root = roots.get(suite)
+    if root is None or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", name):
+        raise ValueError(f"case {case_id!r} is not <suite>/<name> with a suite of {sorted(roots)}")
+    path = root / name
+    if not path.is_dir():
+        raise ValueError(f"no fixture directory for case {case_id!r}")
+    return path
+
+
 def _suite_of(fixture_dir: Path) -> str:
     """The suite a fixture directory belongs to: ``synthetic``, ``real``, ``anchor-v1`` or ``exploration``.
 
@@ -1149,6 +1175,103 @@ def _call_plan(
     return counts, dict(_CONDITIONAL_CALLS[mode]), skipped
 
 
+@dataclass(frozen=True)
+class RunSelection:
+    """What a run-size flag (`--eval`, `--group`, `--affected-by`, `--full`) resolves to, item 184.
+
+    ``missing`` maps each kind the flag named that this run will NOT evaluate to the reason; ``exempt``
+    kinds have an owner-approved reason to have no eval, so they are named but do not count as missing.
+    """
+
+    suite: str
+    cases: list[Path]
+    rubrics: list[Path]
+    runnable: tuple[str, ...]
+    missing: dict[str, str]
+    exempt: tuple[str, ...]
+
+
+def _entry_plan(
+    entry: eval_catalog.CatalogEntry, *, mode: str, has_seed: bool
+) -> tuple[list[Path], list[Path], bool]:
+    """``(cases, rubrics, whether this mode calls the kind)`` for one covered entry; raises on a bad name."""
+    cases = [_case_dir(case) for case in entry.cases]
+    rubrics = [RUBRICS_DIR / f"{name}.md" for name in entry.rubrics]
+    unknown = [r.stem for r in rubrics if not r.is_file()]
+    if unknown:
+        raise ValueError(f"{entry.call}: no rubric named {', '.join(unknown)}")
+    source = _check_mode(mode, has_seed=has_seed, fixtures=cases)
+    calls, _, skipped = _call_plan(cases, rubrics, mode=mode, seed_mode=source != "none")
+    if skipped:
+        bad = [case for case in entry.cases if case.partition("/")[2] in skipped]
+        raise ValueError(f"{entry.call}: case(s) that will not load: {', '.join(bad)}")
+    return cases, rubrics, entry.call in calls
+
+
+def resolve_selection(
+    entries: Sequence[eval_catalog.CatalogEntry], *, mode: str, has_seed: bool
+) -> RunSelection:
+    """The cases and rubrics that evaluate ``entries``, and which of them cannot be evaluated and why.
+
+    No single-call eval exists yet (steps 4 to 6 of the redesign), so a ``covered`` kind is scored through
+    the finished document: the run is today's whole pipeline over the union of the kinds' cases, graded by
+    the union of their rubrics. A kind the mode never calls is ``missing``, not covered by the run. Raises
+    ``ValueError`` when nothing can run, a name is unknown, or the cases span two suites (every record
+    carries one suite label).
+    """
+    _check_mode_name(mode)
+    cases: dict[str, Path] = {}
+    rubrics: dict[str, Path] = {}
+    runnable: list[str] = []
+    exempt: list[str] = []
+    missing: dict[str, str] = {}
+    for entry in entries:
+        if entry.status == "exempt":
+            exempt.append(entry.call)
+        elif entry.status == "pending":
+            missing[entry.call] = f"no eval yet (item {entry.pending_on})"
+        else:
+            entry_cases, entry_rubrics, called = _entry_plan(entry, mode=mode, has_seed=has_seed)
+            if not called:
+                other = "assemble" if mode == "generate" else "generate"
+                missing[entry.call] = f"--mode {mode} does not call it; try --mode {other}"
+                continue
+            runnable.append(entry.call)
+            cases.update((f"{_suite_of(p)}/{p.name}", p) for p in entry_cases)
+            rubrics.update((p.stem, p) for p in entry_rubrics)
+    if not runnable:
+        why = [f"{call}: {reason}" for call, reason in missing.items()]
+        why += [f"{call}: exempt from evaluation" for call in exempt]
+        raise ValueError(f"nothing in this selection can run ({'; '.join(why)})")
+    suites = sorted({case_id.partition("/")[0] for case_id in cases})
+    if len(suites) != 1:
+        raise ValueError(f"the cases must come from one suite, got {', '.join(suites)}")
+    return RunSelection(
+        # `run_suite` calls the anchor suite "anchor"; its case ids say "anchor-v1".
+        suite="anchor" if suites[0] == "anchor-v1" else suites[0],
+        cases=[cases[case_id] for case_id in sorted(cases)],
+        rubrics=[rubrics[stem] for stem in sorted(rubrics)],
+        runnable=tuple(runnable),
+        missing=missing,
+        exempt=tuple(exempt),
+    )
+
+
+def format_selection(sel: RunSelection) -> str:
+    """What the selection evaluates and what it does not, as printed before the run or the estimate."""
+    lines = [
+        f"Evaluated: {', '.join(sel.runnable)}, scored through the finished document "
+        f"(the whole pipeline runs; cases: {len(sel.cases)}; "
+        f"rubrics: {', '.join(r.stem for r in sel.rubrics)})."
+    ]
+    if sel.missing:
+        lines.append(f"Not evaluated ({len(sel.missing)}):")
+        lines += [f"  {call}: {why}" for call, why in sel.missing.items()]
+    if sel.exempt:
+        lines.append(f"Exempt: {', '.join(sel.exempt)}.")
+    return "\n".join(lines)
+
+
 def _pin_models(model_overrides_map: dict[str, str] | None) -> dict[str, str]:
     """Pin name -> the model id a run sends: the pins, with a ``--model-override`` applied (never the judge)."""
     pins = {
@@ -1257,18 +1380,23 @@ def format_estimate(est: SpendEstimate, *, max_spend: float | None = None) -> st
     return "\n".join(lines)
 
 
-def format_catalog_list() -> str:
-    """Every catalog entry, one line each, with its $/call at the current pins (the text ``--list`` prints)."""
+def format_catalog_list(entries: Sequence[eval_catalog.CatalogEntry] | None = None) -> str:
+    """One line per catalog entry with its $/call at the current pins (the text ``--list`` prints).
+
+    ``None`` lists the whole catalog; a run-size flag passes the entries it names.
+    """
+    if entries is None:
+        entries = list(eval_catalog.load_all().values())
     costs = eval_catalog.read_costs()
     pins = _pin_models(None)
     lines = [
         f"{'call kind':34s} {'status':8s} {'pin':13s} {'$/call':>8s}  groups / prompt",
     ]
-    for call, entry in eval_catalog.load_all().items():
-        row = costs.get(call)
+    for entry in entries:
+        row = costs.get(entry.call)
         usd = f"{_usd_per_call(row, pins[entry.model_pin]):8.4f}" if row else f"{'-':>8s}"
         lines.append(
-            f"{call:34s} {entry.status:8s} {entry.model_pin:13s} {usd}  "
+            f"{entry.call:34s} {entry.status:8s} {entry.model_pin:13s} {usd}  "
             f"{','.join(entry.groups)} / {entry.prompt}"
         )
     return "\n".join(lines)
@@ -1789,6 +1917,8 @@ def run_suite(
     progress: ProgressFn | None = None,
     cancel_check: Callable[[], bool] | None = None,
     max_spend_usd: float | None = None,
+    cases: Sequence[Path] | None = None,
+    rubrics: Sequence[Path] | None = None,
 ) -> EvalRunResult:
     """Run one eval suite — the importable core extracted from ``main()``.
 
@@ -1834,6 +1964,10 @@ def run_suite(
     ``"max_spend"``. The polls sit at phase boundaries, so a run can overshoot by up to one phase of
     paid calls; the cap bounds when the NEXT phase starts, it does not abort a call in flight.
 
+    ``cases`` and ``rubrics`` (optional, item 184) replace what ``suite``/``fixture_name`` and ``subset``
+    would select, with the paths `resolve_selection` found for a run-size flag; ``suite`` is then only
+    the label the records carry. An empty one raises ``ValueError``: a run of nothing must not exit 0.
+
     ``mode`` (F-11, 2026-07 UX review): ``"generate"`` (default) is the historical
     LLM-generate path, unchanged. ``"assemble"`` drives the SAME Compose -> freeze ->
     assemble path corpus-mode ``/api/generate`` uses instead of calling
@@ -1853,6 +1987,8 @@ def run_suite(
     """
 
     _check_mode_name(mode)
+    if (cases is not None and not cases) or (rubrics is not None and not rubrics):
+        raise ValueError("an explicit selection of cases or rubrics must not be empty")
 
     def _emit(event: str, **payload: Any) -> None:
         if progress is not None:
@@ -1925,7 +2061,7 @@ def run_suite(
 
     anchor_version: str | None = "v1" if suite == "anchor" else None
 
-    fixtures = _select_fixtures(suite, fixture_name)
+    fixtures = _select_fixtures(suite, fixture_name) if cases is None else list(cases)
     # Needs the fixtures (a golden cell carries its own seed), so it runs here: after the cheap
     # directory listing, before a client, a seed import or a paid call.
     seed_source = _seed_source(mode, has_seed=seed_data is not None, fixtures=fixtures)
@@ -1934,7 +2070,7 @@ def run_suite(
         logger.warning("No fixtures matched the selection")
         return EvalRunResult(0, None, 0, 0, [], [], candidate_version)
 
-    rubrics = _select_rubrics(subset)
+    rubrics = _select_rubrics(subset) if rubrics is None else list(rubrics)
     rubric_versions = {rp: hashlib.sha256(rp.read_bytes()).hexdigest() for rp in rubrics}
     if not rubrics:
         logger.warning("No rubrics matched the selection")
@@ -2848,6 +2984,60 @@ def _max_spend_arg(text: str) -> float:
     return value
 
 
+def _add_selection_flags(ap: argparse.ArgumentParser) -> None:
+    """The run-size flags (design 5.2): at most one, in place of ``--suite``/``--subset``/``--fixture``."""
+    group = ap.add_mutually_exclusive_group()
+    group.add_argument(
+        "--eval",
+        metavar="KIND",
+        help=(
+            "Evaluate one LLM call kind (see --list) on its catalog cases with its rubrics. No "
+            "single-call eval exists yet, so a covered kind is scored through the finished document: "
+            "the whole pipeline runs. A kind with no eval yet is refused (exit 1)."
+        ),
+    )
+    group.add_argument(
+        "--group",
+        metavar="NAME",
+        help="Evaluate every call kind in a catalog group, e.g. analyze-clarify or generate-letter.",
+    )
+    group.add_argument(
+        "--affected-by",
+        metavar="PROMPT_CONST",
+        help=(
+            "Evaluate every call kind that sends this system prompt, e.g. SYSTEM_PROMPT. With --list, "
+            "only print which kinds those are."
+        ),
+    )
+    group.add_argument(
+        "--full",
+        action="store_true",
+        help=(
+            "Evaluate every call kind in the catalog. Like --group and --affected-by, it names the kinds "
+            "it could not evaluate and then exits 5, not 0, when every grading passed."
+        ),
+    )
+
+
+def _selected_entries(
+    ap: argparse.ArgumentParser, args: argparse.Namespace
+) -> list[eval_catalog.CatalogEntry] | None:
+    """The entries a run-size flag names, or ``None`` without one; fills the suite and subset defaults.
+
+    Those two default to ``None`` in the parser so that one given beside a run-size flag is seen, and
+    refused, even at its default value.
+    """
+    if args.eval is None and args.group is None and args.affected_by is None and not args.full:
+        args.suite = args.suite or "synthetic"
+        args.subset = args.subset or "full"
+        return None
+    if args.suite is not None or args.subset is not None or args.fixture is not None:
+        ap.error("--suite, --subset and --fixture cannot be combined with a run-size flag")
+    return eval_catalog.select(
+        call=args.eval, group=args.group, prompt=args.affected_by, full=args.full
+    )
+
+
 def main(argv: list[str] | None = None) -> int:
     """Thin argparse wrapper over ``run_suite`` — preserves the CLI contract.
 
@@ -2873,10 +3063,15 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument(
         "--suite",
         choices=["synthetic", "real", "all", "anchor", "exploration", "golden-v1"],
-        default="synthetic",
+        help="Fixture suite to run (default: synthetic)",
     )
-    ap.add_argument("--subset", choices=["smoke", "full"], default="full")
+    ap.add_argument(
+        "--subset",
+        choices=["smoke", "full"],
+        help="smoke = the grounding rubric only; full = every rubric (default: full)",
+    )
     ap.add_argument("--fixture", help="Run a single named fixture (overrides --suite)")
+    _add_selection_flags(ap)
     ap.add_argument(
         "--out-dir",
         default=str(RESULTS_DIR),
@@ -2957,7 +3152,8 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help=(
             "Print the eval catalog (one line per LLM call kind: status, model pin, prompt, groups, "
-            "measured $ per call) and exit 0. Reads no key and builds no client."
+            "measured $ per call) and exit 0. Reads no key and builds no client. With a run-size flag, "
+            "only the kinds it names."
         ),
     )
     ap.add_argument(
@@ -2982,10 +3178,15 @@ def main(argv: list[str] | None = None) -> int:
         ),
     )
     args = ap.parse_args(argv)
+    try:
+        entries = _selected_entries(ap, args)
+    except eval_catalog.CatalogError as exc:
+        logger.error("%s", exc)
+        return 1
 
     if args.list:
         try:
-            print(format_catalog_list())
+            print(format_catalog_list(entries))
         except eval_catalog.CatalogError as exc:
             logger.error("%s", exc)
             return 1
@@ -3043,6 +3244,16 @@ def main(argv: list[str] | None = None) -> int:
             seed_data.get("seed_schema_version"),
         )
 
+    # A run-size flag: which cases and rubrics evaluate the kinds it names, before anything is priced.
+    selection: RunSelection | None = None
+    if entries is not None:
+        try:
+            selection = resolve_selection(entries, mode=args.mode, has_seed=seed_data is not None)
+        except ValueError as exc:
+            logger.error("%s", exc)
+            return 1
+        print(format_selection(selection))
+
     # --estimate / --max-spend: price the plan BEFORE a client or a key exists. The same pre-spend
     # validation run_suite does (an unknown --fixture, a bad --mode/--seed pair, a --model-override
     # with no policy or price) fails here with exit 1, not after a paid call.
@@ -3052,8 +3263,8 @@ def main(argv: list[str] | None = None) -> int:
                 with model_overrides(model_override_map):
                     pass
             estimate = estimate_spend(
-                _select_fixtures(args.suite, args.fixture),
-                _select_rubrics(args.subset),
+                selection.cases if selection else _select_fixtures(args.suite, args.fixture),
+                selection.rubrics if selection else _select_rubrics(args.subset),
                 mode=args.mode,
                 seed_mode=seed_data is not None,
                 model_overrides_map=model_override_map,
@@ -3075,11 +3286,15 @@ def main(argv: list[str] | None = None) -> int:
             )
             return EXIT_OVER_BUDGET
 
+    # Without a run-size flag these stay the historical arguments, and no `cases` key is passed.
+    chosen: dict[str, Any] = (
+        {"suite": selection.suite, "cases": selection.cases, "rubrics": selection.rubrics}
+        if selection
+        else {"suite": args.suite, "subset": args.subset, "fixture_name": args.fixture}
+    )
     try:
         result = run_suite(
-            suite=args.suite,
-            subset=args.subset,
-            fixture_name=args.fixture,
+            **chosen,
             seed_data=seed_data,
             mode=args.mode,
             prompt_overrides_map=overrides,
@@ -3097,6 +3312,13 @@ def main(argv: list[str] | None = None) -> int:
     except RuntimeError as exc:  # RH-2: zero-result-record run (empty-file guard)
         logger.error("%s", exc)
         return 1
+    if selection and selection.missing and result.exit_code == 0:
+        logger.warning(
+            "Every grading passed, but %d selected kind(s) were not evaluated: %s",
+            len(selection.missing),
+            ", ".join(selection.missing),
+        )
+        return EXIT_INCOMPLETE
     return result.exit_code
 
 

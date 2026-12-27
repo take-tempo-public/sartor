@@ -63,11 +63,13 @@
     },
     {
       "category": "framework",
-      "name": "TensorFlow"
+      "name": "TensorFlow",
+      "requires": "Python"
     },
     {
       "category": "framework",
-      "name": "PyTorch"
+      "name": "PyTorch",
+      "requires": "Python"
     },
     {
       "category": "platform",
@@ -75,7 +77,8 @@
     },
     {
       "category": "tool",
-      "name": "Airflow"
+      "name": "Airflow",
+      "requires": "Python"
     },
     {
       "category": "platform",
@@ -83,11 +86,13 @@
     },
     {
       "category": "framework",
-      "name": "Scikit-learn"
+      "name": "Scikit-learn",
+      "requires": "Python"
     },
     {
       "category": "tool",
-      "name": "Jupyter"
+      "name": "Jupyter",
+      "requires": "Python"
     },
     {
       "category": "method",
@@ -106,6 +111,29 @@
       "name": "Data visualization"
     }
   ],
+  "theme_skills": {
+    "cleaning raw data": [],
+    "dashboards for stakeholders": [
+      "Data visualization"
+    ],
+    "experiment analysis": [
+      "Experiment design"
+    ],
+    "feature selection": [
+      "Feature engineering"
+    ],
+    "forecasting": [
+      "Statistical modeling"
+    ],
+    "mentoring analysts and scientists": [],
+    "model validation": [
+      "Statistical modeling"
+    ],
+    "presenting findings": [
+      "Data visualization"
+    ],
+    "setting the analytics roadmap with leaders": []
+  },
   "titles": {
     "entry": "Junior Data Scientist",
     "lead": "Data Science Manager",

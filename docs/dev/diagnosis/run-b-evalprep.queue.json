@@ -1,0 +1,387 @@
+{
+  "schema": 1,
+  "run": "b-evalprep",
+  "plan": "~/.claude/plans/staged-wandering-ladybug-of-d11c43b9-e8f0-4f16-bbd4-7e5788b1a900.md",
+  "created": "2026-12-26T22:51:18Z",
+  "units": [
+    {
+      "id": "records",
+      "branch": "chore/run-b-evalprep",
+      "title": "Owner answers onto items; close 255",
+      "independent": false,
+      "after": [],
+      "status": "done",
+      "head": "0ae17c88c5c79f5fbcd8775273c789a292d9580e",
+      "note": "",
+      "events": [
+        {
+          "ts": "2026-12-26T23:12:30Z",
+          "status": "active",
+          "note": "started by run_loop",
+          "head": null
+        },
+        {
+          "ts": "2026-12-26T23:38:04Z",
+          "status": "done",
+          "note": "",
+          "head": "0ae17c88c5c79f5fbcd8775273c789a292d9580e"
+        }
+      ]
+    },
+    {
+      "id": "i209",
+      "branch": "chore/run-b-evalprep",
+      "title": "Degree field; resume-only banned search",
+      "independent": false,
+      "after": [],
+      "status": "done",
+      "head": "cfae0019a258a1cb47b22fa9b09d22b5c7270573",
+      "note": "",
+      "events": [
+        {
+          "ts": "2026-12-26T23:38:11Z",
+          "status": "active",
+          "note": "started by run_loop",
+          "head": null
+        },
+        {
+          "ts": "2026-12-27T00:12:31Z",
+          "status": "done",
+          "note": "",
+          "head": "cfae0019a258a1cb47b22fa9b09d22b5c7270573"
+        }
+      ]
+    },
+    {
+      "id": "faults-a",
+      "branch": "chore/run-b-evalprep",
+      "title": "Fault classes 1-3",
+      "independent": false,
+      "after": [],
+      "status": "done",
+      "head": "d056438ac6b419096a4b829f69136ed37bfe8ffe",
+      "note": "",
+      "events": [
+        {
+          "ts": "2026-12-27T00:12:51Z",
+          "status": "active",
+          "note": "started by run_loop",
+          "head": null
+        },
+        {
+          "ts": "2026-12-27T00:45:19Z",
+          "status": "done",
+          "note": "",
+          "head": "d056438ac6b419096a4b829f69136ed37bfe8ffe"
+        }
+      ]
+    },
+    {
+      "id": "faults-b",
+      "branch": "chore/run-b-evalprep",
+      "title": "Fault classes 4-6",
+      "independent": false,
+      "after": [],
+      "status": "done",
+      "head": "29337bbff232f12bb563ca5eb1213a0b36a84130",
+      "note": "",
+      "events": [
+        {
+          "ts": "2026-12-27T00:45:29Z",
+          "status": "active",
+          "note": "started by run_loop",
+          "head": null
+        },
+        {
+          "ts": "2026-12-27T01:20:10Z",
+          "status": "done",
+          "note": "",
+          "head": "29337bbff232f12bb563ca5eb1213a0b36a84130"
+        }
+      ]
+    },
+    {
+      "id": "freeze",
+      "branch": "chore/run-b-evalprep",
+      "title": "Freeze code and git-history check",
+      "independent": false,
+      "after": [],
+      "status": "done",
+      "head": "cd58377c10bbb5a4d110589bc9a3747e5e9551b1",
+      "note": "",
+      "events": [
+        {
+          "ts": "2026-12-27T01:20:21Z",
+          "status": "active",
+          "note": "started by run_loop",
+          "head": null
+        },
+        {
+          "ts": "2026-12-27T01:51:30Z",
+          "status": "done",
+          "note": "",
+          "head": "cd58377c10bbb5a4d110589bc9a3747e5e9551b1"
+        }
+      ]
+    },
+    {
+      "id": "consumers",
+      "branch": "chore/run-b-evalprep",
+      "title": "Synthetic-set consumer list",
+      "independent": false,
+      "after": [],
+      "status": "done",
+      "head": "d4eccdf78a69a1a72af0757616375f2172cf0614",
+      "note": "",
+      "events": [
+        {
+          "ts": "2026-12-27T01:51:40Z",
+          "status": "active",
+          "note": "started by run_loop",
+          "head": null
+        },
+        {
+          "ts": "2026-12-27T02:44:49Z",
+          "status": "done",
+          "note": "",
+          "head": "d4eccdf78a69a1a72af0757616375f2172cf0614"
+        }
+      ]
+    },
+    {
+      "id": "tiers",
+      "branch": "chore/run-b-evalprep",
+      "title": "Tier proposal; items 184 and 137",
+      "independent": false,
+      "after": [],
+      "status": "done",
+      "head": "1ee097cab49a2efadc6314865ab9cc8183d1fd2c",
+      "note": "",
+      "events": [
+        {
+          "ts": "2026-12-27T02:44:59Z",
+          "status": "active",
+          "note": "started by run_loop",
+          "head": null
+        },
+        {
+          "ts": "2026-12-27T03:17:12Z",
+          "status": "done",
+          "note": "",
+          "head": "1ee097cab49a2efadc6314865ab9cc8183d1fd2c"
+        }
+      ]
+    },
+    {
+      "id": "flags",
+      "branch": "chore/run-b-evalprep",
+      "title": "Step 4 run-size flags",
+      "independent": false,
+      "after": [],
+      "status": "done",
+      "head": "32dd92dc93669645478cca8ab4ac31e85ac6339a",
+      "note": "",
+      "events": [
+        {
+          "ts": "2026-12-27T03:17:22Z",
+          "status": "active",
+          "note": "started by run_loop",
+          "head": null
+        },
+        {
+          "ts": "2026-12-27T03:52:54Z",
+          "status": "done",
+          "note": "",
+          "head": "32dd92dc93669645478cca8ab4ac31e85ac6339a"
+        }
+      ]
+    },
+    {
+      "id": "edu105",
+      "branch": "chore/run-b-evalprep",
+      "title": "Second education call (paid, max $3)",
+      "independent": false,
+      "after": [],
+      "status": "parked",
+      "head": "b35d0e821e0e96965c69826447348010f91d7db5",
+      "note": "The plan's park rule: the role shift remains (21 of 70 calls with the restored roles prompt, 32 of 71 shipped); education right in every call. Owner choice needed on item 105; built code in git stash 4bd59e24. Entry b35d0e82.",
+      "events": [
+        {
+          "ts": "2026-12-27T03:53:06Z",
+          "status": "active",
+          "note": "started by run_loop",
+          "head": null
+        },
+        {
+          "ts": "2026-12-27T04:06:35Z",
+          "status": "parked",
+          "note": "The plan's park rule: the role shift remains (21 of 70 calls with the restored roles prompt, 32 of 71 shipped); education right in every call. Owner choice needed on item 105; built code in git stash 4bd59e24. Entry b35d0e82.",
+          "head": "b35d0e821e0e96965c69826447348010f91d7db5"
+        }
+      ]
+    },
+    {
+      "id": "vocab41",
+      "branch": "chore/run-b-evalprep",
+      "title": "Field-vocabulary instruction and score",
+      "independent": false,
+      "after": [],
+      "status": "done",
+      "head": "6a8b40ddde6aae8c14cfa8317ead17b219fb4261",
+      "note": "",
+      "events": [
+        {
+          "ts": "2026-12-27T04:06:44Z",
+          "status": "active",
+          "note": "started by run_loop",
+          "head": null
+        },
+        {
+          "ts": "2026-12-27T05:03:32Z",
+          "status": "done",
+          "note": "",
+          "head": "6a8b40ddde6aae8c14cfa8317ead17b219fb4261"
+        }
+      ]
+    },
+    {
+      "id": "repro5",
+      "branch": "chore/run-b-evalprep",
+      "title": "Reproduce item 5",
+      "independent": false,
+      "after": [],
+      "status": "done",
+      "head": "a25a029b9a6c988cf8b27a98665e2f4bd46bab42",
+      "note": "",
+      "events": [
+        {
+          "ts": "2026-12-27T05:03:41Z",
+          "status": "active",
+          "note": "started by run_loop",
+          "head": null
+        },
+        {
+          "ts": "2026-12-27T05:33:28Z",
+          "status": "done",
+          "note": "",
+          "head": "a25a029b9a6c988cf8b27a98665e2f4bd46bab42"
+        }
+      ]
+    },
+    {
+      "id": "substudy",
+      "branch": "chore/run-b-evalprep",
+      "title": "Subscription-judge study",
+      "independent": false,
+      "after": [],
+      "status": "done",
+      "head": "f65451a4c03f8255e48579a29c54a1658b8d80e0",
+      "note": "",
+      "events": [
+        {
+          "ts": "2026-12-27T05:33:40Z",
+          "status": "active",
+          "note": "started by run_loop",
+          "head": null
+        },
+        {
+          "ts": "2026-12-27T05:59:27Z",
+          "status": "done",
+          "note": "",
+          "head": "f65451a4c03f8255e48579a29c54a1658b8d80e0"
+        }
+      ]
+    },
+    {
+      "id": "closeout",
+      "branch": "chore/run-b-evalprep",
+      "title": "Changelog, wiki, record, handoff, gate, PR",
+      "independent": false,
+      "after": [],
+      "status": "gated",
+      "head": "f1a88288cfd434c749c783d82a6522696b1f5348",
+      "note": "",
+      "events": [
+        {
+          "ts": "2026-12-27T20:38:54Z",
+          "status": "active",
+          "note": "",
+          "head": null
+        },
+        {
+          "ts": "2026-12-27T21:36:30Z",
+          "status": "gated",
+          "note": "",
+          "head": "f1a88288cfd434c749c783d82a6522696b1f5348"
+        }
+      ]
+    }
+  ],
+  "card": {
+    "text": "substudy: committed f65451a4, fast gate passed (6324 passed, 17 skipped, 2 xfailed in 1227.12s (0:20:27)); 2.61 GB free just before its start. Report only: no code, no judge call by API or plan, no golden cell stale. Finding: the judge could run through 'claude -p' on the Max plan, but not recommended (a different request needing its own calibration; the judge is only half an eval's cost). Better: the Max plan's $100 a month API credit covers judge and product calls with no code change, and exceeds run C's $77 of caps. For closeout: owner's list gets (1) claim the credit before run C and check .api_key belongs to the linked Console organization, (2) keep the judge on the API, model chosen at step 9, (3) optional small trial if the plan route is still wanted. Tell the owner the Claude sign-in on this machine expires 2027-01-02, which would stop a headless run after that. No CHANGELOG or wiki line (docs only).",
+    "by": "substudy",
+    "ts": "2026-12-27T05:59:26Z"
+  },
+  "cards": [
+    {
+      "text": "records: committed 0ae17c88. Fast gate passed on it: 5978 passed, 17 skipped, 1 xfailed, pytest 22 min; 3.2 GB free at its start. Answers to handoff lines 2-7 are on items 145, 171 and 255; 255 closed; 105's summary corrected; board regenerated. No code touched, no golden cell stale. For closeout: drop handoff lines 1 to 7 (settled) and carry on; items 145's recheck/raise/clean-up reminders have no check behind them; say that memory note project-k1-followups-owner-answers can go after the merge. Tip: the first Edit pause also refuses calls sent in the same batch, so re-run all of them.",
+      "by": "records",
+      "ts": "2026-12-26T23:38:02Z"
+    },
+    {
+      "text": "i209: committed cfae0019, fast gate passed: 5981 passed, 17 skipped, 1 xfailed, pytest 20.6 min; 3.3 GB free at its start. Built: r\u00e9sum\u00e9-only banned-phrase search (hardening.compute_claims_report), grounding.md lines 12/15, ux-design degree field -> Human-Computer Interaction. 4 ux-design cells stale (5 check lines). READ FIRST if you touch facts or the builder (faults-a, faults-b): test_the_committed_suite_is_sound now asserts check_suite == tests/test_golden_set.py:KNOWN_STALE (exact strings). Add your own lines there, and list them in your entry. That test change is my call; it is flagged for the owner in the entry. For closeout: docs/wiki/pages/eval-harness.md:151-155 not updated (wiki pass); CHANGELOG line for item 209; the run record lists the 4 ux-design cells. tone.md was not changed (reason in the entry).",
+      "by": "i209",
+      "ts": "2026-12-27T00:12:38Z"
+    },
+    {
+      "text": "faults-a: committed d056438a, fast gate passed: 6060 passed, 17 skipped, 1 xfailed, pytest 20.6 min; 3.66 GB free at its start. Classes 1 to 3 fixed in evals/golden_set.py:build_profile (cert_window, role_themes_for, the summary brief) plus a new facts key theme_skills in all 24 facts files. 82 of 96 cells stale (106 check lines); the 14 current ones are entry cells, listed in tests/test_golden_set.py:_CURRENT_CELLS. faults-b READ FIRST: KNOWN_STALE is computed from _CURRENT_CELLS, so if your change reaches one of those 14, remove it from that set; most of your changes will add no stale cell. For closeout: owner decision before run C, 9 of 36 pairs still trap a skill the resume shows (render_pair; recommendation and list in item 194 and my entry); docs/wiki/pages/eval-harness.md:296 lacks theme_skills in its facts keys; CHANGELOG line for classes 1 to 3; the run record's stale list is in my entry; run C must remove stale cell folders first (--skip-existing skips them) and read the first regenerated summary before the sweep. No paid call.",
+      "by": "faults-a",
+      "ts": "2026-12-27T00:45:18Z"
+    },
+    {
+      "text": "faults-b: committed 29337bbf, fast gate passed (6201 passed, 17 skipped, 1 xfailed in 1208.91s (0:20:08) ); 3.97 GB free at its start. Classes 4 to 6 fixed in evals/golden_set.py plus facts (skill keys level and requires; carpenter and electrician degree). ALL 96 cells are stale (check: 120 lines = 96 cells + 24 facts files); _CURRENT_CELLS is gone, KNOWN_STALE lists every cell, so later units that touch the builder add no line. freeze: the module docstring still says freezing is not enforced against git history. closeout: wiki eval-harness.md facts keys lack skill level and requires (and theme_skills); CHANGELOG line for classes 4 to 6; run record: 96 cells stale, about $7.20 against the $12 cap; faults-a's decision on the 9 pairs is still open and was not re-measured. Run C: read an enterprise cell first (new check check_jd_requirement_status can cost a retry); look for skills forced onto work they do not fit (cause not fixed, my entry). No paid call.",
+      "by": "faults-b",
+      "ts": "2026-12-27T01:20:10Z"
+    },
+    {
+      "text": "freeze: committed cd58377c, fast gate passed (6226 passed, 17 skipped, 1 xfailed in 21.5 min); 3.53 GB free at its start. Built: 'python -m evals.golden_set freeze', writers and the paid author refuse a frozen suite, check_history (in 'check' and in tests/test_golden_freeze.py) holds the set to the first frozen manifest in git. golden-v1 stays draft; no cell went stale here (still 96 cells, 120 check lines). For closeout: wiki eval-harness.md does not mention freeze or check_history; CHANGELOG line for scope 6; a shallow clone now fails one gate test, by design. Run C: after the freeze, a builder change that alters a cell turns the gate red and v1 cannot be changed to match, so any builder fix must land before it; the scope 6 dashboard case_id question is untouched. No paid call.",
+      "by": "freeze",
+      "ts": "2026-12-27T01:51:29Z"
+    },
+    {
+      "text": "consumers: committed d4eccdf7, fast gate passed (6226 passed, 17 skipped, 1 xfailed in 1538.36s (0:25:38)); 2.33 GB free at its start. The synthetic set's consumer list is docs/dev/blast-radius/synthetic-set-retirement.md: 28 rows, proposed decisions only, no consumer changed, no golden cell stale, no paid call. Checked by running the non-UX suite with the directory removed (105 tests in ten files need it); the UX tier was not run that way. tiers and flags READ: a run whose suite selects no fixtures logs a warning and exits 0 (evals/runner.py run_suite and --estimate), so a wrong tier name must be an error in anything new; the console price table is computed from the 3-fixture suite and would be wrong for a 12-fixture tier. Run C: make an empty selection an error before deleting anything; corpus/role-summary-drafting has no other copy; three open choices are in the dossier's Deferred section. For closeout: no CHANGELOG or wiki line needed for this unit (docs only), but carry the three choices.",
+      "by": "consumers",
+      "ts": "2026-12-27T02:44:48Z"
+    },
+    {
+      "text": "tiers: committed 1ee097ca, fast gate passed (6226 passed, 17 skipped, 1 xfailed in 1430.23s (0:23:50)); 2.97 GB free at its start. Docs only: no code, no golden cell stale, no paid call. The proposed 12 and 36 case lists, the rule and the reasons are in docs/dev/diagnosis/run-b-evalprep/tiers.md; item 194 scope 4 points there. NOT confirmed: the owner confirms (a1-tiers). flags: do not build the tier lists in as settled; an unknown fixture name must be an error. Item 184's text now names the generate and generate_cover_letter single-call evals (design doc section 9 row 4 already did); its blocked_on is unchanged. Item 137's blocked_on now matches depends_on (190). For closeout: put the tier confirmation on the owner's list with its three choices (sentinel not nested in day to day; three fields read as three professions; change pairs over-weighted); the design doc size table (6.4) is still the old proposal, update it once confirmed; no CHANGELOG or wiki line needed for this unit.",
+      "by": "tiers",
+      "ts": "2026-12-27T03:17:10Z"
+    },
+    {
+      "text": "flags: committed 32dd92dc, fast gate passed (6281 passed, 17 skipped, 1 xfailed in 1311.57s (0:21:51)); 2.75 GB free just before its start. Built: --eval, --group, --affected-by, --full in evals/runner.py (eval_catalog.select, resolve_selection), exit 5 when a passing run left a selected kind out. No paid call, no prompt change, no golden cell stale. edu105 and vocab41 READ: 'python evals/runner.py --affected-by <CONST> --list' is free and names the kinds a prompt reaches; a new call kind needs a catalog entry, and a new covered one is picked up by the flags. Watch: one 'pytest -n 4' hung with its workers gone and CPU spinning (1.57 GB free, cause not seen); the same file passes without xdist. For closeout: CHANGELOG line for item 184's flags; wiki eval-harness.md does not mention the flags or exit 5; owner's list gets two choices from the entry (exit 5 instead of 0; --full runs one mode, so generate and assemble take two runs).",
+      "by": "flags",
+      "ts": "2026-12-27T03:52:54Z"
+    },
+    {
+      "text": "edu105: PARKED at b35d0e82 (entry only; no code, prompt or PROMPT_VERSION change; no gate run). The second education call works (education right in 70 of 70) but the restored roles prompt still moves pm-senior's scope lines in 21 of 70 calls, against 32 of 71 with the shipped prompt; the earlier 1 of 8 was a small sample. All 106 moved lines are word-for-word copies of a bulleted source line, so a free check in code could put them back (recommended to the owner). Spend $1.1627, $1.84 of the $3 left. vocab41 READ: PROMPT_VERSION is still 2026-12-13.2, bump from that. NEVER drop or pop git stash 4bd59e24 (the built code, waiting for the owner's choice); use no bare 'git stash pop'. For closeout: put the four choices in the entry on the owner's list, say the stash exists on this clone only, and update item 105 (its summary still says the second call is next) and TUNING_LOG with the corrected rate; no CHANGELOG or wiki line; no golden cell stale.",
+      "by": "edu105",
+      "ts": "2026-12-27T04:06:34Z"
+    },
+    {
+      "text": "vocab41: committed 5b3b636e and 6a8b40dd, fast gate passed on the second (6324 passed, 17 skipped, 1 xfailed in 1285.15s (0:21:25)); 2.89 GB free at its start. The first gate failed on this unit's own test (an unlisted rglob; use tests/_repo_files.py:repo_files in new tests). Built: _FIELD_VOCABULARY_RULE in the summary, gap-fill and suggest-skills prompts, PROMPT_VERSION 2026-12-27.1 (2026-12-26.1 is skipped: it labels edu105's calls and stash), and evals/field_vocabulary.py (eval-only score, gates nothing). NOT MEASURED: no real call was made. run_suite never sends these prompts, so calibration is not reached, but they ship to users if the PR merges. No paid call, no golden cell stale. For closeout: owner's list gets the paid before-and-after of the three calls and the summary prompt's 'JD's primary domain language' tension; CHANGELOG line for item 41; wiki eval-harness.md lacks the score; edu105's stash 4bd59e24 is untouched and will conflict on PROMPT_VERSION and the prompt lock.",
+      "by": "vocab41",
+      "ts": "2026-12-27T05:03:31Z"
+    },
+    {
+      "text": "repro5: committed a25a029b, fast gate passed ( 6324 passed, 17 skipped, 2 xfailed in 1295.14s (0:21:35) ); 3.09 GB free just before its start. Item 5 STILL FAILS, two faults, no fix made. (1) Save then Score grounding: scoring rewrites the pinned bootstrap, the saved fingerprint no longer matches, the fixture answers 404 and is locked (since item 13's fix). (2) edit, Score, Save: the restored browser draft saves null scores. Pinned by two strict xfails (tests/test_annotation_routes.py and tests/ux/regression/test_20261226_grounding_score_persistence.py); a fix must remove the markers. The fast gate does not run the UX one; it was run alone and xfails as intended, so the closeout's full gate is its first full-tier run. For closeout: item 5 moved from blocked to open, so the board is at 10 of 10 open: opening another item goes over the ceiling. Owner's list: the fix is in scope by the owner's own answer (fix only if it still fails) but no run holds it yet; proposed fix in the entry. Wiki diagnostics-console.md, the section on the pin, does not say that scoring breaks the pin. No CHANGELOG line (tests and docs only). No golden cell stale, no paid call, no prompt change.",
+      "by": "repro5",
+      "ts": "2026-12-27T05:33:27Z"
+    },
+    {
+      "text": "substudy: committed f65451a4, fast gate passed (6324 passed, 17 skipped, 2 xfailed in 1227.12s (0:20:27)); 2.61 GB free just before its start. Report only: no code, no judge call by API or plan, no golden cell stale. Finding: the judge could run through 'claude -p' on the Max plan, but not recommended (a different request needing its own calibration; the judge is only half an eval's cost). Better: the Max plan's $100 a month API credit covers judge and product calls with no code change, and exceeds run C's $77 of caps. For closeout: owner's list gets (1) claim the credit before run C and check .api_key belongs to the linked Console organization, (2) keep the judge on the API, model chosen at step 9, (3) optional small trial if the plan route is still wanted. Tell the owner the Claude sign-in on this machine expires 2027-01-02, which would stop a headless run after that. No CHANGELOG or wiki line (docs only).",
+      "by": "substudy",
+      "ts": "2026-12-27T05:59:26Z"
+    }
+  ]
+}

@@ -113,6 +113,33 @@
       "name": "Vendor coordination"
     }
   ],
+  "theme_skills": {
+    "filing and records upkeep": [
+      "Records filing"
+    ],
+    "managing office budgets and vendors": [
+      "Vendor coordination"
+    ],
+    "meeting notes": [
+      "Meeting minutes"
+    ],
+    "ordering supplies": [
+      "Purchase ordering"
+    ],
+    "phone and visitor coverage": [
+      "Visitor reception"
+    ],
+    "processing expense reports": [
+      "Expense reporting"
+    ],
+    "scheduling for managers": [
+      "Calendar management"
+    ],
+    "training new administrative staff": [],
+    "travel and event arrangements": [
+      "Travel booking"
+    ]
+  },
   "titles": {
     "entry": "Office Assistant",
     "lead": "Office Manager",

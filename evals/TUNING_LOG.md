@@ -3655,3 +3655,52 @@ detached worktree and was removed with it before it was read: about `$0.054`, es
 **Label caveat.** The 34 rows are all labelled `2026-12-13.1`, a version that was never committed, and cover four prompt
 texts (the first arrangement, trials B and D, and the committed text; trial C changed the user prompt only). Tell them
 apart by `prompt_sha256` and run id. The committed version is `2026-12-13.2`.
+
+---
+
+## A second education call, measured and not shipped — 2026-12-26 — `chore/run-b-evalprep` (item 105) — no prompt change committed
+
+**What was tried.** The owner's pick `a1-105`: return the roles call to its pre-education prompt and read education in a
+second Haiku call. Built, measured, and kept out of the branch (`git stash` entry `4bd59e24`, on the owner's clone only).
+The full record is `docs/dev/diagnosis/run-b-evalprep/edu105.md`.
+
+**Result,** on the committed `pm-senior` résumé, Haiku 4.5: the scope lines of two roles moved from bullets into the
+role's summary in **32 of 71 calls (45%) with the shipped one-call prompt and 21 of 70 (30%) with the two-call
+arrangement**. Fisher's exact test, two-sided, p = 0.082; the second batch of 40 an arm was added after reading the
+first, so that figure is a guide. Education was right in every call of both arms.
+
+**This corrects the section above.** It read the pre-education prompt as moving the lines in 1 of 8 calls. That prompt,
+sent again unchanged (the system prompt's hash equals the one locked at `2026-12-10.2`), moves them in about 3 calls of
+10. Asking for education is therefore not the cause of most of the shift. Every moved line, 106 of 106, is a
+word-for-word copy of a line the source bullets.
+
+**What did we learn?** Eight calls an arm could not show a rate near 30%. A design default that rests on one small
+sample should be measured again before code is built on it.
+
+**Spend.** $1.1627 in 227 calls (`username` `eval-one-cell`, run ids `edu105-*`), of the $3 shared with run C.
+**Open for the owner:** the four choices in the entry; nothing is decided.
+
+---
+
+## Field vocabulary in three drafting prompts — 2026-12-26 — `chore/run-b-evalprep` (item 41) — `2026-12-13.2` → `2026-12-27.1`
+
+**What changed.** `_FIELD_VOCABULARY_RULE` is added to `DRAFT_SUMMARY_SYSTEM_PROMPT`, `DRAFT_GAP_FILL_SYSTEM_PROMPT` and
+`SUGGEST_SKILLS_SYSTEM_PROMPT`: call work the evidence already shows by the field's standard term, take the term from the
+field and not from the job description, and add no claim. One OK / NOT OK pair. No other prompt changed.
+
+**Why.** The owner's pick `a4-41`: match industry-standard language for the field and title, without following the job
+description's wording too closely.
+
+**Result: not measured.** No real call was made with the new text (the run's plan allowed no paid call for it), so there is
+no before-and-after, and whether the rule raises invented claims is unknown. `run_suite` does not send these three prompts,
+so no existing eval score moves because of this change.
+
+**The score.** `evals/field_vocabulary.py` counts a profession's golden skill names in a text. On the 96 committed cell
+résumés, each scored highest on its own profession: mean 0.64 (lowest 0.57) against a mean of 0.08 (highest 0.29) for the
+best-scoring other profession. Those résumés were written from the same lists, so this shows that the score tells fields
+apart, not that it measures a draft's quality.
+
+**What did we learn?** The rule and the summary prompt's earlier "the JD's primary domain language" pull in different
+directions where the JD's words are not the field's. Read that case first in the paid check.
+
+**Version label.** `2026-12-26.1` is skipped: it labels item 105's trial calls in the call log and was never committed.

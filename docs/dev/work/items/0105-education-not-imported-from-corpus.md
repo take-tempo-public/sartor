@@ -11,7 +11,7 @@ refs = [
   "blueprints/corpus/_shared.py:270",
   "onboarding/corpus_import.py",
 ]
-summary = "Built: the import stores education for review. Open PR; a measured side effect on roles awaits the owner."
+summary = "Merged (#264). The second education call was measured: the role shift stays (30% against 45%). The owner picks next."
 ```
 
 **Observed by the owner during a live import** (2026-09-02, macOS native install). Bullets
@@ -93,3 +93,21 @@ Quoted from `docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`, which qu
 - `a1-105` (round 1, "The owner's picks, 2026-12-18"): "A second short call for education" (differs). The doc: "A new LLM call kind: a `PROMPT_VERSION` bump, a catalog entry, a paid before-and-after check; it must land before the calibration".
 - `a2-105` (round 2, "Round 2 picks, 2026-12-18"): "Run B and C, $3 cap".
 - **Run:** B ("the second education call (105)") and C ("105's check"), per the revised run sequence ("The program as revised, 2026-12-18 (current)").
+
+### 2026-12-27 -- the second education call was measured and parked (run `b-evalprep`, unit `edu105`)
+
+The record is `docs/dev/diagnosis/run-b-evalprep/edu105.md`; `evals/TUNING_LOG.md` has the corrected rate.
+
+- The picked fix (`a1-105`) was built and measured on the committed `pm-senior` résumé. Education was right in 70 of 70
+  calls. The role lines still moved into intros in 21 of 70 calls, against 32 of 71 with the shipped prompt. The plan
+  said to park if the shift remains, so nothing was committed but the record.
+- The earlier figure for the pre-education prompt, 1 of 8, was a small sample. That prompt moves the lines in about 3
+  calls of 10.
+- All 106 moved lines are word-for-word copies of a line the source bullets, so code could put them back without a
+  model call. Not built.
+- The built code is `git stash` entry `4bd59e24585c3f1b4ba6b4b0995fc97626c93514`, on the owner's clone only. Two
+  neighbouring tests fail on it and its docs are not written.
+- Spend: $1.1627 of the $3 shared with run C.
+
+**Waiting on the owner:** put the lines back in code (recommended), take the second call as built, both, or accept the
+shift. A prompt change, if chosen, lands before run C's calibration.

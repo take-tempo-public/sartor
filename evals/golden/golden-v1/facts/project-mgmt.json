@@ -118,6 +118,31 @@
       "name": "Agile ceremonies"
     }
   ],
+  "theme_skills": {
+    "budget reviews": [
+      "Budget tracking"
+    ],
+    "change requests": [
+      "Change control"
+    ],
+    "managing a portfolio of related projects": [
+      "Resource planning"
+    ],
+    "project close-out": [],
+    "reporting to the steering committee": [
+      "Status reporting",
+      "Stakeholder communication"
+    ],
+    "risk and issue logs": [
+      "Risk registers"
+    ],
+    "tracking schedules and milestones": [
+      "Gantt scheduling"
+    ],
+    "vendor coordination": [
+      "Vendor negotiation"
+    ]
+  },
   "titles": {
     "entry": "Project Coordinator",
     "lead": "Program Manager",

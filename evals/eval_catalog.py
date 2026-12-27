@@ -138,6 +138,50 @@ def load_all() -> dict[str, CatalogEntry]:
     return {call: load(call) for call in names()}
 
 
+def _prompt_matches(entry_prompt: str, wanted: str) -> bool:
+    """``module.CONST`` or its bare ``CONST``; whole names, so SYSTEM_PROMPT is not CLARIFY_SYSTEM_PROMPT."""
+    if entry_prompt.startswith("inline:"):
+        return wanted == entry_prompt
+    return wanted in (entry_prompt, entry_prompt.rpartition(".")[2])
+
+
+def select(
+    *,
+    call: str | None = None,
+    group: str | None = None,
+    prompt: str | None = None,
+    full: bool = False,
+) -> list[CatalogEntry]:
+    """The entries one run-size flag names (design 5.2), in name order. Never an empty list.
+
+    Exactly one argument: ``call`` (``--eval``), ``group``, ``prompt`` (``--affected-by``) or ``full``.
+    A name that matches nothing raises, because an empty selection would read as "nothing to re-run".
+    ``call`` parses one file. The other three parse every entry: group and prompt membership live inside
+    the files, so the whole collection is what answers the question (charter C-13's exception).
+    """
+    if sum((call is not None, group is not None, prompt is not None, full)) != 1:
+        raise CatalogError("a selection needs exactly one of: a call kind, a group, a prompt, full")
+    if call is not None:
+        return [load(call)]
+    if group is not None and group not in GROUPS:
+        raise CatalogError(f"unknown group {group!r}; known: {', '.join(GROUPS)}")
+    entries = list(load_all().values())
+    if group is not None:
+        found = [e for e in entries if group in e.groups]
+        if not found:
+            raise CatalogError(f"no call kind is in group {group!r} yet")
+        return found
+    if prompt is not None:
+        found = [e for e in entries if _prompt_matches(e.prompt, prompt)]
+        if not found:
+            raise CatalogError(
+                f"no call kind sends prompt {prompt!r}; known: "
+                f"{', '.join(sorted({e.prompt for e in entries}))}"
+            )
+        return found
+    return entries
+
+
 # ---------- validation -----------------------------------------------------------------------
 
 

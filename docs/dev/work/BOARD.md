@@ -2,12 +2,13 @@
 
 Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-edited. Regenerate with `python -m scripts.work_items board --write`.
 
-**Open 9 / 10 ceiling** | Blocked 26 | Deferred 12 | Watching 42 | Epics 7 | Closed 167
+**Open 10 / 10 ceiling** | Blocked 26 | Deferred 11 | Watching 41 | Epics 7 | Closed 168
 
 ## Open
 
+- **5** -- Grounding-score persistence gap blocks calibrated L1/L2 metric layers (`agent`) -- Reproduced: Save then Score locks the fixture; a restored draft saves null scores. Next: the fix.
 - **7** -- PX-46 selective memory consolidation (`user`) -- Memory consolidation: 85 deleted, 16 trimmed, 12 merged, index rebuilt; further deletions await owner approval.
-- **105** -- Corpus import produced bullets and skills but no education entries (`agent`) -- Built: the import stores education for review. Open PR; a measured side effect on roles awaits the owner.
+- **105** -- Corpus import produced bullets and skills but no education entries (`agent`) -- Merged (#264). The second education call was measured: the role shift stays (30% against 45%). The owner picks next.
 - **145** -- One-line install: a starter per system that sets up and runs the Sartor container (`agent`) -- A pasted line fetches a starter: engine, image, data volume, key, icon, backup. No PyPI. Drafted as run K1.
 - **177** -- Repo defects and gaps found while sweeping memory for item 7 (`agent`) -- Sweep found a threaded-server contradiction, a wrong gate.py item path, README min_* claims and stale counts.
 - **224** -- A PR stacked on another branch gets no required checks, and its automatic move to main starts none; ci_wait then errors (exit 2) (`user`) -- PR on another branch gets no CI; its move to main starts none, so ci_wait exits 2. Close and reopen starts it.
@@ -17,8 +18,8 @@ Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-e
 ## Blocked
 
 - **3** -- [HUMAN] GitHub toggles: repo rename, PyPI Trusted Publisher, GHCR visibility, enforce_admins (`user`) -- Repo rename to take-tempo-public/sartor gates PyPI Trusted Publisher + GHCR visibility; enforce_admins still false. [blocked on: owner-only GitHub settings actions, no repo file changes; enforce_admins is a standing open decision]
-- **5** -- Grounding-score persistence gap blocks calibrated L1/L2 metric layers (`agent`) -- First diagnosed 2026-07-09 on robert-bootstrap; independently re-found 2026-07-28 on the SAME fixture, still unfixed. [blocked on: the annotate-flow scorer never writes NLI/MiniCheck scores back into the fixture's annotations.json]
 - **8** -- Compose-time rewrite latitude - the 'generate but don't invent' dial (`user`) -- Design doc landed (COMPOSE_REWRITE_DIAL.md); nothing built yet - read it before touching refinement/grounding code. [depends on: 6] [blocked on: evidence-gated on the PX-39 real-corpus run producing a comparison; owner has now excluded the Microsoft JD from that run]
+- **41** -- Domain-vocabulary library for Compose drafting (`user`) -- Field-vocabulary instruction and eval-only score built; the effect is not measured. [blocked on: a paid before-and-after of the three drafting prompts: needs the owner's spend approval]
 - **97** -- Owner direction: evaluate moving chain orchestration OUT of sartor to an external, user-configurable task system, with sartor syncing its dev mapping to it (`user`) -- Orchestration may belong outside the project; sartor's job becomes keeping ARC/CHECKLIST/ledger/BOARD in sync. [blocked on: owner design decision — this is a strategic redirect the owner raised; the tool choice and the scope of any sync layer are the owner's]
 - **99** -- install.md documents two distribution paths that have never been published (`agent`) -- install.md documents a GHCR image and a PyPI wheel that have never been published; every documented path fails. [depends on: 3] [blocked on: item 3: the owner-only GitHub settings that publishing needs (owner's pick, decisions page, 2026-12-13)]
 - **107** -- First run offers no account-naming step; the account is named after the email address (`agent`) -- Traced: an address in the username field becomes the profile name. The picked naming step needs a new flow. [blocked on: the design sitting, with the owner present]
@@ -36,7 +37,6 @@ Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-e
 
 - **4** -- In-app rendered citation viewer (`user`) -- Avatar citations link out to GitHub; an in-app viewer needs a new route + sanitizer, deliberately not built yet. [blocked on: no friction signal yet; owner reaffirmed 2026-07-23, build only if friction warrants]
 - **24** -- Template-preview fidelity spike (T2) - multi-column/paging out of reach (`user`) -- In-app preview is single-column (python-docx limit); multi-column/paging fidelity needs a spike, never scheduled. [blocked on: not yet scheduled; needs a product-priority decision on investing in the spike before any code work starts]
-- **41** -- Domain-vocabulary library for Compose drafting (`user`) -- Local lexicons (design, SWE, business, startup) so Compose drafting uses the JD domain's language and conventions. [blocked on: post-1.1.0 - owner scheduled this for 1.1.x investigation, not the Final March]
 - **42** -- Template-format investigation - dotx/mht import, locked exact-preview ATS set (`user`) -- Investigate dotx/mht as import formats and lock a small set of bullet-proof ATS templates with exact-preview fidelity. [blocked on: post-1.1.0 - owner scheduled a template epic for a 1.1.x sprint]
 - **43** -- Approved-fonts list expansion beyond Arial/Calibri/Georgia (`user`) -- v1.1.0 ships an approved-fonts list of Arial, Calibri, Georgia (sprint B2); verified additions considered later. [blocked on: post-1.1.0 - additions only after per-font ATS verification, owner-gated]
 - **113** -- Triage the 18 out-of-scope findings from the pre-Epic-C console UX audit (UX-23, UX-25..UX-41) (`user`) -- 18 console UX findings outside Epic C (6 major, 12 minor) await triage; UX-22 is item 112; UX-24 joined C1b. [blocked on: owner triage after Epic C lands: which findings become items, which fold into a later epic, which are dropped]
@@ -84,7 +84,6 @@ Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-e
 - **249** -- Three guard false blocks seen in run a2-guards and not fixed there: two in verify-binary-on-path, one in block-merge-to-main (`agent`) -- Two verify-binary-on-path false blocks on grep patterns; the merge guard refuses a read-only merge-base loop.
 - **251** -- Some guards still read a failed git or file read as nothing to check (`agent`) -- staged_files, staged_content and the CI secrets scan turn a failed read into an empty one. Read, not seen.
 - **253** -- The advisory pip-audit job is red on a pillow advisory that names no fix version (`agent`) -- CVE-2026-137940 in pillow 13.0.0: Sartor does not reach it. Raise pillow once 13.1.0 is on PyPI.
-- **255** -- The container image takes the newest package versions at build time, so the same commit can stop building (`agent`) -- The image installs from pyproject's ranges, no lock. A newer Playwright had already broken the build.
 - **256** -- The starters' tests make every local gate minutes longer, whatever the branch changes (`agent`) -- The gate's test step went from about 12 to 14 minutes to about 20 on the owner's machine during run K1.
 
 ## Epics
@@ -138,11 +137,11 @@ Version bump, CHANGELOG cut, pre-tag gates, tag; PyPI publish + GitHub Release; 
 
 Build the eval redesign (design doc section 9): steps 1-10 are items 181-190, step 11 is item 137.
 
-- **137** -- Review current Claude models and call settings for performance and cost (`agent`) -- Review pinned models and call settings, now including the Claude 5.5 candidate evaluation (absorbs item 173). [depends on: 190] [blocked on: the evaluation chain: items 194, 184, 185, 186 (owner's pick, decisions page, 2026-12-13)]
+- **137** -- Review current Claude models and call settings for performance and cost (`agent`) -- Review pinned models and call settings, now including the Claude 5.5 candidate evaluation (absorbs item 173). [depends on: 190] [blocked on: item 190, the end of the evaluation chain: items 194 and 184 to 190 (owner's pick, decisions page, 2026-12-13)]
 - **181** -- Eval redesign step 1: record identity and the prompt-version gate (`agent`) -- Prompt content hashes + version gate, producer id, trace/span/case ids, parse outcome, judge cost in run totals.
 - **182** -- Eval redesign step 2: catalog skeleton and the all-kinds gate (`agent`) -- Catalog format, lazy loader, all-kinds gate, --list/--estimate/--max-spend; entries for the kinds already covered. [depends on: 181]
 - **183** -- Eval redesign step 3a: dataset format, generator, per-cell seeds, reachability check (`agent`) -- Step 3a, no paid call: golden-set format, stub-tested generator, per-cell seeds, reachability check, 3 pilots (3b: 191). [depends on: 182]
-- **184** -- Eval redesign step 4: call evals for ingest and analyze kinds (`agent`) -- Call evals: extract_experiences, analyze_*, clarify, iterate_clarify. Deterministic part blocks v1.1.0. [depends on: 183, 191, 194] [blocked on: item 194 is open: the full calibration run, tier sizes, retiring evals/fixtures/synthetic/ and the freeze of golden-v1]
+- **184** -- Eval redesign step 4: call evals for ingest and analyze kinds (`agent`) -- Call evals: extract_experiences, analyze_*, clarify, iterate_clarify, generate*. Deterministic part blocks v1.1.0. [depends on: 183, 191, 194] [blocked on: item 194 is open: the full calibration run, tier sizes, retiring evals/fixtures/synthetic/ and the freeze of golden-v1]
 - **185** -- Eval redesign step 5: call evals for the 11 compose kinds (`agent`) -- Call evals for the 11 compose-group kinds. Deterministic part blocks v1.1.0. [depends on: 184] [blocked on: step 4 (item 184) has not landed]
 - **186** -- Eval redesign step 6: call evals for avatar, proposals and clarification promotion (`agent`) -- Call evals: avatar_answer, critique_proposal, promote_clarification_to_bullet; deterministic part blocks 1.1.0. [depends on: 185] [blocked on: step 5 (item 185) has not landed]
 - **187** -- Eval redesign step 7: pre-registered comparison protocol (`agent`) -- Pre-registered spec, noise floor, arithmetic decision rule; replaces evals/tune.py. [depends on: 186] [blocked on: step 6 (item 186) has not landed]
@@ -155,9 +154,9 @@ Build the eval redesign (design doc section 9): steps 1-10 are items 181-190, st
 - **195** -- The eval judge is given no current date, so it counts tenure to its own sense of now (`agent`) -- Fixed (PR #214): as_of + a code claims report for golden cases; true claim suspected 0 of 12.
 - **196** -- The judge's source résumé drops the study field and the certification issuer, so true details read as invented (`user`) -- Fixed (PR #223): the corpus rendering the judge reads carries the field of study and the certification issuer.
 - **197** -- The fabricated-specifics check skips non-bullet lines and false-flags a true derived tenure in a bullet (`agent`) -- compute_fabricated_specifics reads bullets only, and flags a true years figure derived from dates.
-- **209** -- The banned-phrase search marks down a letter for honestly naming a skill the candidate lacks (`user`) -- Grounding 2.50 with a banned-phrase hit, 4.77 without. Owner picked: search the résumé only and fix 4 cells. [blocked on: the owner's decision on the two trap cells (handoff run-loop-2026-12-17.md part 1 line 2)]
+- **209** -- The banned-phrase search marks down a letter for honestly naming a skill the candidate lacks (`user`) -- Résumé-only search, rubric and ux-design degree field built (run b-evalprep); 4 cells stale for run C. [blocked on: run C: the four ux-design cells rebuilt from the changed facts, then the paid re-judge]
 
-## Closed (167)
+## Closed (168)
 
 - 1 -- Quality gate unrunnable by an agent in one shot (2026-07-28, chore/work-item-tracking: root cause found (real ~30min runtime, no mystery kill); -n auto lands for the non-UX tier in scripts/gate.py, cutting it substantially; UX-tier flakiness confirmed as this project's pre-existing, CI-accepted (--reruns 2) characteristic, not a new problem, and deliberately left un-parallelized.)
 - 2 -- Wordmark sweep owed on docs/wiki/ and docs/dev/reviews/ (Closed on the owner's pick a1-b-fixed: the wordmark lint excludes docs/wiki/ and docs/dev/reviews/ as this item required. The sweep itself stays opportunistic.)
@@ -326,3 +325,4 @@ Build the eval redesign (design doc section 9): steps 1-10 are items 181-190, st
 - 250 -- The CI secrets scan passes with zero files scanned when git ls-files fails (The scan refuses with exit 1 when git ls-files fails or lists nothing, and prints git's own reason. The stale docstring sentence now says the scan runs on every pull request.)
 - 252 -- A scroll test fails its own setup check when the page's change has not run 150 ms after it was scheduled (The test waits, up to 15 s, for the page change and ten frames after it. A second test holds the frames back 600 ms, so a return to a fixed wait fails.)
 - 254 -- The scroll growth test passes with the restore loop broken, though its docstring says it would fail (A new test turns the browser's scroll anchoring back on, so only the loop can hold the position. The old docstring now says what it checks.)
+- 255 -- The container image takes the newest package versions at build time, so the same commit can stop building (Both pip installs in the Dockerfile read image-constraints.lock, and the required image job fails on any package the file does not pin.)
