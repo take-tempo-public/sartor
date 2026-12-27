@@ -22,7 +22,14 @@ confuse it with RELEASE versioning** ([`docs/governance/charter.md:D-7`](../../.
 ## What `PROMPT_VERSION` is
 
 A single module-level string, [`analyzer.py:PROMPT_VERSION`](../../../analyzer.py)
-(`"2026-12-10.2"` at this ingest — fix/extraction-placement-handle-leak, item 140:
+(`"2026-12-27.1"` at this ingest — chore/run-b-evalprep, item 41:
+[`analyzer.py:_FIELD_VOCABULARY_RULE`](../../../analyzer.py) is appended to the system prompts of
+`draft_positioning_summary`, `draft_gap_fill_bullets` and `suggest_skills`. It tells the model to
+call work the evidence already shows by the field's standard term, taken from the field and not
+from the job description, and to add no claim, with an OK / NOT OK pair. The `PROMPT_VERSION` comment says it
+was not measured with real calls. The value before it, `"2026-12-13.2"`, was
+feat/education-import-review, item 105: the extraction prompt describes an `education` array.
+Before that, `"2026-12-10.2"` was fix/extraction-placement-handle-leak, item 140:
 for a corpus context, [`analyzer.py:_analyze_extraction_prompt`](../../../analyzer.py) says that the
 `keyword_placement` fields `suggested_location` and `how` are sentences the candidate reads,
 and that a bullet is pointed at by its company, role title and own words in quotes, with an

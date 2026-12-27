@@ -3658,6 +3658,30 @@ apart by `prompt_sha256` and run id. The committed version is `2026-12-13.2`.
 
 ---
 
+## A second education call, measured and not shipped — 2026-12-26 — `chore/run-b-evalprep` (item 105) — no prompt change committed
+
+**What was tried.** The owner's pick `a1-105`: return the roles call to its pre-education prompt and read education in a
+second Haiku call. Built, measured, and kept out of the branch (`git stash` entry `4bd59e24`, on the owner's clone only).
+The full record is `docs/dev/diagnosis/run-b-evalprep/edu105.md`.
+
+**Result,** on the committed `pm-senior` résumé, Haiku 4.5: the scope lines of two roles moved from bullets into the
+role's summary in **32 of 71 calls (45%) with the shipped one-call prompt and 21 of 70 (30%) with the two-call
+arrangement**. Fisher's exact test, two-sided, p = 0.082; the second batch of 40 an arm was added after reading the
+first, so that figure is a guide. Education was right in every call of both arms.
+
+**This corrects the section above.** It read the pre-education prompt as moving the lines in 1 of 8 calls. That prompt,
+sent again unchanged (the system prompt's hash equals the one locked at `2026-12-10.2`), moves them in about 3 calls of
+10. Asking for education is therefore not the cause of most of the shift. Every moved line, 106 of 106, is a
+word-for-word copy of a line the source bullets.
+
+**What did we learn?** Eight calls an arm could not show a rate near 30%. A design default that rests on one small
+sample should be measured again before code is built on it.
+
+**Spend.** $1.1627 in 227 calls (`username` `eval-one-cell`, run ids `edu105-*`), of the $3 shared with run C.
+**Open for the owner:** the four choices in the entry; nothing is decided.
+
+---
+
 ## Field vocabulary in three drafting prompts — 2026-12-26 — `chore/run-b-evalprep` (item 41) — `2026-12-13.2` → `2026-12-27.1`
 
 **What changed.** `_FIELD_VOCABULARY_RULE` is added to `DRAFT_SUMMARY_SYSTEM_PROMPT`, `DRAFT_GAP_FILL_SYSTEM_PROMPT` and

@@ -8,7 +8,7 @@ Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-e
 
 - **5** -- Grounding-score persistence gap blocks calibrated L1/L2 metric layers (`agent`) -- Reproduced: Save then Score locks the fixture; a restored draft saves null scores. Next: the fix.
 - **7** -- PX-46 selective memory consolidation (`user`) -- Memory consolidation: 85 deleted, 16 trimmed, 12 merged, index rebuilt; further deletions await owner approval.
-- **105** -- Corpus import produced bullets and skills but no education entries (`agent`) -- Merged (#264): the import stores education for review. Next: a second call for education, to undo a role shift.
+- **105** -- Corpus import produced bullets and skills but no education entries (`agent`) -- Merged (#264). The second education call was measured: the role shift stays (30% against 45%). The owner picks next.
 - **145** -- One-line install: a starter per system that sets up and runs the Sartor container (`agent`) -- A pasted line fetches a starter: engine, image, data volume, key, icon, backup. No PyPI. Drafted as run K1.
 - **177** -- Repo defects and gaps found while sweeping memory for item 7 (`agent`) -- Sweep found a threaded-server contradiction, a wrong gate.py item path, README min_* claims and stale counts.
 - **224** -- A PR stacked on another branch gets no required checks, and its automatic move to main starts none; ci_wait then errors (exit 2) (`user`) -- PR on another branch gets no CI; its move to main starts none, so ci_wait exits 2. Close and reopen starts it.
