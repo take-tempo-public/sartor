@@ -4,7 +4,7 @@ id = 137
 kind = "item"
 title = "Review current Claude models and call settings for performance and cost"
 status = "blocked"
-blocked_on = "the evaluation chain: items 194, 184, 185, 186 (owner's pick, decisions page, 2026-12-13)"
+blocked_on = "item 190, the end of the evaluation chain: items 194 and 184 to 190 (owner's pick, decisions page, 2026-12-13)"
 decision_owner = "agent"
 epic = 180
 depends_on = [190]
@@ -318,3 +318,9 @@ Quoted from `docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`, which qu
 - `a1-137` (round 1, "The owner's picks, 2026-12-18"): "Before the alpha" (rec.).
 - `a2-judge` (round 2, "Round 2 picks, 2026-12-18"): "Those two candidates; 4.5 once as the baseline, then removed". The 2026-12-18 handoff reads it onto this item: "Haiku 4.5 is retired (`a2-judge`)".
 - **Run:** B ("137's frontmatter") and J ("137's model move"), per the revised run sequence ("The program as revised, 2026-12-18 (current)").
+
+### 2026-12-26 -- `blocked_on` made to agree with `depends_on` (run `b-evalprep`, unit `tiers`)
+
+`depends_on` names item 190; `blocked_on` stopped at 186. It now names 190 and the chain behind it, 194 and 184 to 190.
+The owner's pick listed no items; the shorter list was a session's reading, and the current program runs 187 to 190 and
+this item together in run J. Status and `depends_on` unchanged.

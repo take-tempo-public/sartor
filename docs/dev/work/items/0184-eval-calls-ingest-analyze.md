@@ -10,11 +10,12 @@ decision_owner = "agent"
 epic = 180
 branches = ["feat/eval-calls-ingest-analyze"]
 refs = ["docs/dev/eval-redesign-design.md"]
-summary = "Call evals: extract_experiences, analyze_*, clarify, iterate_clarify. Deterministic part blocks v1.1.0."
+summary = "Call evals: extract_experiences, analyze_*, clarify, iterate_clarify, generate*. Deterministic part blocks v1.1.0."
 ```
 
 Step 4 of the eval redesign build order: docs/dev/eval-redesign-design.md section 9, row 4. Scope lives there.
 Per owner decision 2, the deterministic-check eval for each kind blocks the v1.1.0 cut; judged parts may follow.
+In scope as well (owner, 2026-10-22, epic 180): a single-call eval of `generate` and one of `generate_cover_letter`, each taking a captured `context_set` as input, so tuning either prompt does not re-run `analyze`.
 
 ## Updates
 
@@ -37,3 +38,8 @@ Quoted from `docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`, which qu
 
 - `a1-52` (round 1, "The owner's picks, 2026-12-18"): "Yes, code first, paid runs after the freeze" (rec.). The card is handoff line 52, not item 52: the doc's handoff-line table routes "52 | `a1-52`", and that line asks "May item 184's run-size flags start before golden-v1 is frozen?"
 - **Run:** B ("step 4's run-size flags"; "184's scope") and G (184), per the revised run sequence ("The program as revised, 2026-12-18 (current)").
+
+### 2026-12-26 -- scope text brought up to date (run `b-evalprep`, unit `tiers`)
+
+The two single-call evals the owner added on 2026-10-22 (`generate`, `generate_cover_letter`) were in the design doc's
+section 9 row 4 and on epic 180, but not here. They are now. Status unchanged.
