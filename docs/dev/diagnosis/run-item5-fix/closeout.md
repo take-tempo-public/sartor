@@ -40,3 +40,13 @@ found that the entries do not state. Their measurements (the red runs, the 20 br
 ## Refusals
 
 - The one-time pause on the first Write (item 87). The identical call was re-run.
+
+## The full gate
+
+On `b4f54d3f`, started with 2.52 GB free. It passed on the first run:
+
+- `6342 passed, 17 skipped, 1 xfailed in 1194.76s (0:19:54)` (the first tier)
+- `227 passed, 6360 deselected in 792.97s (0:13:12)` (the browser tier)
+- `gate: all steps passed.`
+
+The queue is not exported here, though the brief lists it: `docs/dev/run-unit-orientation.md` leaves `export` to the owner.
