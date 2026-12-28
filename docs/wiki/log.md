@@ -4262,3 +4262,33 @@ unfixed certification-requirement defect (item 194).
 - **Review** (orchestrator): nothing to correct.
 
 **Coverage ledger:** one record, `--tip 3ad0e2e8`: two files behind the edit as edited, the other three verified-no-edit. **Checkpoint:** not advanced (scoped pass).
+
+## 2026-12-28 — scoped close-out pass, `chore/run-d1-correctness` (eleven pages edited)
+
+**Mode:** scoped, the branch's own diff `e8a9d3d5` to `a9c44cd3`. **Wiki-relevant paths** (`is_wiki_relevant()` over the diff, 27 of 100 changed files): `.gitignore`, `app.py`, `blueprints/analysis.py`, `blueprints/applications.py`, `blueprints/corpus/experiences.py`, `blueprints/users.py`, `dashboard/templates/dashboard.html`, `db/build_context.py`, `docs/dev/README.md`, `docs/dev/RELEASE_ARC.md`, `docs/dev/diagnostics.md`, `docs/dev/record-errata.md`, `docs/user/coaching.md`, `docs/user/walkthrough.md`, `evals/README.md`, `evals/runner.py`, `evals/seed_import.py`, `hardening.py`, `onboarding/corpus_import.py`, `personas/bundled/modern.html`, `personas/bundled/spacious.html`, `personas/bundled/tech.html`, `scripts/doc_registry.py`, `static/app.js`, `static/style.css`, `templates/index.html`, `web_infra/provisioning.py`.
+
+**Edited** (by the orchestrator, no scribe):
+- `pages/frontend-wizard.md`: the step 5 lock text for an analysis with no active role; the busy banner's new words.
+- `pages/route-surface.md`: `composition_lock_reason` on the composition answers; what counts as a leftover.
+- `pages/education-degree-field-rendering.md`: all four templates print a score, and nothing fills it.
+- `pages/managing-users.md`: leftovers, the reserved-name mark, the messages of a partial delete.
+- `pages/diagnostics-console.md`: Discard draft.
+- `pages/importing-your-experience.md`: a school named in Settings is not offered.
+- `pages/career-corpus.md`, `pages/corpus-data-model.md`: the role Summary box saves an intro; only accepted skills reach the context.
+- `pages/corpus-to-output-reach.md`: the drafting call is given reviewed intros only.
+- `pages/eval-harness.md`: `--suite real` with nothing to run; seeds without a name.
+- `pages/code-module-map.md`: the one-time profile repair.
+
+**Verified no-edit** (a grep of `docs/wiki/pages/` for each file's name and subject, not a full read of every page):
+- `.gitignore`, `docs/dev/README.md`, `docs/dev/RELEASE_ARC.md`, `scripts/doc_registry.py`: pages name them for other parts than the lines that changed.
+- `docs/dev/diagnostics.md`, `evals/README.md`: pages link to them; none quotes the lines that changed.
+- `docs/dev/record-errata.md`: one page says a wrong record is corrected there, which still holds.
+- `docs/user/coaching.md`, `docs/user/walkthrough.md`: no page names either; their new facts are in the pages above.
+- `static/style.css`: a comment changed. `templates/index.html`: the reserved-name note is covered in `managing-users.md`.
+
+**Catches, kept apart:**
+- **Cite check** (`wiki_cites --base HEAD --strict-removed`): "OK (0 violation(s), 0 removed cite(s) listed)", before the audit and again after the corrections.
+- **Auditor** (Sonnet `wiki-grounding-auditor`, fresh context, the added and changed lines of the eleven pages): 17 SUPPORTED / 0 DRIFTED / 2 UNSUPPORTED, both right and both about `_save_role_summary`. `career-corpus.md` said every change of the box adds an intro; words the list already holds reuse that one. `corpus-data-model.md` said every save that changes the text leaves an active intro; clearing the box does not. The corrections were checked by the orchestrator against the function and were not sent to a second auditor.
+- **Review** (orchestrator): one phrase before the audit. "Each save" leaves an intro was narrowed to a save that changes the text.
+
+**Coverage ledger:** one record, `--tip a9c44cd3`: 16 files behind the edits as edited, the other 11 verified-no-edit. **Checkpoint:** not advanced (scoped pass).
