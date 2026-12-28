@@ -46,4 +46,10 @@ runs, loops) were not repeated.
 
 ## The full gate
 
-Run after this entry and the handoff are committed; its lines are added here.
+On `b230bcea`, started with 2841 MB free. It passed on the first run:
+
+- `6436 passed, 17 skipped in 1246.10s (0:20:46)` (the first tier)
+- `249 passed, 6453 deselected in 823.98s (0:13:43)` (the browser tier, no rerun; the two stalls are the ones made on purpose)
+- `gate: all steps passed.`
+
+The queue is not exported here: `docs/dev/run-unit-orientation.md` leaves `export` to the owner.
