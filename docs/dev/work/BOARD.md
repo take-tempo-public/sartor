@@ -2,7 +2,7 @@
 
 Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-edited. Regenerate with `python -m scripts.work_items board --write`.
 
-**Open 9 / 10 ceiling** | Blocked 24 | Deferred 11 | Watching 37 | Epics 7 | Closed 176
+**Open 9 / 10 ceiling** | Blocked 24 | Deferred 11 | Watching 36 | Epics 7 | Closed 177
 
 ## Open
 
@@ -67,7 +67,6 @@ Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-e
 - **168** -- Measure the Sonnet 5 wiki auditor against the Haiku one it replaced: catch counts and cost per pass (`agent`) -- The auditor moved to Sonnet 5 on a measured miss rate, but its own catch rate and cost per pass are unmeasured.
 - **169** -- Non-human prompt shapes the witness has not seen (scheduled wakeup, cron, usage-limit resume) still arm the pause (`agent`) -- Only a <task-notification> prompt is exempt from arming; other injected turns, not yet observed, still arm it.
 - **206** -- There is no way to correct a record without rewriting it (`user`) -- Records are never rewritten, yet item 129 needed a correction and got a one-time edit. Owner wants a standing way.
-- **228** -- Profile and run-state on the page: a handle a new run leaves set, and three gaps in the profile browser tests (`agent`) -- A new run keeps _composeApplicationId; the profile browser tests have three declared gaps.
 - **230** -- The call-log rejection field: an untested keyless row, unverified subkey coverage, and a nameless validator error (`agent`) -- Item 203's rejection field: no test for a keyless row, unchecked subkey coverage, no guard name on a ValueError.
 - **231** -- Two wiki pages omit facts a session saw: the deterministic floor table and route-surface (`agent`) -- code-module-map's deterministic-floor table lacks docx_to_persona_html.py; route-surface misses two users.py behaviours.
 - **238** -- GitHub's vulnerability notice and the open Dependabot pull requests have not been looked into (`user`) -- 44 open Dependabot alerts (6 critical, 15 high) and 20 open Dependabot PRs; none triaged. Run L.
@@ -149,7 +148,7 @@ Build the eval redesign (design doc section 9): steps 1-10 are items 181-190, st
 - **197** -- The fabricated-specifics check skips non-bullet lines and false-flags a true derived tenure in a bullet (`agent`) -- compute_fabricated_specifics reads bullets only, and flags a true years figure derived from dates.
 - **209** -- The banned-phrase search marks down a letter for honestly naming a skill the candidate lacks (`user`) -- Résumé-only search, rubric and ux-design degree field built (run b-evalprep); 4 cells stale for run C. [blocked on: run C: the four ux-design cells rebuilt from the changed facts, then the paid re-judge]
 
-## Closed (176)
+## Closed (177)
 
 - 1 -- Quality gate unrunnable by an agent in one shot (2026-07-28, chore/work-item-tracking: root cause found (real ~30min runtime, no mystery kill); -n auto lands for the non-UX tier in scripts/gate.py, cutting it substantially; UX-tier flakiness confirmed as this project's pre-existing, CI-accepted (--reruns 2) characteristic, not a new problem, and deliberately left un-parallelized.)
 - 2 -- Wordmark sweep owed on docs/wiki/ and docs/dev/reviews/ (Closed on the owner's pick a1-b-fixed: the wordmark lint excludes docs/wiki/ and docs/dev/reviews/ as this item required. The sweep itself stays opportunistic.)
@@ -313,6 +312,7 @@ Build the eval redesign (design doc section 9): steps 1-10 are items 181-190, st
 - 225 -- Long unattended runs compact about once an hour; give each unit a fresh context that reads its state from a checked queue (Each unit of a long run gets a fresh headless session that reads its state from the checked run queue (scripts/run_loop.py, scripts/run_queue.py). Second measurement, run loop-2026-12-16: 5 unit sessions, 0 compactions. Closed on the owner's pick, 2026-12-16.)
 - 226 -- Commit-time guards miss a renamed-and-edited file, and ruff-changed misses `git -C <dir> commit` (staged_files lists a renamed-and-edited file under its new name, and every commit-time hook reads one shared pattern (gitutil.GIT_COMMIT_RE) that matches git -C <dir> commit and git -c k=v commit.)
 - 227 -- The Bash dispatcher does not isolate one guard's exception: a raise in any guard skips every Bash guard (Both dispatchers isolate each guard: a guard that raises becomes a block naming the guard and the exception class, and the other guards still run.)
+- 228 -- Profile and run-state on the page: a handle a new run leaves set, and three gaps in the profile browser tests (Start new tailoring clears _composeApplicationId with the context path; before, the old application was still asked for its preview and recommendations. Two clicks on Create, a real run then a switch, and the early wait are tested.)
 - 229 -- Merge guard: other ways to split a command across heredoc lines were left unprobed when item 211 closed (The seventh over-block (a heredoc only cat or tee reads, whose text holds a git merge line) is accepted as a limit and listed in docs/dev/tooling.md with its way round; every true positive still blocks.)
 - 232 -- The generated wiki-freshness line is recomputed with today's relevance rules, not the commit's (At `consumed`, a doc unchanged since its last `generated` record is not checked for the line again.)
 - 233 -- The headless loop let a unit finish unchecked, a pushed unit skip CI, and one park end the run (done needs gate --fast; a pushed unit must reach green (ci_wait); after-dependencies; per-unit logs.)

@@ -1,9 +1,10 @@
 """Item 133: what the page keeps from one profile's run when another profile is selected
 (`docs/dev/diagnosis/profile-delete-uncovered.md`, point 4).
 
-The state is set by hand, to values that name no real document or application, the way
+In the first two tests the state is set by hand, to values that name no real document or application, the way
 `test_20261212_profile_delete_leftovers.py` sets the two handles: the test is about what a
-profile switch does to the state, not about how a run fills it.
+profile switch does to the state, not about how a run fills it. The third (item 228) lets a real analysis and Compose fill it, with
+the LLM entry points stubbed.
 
 Like that file, every test points `PERSONAS_DIR` at a temp directory first, so no run can
 touch a real template folder.
@@ -17,8 +18,9 @@ from types import ModuleType
 import pytest
 from playwright.sync_api import Page, expect
 
-from tests.ux.seeding import seed_user
-from ui_pages import BasePage, UserPickerPage
+from tests.ux.seeding import seed_exp_with_bullets, seed_user
+from tests.ux.stubs import install_llm_stubs
+from ui_pages import BasePage, UserPickerPage, WizardComposePage, WizardJobPage
 from ui_pages.selectors import UserPicker
 
 _ONE = "switch_one_133"
@@ -69,6 +71,8 @@ _READ_RUN_STATE = """() => ({
   _roleIntroDraftFiredForApp,
 })"""
 
+_READ_HANDLES = "() => [lastContextPath, _composeApplicationId]"
+_JD = "Senior Backend Engineer: Kubernetes latency at scale, Kafka, Postgres."
 _SELECT = "(name) => { document.getElementById('userSelect').value = name; return onUserSelect(); }"
 
 _CLEAN = {
@@ -137,3 +141,41 @@ def test_selecting_no_profile_clears_the_previous_profiles_run(
     page.evaluate(_SELECT, "")
     expect(page.locator(UserPicker.SELECT)).to_have_value("")
     assert _survivors(page.evaluate(_READ_RUN_STATE)) == []
+
+
+@pytest.mark.ux
+def test_switching_after_a_real_run_leaves_nothing_of_it(
+    page: Page,
+    live_server: str,
+    ux_app: ModuleType,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    """Item 228: the run is made by the app, through Analyze and Compose, not set by hand."""
+    personas = tmp_path / "personas"
+    personas.mkdir()
+    ux_app.app.config["PERSONAS_DIR"] = personas
+    for user in (_ONE, _TWO):
+        seed_exp_with_bullets(seed_user(ux_app, user))
+    install_llm_stubs(ux_app, monkeypatch)
+
+    BasePage(page, live_server).load()
+    UserPickerPage(page, live_server).select(_ONE)
+    WizardJobPage(page, live_server).open().analyze(_JD)
+    WizardComposePage(page, live_server).open()
+    context_path, application_id = page.evaluate(_READ_HANDLES)
+    assert context_path
+    assert isinstance(application_id, int)
+    # What this run really filled, so the clean read below is not clean for want of a run.
+    filled = _survivors(page.evaluate(_READ_RUN_STATE))
+    assert {"jdText", "analysisContent", "_gapFillFiredForApp"} <= set(filled), filled
+
+    asked: list[str] = []
+    page.on("request", lambda request: asked.append(request.url))
+    page.evaluate(_SELECT, _TWO)
+    expect(page.locator(UserPicker.SELECT)).to_have_value(_TWO)
+    page.wait_for_selector(UserPicker.SELECT_READY, state="attached")
+
+    assert page.evaluate(_READ_HANDLES) == ["", None]
+    assert _survivors(page.evaluate(_READ_RUN_STATE)) == []
+    assert [url for url in asked if f"/api/applications/{application_id}/" in url] == []

@@ -74,3 +74,12 @@ Quoted from `docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`, which qu
 - `a1-b-limits` (round 1, "The owner's picks, 2026-12-18"): "Show me each first". Each limit became its own card in round 2. This item is on the card's list ("Accept as documented limits").
 - Its round 2 card (round 2, "Round 2 picks, 2026-12-18", "Limits, one by one"): "Accept as a limit".
 - **Run:** the revised run sequence ("The program as revised, 2026-12-18 (current)") does not close it in A1; run D1 lists "228 with 64".
+
+### 2026-12-28 -- the question is answered: reachable (run `d1-correctness`, unit `page228`)
+
+Not reopened; it stays accepted as a limit. The two handles are set together by an analysis and by a resume, and cleared
+together by a profile switch and (since this unit) by a new run. `_onGenerationComplete` sets `lastContextPath` alone, so
+a generate that answers after its run was dropped leaves a context path with no application id. Observed with a held
+`/api/generate/stream`, for a profile switch and for a new run: Skip then reached Compose in that state, and no banner
+was raised. The guard is live, and its comment in `static/app.js` now says so. By reading, the cover-letter request sets
+the context path alone in the same way.

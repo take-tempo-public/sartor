@@ -84,3 +84,12 @@ stderr it prints under the failure.
 **The same shape as 2026-12-25:** a browser test whose body passed, one refused connect, failed at teardown. A different
 test, and Linux this time, so it is not one test and not only this machine. The log does not say who made the connect,
 so the inference above is still not shown. The status is the owner's and is unchanged.
+
+### 2026-12-28 -- the cause shown, and a wait added in the tests (run `d1-correctness`, unit `page228`)
+
+The failure came back in 6 of 22 runs of three browser test files. A temporary recorder at the refused connect named the
+thread 3 of 3 times: a server request thread still answering a request the page had sent, after its test had put the
+database path back. That is the mechanism inferred on 2026-12-25. The browser suite's server now waits for its request
+threads, at most 5 seconds, before a test ends (`tests/ux/serving.py`, tested by `tests/test_ux_server_drain.py`); the same
+files then passed 20 of 20. A request that outlasts the 5 seconds can still do it. The product change this item is about
+is not made, and the status is the owner's and is unchanged. The lines: `docs/dev/diagnosis/run-d1-correctness/page228.md`.

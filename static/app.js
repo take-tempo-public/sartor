@@ -541,8 +541,6 @@ async function onUserSelect() {
   // latches go too, because the database can hand a deleted application's id to the next
   // one (docs/dev/diagnosis/profile-delete-uncovered.md, O-1 and O-4).
   if (username !== currentUser) {
-    lastContextPath = '';
-    _composeApplicationId = null;
     _resetRunState();
     _composeLoopbackNote = null;
     _composeRefinementProposal = null;
@@ -679,7 +677,10 @@ function _resetRunState() {
   _resetIterationState();
   // 3. Drop the server handles so forward-gating re-locks Steps 2–6 until the
   //    new JD is analyzed / generated.
+  // Item 228: the application id goes with the context path. Kept, it let a new run ask
+  // for the previous application's preview and recommendations.
   lastContextPath = '';
+  _composeApplicationId = null;
   lastResumePath = '';
   lastCoverLetterPath = '';
   lastTemplatePath = '';
@@ -1796,9 +1797,9 @@ async function _fireRecommendThenCompose() {
   // including its own `_settleComposeIfIdle()` (which flushes an EMPTY waiter list),
   // has already returned by the time this line runs, so a hold raised here would
   // have nothing left to flush it and would strand the banner until the cap.
-  // Defensive: no live path is known where lastContextPath is truthy while
-  // _composeApplicationId is null at this point — this closes the logic hole, it is
-  // not a fix to an observed failure.
+  // Reachable (item 64, observed 2026-12-28): a generate that answers after its run was
+  // dropped, by a profile switch or a new run, sets lastContextPath again while
+  // _composeApplicationId stays null.
   if (_wizardStep === 3 && _composeApplicationId != null) _holdComposingBusy();
 }
 

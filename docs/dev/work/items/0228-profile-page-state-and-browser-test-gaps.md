@@ -3,9 +3,9 @@ schema = 1
 id = 228
 kind = "item"
 title = "Profile and run-state on the page: a handle a new run leaves set, and three gaps in the profile browser tests"
-status = "watching"
+status = "closed"
 decision_owner = "agent"
-branches = ["chore/a3-frozen-lines-migration"]
+branches = ["chore/a3-frozen-lines-migration", "chore/run-d1-correctness"]
 refs = [
   "static/app.js:501-502",
   "static/app.js:655-686",
@@ -13,7 +13,13 @@ refs = [
   "tests/ux/regression/test_20261212_profile_delete_leftovers.py:38",
   "tests/ux/regression/test_20261212_profile_delete_leftovers.py:182",
 ]
-summary = "A new run keeps _composeApplicationId; the profile browser tests have three declared gaps."
+summary = "A new run now drops the application id, and the three profile browser-test gaps are closed. Run d1-correctness."
+resolution = "Start new tailoring clears _composeApplicationId with the context path; before, the old application was still asked for its preview and recommendations. Two clicks on Create, a real run then a switch, and the early wait are tested."
+verified_by = [
+  "tests/ux/regression/test_20261228_new_run_drops_application_handle.py",
+  "tests/ux/regression/test_20261212_profile_delete_leftovers.py",
+  "tests/ux/regression/test_20261213_profile_switch_page_state.py",
+]
 ```
 
 Filed 2026-12-15 by unit a3-2 of run `loop-2026-12-15`, from four frozen declared-not-filed lines. Item 133 (closed)
@@ -39,3 +45,11 @@ Watching. The first item to act on is the `_composeApplicationId` handle: trace 
 id, then decide. The test gaps are worth closing when this area is next touched.
 
 ## Updates
+
+### 2026-12-28 -- closed on `chore/run-d1-correctness` (run `d1-correctness`, unit `page228`)
+
+The trace: yes, a new run could ask about the previous application, on two paths outside the locked rail. Selecting the
+same profile again loaded the old application's preview (answered 200). A hand-off to Compose already in flight posted
+to its `/recommend` (refused, 400: the context path was already empty). No write that succeeded was found. The id is now
+cleared in `_resetRunState`, and the three test gaps are closed. Evidence, limits and two neighbouring findings that are
+not fixed: `docs/dev/diagnosis/run-d1-correctness/page228.md`.

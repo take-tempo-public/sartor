@@ -13,7 +13,6 @@ from __future__ import annotations
 import importlib
 import os
 import sys
-import threading
 from collections.abc import Iterator
 from types import ModuleType
 
@@ -22,6 +21,7 @@ from playwright.sync_api import Browser, ConsoleMessage, Page, Response
 
 from tests.ux import llm_tripwire
 from tests.ux.rerun_report import render_annotations, render_step_summary
+from tests.ux.serving import serve_app
 from ui_pages.selectors import Help
 
 # Per-nodeid count of "rerun" outcomes this session (module-level: pytest hooks are called
@@ -178,23 +178,9 @@ def ux_app(tmp_path, monkeypatch) -> ModuleType:
 
 @pytest.fixture
 def live_server(ux_app: ModuleType) -> Iterator[str]:
-    """Serve `ux_app.app` on 127.0.0.1:<ephemeral> in a daemon thread.
-
-    `threaded=True` is load-bearing — the personas-500 regression needs
-    genuine concurrent first-select, matching production's threaded dev
-    server. A single-threaded server would let that test pass trivially.
-    """
-    from werkzeug.serving import make_server
-
-    server = make_server("127.0.0.1", 0, ux_app.app, threaded=True)
-    port = server.server_port
-    thread = threading.Thread(target=server.serve_forever, daemon=True)
-    thread.start()
-    try:
-        yield f"http://127.0.0.1:{port}"
-    finally:
-        server.shutdown()
-        thread.join(timeout=5)
+    """Serve `ux_app.app` for one test; the exit waits for its requests (`tests/ux/serving.py`)."""
+    with serve_app(ux_app.app) as base_url:
+        yield base_url
 
 
 @pytest.fixture(scope="session")
