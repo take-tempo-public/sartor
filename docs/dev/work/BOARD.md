@@ -2,7 +2,7 @@
 
 Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-edited. Regenerate with `python -m scripts.work_items board --write`.
 
-**Open 10 / 10 ceiling** | Blocked 24 | Deferred 11 | Watching 37 | Epics 7 | Closed 175
+**Open 9 / 10 ceiling** | Blocked 24 | Deferred 11 | Watching 37 | Epics 7 | Closed 176
 
 ## Open
 
@@ -11,7 +11,6 @@ Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-e
 - **145** -- One-line install: a starter per system that sets up and runs the Sartor container (`agent`) -- A pasted line fetches a starter: engine, image, data volume, key, icon, backup. No PyPI. Drafted as run K1.
 - **177** -- Repo defects and gaps found while sweeping memory for item 7 (`agent`) -- Sweep found a threaded-server contradiction, a wrong gate.py item path, README min_* claims and stale counts.
 - **224** -- A PR stacked on another branch gets no required checks, and its automatic move to main starts none; ci_wait then errors (exit 2) (`user`) -- PR on another branch gets no CI; its move to main starts none, so ci_wait exits 2. Close and reopen starts it.
-- **236** -- PR #264's review findings: update_education flags, split import counts, institution cap, seeded-school duplicate (`agent`) -- PR #264's four review findings; three fixed in run loop-2026-12-18, the seeded-school duplicate open.
 - **247** -- "A hook refusal stops the unit" disagrees with how units meet guards whose way through is a doc write or a different tool (`user`) -- A hook refusal stops the unit, but units take a hook's named way through; an interim rule stands until a sitting.
 - **257** -- The Annotate tab says Reload discards a restored draft, and it does not (`agent`) -- The Reload button only refreshes the fixture list, so a browser draft can't be thrown away from the page.
 
@@ -150,7 +149,7 @@ Build the eval redesign (design doc section 9): steps 1-10 are items 181-190, st
 - **197** -- The fabricated-specifics check skips non-bullet lines and false-flags a true derived tenure in a bullet (`agent`) -- compute_fabricated_specifics reads bullets only, and flags a true years figure derived from dates.
 - **209** -- The banned-phrase search marks down a letter for honestly naming a skill the candidate lacks (`user`) -- Résumé-only search, rubric and ux-design degree field built (run b-evalprep); 4 cells stale for run C. [blocked on: run C: the four ux-design cells rebuilt from the changed facts, then the paid re-judge]
 
-## Closed (175)
+## Closed (176)
 
 - 1 -- Quality gate unrunnable by an agent in one shot (2026-07-28, chore/work-item-tracking: root cause found (real ~30min runtime, no mystery kill); -n auto lands for the non-UX tier in scripts/gate.py, cutting it substantially; UX-tier flakiness confirmed as this project's pre-existing, CI-accepted (--reruns 2) characteristic, not a new problem, and deliberately left un-parallelized.)
 - 2 -- Wordmark sweep owed on docs/wiki/ and docs/dev/reviews/ (Closed on the owner's pick a1-b-fixed: the wordmark lint excludes docs/wiki/ and docs/dev/reviews/ as this item required. The sweep itself stays opportunistic.)
@@ -318,6 +317,7 @@ Build the eval redesign (design doc section 9): steps 1-10 are items 181-190, st
 - 232 -- The generated wiki-freshness line is recomputed with today's relevance rules, not the commit's (At `consumed`, a doc unchanged since its last `generated` record is not checked for the line again.)
 - 233 -- The headless loop let a unit finish unchecked, a pushed unit skip CI, and one park end the run (done needs gate --fast; a pushed unit must reach green (ci_wait); after-dependencies; per-unit logs.)
 - 234 -- A PreCompact ledger row lands in whatever tree the session shares, on another session's branch (A compaction row follows the session's own branch, read from the newest own entry of the harness transcript; when that differs from the checkout the row is spooled and carries session_branch.)
+- 236 -- PR #264's review findings: update_education flags, split import counts, institution cap, seeded-school duplicate (An import skips a school whose name appears in the active row holding the Settings education text. Accepted limit: a short name inside an unrelated word of that text is skipped too.)
 - 237 -- The app's own smooth scrolls ignored prefers-reduced-motion (One helper, `_scrollBehavior()`, returns 'auto' under `prefers-reduced-motion: reduce`; all five sites use it.)
 - 240 -- Pending and retired skills still reach the prompt (The query takes active, reviewed skills only, the same rule as Compose and the rendered résumé.)
 - 242 -- work_items check accepts an agent closing an item whose decision owner is the user (work_items check refuses a closed user item unless it has a closure_exception or a ## Updates line quoting the owner.)

@@ -1,11 +1,10 @@
 """Item 236: PR #264's review findings (`docs/dev/blast-radius/education-import-review.md`,
 Deferred 6), on the education routes and the import.
 
-Three are fixed and pinned here: `update_education` refuses flag changes the page does not
+All four are fixed and pinned here: `update_education` refuses flag changes the page does not
 offer and reads `"false"` as false; the import report counts pending education apart from
-accepted; an institution name is capped at 200 characters. The fourth (a school already
-inside a seeded Settings summary is offered again) is not fixed: its test is
-`xfail(strict=True)`, so the fix that makes it pass also has to take the marker off.
+accepted; an institution name is capped at 200 characters; and a school already inside a
+seeded Settings summary is not offered again.
 Consumers: `docs/dev/blast-radius/run-loop-2026-12-18.md`.
 """
 
@@ -306,18 +305,22 @@ def test_ingest_answer_carries_education_pending(findings_app) -> None:
     assert body["education_created"] == 0
 
 
-# --- finding 1: not fixed (item 236 holds the options) ------------------------------------
+# --- finding 1: a school already inside the seeded Settings summary -----------------------
 
 
-@pytest.mark.xfail(
-    strict=True,
-    raises=AssertionError,
-    reason=(
-        "item 236 finding 1, not fixed by the owner's answer '3 fixes, park the 4th': a school "
-        "already inside a seeded Settings summary row is offered again by a résumé import"
-    ),
-)
-def test_seeded_summary_school_is_not_offered_again(tmp_path, findings_app) -> None:
+def _entry(institution: str, degree: str | None = None) -> dict[str, Any]:
+    return {
+        "institution": institution,
+        "degree": degree,
+        "field": None,
+        "start_date": None,
+        "end_date": None,
+    }
+
+
+def _import_after_seeding(tmp_path, summary: str, entries: list[Any], *, retire: bool = False):
+    """Seed dana's Settings summary the way the app does, import `entries`, return the report."""
+    from db.models import Education
     from db.session import get_session
     from onboarding.corpus_import import (
         ImportReport,
@@ -328,33 +331,68 @@ def test_seeded_summary_school_is_not_offered_again(tmp_path, findings_app) -> N
     configs = tmp_path / "seed_configs"
     configs.mkdir()
     (configs / "dana.config").write_text(
-        json.dumps({"name": "Dana", "education_summary": "B.A. Economics, Lake College, 2015"}),
-        encoding="utf-8",
+        json.dumps({"name": "Dana", "education_summary": summary}), encoding="utf-8"
     )
     session = get_session()
     try:
         seeded = import_candidate_from_config("dana", session, configs_dir=configs)
-        session.commit()
         control(seeded.education_created == 1, f"the summary row was not seeded: {seeded}")
+        if retire:
+            session.query(Education).filter_by(institution=summary).one().is_active = 0
+        session.commit()
         report = ImportReport()
         _insert_pending_education(
-            [
-                {
-                    "institution": "Lake College",
-                    "degree": "B.A. Economics",
-                    "field": None,
-                    "start_date": None,
-                    "end_date": None,
-                }
-            ],
-            _candidate_id(),
-            session=session,
-            dry_run=False,
-            report=report,
+            entries, _candidate_id(), session=session, dry_run=False, report=report
         )
-        session.rollback()
+        session.commit()
     finally:
         session.close()
     control(not report.errors, f"the import call reported errors: {report.errors}")
+    return report
+
+
+def test_seeded_summary_school_is_not_offered_again(tmp_path, findings_app) -> None:
+    report = _import_after_seeding(
+        tmp_path,
+        "B.A. Economics, Lake College, 2015",
+        [_entry("Lake College", "B.A. Economics")],
+    )
     # The invariant: the school is already in the seeded row, so it is skipped, not offered.
     assert report.education_skipped == 1
+    assert report.education_pending == 0
+    assert "Lake College" not in _rows()
+
+
+def test_every_school_in_the_seeded_summary_is_skipped_whatever_its_case(
+    tmp_path, findings_app
+) -> None:
+    report = _import_after_seeding(
+        tmp_path,
+        "B.A. Economics, Lake College; M.Sc. Statistics, Ridge University",
+        [_entry("LAKE COLLEGE"), _entry("ridge university", "MSc"), _entry("Harbour School")],
+    )
+    assert (report.education_skipped, report.education_pending) == (2, 1)
+    assert _rows()["Harbour School"] == (1, 1)
+
+
+def test_a_name_inside_a_row_that_is_not_the_seeded_summary_is_still_offered(
+    tmp_path, findings_app
+) -> None:
+    """`Typed` is inside the typed row `Typed University`; only the seeded row matches by part."""
+    report = _import_after_seeding(
+        tmp_path, "B.A. Economics, Lake College, 2015", [_entry("Typed")]
+    )
+    assert (report.education_skipped, report.education_pending) == (0, 1)
+    assert _rows()["Typed"] == (1, 1)
+
+
+def test_a_retired_seeded_summary_no_longer_hides_its_schools(tmp_path, findings_app) -> None:
+    """Retiring the one-line summary and importing a résumé must not leave the school in neither."""
+    report = _import_after_seeding(
+        tmp_path,
+        "B.A. Economics, Lake College, 2015",
+        [_entry("Lake College", "B.A. Economics")],
+        retire=True,
+    )
+    assert (report.education_skipped, report.education_pending) == (0, 1)
+    assert _rows()["Lake College"] == (1, 1)

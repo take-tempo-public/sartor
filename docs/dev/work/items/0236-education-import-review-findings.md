@@ -3,14 +3,19 @@ schema = 1
 id = 236
 kind = "item"
 title = "PR #264's review findings: update_education flags, split import counts, institution cap, seeded-school duplicate"
-status = "open"
+status = "closed"
 decision_owner = "agent"
+branches = ["chore/run-d1-correctness"]
 refs = [
   "docs/dev/blast-radius/education-import-review.md",
   "docs/dev/blast-radius/run-loop-2026-12-18.md",
   "docs/dev/diagnosis/run-loop-2026-12-18.md",
 ]
-summary = "PR #264's four review findings; three fixed in run loop-2026-12-18, the seeded-school duplicate open."
+summary = "PR #264's four review findings, all fixed; the last, the seeded-school duplicate, in run d1-correctness."
+resolution = "An import skips a school whose name appears in the active row holding the Settings education text. Accepted limit: a short name inside an unrelated word of that text is skipped too."
+verified_by = [
+  "tests/test_education_review_findings.py",
+]
 ```
 
 Filed on 2026-12-17 on `chore/run-loop-2026-12-18` (unattended run, unit `i264`). The four findings are
@@ -86,3 +91,10 @@ Read at `ddb7e65a`, so the owner can judge it:
 
 Nothing to decide unless the owner wants the PUT retire back (or the certification route made the same). No status
 change.
+
+### 2026-12-28 -- closed on `chore/run-d1-correctness` (run `d1-correctness`, unit `edu236`)
+
+Finding 1 built to the owner's pick, "Containment match", in `onboarding/corpus_import.py:_insert_pending_education`. The
+strict xfail is off and its test passes. One step narrower than the option as written: a retired summary row hides
+nothing, because a person who retires it and then imports a résumé would otherwise have the school in neither place.
+The limits and the evidence: `docs/dev/diagnosis/run-d1-correctness/edu236.md`.
