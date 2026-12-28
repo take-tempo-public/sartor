@@ -175,6 +175,20 @@ async function quitSartor(triggerEl) {
 }
 
 // ---- Users ----
+// A list of names the server put on an element as JSON; [] when it is missing or broken.
+function _namesOnElement(id, key) {
+  try { return JSON.parse(document.getElementById(id).dataset[key]) || []; } catch (_) { return []; }
+}
+
+// Whether a stored profile has a name Sartor keeps for itself, in any letter case. The
+// sample profiles hold theirs by right. A new profile can't get such a name (create_user
+// refuses it), so this finds profiles made before that rule. They are marked, not renamed.
+const _RESERVED_MARK = '(reserved name)';
+function _hasReservedName(username) {
+  return _namesOnElement('userSelect', 'reservedProfiles').includes(username.toLowerCase())
+    && !_namesOnElement('deleteProfileSection', 'sampleProfiles').includes(username);
+}
+
 async function loadUsers() {
   const res = await fetch('/api/users');
   const users = await res.json();
@@ -183,9 +197,17 @@ async function loadUsers() {
   users.forEach(u => {
     const opt = document.createElement('option');
     opt.value = u;
-    opt.textContent = u;
+    opt.textContent = _hasReservedName(u) ? `${u} ${_RESERVED_MARK}` : u;
     sel.appendChild(opt);
   });
+  const marked = users.filter(_hasReservedName).sort();
+  const note = document.getElementById('reservedProfileNote');
+  if (note) {
+    note.classList.toggle('hidden', marked.length === 0);
+    note.textContent = marked.length === 0 ? '' :
+      `Reserved name: ${marked.join(', ')}. Sartor now keeps this name for its own files, so a `
+      + 'new profile can’t use it. A profile that already has it can still be opened, and nothing in it was changed.';
+  }
 }
 
 // ---- Candidate roster (Wave 2 recruiter tier, UX review F-08) ----
@@ -244,7 +266,10 @@ function _renderCandidateRosterCard(c) {
     id: `roster-card-${c.username}`,
     tabIndex: 0,
   }, [], { role: 'listitem' });
-  card.appendChild(_el('div', { className: 'candidate-roster-card-name', textContent: c.name }));
+  card.appendChild(_el('div', {
+    className: 'candidate-roster-card-name',
+    textContent: _hasReservedName(c.username) ? `${c.name} ${_RESERVED_MARK}` : c.name,
+  }));
   const latest = c.latest_application;
   card.appendChild(_el('div', {
     className: 'candidate-roster-card-target',
@@ -2477,8 +2502,7 @@ function openSettingsDrawer() {
   // never for a sample profile, which the route refuses (its list rides on the section).
   const delSection = document.getElementById('deleteProfileSection');
   if (delSection) {
-    let samples = [];
-    try { samples = JSON.parse(delSection.dataset.sampleProfiles || '[]'); } catch (_) { samples = []; }
+    const samples = _namesOnElement('deleteProfileSection', 'sampleProfiles');
     delSection.classList.toggle('hidden', !currentUser || samples.includes(currentUser));
     const delName = document.getElementById('deleteProfileName');
     if (delName) delName.textContent = currentUser || '';
@@ -2493,7 +2517,8 @@ function openSettingsDrawer() {
 // again (DELETE /api/users/<name> refuses without it). On success the page goes back to
 // the profile picker with nothing selected; if that was the last profile, the picker is
 // the first-run state. A 500 means part of the profile could not be removed (a file open
-// in another program): the profile is still listed and deleting again finishes the job.
+// in another program, or a busy database; the route's message says which): the profile is
+// still listed and deleting again finishes the job.
 async function deleteProfile(triggerEl) {
   const user = currentUser;
   if (!user) return;

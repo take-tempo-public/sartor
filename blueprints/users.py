@@ -88,6 +88,8 @@ _SAMPLE_PROFILES = frozenset({"example", "testuser"})
 
 # Names `create_user` refuses, compared without regard to letter case: the sample profiles
 # above, and `bundled`, which is the shipped templates' folder under the personas directory.
+# A profile made before they were refused keeps its name; the page marks it in the picker
+# (`_hasReservedName` in static/app.js). Nothing renames or moves it.
 _RESERVED_PROFILE_NAMES = _SAMPLE_PROFILES | {"bundled"}
 
 
@@ -121,6 +123,7 @@ def index() -> ResponseReturnValue:
             quit_available=current_app.config.get("SHUTDOWN_FN") is not None,
             idle_heartbeat_s=HEARTBEAT_S if idle_on else None,
             sample_profiles=sorted(_SAMPLE_PROFILES),
+            reserved_profiles=sorted(_RESERVED_PROFILE_NAMES),
         )
     )
     resp.headers["Cache-Control"] = "no-cache, must-revalidate"
@@ -149,10 +152,10 @@ def create_user() -> ResponseReturnValue:
     `alice.config` are one file on a case-insensitive filesystem. Before item 133 a taken
     name was accepted and that profile's config was rewritten with blanks.
 
-    Also refused (409, with `leftovers`): a name with no config that still has a row or a
-    folder holding something under it (`_profile_leftovers`). The new profile would
-    otherwise take those over as its own. If that check itself fails, nothing is created
-    and the answer is 500.
+    Also refused (409, with `leftovers`): a name with no config that still has a row, a
+    folder or a same-named file under it (`_profile_leftovers`). The new profile would
+    otherwise take those over as its own, or fail on the file. If that check itself fails,
+    nothing is created and the answer is 500.
     """
     data = request.json
     username = data.get("username", "").strip()
@@ -183,7 +186,7 @@ def create_user() -> ResponseReturnValue:
     }
     configs_dir = current_app.config["CONFIGS_DIR"]
     wanted = f"{safe}.config".casefold()
-    leftovers: list[str] = []
+    leftovers: dict[str, str] = {}
     unchecked = False
     # The checks and the write go together under the lock, so two requests for one name
     # can't both pass them. One directory listing, the one `list_users` reads; then, for a
@@ -215,14 +218,22 @@ def create_user() -> ResponseReturnValue:
             500,
         )
     if leftovers:
-        what = ", ".join(_LEFTOVER_WORDS[label] for label in leftovers)
+        # A folder is the only leftover a person can clear by hand: records have no control
+        # for it, and a same-named file can be one Sartor ships (`cover_letter.html`).
+        only_folders = "database" not in leftovers and not any(
+            words.startswith("the file ") for words in leftovers.values()
+        )
+        way_out = (
+            "Choose another name, or remove what is there from Sartor's data folder first."
+            if only_folders
+            else "Choose another name."
+        )
         return (
             jsonify(
                 {
-                    "error": f"The name {safe} still has data stored under it from a "
-                    f"profile that was not fully removed: {what}. Choose another name, or "
-                    "remove what is left first.",
-                    "leftovers": leftovers,
+                    "error": f"The name {safe} can't be used, because Sartor already has "
+                    f"something under it: {', '.join(leftovers.values())}. {way_out}",
+                    "leftovers": list(leftovers),
                 }
             ),
             409,
@@ -240,36 +251,32 @@ _PROFILE_FOLDERS = (
     ("personas", "PERSONAS_DIR"),
 )
 
-# How `create_user` names each leftover to the person.
-_LEFTOVER_WORDS = {
-    "resumes": "a résumés folder",
-    "output": "an output folder",
-    "personas": "a templates folder",
-    "database": "records in the database",
-}
+# How `delete_user` names each folder to the person.
+_FOLDER_WORDS = {"resumes": "résumés", "output": "output", "personas": "templates"}
 
 
-def _folder_holds_something(folder: Path) -> bool:
-    """Whether `folder` is a directory with at least one entry. Reads one entry at most.
+def _what_is_at(path: Path) -> str:
+    """`"folder"`, `"empty folder"` or `"file"` for what is at `path`, `""` for nothing.
 
-    Missing, or a file of that name, is False: neither is a profile's folder. A directory
-    that is there but can't be listed is True, so the caller refuses rather than adopts.
+    Reads one directory entry at most. A folder that can't be listed is a `"folder"`, and
+    anything else that is there (a dangling link too) is a `"file"`, so the caller refuses.
     """
     try:
-        with os.scandir(folder) as entries:
-            return next(entries, None) is not None
+        with os.scandir(path) as entries:
+            return "folder" if next(entries, None) is not None else "empty folder"
     except (FileNotFoundError, NotADirectoryError):
-        return False
+        return "file" if os.path.lexists(path) else ""
     except OSError:
-        return True
+        return "folder"
 
 
-def _profile_leftovers(name: str) -> list[str]:
+def _profile_leftovers(name: str) -> dict[str, str]:
     """What is stored under `name` when no config carries it (item 133).
 
-    Returns the labels of the profile folders that hold something, in `_PROFILE_FOLDERS`
-    order, then `"database"` if a `candidate` row has exactly that username. An empty folder
-    holds nothing to take over and is not listed. Cost: one directory read per folder and one
+    Returns `{label: words}`: each of the profile's three folder places that has anything at
+    it, an empty folder and a same-named file included, in `_PROFILE_FOLDERS` order; then
+    `"database"` if a `candidate` row has exactly that username. The words say what is there
+    and where (`the empty folder resumes/ghost`). Cost: one directory read per folder and one
     lookup on the unique `candidate.username` index, whatever the database holds.
 
     Called by `create_user` under `PROFILE_LOCK`, for a name with no config. Raises what the
@@ -278,16 +285,17 @@ def _profile_leftovers(name: str) -> list[str]:
     from db.models import Candidate
     from db.session import get_session, init_db
 
-    left = [
-        label
-        for label, key in _PROFILE_FOLDERS
-        if _folder_holds_something(current_app.config[key] / name)
-    ]
+    left: dict[str, str] = {}
+    for label, key in _PROFILE_FOLDERS:
+        root = current_app.config[key]
+        found = _what_is_at(root / name)
+        if found:
+            left[label] = f"the {found} {root.name}/{name}"
     init_db()
     session = get_session()
     try:
         if session.query(Candidate.id).filter_by(username=name).first() is not None:
-            left.append("database")
+            left["database"] = "records in the database"
     finally:
         session.close()
     return left
@@ -355,6 +363,51 @@ def _delete_candidate_row(username: str) -> int:
         session.close()
 
 
+def _is_database_busy(exc: BaseException) -> bool:
+    """Whether `exc` is SQLite saying that another connection holds the database.
+
+    Read from SQLite's own result code (SQLITE_BUSY 5 or SQLITE_LOCKED 6 in the low byte), on
+    the driver's exception that SQLAlchemy keeps as `orig`, not from the message's wording.
+    """
+    code = getattr(getattr(exc, "orig", exc), "sqlite_errorcode", None)
+    return isinstance(code, int) and code & 0xFF in (5, 6)
+
+
+def _delete_failure_message(remaining: list[str], *, busy: bool) -> str:
+    """What `delete_user` tells the person when the profile is only partly deleted.
+
+    `remaining` holds a folder label when a folder could not go (the records were then not
+    touched), only `"database"` when the records could not go, and nothing when it was the
+    config. Each case has its own cause and its own way out.
+    """
+    folders = [_FOLDER_WORDS[label] for label in remaining if label in _FOLDER_WORDS]
+    if folders:
+        which = " and ".join(folders) + (" folders" if len(folders) > 1 else " folder")
+        return (
+            f"This profile is only partly deleted. Sartor could not remove its {which}; a "
+            "file there may be open in another program. Its career corpus and applications "
+            "are still there. Close that program, then delete the profile again."
+        )
+    if "database" not in remaining:
+        return (
+            "This profile is only partly deleted. Sartor could not remove its settings file; "
+            "it may be open in another program. Everything else is gone. Close that program, "
+            "then delete the profile again."
+        )
+    if busy:
+        return (
+            "This profile is only partly deleted, because Sartor's database is busy with other "
+            "work, such as an import that is still running. Its files are gone; its career "
+            "corpus and applications are still there. Wait for that work to finish, then "
+            "delete the profile again."
+        )
+    return (
+        "This profile is only partly deleted, because of a database error. Its files are gone; "
+        "its career corpus and applications are still there. Delete the profile again; if that "
+        "fails too, restart Sartor and try once more."
+    )
+
+
 @users_bp.route("/api/users/<username>", methods=["DELETE"])
 def delete_user(username: str) -> ResponseReturnValue:
     """Permanently delete one profile and everything stored for it (item 133).
@@ -369,7 +422,8 @@ def delete_user(username: str) -> ResponseReturnValue:
     `CONFIGS_DIR/<user>.config`. If a directory cannot be removed (a file open in another
     program, say) the answer is 500 with what remains, and neither the rows nor the config
     are touched: the profile is still listed, still has its corpus, and deleting again
-    finishes the job. The config goes last because it is what makes a profile exist. Every
+    finishes the job. A busy database gets the same answer with its own message: the folders
+    are gone by then, the rows and the config are not. The config goes last because it is what makes a profile exist. Every
     step is safe to repeat.
 
     Every path is checked before anything is removed. A directory must resolve to exactly
@@ -438,6 +492,7 @@ def delete_user(username: str) -> ResponseReturnValue:
 
     removed: list[str] = []
     remaining: list[str] = []
+    busy = False
     for label, target in to_remove:
         try:
             shutil.rmtree(target)
@@ -460,8 +515,9 @@ def delete_user(username: str) -> ResponseReturnValue:
             try:
                 if _delete_candidate_row(safe_user):
                     removed.append("database")
-            except Exception:
+            except Exception as exc:
                 logger.exception("Deleting profile %s: could not remove its rows", safe_user)
+                busy = _is_database_busy(exc)
                 remaining.append("database")
             else:
                 try:
@@ -474,8 +530,7 @@ def delete_user(username: str) -> ResponseReturnValue:
         return (
             jsonify(
                 {
-                    "error": "Some of this profile could not be removed. Close any program "
-                    "that has its files open, then delete it again.",
+                    "error": _delete_failure_message(remaining, busy=busy),
                     "removed": removed,
                     "remaining": [*remaining, "config"],
                 }
