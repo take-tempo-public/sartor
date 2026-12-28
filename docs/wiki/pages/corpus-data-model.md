@@ -138,7 +138,11 @@ cascade-delete those child rows while SQLite FK enforcement is on `[synthesis]`.
 Two scalar columns predate their multi-variant items and are kept as
 denormalized caches for back-compat: `Candidate.profile_text` (superseded by
 `SummaryItem` rows) and `Experience.summary` (superseded by
-`ExperienceSummaryItem` rows). The model docstrings direct **new code to query
+`ExperienceSummaryItem` rows). The role card's Summary box still writes
+`Experience.summary`, and saving changed, non-blank text also leaves it as an active, reviewed
+`ExperienceSummaryItem`, the row prompts and rendered résumés read
+([`blueprints/corpus/experiences.py:_save_role_summary`](../../../blueprints/corpus/experiences.py),
+item 59). The model docstrings direct **new code to query
 the item rows**; the legacy columns survive for code that reads them directly
 `[synthesis]`. The persistence diagram annotates `profile_text` as
 "legacy; SummaryItem variants are canonical post-v1.0"
@@ -155,7 +159,8 @@ rows are *included* in the synthesized résumé so a freshly-imported user can r
 the pipeline before reviewing (the docstring frames review as a UI concern, not a
 pipeline gate) — but for the newer LLM-proposed items the approve/deny gate is
 the grounding backstop (a `Skill` with `is_pending_review=1` never reaches the
-recommend set, per the [`Skill`](../../../db/models.py) docstring). The iteration-0
+recommend set, per the [`Skill`](../../../db/models.py) docstring). The context applies the
+same rule to skills: only `is_active=1, is_pending_review=0` rows reach `candidate.skills` and the résumé text (item 240). The iteration-0
 ID set is frozen by [`_select_corpus_snapshot`](../../../db/build_context.py) using
 the deterministic [`score_corpus_bullet`](../../../db/build_context.py) fit score
 (P1 hardening — no LLM), so the cached prompt prefix is reproducible across an

@@ -28,9 +28,11 @@ with your full name — type it and sartor derives a username automatically (you
 still edit the username by hand if you want a different one). A new username cannot be
 `example`, `testuser`, or `bundled` (letter case does not matter), and cannot be one
 that already exists for another profile; if either is true, a pop-up message says why,
-the form stays open, and no profile is created. A name is also refused if sartor still
-has data stored under it from a profile that was not fully removed; the pop-up message
-says what is left. Fill in your contact details and create the profile —
+the form stays open, and no profile is created. A name is also refused if sartor's data
+folder already has a folder or a file with that name, even an empty folder, or if records
+are left under it; the pop-up message says what is there. A profile that got a reserved name
+earlier, such as `Example`, is marked **(reserved name)** in the list and can still be
+opened. Fill in your contact details and create the profile —
 sartor sets up your own space and starts your first [[career-corpus]] when you import a
 résumé (see [[importing-your-experience]]).
 
@@ -55,7 +57,9 @@ profile.
 Deleting removes that person from this computer for good: their career corpus,
 applications, uploaded résumés, generated documents, and templates. Other people's
 profiles are not touched. There is no undo. Afterwards, the app returns to the user
-selector with nobody selected. Two things stay on your computer: the rows about that
+selector with nobody selected. If sartor can only delete part of a profile, the message
+says why (a file open in another program, or a database busy with other work) and what to do;
+the person stays in the list, so you can delete them again to finish. Two things stay on your computer: the rows about that
 person in sartor's log of AI calls, and any annotation fixture saved from one of their
 runs in the diagnostics console.
 

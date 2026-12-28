@@ -113,6 +113,11 @@ under the header, with no separator. Neither field is reordered
 ([`docs/dev/diagnosis/b1-education-render.md`, "The fix"](../../dev/diagnosis/b1-education-render.md#the-fix))
 `[synthesis]`.
 
+All four templates also print an entry's `score` on its own line when it has one (item 91),
+as the `.docx` writer does. Nothing in the app fills that field: the corpus has no column for
+it, and a GPA line typed under an education entry in the résumé text does not appear in any
+output ([`docs/dev/diagnosis/run-d1-correctness/gpa91.md`](../../dev/diagnosis/run-d1-correctness/gpa91.md)).
+
 ## Known edge cases
 
 **Institution-less entries.** When `institution` is absent, the emitted markdown

@@ -216,7 +216,12 @@ the single message source for both refusals a locked step can produce — the to
 [`_renderWizardRail`](../../../static/app.js) sets on the greyed rail button (which
 previously had its tooltip *removed*, leaving the lock unexplained). Step 5's reason
 names Compose specifically rather than inheriting the generic "Run ANALYZE first",
-because its lock is a flow requirement, not a missing analysis `[synthesis]`.
+because its lock is a flow requirement, not a missing analysis `[synthesis]`. When the
+server says the analysis found no active role (`composition_lock_reason` is `empty_corpus`,
+[`hardening.py:composition_lock_reason`](../../../hardening.py)), the reason names the Career
+corpus tab and a new analysis instead, because no save in Compose can unlock that run (item
+68). [`app.js:_compositionLockReason`](../../../static/app.js) holds the server's code and
+changes the text only, never what is locked.
 
 ## Step 3 — the Compose cards
 
@@ -302,8 +307,8 @@ panel visible at the moment the background volley *starts*, not when it finishes
 the step read as done while cards were still being torn down and rebuilt underneath.
 [`app.js:_holdComposingBusy`](../../../static/app.js) raises a visible wait state
 across that window, reusing the two idioms already in the file rather than inventing a
-third: `_setBusy` (the app-wide "don't navigate away" banner, text "Composing your
-tailored résumé") and the analyze/generate in-panel block (`#composePending`, on the
+third: `_setBusy` (the app-wide "keep this page open" banner, which blocks no input, text
+"Composing your tailored résumé") and the analyze/generate in-panel block (`#composePending`, on the
 same `.analysis-pending` shape as `#analysisPending` / `#generatePending`).
 
 The gate **reads** the two signals

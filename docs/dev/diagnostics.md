@@ -35,7 +35,7 @@ Two blueprints serve it:
 
 Page-wide pieces that belong to no single tab:
 
-- **The run lock** (`dashboard.html:2183-2230`, `window.sartorRunLock`).
+- **The run lock** (`dashboard.html`, `window.sartorRunLock`).
   - While a paid or CPU-heavy run is live, it disables the six run buttons in
     `LOCK_BTN_IDS`, shows `#runLockBanner` and warns before the page unloads.
   - It is the in-tab half; the server's single-flight slot above is the cross-tab half.
@@ -102,7 +102,7 @@ flowchart LR
 | Control | Route (`path:line` or `path:function`) | Paid? | Run lock? | `_DASH_HELP` key |
 |---|---|---|---|---|
 | Suite / Subset / grounding-signals fields | — (inputs to Run eval) | — | — | `dashSuiteField`, `dashSubsetField`, `dashGroundingSignals` |
-| Run eval | `POST /api/eval/run` (`blueprints/diagnostics.py:eval_run_stream`) | **PAID** (`confirm()` at `dashboard.html:2408`) | yes, token checked (`:2354`) | `dashEvalRun` |
+| Run eval | `POST /api/eval/run` (`blueprints/diagnostics.py:eval_run_stream`) | **PAID** (`confirm()` in the button's click handler) | yes, token checked (`window.sartorEval.run`) | `dashEvalRun` |
 | Tiles | rendered by `index()` over every eval result | no | no | `dashTileHealth`, `dashTilePassRate`, `dashTileScoreTrend`, `dashTileHeatmap`, `dashTileFailureModes`, `dashTilePareto`, `dashTileRecent` |
 
 Health against the baseline has three bands (`dashboard/routes.py:923-933`):
@@ -155,7 +155,7 @@ flowchart LR
 |---|---|---|---|---|
 | Constant picker / candidate editor | — (inputs) | — | — | `dashTuneConstant`, `dashTuneCandidate` |
 | Real-corpus seed (optional) | — (input) | — | — | `dashTuneSeed` |
-| Run A/B | `POST /api/tune/run` (`blueprints/diagnostics.py:tune_run_stream`) | **PAID**, two suites (`confirm()` at `dashboard.html:2491`) | yes, token checked (`:2494`) | `dashTuneRun` |
+| Run A/B | `POST /api/tune/run` (`blueprints/diagnostics.py:tune_run_stream`) | **PAID**, two suites (`confirm()` in the button's click handler) | yes, token checked (same handler) | `dashTuneRun` |
 | Tuning-loop and baseline tiles | rendered by `index()` | no | no | `dashTileTuningLoop`, `dashTileBaseline` |
 
 The candidate run stamps `prompt_version=candidate:<hash>`, so it never enters
@@ -198,15 +198,15 @@ flowchart TB
 
 | Control | Route (`path:line` or `path:function`) | Paid? | Run lock? | `_DASH_HELP` key |
 |---|---|---|---|---|
-| ① Bootstrap | `POST /api/annotation/bootstrap` (`blueprints/diagnostics.py:annotation_bootstrap_stream`) | **PAID**, no `confirm()` | yes, token checked (`dashboard.html:2902`) | `dashBootstrapRun`, `dashFixtureSlug` |
+| ① Bootstrap | `POST /api/annotation/bootstrap` (`blueprints/diagnostics.py:annotation_bootstrap_stream`) | **PAID**, no `confirm()` | yes, token checked (`dashboard.html:runBootstrap`) | `dashBootstrapRun`, `dashFixtureSlug` |
 | ① Export seed | `POST /api/annotation/seed/export` (`annotation_seed_export`) | no | no | — |
 | ② Fixture picker | `GET /api/annotation/fixtures` (`annotation_fixtures`), `GET /api/annotation/fixture/<user>/<slug>` (`annotation_load`) | no | no | `dashFixturePicker` |
 | ③ Verdict fields | — (in-browser; drafts auto-saved to `localStorage`) | — | — | `dashVerdicts`, `dashAnnFields` |
 | ③ Discard draft (shown when a draft was restored) | `GET /api/annotation/fixture/<user>/<slug>` (`annotation_load`), then drops the `localStorage` draft | no (`confirm()`) | no | — |
 | ③ Save | `POST /api/annotation/fixture/<user>/<slug>` (`annotation_save`) | no | no | — |
 | ③ Collate | `POST …/collate` (`annotation_collate`) | no | governed button | `dashCollate` |
-| ③ Score grounding | `POST …/score` (`annotation_score_grounding`) | no (CPU scorers; needs the `[eval-grounding]` extras) | yes, token checked (`dashboard.html:2979`) | `dashAnnScore` |
-| ③ Run this fixture (built after Collate) | `POST /api/eval/run` with `suite: "real"` | **PAID** (`confirm()` at `dashboard.html:2846`) | yes, via the shared runner | `dashCollateRun` |
+| ③ Score grounding | `POST …/score` (`annotation_score_grounding`) | no (CPU scorers; needs the `[eval-grounding]` extras) | yes, token checked (`dashboard.html:scoreGrounding`) | `dashAnnScore` |
+| ③ Run this fixture (built after Collate) | `POST /api/eval/run` with `suite: "real"` | **PAID** (`confirm()` in `dashboard.html:renderCollateResult`) | yes, via the shared runner | `dashCollateRun` |
 
 Save validates with the same fail-closed contract the CLI uses
 (`evals.annotation.validate_annotations`), so an incomplete doc is rejected rather than

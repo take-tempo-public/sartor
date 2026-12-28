@@ -222,3 +222,4 @@ Quoted from `docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`, which qu
   `docs/dev/RELEASE_CHECKLIST.md:718`, `:2626` and `:2636`, and `docs/dev/handoffs/chore-scrub-local-eval-paths.md:85`. A
   sixth is item 7's own record, `docs/dev/work/items/0007-px46-memory-consolidation.md:241`.
 - **Still open:** points 8, 9 and 12, and point 11's private file. Status unchanged.
+- **Point 13, now whole (unit `closeout`, 2026-12-28).** The unreleased CHANGELOG entry gives the true reason.

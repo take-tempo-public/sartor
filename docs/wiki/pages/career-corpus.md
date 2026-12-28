@@ -88,6 +88,12 @@ lost by accident `[synthesis]` (grounded in
 [`blueprints/corpus/career_assets.py`](../../../blueprints/corpus/career_assets.py),
 which soft-retires both entities the same way as everything else in your corpus).
 
+## A role's Summary
+The **Summary** box on a role card saves what you type as a role intro, ready to use, and it
+appears in the role's list of intros. No intro already in the list is reworded: new words add
+another one, and words the list already holds make that one ready to use ([`blueprints/corpus/experiences.py:_save_role_summary`](../../../blueprints/corpus/experiences.py)).
+A résumé shows a role intro only when you turn on **Add role intros** in Compose and choose one.
+
 ## How it's used
 When you tailor to a job (see [[tailoring-a-resume]]), sartor selects and orders
 the strongest bullets — plus your accepted skills, education, and certifications —
