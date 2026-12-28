@@ -197,6 +197,52 @@ _EDU_DOC = {
 }
 
 
+class TestEducationScoreRender:
+    """Item 91: every bundled persona renders `education[].score`, as the .docx writer does.
+
+    Classic alone did. The owner's pick is to show it in all four.
+    """
+
+    PERSONAS = ("classic", "spacious", "modern", "tech")
+
+    @staticmethod
+    def _render(persona, **extra):
+        from pathlib import Path
+
+        from pdf_render import render_html_string
+
+        bundled = Path(__file__).resolve().parents[1] / "personas" / "bundled"
+        entry = {**_EDU_DOC["education"][0], **extra}
+        return render_html_string(
+            {"basics": {"name": "Jane Doe"}, "education": [entry]},
+            html_template_path=bundled / f"{persona}.html",
+        )
+
+    @pytest.mark.parametrize("persona", PERSONAS)
+    def test_score_renders_once_after_the_degree(self, persona):
+        html = self._render(persona, score="GPA 3.9 / 4.0")
+        assert html.count("GPA 3.9 / 4.0") == 1
+        assert html.index("Bachelor of Science") < html.index("GPA 3.9 / 4.0")
+
+    @pytest.mark.parametrize("persona", PERSONAS)
+    @pytest.mark.parametrize("extra", [{}, {"score": ""}, {"score": None}])
+    def test_no_score_leaves_no_element(self, persona, extra):
+        html = self._render(persona, **extra)
+        assert 'class="score"' not in html
+        assert "None" not in html
+
+    def test_docx_download_shows_the_same_score(self, tmp_path):
+        """The download and the preview agree when the document carries a score."""
+        import docx
+
+        from generator import _write_docx_from_json_resume
+
+        entry = {**_EDU_DOC["education"][0], "score": "GPA 3.9 / 4.0"}
+        out = tmp_path / "edu.docx"
+        _write_docx_from_json_resume({"basics": {"name": "Jane Doe"}, "education": [entry]}, out)
+        assert [x.text for x in docx.Document(str(out)).paragraphs].count("GPA 3.9 / 4.0") == 1
+
+
 class TestEducationStudyTypeRender:
     """Every bundled persona renders BOTH `area` and `studyType`.
 

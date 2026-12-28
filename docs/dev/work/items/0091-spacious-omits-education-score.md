@@ -3,15 +3,19 @@ schema = 1
 id = 91
 kind = "item"
 title = "spacious.html does not render education[].score while classic.html does"
-status = "watching"
+status = "closed"
 decision_owner = "user"
-branches = ["fix/b1-education-render"]
+branches = ["fix/b1-education-render", "chore/run-d1-correctness"]
 refs = [
   "personas/bundled/spacious.html",
   "personas/bundled/classic.html",
   "docs/dev/blast-radius/b1-education-render.md",
 ]
-summary = "Inconsistent GPA rendering between two bundled personas; no record of whether Spacious omits it deliberately."
+summary = "All four bundled personas now render education[].score; nothing in the app fills that field yet."
+resolution = "Modern, Spacious and Tech render education[].score as Classic and the .docx writer do. Not covered: no code fills the field, so no user sees a score yet."
+verified_by = [
+  "tests/test_pdf_render.py::TestEducationScoreRender",
+]
 ```
 
 **Origin.** Observed by B1b's implementer while enumerating the education
@@ -37,3 +41,9 @@ Quoted from `docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`, which qu
 
 - `a1-91` (round 1, "The owner's picks, 2026-12-18"): "Show it in all four" (rec.).
 - **Run:** D1, per the revised run sequence ("The program as revised, 2026-12-18 (current)").
+
+### 2026-12-28 -- closed on `chore/run-d1-correctness` (run `d1-correctness`, unit `gpa91`)
+
+Still true when re-checked, and Modern and Tech omitted the score too. All three now render it when present. **Not covered:**
+nothing in the app fills `education[].score`, and a GPA line typed in the resume text reaches no output. The evidence:
+`docs/dev/diagnosis/run-d1-correctness/gpa91.md`.

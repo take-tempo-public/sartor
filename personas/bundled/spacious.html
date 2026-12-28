@@ -117,6 +117,7 @@
       <span class="dates">{{ date_range(ed.startDate, ed.endDate) }}</span>
       {% endif %}
     </header>
+    {% if ed.score %}<p class="score">{{ ed.score }}</p>{% endif %}
   </article>
   {% endfor %}
 </section>
