@@ -45,6 +45,7 @@ from analyzer import (
 from hardening import (
     ClarificationQuestion,
     ContextSet,
+    composition_lock_reason,
     compute_iteration_signals,
     context_transaction,
     save_context_set,
@@ -263,6 +264,8 @@ def _run_analysis_corpus_backed_streaming(
                     "template_path": "",
                     "application_id": application_id,
                     "application_run_id": application_run_id,
+                    # Item 68 — keep equal to the non-streaming answer below.
+                    "composition_lock_reason": composition_lock_reason(context_set),
                 },
             )
         except anthropic.APIConnectionError as exc:
@@ -411,6 +414,7 @@ def _run_analysis_corpus_backed(
                 "template_path": "",  # no file-backed template in DB mode; Phase C picks a persona
                 "application_id": application.id,
                 "application_run_id": application_run.id,
+                "composition_lock_reason": composition_lock_reason(context_set),
             }
         )
     finally:

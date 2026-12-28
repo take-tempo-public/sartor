@@ -685,6 +685,7 @@ function _resetRunState() {
   lastTemplatePath = '';
   _compositionFrozen = false;  // F-09: new run — no approved composition yet
   _compositionStale = false;
+  _compositionLockReason = null;
   _renderCompositionStaleState();
   _composeAnswersLoopback = false;
   // 4. Clear the Step-6 preview editor so no stale document lingers (it is a
@@ -1270,6 +1271,7 @@ async function runAnalysis() {
     _composeApplicationId = finalData.application_id ?? null;
     _compositionFrozen = false;  // F-09: fresh analysis — nothing frozen yet
     _compositionStale = false;
+    _compositionLockReason = finalData.composition_lock_reason ?? null;
     _renderCompositionStaleState();
     _renderAnalysis(finalData);
     show('panelAnalysis');
@@ -7276,6 +7278,7 @@ function resumeApplicationIntoWizard(detail) {
   // fix/frozen-composition-staleness — Compose changed since that approval (the
   // same server predicate the generate routes refuse on); Step 5 stays locked.
   _compositionStale = !!(rs && rs.composition_stale);
+  _compositionLockReason = (rs && rs.composition_lock_reason) ?? null;
   _renderCompositionStaleState();
   const personaSel = document.getElementById('personaSelect');
   if (personaSel && rs.persona_template_id != null) {
@@ -7767,6 +7770,12 @@ function _wizardLockReason(step) {
     return 'You changed your composition after approving it — click Save and '
       + 'continue in Compose (step 3) to approve the changes, then generate.';
   }
+  // Item 68 — the analysis ran with no active role, so no save in Compose can
+  // open Step 5; the way out is outside the rail.
+  if (step === 5 && lastContextPath && _compositionLockReason === 'empty_corpus') {
+    return 'This analysis found no active roles in your career corpus. Add or '
+      + 'restore a role in the Career corpus tab, then run ANALYZE again (step 1).';
+  }
   if (step === 5 && lastContextPath) {
     return 'Save your composition in Compose (step 3) first — Generate builds '
       + 'the documents from exactly what you approved there.';
@@ -7952,6 +7961,11 @@ let _compositionFrozen = false;
 // (409), and Compose + Template say the changes aren't approved yet. The next Save
 // and continue clears it.
 let _compositionStale = false;
+// Item 68 — why the composition isn't frozen, in the server's words
+// (hardening.composition_lock_reason): 'not_approved', 'empty_corpus', or null when
+// it is frozen or the server didn't say. Read only by _wizardLockReason, to name the
+// right way out; whether Step 5 is locked never depends on it.
+let _compositionLockReason = null;
 // Phase 4 — when a refinement loops the user back to Compose (corpus mode has no
 // résumé-body LLM to re-run), this holds their note so loadComposition can render
 // an explaining banner until dismissed. Null = no pending loop-back.
@@ -10218,6 +10232,10 @@ async function _postComposition(state) {
 // the rail lock, the notices and the generate routes' 409 can't disagree.
 function _applyCompositionState(body) {
   if (!body) return;
+  // Item 68 — an answer without the key (touch, the 409) leaves the last reason.
+  if ('composition_lock_reason' in body) {
+    _compositionLockReason = body.composition_lock_reason;
+  }
   let stale = null;
   if (typeof body.stale === 'boolean') stale = body.stale;
   else if (typeof body.composition_stale === 'boolean') stale = body.composition_stale;

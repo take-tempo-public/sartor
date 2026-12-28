@@ -3,14 +3,21 @@ schema = 1
 id = 68
 kind = "item"
 title = "The Step-5 lock reason names Compose only — wrong for an empty analyze-time `career_corpus`, where recovery is outside the rail"
-status = "watching"
+status = "closed"
 decision_owner = "user"
+branches = ["chore/run-d1-correctness"]
 refs = [
   "static/app.js",
   "hardening.py",
   "docs/dev/diagnosis/wizard-rail-frozen-composition-gate.md",
 ]
-summary = "One lock message covers two refusal causes; telling them apart needs the server to say WHY, a payload change."
+summary = "Step 5 has two lock causes; the server now says which one it is, and the page names the way out that works."
+resolution = "The answers the wizard reads carry composition_lock_reason; an analysis with no active role now sends the user to the Career corpus tab and a new analysis, not to Compose."
+verified_by = [
+  "tests/test_composition_lock_reason.py::test_detail_and_compose_answers_give_the_reason",
+  "tests/test_composition_lock_reason.py::test_both_analyze_routes_give_the_reason",
+  "tests/ux/regression/test_20260809_wizard_rail_frozen_gate.py::test_step5_lock_names_the_career_corpus_when_the_analysis_found_no_role",
+]
 ```
 
 **The message.** `_wizardLockReason(5)` says: *"Save your composition in Compose (step 3)
@@ -63,3 +70,10 @@ Quoted from `docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`, which qu
 
 - `a1-68` (round 1, "The owner's picks, 2026-12-18"): "Reason code from the server" (differs). The doc: "A payload change: consumers enumerated first (C-10), run D".
 - **Run:** D1 ("68 (consumer list first)"), per the revised run sequence ("The program as revised, 2026-12-18 (current)").
+
+### 2026-12-28 -- closed on `chore/run-d1-correctness` (run `d1-correctness`, unit `lock68`)
+
+Still true when re-checked. `hardening.composition_lock_reason` gives `empty_corpus` or `not_approved`, built on
+`frozen_composition_doc`, whose return is unchanged. Both analyze answers, the application detail and both `/composition`
+answers carry it. The consumer list, the choices and what was not seen:
+`docs/dev/diagnosis/run-d1-correctness/lock68.md`.

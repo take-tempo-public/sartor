@@ -66,7 +66,12 @@ from flask.typing import ResponseReturnValue
 from spectree import Response as OpenApiResponse
 
 from blueprints.corpus import _skill_to_dict, _tag_list
-from hardening import composition_is_stale, context_transaction, frozen_composition_doc
+from hardening import (
+    composition_is_stale,
+    composition_lock_reason,
+    context_transaction,
+    frozen_composition_doc,
+)
 from web_infra import (
     PathTraversalError,
     _error_detail_payload,
@@ -370,6 +375,8 @@ def _pre_generate_hydration(ctx_data: dict[str, Any]) -> dict[str, Any] | None:
         # fix/frozen-composition-staleness — frozen, but Compose has changed since.
         # The resumed wizard keeps Step 5 locked until Save and continue re-approves.
         "composition_stale": composition_is_stale(ctx_data),
+        # Item 68 — why there is no frozen composition, so the lock names the way out.
+        "composition_lock_reason": composition_lock_reason(ctx_data),
     }
     if ctx_data.get("clarifications") or ctx_data.get("clarification_questions"):
         hydration["clarification_questions"] = ctx_data.get("clarification_questions") or []
@@ -756,13 +763,18 @@ def _load_compose_context(context_path: str) -> dict[str, Any]:
     return ctx if isinstance(ctx, dict) else {}
 
 
-def _read_freeze_state(ctx: dict[str, Any]) -> tuple[bool, bool]:
-    """Return (has_frozen_composition, composition_stale) for a loaded context dict.
+def _read_freeze_state(ctx: dict[str, Any]) -> tuple[bool, bool, str | None]:
+    """Return (has_frozen_composition, composition_stale, composition_lock_reason).
 
     fix/frozen-composition-staleness: lets Compose show, on every load, whether the
-    approved résumé still matches what it shows. (False, False) for an empty context.
+    approved résumé still matches what it shows. (False, False, None) for an empty
+    context: a file that could not be read says nothing about the corpus (item 68).
     """
-    return frozen_composition_doc(ctx) is not None, composition_is_stale(ctx)
+    return (
+        frozen_composition_doc(ctx) is not None,
+        composition_is_stale(ctx),
+        composition_lock_reason(ctx) if ctx else None,
+    )
 
 
 def _read_composition_overrides(ctx: dict[str, Any]) -> tuple[set[int], set[int]]:
@@ -1086,7 +1098,7 @@ def get_application_composition(application_id: int) -> ResponseReturnValue:
             skill_order,
             skill_rec_ids,
         ) = _read_skill_composition(ctx)
-        has_frozen_composition, composition_stale = _read_freeze_state(ctx)
+        has_frozen_composition, composition_stale, lock_reason = _read_freeze_state(ctx)
 
         # PX-38: selectinload the three per-experience collections this loop
         # walks (bullets+tag_links, titles+tag_links, summary_items) so the
@@ -1418,6 +1430,7 @@ def get_application_composition(application_id: int) -> ResponseReturnValue:
                 # approved this composition, and whether Compose has changed since.
                 "has_frozen_composition": has_frozen_composition,
                 "composition_stale": composition_stale,
+                "composition_lock_reason": lock_reason,
                 "summary": {
                     "variants": summary_variants,
                     "recommended_id": rec_id,
@@ -1856,6 +1869,8 @@ def save_application_composition(application_id: int) -> ResponseReturnValue:
             # assemblable doc); `stale` is what lets the client re-lock Step 5 after a
             # post-freeze edit. Also in-lock, on the dict about to be written.
             stale = composition_is_stale(fresh)
+            # Item 68 — on every save too, and on the same dict.
+            lock_reason = composition_lock_reason(fresh)
         return jsonify(
             {
                 "application_id": application_id,
@@ -1876,6 +1891,7 @@ def save_application_composition(application_id: int) -> ResponseReturnValue:
                 "retired_gap_fill_keys": retired_gap_fill_in,
                 "frozen": frozen_assemblable,
                 "stale": stale,
+                "composition_lock_reason": lock_reason,
             }
         )
     finally:

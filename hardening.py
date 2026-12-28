@@ -2749,6 +2749,25 @@ def frozen_composition_doc(context_set: Mapping[str, Any]) -> dict[str, Any] | N
     return doc if has_content else None
 
 
+def composition_lock_reason(context_set: Mapping[str, Any]) -> str | None:
+    """Return why ``frozen_composition_doc`` answers None, or None when it does not.
+
+    Item 68. The wizard's Step 5 is locked for two causes with different ways out, and
+    the page cannot tell them apart from a yes/no answer:
+
+    - ``"empty_corpus"``: the analysis ran with no active role, so nothing saved in
+      Compose can unlock Step 5. The way out is the Career corpus tab and a new analysis.
+      This one wins when both hold, because it has to be fixed first.
+    - ``"not_approved"``: nothing usable has been approved in Compose yet.
+
+    A STALE composition is frozen, so it gives no reason here; ``composition_is_stale``
+    reports it.
+    """
+    if frozen_composition_doc(context_set) is not None:
+        return None
+    return "not_approved" if context_set.get("career_corpus") else "empty_corpus"
+
+
 #: The context keys a freeze depends on: the four top-level keys
 #: ``corpus_to_json_resume.build_json_resume_from_corpus`` reads (observed in
 #: docs/dev/diagnosis/frozen-composition-staleness.md O6; kept equal to the builder's

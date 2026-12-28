@@ -38,6 +38,7 @@ _SET_RUN_STATE = """() => {
   lastTemplatePath = 'resumes/one/template.docx';
   _compositionFrozen = true;
   _compositionStale = true;
+  _compositionLockReason = 'empty_corpus';
   _composeAnswersLoopback = true;
   _composeLoopbackNote = 'note about profile one';
   _composeRefinementProposal = { text: 'proposal for profile one' };
@@ -58,6 +59,7 @@ _READ_RUN_STATE = """() => ({
   lastTemplatePath,
   _compositionFrozen,
   _compositionStale,
+  _compositionLockReason,
   _composeAnswersLoopback,
   _composeLoopbackNote,
   _composeRefinementProposal,
@@ -80,6 +82,7 @@ _CLEAN = {
     "lastTemplatePath": "",
     "_compositionFrozen": False,
     "_compositionStale": False,
+    "_compositionLockReason": None,
     "_composeAnswersLoopback": False,
     "_composeLoopbackNote": None,
     "_composeRefinementProposal": None,
