@@ -1,0 +1,110 @@
+{
+  "schema": 1,
+  "run": "item5-fix",
+  "plan": "~/.claude/plans/reflective-wibbling-pie-of-19df8721-6de9-4b00-86fa-a17c1d1d8284.md",
+  "created": "2026-12-27T23:14:27Z",
+  "units": [
+    {
+      "id": "fix5",
+      "branch": "chore/run-item5-fix",
+      "title": "Item 5: the two faults and the 409",
+      "independent": true,
+      "after": [],
+      "status": "done",
+      "head": "3a8e27d6ee9445f7877fea13ba1c09854b3d4234",
+      "note": "",
+      "events": [
+        {
+          "ts": "2026-12-28T01:09:38Z",
+          "status": "active",
+          "note": "started by run_loop",
+          "head": null
+        },
+        {
+          "ts": "2026-12-28T01:45:17Z",
+          "status": "done",
+          "note": "",
+          "head": "3a8e27d6ee9445f7877fea13ba1c09854b3d4234"
+        }
+      ]
+    },
+    {
+      "id": "leftovers",
+      "branch": "chore/run-item5-fix",
+      "title": "Item 223's sighting; the loop's cap refusal",
+      "independent": true,
+      "after": [],
+      "status": "done",
+      "head": "8dcd0698912d80efd9dd992a33dd44165d1b53d7",
+      "note": "",
+      "events": [
+        {
+          "ts": "2026-12-28T01:45:31Z",
+          "status": "active",
+          "note": "started by run_loop",
+          "head": null
+        },
+        {
+          "ts": "2026-12-28T02:10:42Z",
+          "status": "done",
+          "note": "",
+          "head": "8dcd0698912d80efd9dd992a33dd44165d1b53d7"
+        }
+      ]
+    },
+    {
+      "id": "closeout",
+      "branch": "chore/run-item5-fix",
+      "title": "Changelog, wiki, record, handoff, gate, PR",
+      "independent": true,
+      "after": [],
+      "status": "green",
+      "head": "008cfc93d6529e25612aa30429c6b9d5edca696b",
+      "note": "ci-wait: GREEN (exit 0)",
+      "events": [
+        {
+          "ts": "2026-12-28T02:10:51Z",
+          "status": "active",
+          "note": "started by run_loop",
+          "head": null
+        },
+        {
+          "ts": "2026-12-28T02:52:51Z",
+          "status": "gated",
+          "note": "",
+          "head": "b4f54d3f68b11036776626b95be7c62cd84e9540"
+        },
+        {
+          "ts": "2026-12-28T02:53:01Z",
+          "status": "pushed",
+          "note": "",
+          "head": "008cfc93d6529e25612aa30429c6b9d5edca696b"
+        },
+        {
+          "ts": "2026-12-28T03:02:03Z",
+          "status": "green",
+          "note": "ci-wait: GREEN (exit 0)",
+          "head": "008cfc93d6529e25612aa30429c6b9d5edca696b"
+        }
+      ],
+      "pr": 308
+    }
+  ],
+  "card": {
+    "text": "leftovers: finished in 8dcd0698; the entry is docs/dev/diagnosis/run-item5-fix/leftovers.md. Fast gate on that commit: 2.81 GB free just before its start, 6342 passed, 17 skipped, 1 xfailed in 1280.31s (0:21:20), all steps passed. Nothing half-done. For closeout: (1) CHANGELOG line: run_loop.py exits 6 at the start, --dry-run too, when more units are pending than --max-units. Part 3's line on the loop's cap is settled. (2) Item 223 has the CI sighting, status unchanged. It was a TEARDOWN failure; the queue note, the memory note and the brief (line 79) say setup, so do not copy that word. No record-errata row: the first row fails a test until item 206's second check is built. (3) After the merge the owner can delete memory note project-item223-ci-sighting-to-record and its index line; first carry CodeQL alert 504 in the handoff (evals/field_vocabulary.py:70, likely a false alarm), it has no other home in the repo. (4) Wiki: docs/dev/unattended-runs.md changed and is wiki-relevant; I did not check the pages for it, only earlier passes in docs/wiki/log.md found none naming it. (5) fix5's card still stands.",
+    "by": "leftovers",
+    "ts": "2026-12-28T02:10:41Z"
+  },
+  "cards": [
+    {
+      "text": "fix5: item 5 is fixed and closed in 3a8e27d6; the entry is docs/dev/diagnosis/run-item5-fix/fix5.md. Fast gate on that commit: 3.45 GB free at the start, 6337 passed, 17 skipped, 1 xfailed, all steps passed (about 21 minutes). For leftovers: nothing half-done; you do not need my files. For closeout: (1) the wiki paragraph \"A known fault in this pin\" in diagnostics-console.md is now wrong; my entry's \"What changed\" and \"Widened\" say what the code does. (2) CHANGELOG is not written. (3) Found, not fixed, on no item yet: the page says \"Reload to discard\" a restored draft, but Reload only refreshes the fixture list (read in dashboard.html, not driven); file it or carry it. (4) robert-bootstrap stays not established, said on the item. (5) blueprints/diagnostics.py grew by about 125 lines, so line cites to it may have moved.",
+      "by": "fix5",
+      "ts": "2026-12-28T01:45:16Z"
+    },
+    {
+      "text": "leftovers: finished in 8dcd0698; the entry is docs/dev/diagnosis/run-item5-fix/leftovers.md. Fast gate on that commit: 2.81 GB free just before its start, 6342 passed, 17 skipped, 1 xfailed in 1280.31s (0:21:20), all steps passed. Nothing half-done. For closeout: (1) CHANGELOG line: run_loop.py exits 6 at the start, --dry-run too, when more units are pending than --max-units. Part 3's line on the loop's cap is settled. (2) Item 223 has the CI sighting, status unchanged. It was a TEARDOWN failure; the queue note, the memory note and the brief (line 79) say setup, so do not copy that word. No record-errata row: the first row fails a test until item 206's second check is built. (3) After the merge the owner can delete memory note project-item223-ci-sighting-to-record and its index line; first carry CodeQL alert 504 in the handoff (evals/field_vocabulary.py:70, likely a false alarm), it has no other home in the repo. (4) Wiki: docs/dev/unattended-runs.md changed and is wiki-relevant; I did not check the pages for it, only earlier passes in docs/wiki/log.md found none naming it. (5) fix5's card still stands.",
+      "by": "leftovers",
+      "ts": "2026-12-28T02:10:41Z"
+    }
+  ]
+}
