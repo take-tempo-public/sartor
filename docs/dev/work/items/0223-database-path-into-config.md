@@ -61,3 +61,26 @@ made the connect, so nothing here proves it.
 
 **So "no failure today" above no longer holds.** For run E: record the thread and the stack at the refused connect first, then
 decide. The status is the owner's and is unchanged.
+
+### 2026-12-27 -- second sighting, the first in CI (run `item5-fix`, unit `leftovers`)
+
+**Observed.** Pull request #306 (run `b-evalprep`, head `b2ecbdf7`): `python -m scripts.ci_wait 306` ended with exit 3, all
+seven required checks passed and one test retried. CI run 52175206361, job 161339450194 ("UX / a11y / PDF (Playwright,
+py3.12)"). Quoted from the job's log, read with `gh run view` on 2026-12-27, timestamps cut:
+
+```text
+tests/ux/regression/test_20260611_wizard_flow_polish.py::test_iterate_clarify_questions_scroll_into_view PASSED [ 17%]
+[ux] RERUN — this attempt FAILED: tests/ux/regression/test_20260611_wizard_flow_polish.py::test_iterate_clarify_questions_scroll_into_view
+tests/conftest.py:445: in _default_db_path
+    _fail_if_real_db_opened(_REAL_DB_OPENS)
+E   Failed: this test tried to open the checkout's own database 1 time(s) (/home/runner/work/sartor/sartor/db/resume.sqlite); the connect was refused (item 219)
+```
+
+The first attempt's body passed and its teardown failed: `tests/conftest.py:445` is the end of `_default_db_path`, after
+its `yield`. The retry passed. The job ended `225 passed, 1 skipped, 6314 deselected, 1 xfailed, 1 rerun`. The queue note
+of run `b-evalprep` and this run's brief say "at setup"; the log's only "setup" is the heading of the captured
+stderr it prints under the failure.
+
+**The same shape as 2026-12-25:** a browser test whose body passed, one refused connect, failed at teardown. A different
+test, and Linux this time, so it is not one test and not only this machine. The log does not say who made the connect,
+so the inference above is still not shown. The status is the owner's and is unchanged.

@@ -25,8 +25,8 @@ stops printing it), or the unit cap was reached with a unit still able to start;
 says nothing may start (a stop, or a park every remaining unit depends on), the run left
 active so the next session sees it; 4 a unit's session failed (non-zero exit or timeout); 5 a
 unit ended without a final status (still active, or pushed with no CI verdict); 6 the preflight
-refused the next unit, which is left ``pending`` and was never launched; 2 a usage or setup
-error.
+refused the next unit, which is left ``pending`` and was never launched, or the run was refused
+at the start because more units wait than ``--max-units`` allows; 2 a usage or setup error.
 
 **The preflight** (``preflight``) runs before each unit is launched, so a unit never starts
 under an approval it cannot edit with. Run loop-2026-12-18's first attempt stopped 1.1 minutes
@@ -37,6 +37,11 @@ beyond ``main``, no live approval, and a stamp the gate would not honour for thi
 last two use ``scripts/enforcement/plan_gate.py``'s own state and ``_should_archive``, so the
 check and the gate read the same thing. Stated limit (C-0): it reads the approval when a unit
 starts; ``main`` moving while a unit runs is caught only at the next unit.
+
+**The cap is checked at the start** (``over_cap``), and in ``--dry-run``. Run b-evalprep had 13
+units against the default cap of 12: the loop stopped before the close-out unit with exit 0, and
+nothing had said so when the run was set up. The count is every ``pending`` unit, including one
+held back by a park.
 
 **Permissions are passed, not inherited.** Each unit runs with ``--permission-mode auto`` and
 ``--permission-prompts none`` (``build_argv``). Relying on the clone's settings failed in the
@@ -142,6 +147,18 @@ def preflight(repo: Path, branch: str, env: Mapping[str, str]) -> str | None:
 
 #: The owner's pick for unattended units (2026-12-15); see ``build_argv``.
 PERMISSION_MODE = "auto"
+
+
+def over_cap(queue: Mapping[str, Any], max_units: int) -> str | None:
+    """Why this run may not start under ``max_units``, or None: the cap would end the loop with
+    units still waiting."""
+    waiting = sum(1 for row in queue["units"] if row["status"] == "pending")
+    if waiting <= max_units:
+        return None
+    return (
+        f"{waiting} units are waiting and --max-units is {max_units}, so the loop would stop "
+        f"before the last {waiting - max_units}; pass --max-units {waiting}"
+    )
 
 
 def build_argv(claude: str, run: str, unit: str, model: str) -> list[str]:
@@ -291,7 +308,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         if not run:
             print("run_loop: no --run and no active run", file=sys.stderr)
             return 2
-        rq.load(root, run)  # fail at start, not mid-run, on a missing or corrupt queue
+        queue = rq.load(root, run)  # fail at start, not mid-run, on a missing or corrupt queue
     except rq.QueueError as exc:
         print(f"run_loop: {exc}", file=sys.stderr)
         return 2
@@ -300,11 +317,16 @@ def main(argv: Sequence[str] | None = None) -> int:
         print("run_loop: 'claude' is not on PATH", file=sys.stderr)
         return 2
 
+    capped = over_cap(queue, args.max_units)
+    if capped is not None:
+        print(f"preflight: REFUSED: {capped}")
+        return 6
+
     def check(branch: str) -> str | None:
         return preflight(repo, branch, os.environ)
 
     if args.dry_run:
-        picked, reason = rq.next_unit(rq.load(root, run))
+        picked, reason = rq.next_unit(queue)
         if picked is None:
             print(f"nothing to run: {reason}")
             return 0
