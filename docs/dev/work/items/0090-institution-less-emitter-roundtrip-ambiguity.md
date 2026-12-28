@@ -5,7 +5,7 @@ kind = "item"
 title = "Institution-less/name-less markdown emitter ambiguity misroutes fields on round-trip (work, education, projects alike)"
 status = "watching"
 decision_owner = "agent"
-branches = ["fix/b1-education-render"]
+branches = ["fix/b1-education-render", "chore/run-d1-correctness"]
 refs = [
   "json_resume.py",
   "docs/dev/diagnosis/b1-education-render.md",
@@ -72,3 +72,10 @@ Quoted from `docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`, which qu
 - `a1-b-defer` (round 1, "The owner's picks, 2026-12-18"): "Pull some in (note which)". Note: "need to review these to know which". Each deferred item became its own card in round 2. This item is on the card's list ("Deferred until alpha feedback").
 - Its round 2 card (round 2, "Round 2 picks, 2026-12-18", "Deferred, one by one"): "Pull in before the alpha".
 - **Run:** D1 ("90's import check"), per the revised run sequence ("The program as revised, 2026-12-18 (current)").
+
+### 2026-12-28 -- the import check built on `chore/run-d1-correctness` (run `d1-correctness`, unit `tests`); stays open for the grammar
+
+`evals/seed_import.py:validate_seed` refuses a seed whose role has no company or whose education entry has no
+institution (missing, null, not text, or blank), before a row is written, and names each such entry by position and id.
+Tests: `tests/test_seed_import.py::TestEntryNames`. This closes the seed as a way in. The emitter and
+`_split_h3_header` are unchanged, so a document that reaches the emitter another way still misreads.

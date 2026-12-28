@@ -15,4 +15,4 @@ After the run completes:
 4. If the runner printed "Not evaluated" (it then exits 5 when every grading passed), list those kinds: the run says nothing about them.
 5. Do NOT make code changes based on the eval results. Surface the data and let the human (or `prompt-archaeologist` subagent) decide what to fix.
 
-If the user passed `--suite real` and `evals/fixtures/real/` is empty (only contains `.gitkeep`), report that and exit — there's nothing to grade.
+If `--suite real` stops because it has no fixture it can run, report its message, which names what is missing and the guide, and exit — there's nothing to grade.

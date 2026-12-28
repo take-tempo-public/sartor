@@ -1420,6 +1420,87 @@ class TestZeroResultGuard:
         assert rc == 1
 
 
+class TestRealSuiteWithoutAFixture:
+    """Item 16: the repo ships no real fixture, on purpose. `--suite real` with none that can run
+    said nothing useful: an empty folder passed (exit 0), and a folder holding only a seed failed
+    after asking for an API key, with a message that named no missing file."""
+
+    @pytest.fixture
+    def real_dir(self, tmp_path, monkeypatch) -> Path:
+        import evals.runner as runner
+
+        def _no_client():
+            raise AssertionError("a client was asked for")
+
+        monkeypatch.setattr(runner, "FIXTURES_DIR", tmp_path)
+        monkeypatch.setattr(runner, "_get_client", _no_client)
+        real = tmp_path / "real"
+        real.mkdir()
+        return real
+
+    @staticmethod
+    def _refusal(tmp_path: Path, **kwargs) -> str:
+        from evals.runner import run_suite
+
+        with pytest.raises(ValueError) as err:
+            run_suite(suite="real", subset="smoke", out_dir=tmp_path / "out", **kwargs)
+        assert not (tmp_path / "out").exists()
+        return str(err.value)
+
+    def test_an_empty_folder_says_what_a_fixture_needs_and_where_the_guide_is(
+        self, real_dir: Path, tmp_path: Path
+    ) -> None:
+        said = self._refusal(tmp_path)
+        for needed in ("jd.txt", "expected.json", "resume.md", "Nothing was spent"):
+            assert needed in said
+        guide = "docs/dev/real-fixtures.md"
+        assert guide in said
+        assert (Path(__file__).resolve().parents[1] / guide).is_file()
+
+    def test_a_folder_that_cannot_run_is_named_with_what_it_lacks(
+        self, real_dir: Path, tmp_path: Path
+    ) -> None:
+        (real_dir / "alex").mkdir()
+        (real_dir / "alex" / "seed.json").write_text("{}", encoding="utf-8")
+        (real_dir / "sam").mkdir()
+        (real_dir / "sam" / "jd.txt").write_text("A job.", encoding="utf-8")
+        (real_dir / "sam" / "resume.md").write_text("# Sam", encoding="utf-8")
+        (real_dir / "sam" / "expected.json").write_text("{not json", encoding="utf-8")
+        said = self._refusal(tmp_path)
+        assert "alex: no jd.txt, no expected.json, no resume file" in said
+        assert "sam: expected.json cannot be read as JSON" in said
+
+    def test_with_a_seed_no_resume_file_is_asked_for(self, real_dir: Path, tmp_path: Path) -> None:
+        (real_dir / "alex").mkdir()
+        (real_dir / "alex" / "expected.json").write_text("{}", encoding="utf-8")
+        said = self._refusal(tmp_path, seed_data={"seed_schema_version": 1})
+        assert "alex: no jd.txt" in said
+        assert "no resume file" not in said
+
+    def test_the_command_line_ends_with_exit_1_and_the_message(
+        self, real_dir: Path, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        import evals.runner as runner
+
+        assert runner.main(["--suite", "real"]) == 1
+        assert "docs/dev/real-fixtures.md" in caplog.text
+
+    def test_one_usable_fixture_beside_an_unusable_one_still_runs(
+        self, real_dir: Path, tmp_path: Path
+    ) -> None:
+        from evals.runner import run_suite
+
+        (real_dir / "alex").mkdir()
+        good = real_dir / "sam"
+        good.mkdir()
+        (good / "jd.txt").write_text("A job.", encoding="utf-8")
+        (good / "resume.md").write_text("# Sam", encoding="utf-8")
+        (good / "expected.json").write_text("{}", encoding="utf-8")
+        # Past the check: the next thing the run needs is a client.
+        with pytest.raises(AssertionError, match="a client was asked for"):
+            run_suite(suite="real", subset="smoke", out_dir=tmp_path / "out")
+
+
 class TestJdLabelOnRecords:
     """F-14: every eval-result record carries jd_label, computed once per
     fixture in _load_fixture and reused — never re-derived per rubric. The

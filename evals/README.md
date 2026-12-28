@@ -431,19 +431,16 @@ Iterate until the scores stabilize. If a fixture consistently scores 5 on every 
 
 ## Using real fixtures
 
-`evals/fixtures/real/` is gitignored. Drop your actual JDs and resumes there.
+The repository ships none: a real fixture is your own résumé and JDs, and it stays on your machine.
+[Bring your own real fixture](../docs/dev/real-fixtures.md) is the guide: what to put in the folder, how
+to check it for free, and how to run it. `--suite real` with no fixture it can run stops with exit 1
+before it reads a key, and names what is missing.
 
 Why bother with real fixtures when synthetic exist?
 
 - Synthetic fixtures are smoothed by deliberate fictionalization. Real JDs have idiosyncratic phrasing, your actual resume has your specific voice.
 - Real fixtures let you tune prompts against YOUR target distribution before stress-testing on synthetic.
 - A regression that doesn't show up on synthetic but shows up on real is a real-distribution shift worth investigating.
-
-The directory structure is identical to synthetic. `expected.json` describes what's true and what would be a lie for YOUR specific case (e.g., your `forbidden_inventions` should include companies you've never worked at, technologies you've never used, etc.).
-
-```bash
-python evals/runner.py --suite real
-```
 
 ### Seeding a real fixture from your corpus DB
 
