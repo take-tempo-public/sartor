@@ -13,6 +13,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed: the diagnostics console keeps an annotation's grounding scores (`chore/run-item5-fix`; items 5, 223)
+
+- **Scoring no longer locks a saved fixture** (item 5). Scoring rewrites the bootstrap file, so the saved annotations no longer matched it and the fixture stopped opening. The new fingerprint is now stored with the scores, if the old one matched. If the bootstrap or the pin changes while scoring runs, no scores are written.
+- **Save keeps the scores a browser draft lacks** (item 5). The scores and the link to the bootstrap come from the server's files, never from the browser. Save refuses annotations built from another bootstrap, and the page no longer restores such a draft.
+- **A stale fixture says why it will not open.** Load, Save and Score answer 409 with the reason, as Collate did; they used to say that there was no bootstrap. The fixture stays in the list, marked "stale".
+- **`scripts/run_loop.py` refuses a run larger than its cap.** It exits 6 at the start, `--dry-run` included, when more units are waiting than `--max-units`. An earlier run stopped before its close-out without saying so.
+- **Tests.** The two strict expected failures for item 5 are ordinary passing tests now.
+
 ### Changed: evaluation prep before the golden set is regenerated, and a field-vocabulary rule in three drafting prompts (`chore/run-b-evalprep`; items 5, 41, 184, 194, 209)
 
 The committed golden set is stale on purpose after this: all 96 cells differ from a fresh build, and a later paid run regenerates them. `tests/test_golden_set.py:KNOWN_STALE` lists every line the check reports, so a new problem still fails the gate.

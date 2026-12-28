@@ -3,10 +3,17 @@ schema = 1
 id = 5
 kind = "item"
 title = "Grounding-score persistence gap blocks calibrated L1/L2 metric layers"
-status = "open"
+status = "closed"
 decision_owner = "agent"
-refs = ["docs/dev/RELEASE_CHECKLIST.md:1458-1497", "blueprints/diagnostics.py:254", "docs/dev/diagnosis/run-b-evalprep/repro5.md", "evals/README.md"]
-summary = "Reproduced: Save then Score locks the fixture; a restored draft saves null scores. Next: the fix."
+branches = ["chore/run-item5-fix"]
+refs = ["docs/dev/RELEASE_CHECKLIST.md:1458-1497", "blueprints/diagnostics.py:254", "docs/dev/diagnosis/run-b-evalprep/repro5.md", "docs/dev/diagnosis/run-item5-fix/fix5.md", "evals/README.md"]
+summary = "Fixed: scoring no longer locks a saved fixture, and Save keeps the scores a browser draft lacks."
+resolution = "Scoring stores the bootstrap's new fingerprint when the old one matched. Save takes the scores and the pin from the server's files and refuses annotations of another bootstrap. A stale pin answers 409 with the reason."
+verified_by = [
+  "tests/test_annotation_routes.py::TestScoreGrounding::test_fixture_still_loads_after_save_then_score",
+  "tests/ux/regression/test_20261226_grounding_score_persistence.py::test_scores_survive_a_save_after_unsaved_edits",
+  "tests/test_annotation_routes.py::TestGroundingScorePersistence",
+]
 ```
 
 This is a single bug found twice, three weeks apart — a direct, concrete
@@ -75,3 +82,12 @@ code (`3848f792`, 2026-07-11) is newer than the first sighting (2026-07-09), so 
 
 Status moved from `blocked` to `open`: the old `blocked_on` text described the fault, not something being waited for. By
 the owner's scope answer above ("fix only if it still fails"), the fix is now in scope; no fix was made in this unit.
+
+### 2026-12-27 -- fixed and closed (run `item5-fix`, unit `fix5`)
+
+Both faults are fixed, and the two expected-failure markers are gone. What changed, what was widened and what was not
+seen: [`run-item5-fix/fix5.md`](../../diagnosis/run-item5-fix/fix5.md). Item 13's guard still refuses a stale pin.
+
+**Still not established:** what happened to `robert-bootstrap` itself. That fixture is not in this clone, and neither
+fault explains the first sighting (2026-07-09), because the code behind both is newer. The closure rests on the two
+faults reproduced on 2026-12-26, not on that fixture.

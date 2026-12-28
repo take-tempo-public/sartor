@@ -94,7 +94,9 @@ unit, and each one reads the run's state from files, does one unit, records it, 
   `logs/runs/<run>/`, and stops when the queue says nothing may start, when a session fails or
   times out, or when a unit ends without a status. Before each unit it runs a preflight on the
   plan approval and refuses (exit 6) a unit that could not edit under it (see "One approval
-  covers one line of branches"). Its exit codes are in its docstring.
+  covers one line of branches"). It also refuses to start (exit 6, nothing launched, `--dry-run`
+  included) when more units are waiting than `--max-units` allows (default 12). Its exit codes
+  are in its docstring.
 - **What a unit does** is [`run-unit-orientation.md`](run-unit-orientation.md), the same for
   every unit. Each unit starts with the queue's view in its session-start block.
 - **The sitting is the same,** plus the unit list: one unit per branch, or per phase of a branch

@@ -2594,10 +2594,21 @@
   // state.doc was in-memory only, so a validation-fail reload (or an
   // accidental tab close) at e.g. 49/50 lost labor a paid bootstrap produced.
   // Debounced-save every edit to a per-(candidate, slug) localStorage key;
-  // restore it on load (structural-shape guard: same bullet/skill counts, so a
-  // stale draft from a DIFFERENT bootstrap of the same slug can't clobber the
-  // freshly-loaded template); clear it once a Save actually succeeds.
+  // restore it on load (content guard, _bootstrapIdentity: a stale draft from a
+  // DIFFERENT bootstrap of the same slug can't clobber the freshly-loaded
+  // template); clear it once a Save actually succeeds.
   var DRAFT_PREFIX = 'sartor_ann_draft:';
+  // The two below mirror _SCORE_FIELDS and _bootstrap_identity in
+  // blueprints/diagnostics.py, whose Save refuses a doc of another bootstrap.
+  var SCORE_FIELDS = ['nli_entailment_score', 'nli_contradiction_flag', 'minicheck_grounding_score'];
+  function _bootstrapIdentity(doc) {
+    function rows(list, fields) {
+      return (Array.isArray(list) ? list : []).map(function (it) { return fields.map(function (k) { return it[k]; }); });
+    }
+    var cluster = ['cluster_index', 'representative', 'jd_files'];
+    return JSON.stringify([rows(doc.bullets, cluster), rows(doc.skills, cluster),
+      rows(doc.clarification_ratings, ['jd_file', 'question_id', 'question_text'])]);
+  }
   function _draftKey() {
     return (state.candidate && state.slug) ? DRAFT_PREFIX + state.candidate + ':' + state.slug : null;
   }
@@ -2670,7 +2681,7 @@
       list.forEach(function (f) {
         var o = el('option'); o.value = f.slug; o.dataset.candidate = f.candidate_username || '';
         var label = jdLabelsSummary(f.jd_labels);
-        o.textContent = f.slug + ' (' + f.bullet_clusters + 'b / ' + f.skill_clusters + 's' + (f.has_annotations ? ' · annotated' : '') + ')' + (label ? ' — ' + label : '');
+        o.textContent = f.slug + ' (' + f.bullet_clusters + 'b / ' + f.skill_clusters + 's' + (f.has_annotations ? ' · annotated' : '') + (f.stale ? ' · stale' : '') + ')' + (label ? ' — ' + label : '');
         sel.appendChild(o);
       });
       $('fixtureEmpty').hidden = list.length > 0;
@@ -2688,17 +2699,18 @@
     window.sartorEval.setBtnPending($('fixtureSelect'));
     fetch(API + '/fixture/' + encodeURIComponent(candidate) + '/' + encodeURIComponent(slug)).then(jsonRes).then(function (res) {
       window.sartorEval.clearBtnPending($('fixtureSelect'));
-      if (!res.ok) { setStatus((res.d && res.d.error) || 'Load failed', true); $('annEditor').hidden = true; return; }
+      if (!res.ok) { setStatus((res.d && res.d.error) || 'Load failed', true); showError(res.d && res.d.detail); $('annEditor').hidden = true; return; }
       state.slug = slug; state.candidate = candidate; state.doc = res.d.annotations; state.vocab = res.d.vocab || state.vocab;
       // #9: restore an unsaved draft if one exists for this (candidate, slug) —
-      // shape-guarded (same bullet/skill counts) so a stale draft from a
-      // different bootstrap of the same slug can't silently clobber a fresh
-      // template/annotations.json.
+      // guarded on content, so a stale draft from a different bootstrap of the
+      // same slug can't silently clobber a fresh template/annotations.json
+      // (Save would refuse it anyway).
       var draft = _loadDraft();
-      var draftUsable = draft && Array.isArray(draft.bullets) && Array.isArray(draft.skills)
-        && draft.bullets.length === state.doc.bullets.length
-        && draft.skills.length === state.doc.skills.length;
-      if (draftUsable) {
+      if (draft && _bootstrapIdentity(draft) === _bootstrapIdentity(state.doc)) {
+        // Item 5: a draft taken before scoring has no scores; show the server's.
+        draft.bullets.forEach(function (it, i) {
+          SCORE_FIELDS.forEach(function (k) { it[k] = state.doc.bullets[i][k]; });
+        });
         state.doc = draft;
         renderEditor();
         setStatus('Restored an unsaved draft from this browser — Save to persist it, or Reload to discard it.');

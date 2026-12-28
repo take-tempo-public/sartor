@@ -4244,3 +4244,21 @@ unfixed certification-requirement defect (item 194).
 
 **Coverage ledger:** one record, `--tip 158b3f2f`: the ten files behind the edits as edited, the other three verified-no-edit. **Checkpoint:** not advanced (scoped pass).
 
+## 2026-12-27 — scoped close-out pass, `chore/run-item5-fix` (one page edited)
+
+**Mode:** scoped, the branch's own diff `1c912829` to `3ad0e2e8`. **Wiki-relevant paths** (`is_wiki_relevant()` over the diff, 5 files): `blueprints/diagnostics.py`, `dashboard/templates/dashboard.html`, `docs/dev/diagnostics.md`, `docs/dev/unattended-runs.md`, `evals/README.md`.
+
+**Edited** (by the orchestrator, no scribe):
+- `pages/diagnostics-console.md`: "A known fault in this pin" is gone, because item 5 is fixed. In its place: who owns the scores and the pin, and what Save and Score refuse. The 409 now covers Load, Save, Score and Collate, and a stale fixture stays in the list.
+
+**Verified no-edit** (a grep of `docs/wiki/pages/` for each file's name and subject, not a full read of every page):
+- `docs/dev/diagnostics.md`: one page links to it as the per-tab reference; it quotes nothing from it.
+- `docs/dev/unattended-runs.md`: no page names it, or `run_loop.py`.
+- `evals/README.md`: pages cite other parts of it than the lines that changed. `eval-harness.md`'s section on the annotation pin still holds.
+
+**Catches, kept apart:**
+- **Cite check** (`wiki_cites --base HEAD --strict-removed`): "OK (0 violation(s), 0 removed cite(s) listed)".
+- **Auditor** (Sonnet `wiki-grounding-auditor`, fresh context, the edited section): 16 SUPPORTED / 0 DRIFTED / 0 UNSUPPORTED.
+- **Review** (orchestrator): nothing to correct.
+
+**Coverage ledger:** one record, `--tip 3ad0e2e8`: two files behind the edit as edited, the other three verified-no-edit. **Checkpoint:** not advanced (scoped pass).

@@ -72,7 +72,7 @@ flowchart LR
   rd --> log
 ```
 
-| Control | Route (`path:line`) | Paid? | Run lock? | `_DASH_HELP` key |
+| Control | Route (`path:line` or `path:function`) | Paid? | Run lock? | `_DASH_HELP` key |
 |---|---|---|---|---|
 | Since / user / model filter form | `GET /_dashboard/` (`dashboard/routes.py:1026`) | no | no | `dashFilters` |
 | Cost, calls, errors, trace, latency tiles | rendered by `index()` | no | no | `dashTileCost`, `dashTileCalls`, `dashTileErrors`, `dashTileTrace`, `dashTileLatency`, `dashPercentiles` |
@@ -92,17 +92,17 @@ Rubric grades (0–5) for generated résumés. Help key: `dashQuality`.
 
 ```mermaid
 flowchart LR
-  btn["Run eval<br/>(suite · subset · grounding signals)"] -->|"confirm(), then POST (SSE)"| er["/api/eval/run<br/>diagnostics.py:1038"]
+  btn["Run eval<br/>(suite · subset · grounding signals)"] -->|"confirm(), then POST (SSE)"| er["/api/eval/run<br/>diagnostics.py:eval_run_stream"]
   er -->|"worker thread: run_suite — PAID"| res[("evals/results/&lt;timestamp&gt;.jsonl")]
   res --> idx["dashboard_bp index()"]
   base[("evals/results/baseline_v1.json")] --> idx
   idx --> tiles["Health · Pass rate · Score trend ·<br/>Heatmap · Failure modes · Pareto · Recent"]
 ```
 
-| Control | Route (`path:line`) | Paid? | Run lock? | `_DASH_HELP` key |
+| Control | Route (`path:line` or `path:function`) | Paid? | Run lock? | `_DASH_HELP` key |
 |---|---|---|---|---|
 | Suite / Subset / grounding-signals fields | — (inputs to Run eval) | — | — | `dashSuiteField`, `dashSubsetField`, `dashGroundingSignals` |
-| Run eval | `POST /api/eval/run` (`blueprints/diagnostics.py:1038`) | **PAID** (`confirm()` at `dashboard.html:2408`) | yes, token checked (`:2354`) | `dashEvalRun` |
+| Run eval | `POST /api/eval/run` (`blueprints/diagnostics.py:eval_run_stream`) | **PAID** (`confirm()` at `dashboard.html:2408`) | yes, token checked (`:2354`) | `dashEvalRun` |
 | Tiles | rendered by `index()` over every eval result | no | no | `dashTileHealth`, `dashTilePassRate`, `dashTileScoreTrend`, `dashTileHeatmap`, `dashTileFailureModes`, `dashTilePareto`, `dashTileRecent` |
 
 Health against the baseline has three bands (`dashboard/routes.py:923-933`):
@@ -127,7 +127,7 @@ flowchart LR
   idx --> tiles["Grounded score · Flagged specifics"]
 ```
 
-| Control | Route (`path:line`) | Paid? | Run lock? | `_DASH_HELP` key |
+| Control | Route (`path:line` or `path:function`) | Paid? | Run lock? | `_DASH_HELP` key |
 |---|---|---|---|---|
 | Grounded-score and flagged-specifics tiles | rendered by `index()` (`dashboard/routes.py:1050-1051`) | no | no | `dashTileGroundedScore`, `dashTileFlagged` |
 
@@ -145,17 +145,17 @@ primitive. Help key: `dashTuning`.
 ```mermaid
 flowchart LR
   pick["Pick a persona constant<br/>(analyzer._BASE_SYSTEM_PROMPTS)"] --> edit["Edit candidate text"]
-  edit -->|"confirm(), then POST (SSE)"| tr["/api/tune/run<br/>diagnostics.py:1205"]
+  edit -->|"confirm(), then POST (SSE)"| tr["/api/tune/run<br/>diagnostics.py:tune_run_stream"]
   tr -->|"run_suite — baseline — PAID"| res[("evals/results/*.jsonl")]
   tr -->|"run_suite — candidate:&lt;hash&gt; — PAID"| res
   tr -->|"evals.tune deltas (no model call)"| delta["Per fixture × rubric delta"]
 ```
 
-| Control | Route (`path:line`) | Paid? | Run lock? | `_DASH_HELP` key |
+| Control | Route (`path:line` or `path:function`) | Paid? | Run lock? | `_DASH_HELP` key |
 |---|---|---|---|---|
 | Constant picker / candidate editor | — (inputs) | — | — | `dashTuneConstant`, `dashTuneCandidate` |
 | Real-corpus seed (optional) | — (input) | — | — | `dashTuneSeed` |
-| Run A/B | `POST /api/tune/run` (`blueprints/diagnostics.py:1205`) | **PAID**, two suites (`confirm()` at `dashboard.html:2491`) | yes, token checked (`:2494`) | `dashTuneRun` |
+| Run A/B | `POST /api/tune/run` (`blueprints/diagnostics.py:tune_run_stream`) | **PAID**, two suites (`confirm()` at `dashboard.html:2491`) | yes, token checked (`:2494`) | `dashTuneRun` |
 | Tuning-loop and baseline tiles | rendered by `index()` | no | no | `dashTileTuningLoop`, `dashTileBaseline` |
 
 The candidate run stamps `prompt_version=candidate:<hash>`, so it never enters
@@ -174,17 +174,17 @@ Read-write, localhost-only. Help key: `dashAnnotate`. Everything it writes lands
 ```mermaid
 flowchart TB
   subgraph s1["① Produce"]
-    bs["Bootstrap: paste JDs"] -->|"POST (SSE) — PAID, ~70 s/JD"| bsr["/api/annotation/bootstrap<br/>diagnostics.py:797"]
-    ex["Export seed"] -->|POST, free| exr["/api/annotation/seed/export<br/>diagnostics.py:723"]
+    bs["Bootstrap: paste JDs"] -->|"POST (SSE) — PAID, ~70 s/JD"| bsr["/api/annotation/bootstrap<br/>diagnostics.py:annotation_bootstrap_stream"]
+    ex["Export seed"] -->|POST, free| exr["/api/annotation/seed/export<br/>diagnostics.py:annotation_seed_export"]
   end
   subgraph s2["② Pick"]
-    list["/api/annotation/fixtures (GET)<br/>diagnostics.py:294"]
-    load["/api/annotation/fixture/&lt;user&gt;/&lt;slug&gt; (GET)<br/>diagnostics.py:329"]
+    list["/api/annotation/fixtures (GET)<br/>diagnostics.py:annotation_fixtures"]
+    load["/api/annotation/fixture/&lt;user&gt;/&lt;slug&gt; (GET)<br/>diagnostics.py:annotation_load"]
   end
   subgraph s3["③ Label"]
-    save["Save (POST)<br/>diagnostics.py:377"]
-    col["Collate (POST)<br/>diagnostics.py:427"]
-    sc["Score grounding (POST, SSE, CPU only)<br/>diagnostics.py:530"]
+    save["Save (POST)<br/>diagnostics.py:annotation_save"]
+    col["Collate (POST)<br/>diagnostics.py:annotation_collate"]
+    sc["Score grounding (POST, SSE, CPU only)<br/>diagnostics.py:annotation_score_grounding"]
     runfx["Run this fixture → /api/eval/run — PAID"]
   end
   bsr --> fx[("ANNOTATION_ROOT/&lt;slug&gt;/<br/>bootstrap.json · seed.json · jds/")]
@@ -196,20 +196,24 @@ flowchart TB
   col --> runfx
 ```
 
-| Control | Route (`path:line`) | Paid? | Run lock? | `_DASH_HELP` key |
+| Control | Route (`path:line` or `path:function`) | Paid? | Run lock? | `_DASH_HELP` key |
 |---|---|---|---|---|
-| ① Bootstrap | `POST /api/annotation/bootstrap` (`blueprints/diagnostics.py:797`) | **PAID**, no `confirm()` | yes, token checked (`dashboard.html:2902`) | `dashBootstrapRun`, `dashFixtureSlug` |
-| ① Export seed | `POST /api/annotation/seed/export` (`:723`) | no | no | — |
-| ② Fixture picker | `GET /api/annotation/fixtures` (`:294`), `GET /api/annotation/fixture/<user>/<slug>` (`:329`) | no | no | `dashFixturePicker` |
+| ① Bootstrap | `POST /api/annotation/bootstrap` (`blueprints/diagnostics.py:annotation_bootstrap_stream`) | **PAID**, no `confirm()` | yes, token checked (`dashboard.html:2902`) | `dashBootstrapRun`, `dashFixtureSlug` |
+| ① Export seed | `POST /api/annotation/seed/export` (`annotation_seed_export`) | no | no | — |
+| ② Fixture picker | `GET /api/annotation/fixtures` (`annotation_fixtures`), `GET /api/annotation/fixture/<user>/<slug>` (`annotation_load`) | no | no | `dashFixturePicker` |
 | ③ Verdict fields | — (in-browser; drafts auto-saved to `localStorage`) | — | — | `dashVerdicts`, `dashAnnFields` |
-| ③ Save | `POST /api/annotation/fixture/<user>/<slug>` (`:377`) | no | no | — |
-| ③ Collate | `POST …/collate` (`:427`) | no | governed button | `dashCollate` |
-| ③ Score grounding | `POST …/score` (`:530`) | no (CPU scorers; needs the `[eval-grounding]` extras) | yes, token checked (`dashboard.html:2979`) | `dashAnnScore` |
+| ③ Save | `POST /api/annotation/fixture/<user>/<slug>` (`annotation_save`) | no | no | — |
+| ③ Collate | `POST …/collate` (`annotation_collate`) | no | governed button | `dashCollate` |
+| ③ Score grounding | `POST …/score` (`annotation_score_grounding`) | no (CPU scorers; needs the `[eval-grounding]` extras) | yes, token checked (`dashboard.html:2979`) | `dashAnnScore` |
 | ③ Run this fixture (built after Collate) | `POST /api/eval/run` with `suite: "real"` | **PAID** (`confirm()` at `dashboard.html:2846`) | yes, via the shared runner | `dashCollateRun` |
 
 Save validates with the same fail-closed contract the CLI uses
 (`evals.annotation.validate_annotations`), so an incomplete doc is rejected rather than
 written. Collate is deterministic and makes no model call.
+
+Load, Save, Score and Collate answer **409** with the reason when the fixture's bootstrap no longer
+matches its annotations. Such a fixture stays in the list, marked "stale". Save takes the
+scores and the pin from the server's files, never from the browser.
 
 ---
 

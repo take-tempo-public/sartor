@@ -461,3 +461,66 @@ def test_main_dry_run_prints_a_preflight_refusal(
     assert rl.main(["--run", "r1", "--dry-run"]) == 6
     out = capsys.readouterr().out
     assert "preflight" in out and "does not exist" in out
+
+
+def _many(count: int) -> list[dict[str, Any]]:
+    return [{"id": f"u{n}", "branch": "chore/run-x"} for n in range(1, count + 1)]
+
+
+@pytest.mark.parametrize("extra", [[], ["--dry-run"]])
+def test_main_refuses_more_waiting_units_than_the_cap(
+    repo: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    extra: list[str],
+) -> None:
+    """Run b-evalprep had 13 units against the default cap of 12: the loop stopped before the
+    close-out, with exit 0, and nothing had said so when the run was set up."""
+    root = _init(repo, _many(13))
+    monkeypatch.chdir(repo)
+    monkeypatch.setattr("scripts.run_loop.shutil.which", lambda _n: "claude")
+    monkeypatch.setattr("scripts.run_loop.preflight", lambda *_a: None)
+    started: list[str] = []
+
+    def fake_loop(*_a: Any, **_k: Any) -> int:
+        started.append("loop")
+        return 0
+
+    monkeypatch.setattr("scripts.run_loop.run_loop", fake_loop)
+    assert rl.main(["--run", "r1", *extra]) == 6
+    last = capsys.readouterr().out.strip().splitlines()[-1]
+    assert last.startswith("preflight: REFUSED: ")
+    assert "13 units" in last and "--max-units is 12" in last
+    assert started == []
+    assert set(_statuses(root)) == {"pending"}
+
+
+@pytest.mark.parametrize(
+    ("units", "finished", "argv"),
+    [
+        (12, 0, []),  # as many as the cap
+        (13, 1, []),  # a resumed run: a finished unit no longer counts
+        (13, 0, ["--max-units", "13"]),  # the way through the message names
+    ],
+)
+def test_main_starts_when_the_cap_covers_the_waiting_units(
+    repo: Path, monkeypatch: pytest.MonkeyPatch, units: int, finished: int, argv: list[str]
+) -> None:
+    root = _init(repo, _many(units))
+    queue = rq.load(root, "r1")
+    for row in queue["units"][:finished]:
+        row["status"] = "done"
+    rq.save(root, queue)
+    monkeypatch.chdir(repo)
+    monkeypatch.setattr("scripts.run_loop.shutil.which", lambda _n: "claude")
+    monkeypatch.setattr("scripts.run_loop.preflight", lambda *_a: None)
+    caps: list[int] = []
+
+    def fake_loop(*_a: Any, max_units: int, **_k: Any) -> int:
+        caps.append(max_units)
+        return 0
+
+    monkeypatch.setattr("scripts.run_loop.run_loop", fake_loop)
+    assert rl.main(["--run", "r1", *argv]) == 0
+    assert rl.main(["--run", "r1", "--dry-run", *argv]) == 0
+    assert len(caps) == 1  # the real start, not the dry run
