@@ -1478,10 +1478,12 @@ class TestRealSuiteWithoutAFixture:
         assert "no resume file" not in said
 
     def test_the_command_line_ends_with_exit_1_and_the_message(
-        self, real_dir: Path, caplog: pytest.LogCaptureFixture
+        self, real_dir: Path, caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         import evals.runner as runner
 
+        # Another test's migration run may have disabled this logger (alembic's `fileConfig`).
+        monkeypatch.setattr(runner.logger, "disabled", False)
         assert runner.main(["--suite", "real"]) == 1
         assert "docs/dev/real-fixtures.md" in caplog.text
 

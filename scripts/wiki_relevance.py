@@ -103,6 +103,10 @@ IRRELEVANT_FILES = frozenset(
         # (item 7) — a runbook of the same character as the two entries above, never cited by
         # a wiki page. Consumer enumeration: docs/dev/blast-radius/chore-memory-consolidation.md
         "docs/dev/engineering-recipes.md",
+        # how-to for making and running your own real eval fixture (item 16) — a runbook of the
+        # same character, never cited by a wiki page; the harness it drives (evals/) stays
+        # relevant. Consumer enumeration: docs/dev/blast-radius/run-d1-correctness.md
+        "docs/dev/real-fixtures.md",
         # machine-read old -> new path map written by scripts/docs_move.py (Epic D D2)
         "docs/dev/moved-paths.json",
     }

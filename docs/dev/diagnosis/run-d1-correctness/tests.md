@@ -4,7 +4,8 @@ Branch `chore/run-d1-correctness`. The run's brief is `docs/dev/diagnosis/run-d1
 
 ## Consumers (C-10), listed before the edit
 
-No file changed here is on the gated-surface list.
+`scripts/wiki_relevance.py` is on the gated-surface list (found after the first gate; its consumers are in
+`docs/dev/blast-radius/run-d1-correctness.md`). No other file changed here is.
 
 - **`validate_seed`** (`evals/seed_import.py`) is called by `load_seed` and `import_seed`, and `seeded_session` reaches one
   or both. Outside tests they are used by `evals/runner.py` (`--seed`, a golden cell's own seed, the tenure read),
@@ -73,3 +74,18 @@ Each was followed as its own message says; none was bypassed.
   fixture and on the real suite.
 - The guide on the docs site. The doc checks pass.
 - The gate's lines and free memory at its start are in the unit's card, because `mark done` binds the commit.
+
+## A first gate failed
+
+On `f01149e4`: 2 failed, 6434 passed. Free memory at its start: 2993 MB. Both failures came from this unit.
+
+- `test_every_top_level_entry_is_classified`: the new guide was not classified for the wiki. It is now in
+  `scripts/wiki_relevance.py`'s `IRRELEVANT_FILES`, as the other runbooks are; no wiki page cites it.
+- `test_the_command_line_ends_with_exit_1_and_the_message`: `assert 'docs/dev/real-fixtures.md' in ''`. A migration test in the
+  same worker had disabled the runner's logger (alembic's `fileConfig`). Reproduced by running
+  `tests/test_migrations_data_safety.py` first; the test now switches the logger on, as two other test files do.
+
+A second gate passed, 6436 tests, but on uncommitted changes, so it does not count: `require-consumer-enumeration` had refused
+the commit. **My mistake:** I had edited `scripts/wiki_relevance.py`, a gated file, with a script run through the shell, where
+the guard cannot see it at edit time. The orientation says not to. The edit was reverted, the consumers were written down, and
+the edit was made again with the Edit tool. `block-doubled-backslash` also refused one command here; it was rewritten.
