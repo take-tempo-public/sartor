@@ -2,7 +2,7 @@
 
 Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-edited. Regenerate with `python -m scripts.work_items board --write`.
 
-**Open 9 / 10 ceiling** | Blocked 26 | Deferred 11 | Watching 41 | Epics 7 | Closed 169
+**Open 10 / 10 ceiling** | Blocked 26 | Deferred 11 | Watching 41 | Epics 7 | Closed 169
 
 ## Open
 
@@ -13,6 +13,7 @@ Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-e
 - **224** -- A PR stacked on another branch gets no required checks, and its automatic move to main starts none; ci_wait then errors (exit 2) (`user`) -- PR on another branch gets no CI; its move to main starts none, so ci_wait exits 2. Close and reopen starts it.
 - **236** -- PR #264's review findings: update_education flags, split import counts, institution cap, seeded-school duplicate (`agent`) -- PR #264's four review findings; three fixed in run loop-2026-12-18, the seeded-school duplicate open.
 - **247** -- "A hook refusal stops the unit" disagrees with how units meet guards whose way through is a doc write or a different tool (`user`) -- A hook refusal stops the unit, but units take a hook's named way through; an interim rule stands until a sitting.
+- **257** -- The Annotate tab says Reload discards a restored draft, and it does not (`agent`) -- The Reload button only refreshes the fixture list, so a browser draft can't be thrown away from the page.
 
 ## Blocked
 

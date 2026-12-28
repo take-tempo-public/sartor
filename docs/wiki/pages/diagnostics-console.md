@@ -233,7 +233,7 @@ after the view returns and the app context is gone) `[synthesis]`:
   **no paid calls**) backfills NLI/MiniCheck pre-scores over a throwaway
   in-memory SQLite.
 
-### Collate fails closed on a mismatched pin (items 11 → 13)
+### The annotation routes fail closed on a mismatched pin (items 11 → 13, 5)
 
 [`blueprints/diagnostics.py:_resolve_bootstrap_pin`](../../../blueprints/diagnostics.py)
 decides which bootstrap doc a fixture's routes read, and now returns
@@ -250,20 +250,33 @@ So when the annotation carries a `bootstrap_fingerprint` (see [[eval-harness]]),
 resolver re-fingerprints the pinned file and, on a mismatch, sets `stale_reason` and
 returns `path=None` — it deliberately does **not** fall through to the newest
 `bootstrap-*.json`, because silently substituting a different bootstrap is the exact
-failure being guarded. `annotation_collate` turns that into an HTTP **409** before
-writing anything, and a second **409** when
+failure being guarded. Load, Save, Score and Collate turn that into an HTTP **409**,
+"Stale bootstrap pin" with the reason
+([`blueprints/diagnostics.py:_stale_pin_response`](../../../blueprints/diagnostics.py)),
+before writing anything, and the page shows the reason. A fixture with no bootstrap at all
+answers 404. The fixture list keeps a stale fixture and marks it "stale"
+([`blueprints/diagnostics.py:_stale_fixture_summary`](../../../blueprints/diagnostics.py)).
+Collate answers a second **409** when
 `ensure_anchor_covered_by_annotations` rejects the anchor
 ([`blueprints/diagnostics.py:annotation_collate`](../../../blueprints/diagnostics.py)).
 Annotations predating the field are unaffected — the check is skipped, not
 failed `[synthesis]`. `_resolve_bootstrap_path` survives as a thin
-convenience wrapper that discards the reason, for the read-only callers.
+convenience wrapper that discards the reason; the fixture list reads through it.
 
-**A known fault in this pin (item 5, reproduced 2026-12-26, not fixed).** Scoring rewrites the pinned
-bootstrap file with the scores in it, so after Save and then Score the annotation's fingerprint no longer
-matches and the fixture's load answers 404. The strict expected failure
-[`tests/test_annotation_routes.py`](../../../tests/test_annotation_routes.py)
-(`test_fixture_still_loads_after_save_then_score`) pins it until the fix. Scoring a fixture before
-filling in any verdict avoids it.
+**The server owns the scores and the pin (item 5).** Scoring rewrites the pinned bootstrap file with
+the scores in it, which changes its fingerprint. So the Score route stores the new fingerprint in
+`annotations.json` with the scores, but only when the file carried the old one
+([`blueprints/diagnostics.py:_patch_annotation_scores`](../../../blueprints/diagnostics.py)). If the
+pin or the bootstrap's content changed while scoring ran, the stream ends in an error event and no
+scores are written ([`blueprints/diagnostics.py:annotation_score_grounding`](../../../blueprints/diagnostics.py)).
+Save takes the score fields, `bootstrap_source` and `bootstrap_fingerprint` from the server's files,
+because the browser may hold a draft from before scoring; where the bootstrap has no score, the saved
+file's is kept ([`blueprints/diagnostics.py:_adopt_server_fields`](../../../blueprints/diagnostics.py)).
+Since Save writes the current fingerprint itself, it first compares the document's bullets, skills
+and clarification questions with the pinned bootstrap's, and answers 409 when they differ
+([`blueprints/diagnostics.py:_bootstrap_identity`](../../../blueprints/diagnostics.py)). The page
+makes the same comparison before it restores a browser draft
+([`dashboard.html:_bootstrapIdentity`](../../../dashboard/templates/dashboard.html)).
 
 The same routes surface F-14 labels so a JD's identity is visible at the moment it
 matters: `annotation_fixtures` passes the bootstrap's `jd_labels` through to the
