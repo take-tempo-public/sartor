@@ -2855,7 +2855,11 @@ def _build_experience_summary_targets(
 def _active_intros_by_experience(
     session: Session, candidate_id: int
 ) -> dict[int, list[dict[str, Any]]]:
-    """Active `ExperienceSummaryItem` variants for a candidate, grouped by role.
+    """Active, REVIEWED `ExperienceSummaryItem` variants for a candidate, grouped by role.
+
+    Item 69: the draft prompt lets a new intro cite these as evidence, so one still waiting
+    for review is left out, even one kept for this application. `_experience_summary_groups`
+    (`db/build_context.py`) applies the same rule to the grounding source union.
 
     ONE query joined to `Experience` (not one per role — the N+1 shape PX-38
     already had to remove from the composition GET's loop).
@@ -2869,6 +2873,7 @@ def _active_intros_by_experience(
             Experience.candidate_id == candidate_id,
             Experience.is_active == 1,
             ExperienceSummaryItem.is_active == 1,
+            ExperienceSummaryItem.is_pending_review == 0,
         )
         .order_by(ExperienceSummaryItem.display_order, ExperienceSummaryItem.id)
         .all()

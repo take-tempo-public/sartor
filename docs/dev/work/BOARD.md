@@ -2,7 +2,7 @@
 
 Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-edited. Regenerate with `python -m scripts.work_items board --write`.
 
-**Open 10 / 10 ceiling** | Blocked 25 | Deferred 11 | Watching 41 | Epics 7 | Closed 170
+**Open 10 / 10 ceiling** | Blocked 25 | Deferred 11 | Watching 40 | Epics 7 | Closed 171
 
 ## Open
 
@@ -58,7 +58,6 @@ Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-e
 - **63** -- `body.cb-busy` has no CSS rule — `_setBusy` blocks no input anywhere in the app despite its "don't navigate away" copy (`user`) -- `_setBusy` adds `body.cb-busy`, but no rule matches it — the busy banner is cosmetic, not blocking.
 - **64** -- Open question: is the `_composeApplicationId == null` strand actually reachable, or is the A2 guard defending an impossible state? (`agent`) -- A2 guarded a confirmed mechanism whose reachability was never established — the question, not a bug claim.
 - **68** -- The Step-5 lock reason names Compose only — wrong for an empty analyze-time `career_corpus`, where recovery is outside the rail (`user`) -- One lock message covers two refusal causes; telling them apart needs the server to say WHY, a payload change.
-- **69** -- `_active_intros_by_experience` feeds a foreign PENDING intro into the draft prompt as "existing intros" -- same is_active-only filter the A3 pending-leak fix closed elsewhere (`agent`) -- Prompt-context bias only (no rendered-resume leak) -- lower severity than what A3 fixed, but the same root class.
 - **71** -- Gather data toward a future design pass: managed/orchestrated epic execution with robust guardrails (`user`) -- Pointer + aggregated data for a future orchestrated-epic-execution design pass -- not a proposal.
 - **72** -- Pipeline rows have no pending-proposals indicator -- the removed panel's pill has no equivalent (`user`) -- At-a-glance pending-review discoverability regressed -- count is still reachable in the detail modal, not on the row.
 - **74** -- refreshPipeline() refetches the entire cross-candidate roster on 7 trigger sites -- wider payload, no N+1, revisit if roster grows (`agent`) -- refreshApplications() (1 candidate) replaced by refreshPipeline() (whole roster) at 7 sites -- disclosed trade, no N+1.
@@ -155,7 +154,7 @@ Build the eval redesign (design doc section 9): steps 1-10 are items 181-190, st
 - **197** -- The fabricated-specifics check skips non-bullet lines and false-flags a true derived tenure in a bullet (`agent`) -- compute_fabricated_specifics reads bullets only, and flags a true years figure derived from dates.
 - **209** -- The banned-phrase search marks down a letter for honestly naming a skill the candidate lacks (`user`) -- Résumé-only search, rubric and ux-design degree field built (run b-evalprep); 4 cells stale for run C. [blocked on: run C: the four ux-design cells rebuilt from the changed facts, then the paid re-judge]
 
-## Closed (170)
+## Closed (171)
 
 - 1 -- Quality gate unrunnable by an agent in one shot (2026-07-28, chore/work-item-tracking: root cause found (real ~30min runtime, no mystery kill); -n auto lands for the non-UX tier in scripts/gate.py, cutting it substantially; UX-tier flakiness confirmed as this project's pre-existing, CI-accepted (--reruns 2) characteristic, not a new problem, and deliberately left un-parallelized.)
 - 2 -- Wordmark sweep owed on docs/wiki/ and docs/dev/reviews/ (Closed on the owner's pick a1-b-fixed: the wordmark lint excludes docs/wiki/ and docs/dev/reviews/ as this item required. The sweep itself stays opportunistic.)
@@ -202,6 +201,7 @@ Build the eval redesign (design doc section 9): steps 1-10 are items 181-190, st
 - 65 -- The wiki freshness counter measures "files changed since checkpoint", not "coverage current" — a scoped pass can never honestly advance it (Option 1, built under item 98: the gate counts the paths no coverage record inspected at their current content, not commit distance.)
 - 66 -- `_compositionFrozen` goes sticky-stale: a post-freeze Compose edit leaves the Step-5 rail open over a stale snapshot (2026-10-10, fix/frozen-composition-staleness: a freeze stamps a digest of the composition inputs; any later Compose edit makes hardening.composition_is_stale true, POST /composition returns stale, the rail re-locks Step 5, and both generate routes refuse with a 409 until Save and continue re-approves. UX half verified in CI (not locally: memory).)
 - 67 -- `/api/generate` still reaches the legacy full-LLM `generate()` by direct POST, outside the Step-5 rail gate (Accepted as a limit: the legacy LLM fallback stays as the floor. Stated in both route docstrings (blueprints/generation.py, run_generation and run_generation_stream) and in docs/dev/architecture.md.)
+- 69 -- `_active_intros_by_experience` feeds a foreign PENDING intro into the draft prompt as "existing intros" -- same is_active-only filter the A3 pending-leak fix closed elsewhere (The draft prompt's existing intros are active, reviewed rows only, the same rule as the grounding source union.)
 - 70 -- `tests/test_ux_stub_coverage.py`'s AST walker only matches `from web_infra import _get_client` -- a module-attribute form would evade it in either direction (minor, not exploitable today) (Accepted as a limit: the walker's blind spot (import web_infra + attribute access) is stated in its docstring (tests/test_ux_stub_coverage.py:67-69); no blueprint uses that form (grep, 2026-12-20).)
 - 73 -- PriorAppsPage.open_detail() coverage-mode shift -- four test files went from UI-click to direct-JS-invocation with zero diff (Accepted as a limit: open_detail() opens the detail modal by JS, not a click. Stated in its docstring (ui_pages/prior_apps.py) with the two tests that do click in; two stale docstrings that still described a click were corrected.)
 - 75 -- Retired roles reach the A3 draft_experience_summaries prompt -- frozen snapshot never intersected against live is_active (Both consumers of _build_experience_summary_targets (the A3 route and evals/corpus_drafting_probe.py) now pass a live active_exp_ids set (same query shape as the gap-fill lane's cand_exp_ids); the helper skips frozen-snapshot roles not in it, and the 'mirrors exactly' docstring was fixed in the same change, never alone. Diagnosis: docs/dev/diagnosis/retired-roles-a3-prompt.md.)
