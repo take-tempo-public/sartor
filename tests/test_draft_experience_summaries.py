@@ -383,6 +383,54 @@ def _seed_intro(output_dir):
 
 
 class TestDraftExperienceSummariesRoute:
+    def test_a_pending_intro_is_not_sent_as_an_existing_intro(self, intro_app):
+        """Item 69: an intro nobody has reviewed is not evidence for a new draft, whether
+        another application kept it or this one did. A reviewed one still is."""
+        from db.models import ExperienceSummaryItem
+        from db.session import get_session
+
+        _app, output_dir = intro_app
+        s = _seed_intro(output_dir)
+        session = get_session()
+        try:
+            kept_elsewhere, kept_here = (
+                ExperienceSummaryItem(
+                    experience_id=eid,
+                    text=text,
+                    display_order=1,
+                    is_active=1,
+                    is_pending_review=1,
+                    source="llm_proposed",
+                    has_outcome=0,
+                )
+                for eid, text in ((s.e1, "Kept elsewhere."), (s.e2, "Kept here."))
+            )
+            session.add_all([kept_elsewhere, kept_here])
+            session.commit()
+            kept_here_id = kept_here.id
+        finally:
+            session.close()
+        ctx_path = Path(s.ctx_path)
+        ctx = json.loads(ctx_path.read_text(encoding="utf-8"))
+        ctx["composition_overrides"] = {"accepted_experience_summary_ids": [kept_here_id]}
+        ctx_path.write_text(json.dumps(ctx), encoding="utf-8")
+        seen: dict = {}
+
+        def _stub(client, context_set, *, username="", run_id=""):
+            seen["targets"] = context_set.get("experience_summary_targets")
+            return {"drafts": []}
+
+        with patch("analyzer.draft_experience_summaries", _stub):
+            r = _app.app.test_client().post(
+                f"/api/applications/{s.aid}/draft-experience-summaries",
+                json={"context_path": s.ctx_path},
+            )
+        assert r.status_code == 200, r.get_data(as_text=True)
+        sent = {
+            t["experience_id"]: [i["text"] for i in t["existing_intros"]] for t in seen["targets"]
+        }
+        assert sent == {s.e1: ["Ran the platform group."], s.e2: []}
+
     def test_stages_targets_and_persists_keyed_drafts(self, intro_app):
         _app, output_dir = intro_app
         s = _seed_intro(output_dir)

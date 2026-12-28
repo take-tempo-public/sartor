@@ -3,9 +3,9 @@ schema = 1
 id = 201
 kind = "item"
 title = "A one-time repair for candidate profile rows that went stale before item 130's fix"
-status = "blocked"
+status = "closed"
 decision_owner = "user"
-blocked_on = "the owner's pick: repair once at start-up, or wait for the next Settings save"
+branches = ["chore/run-d1-correctness"]
 refs = [
   "docs/dev/work/items/0130-profile-edits-never-reach-candidate-row.md",
   "docs/dev/diagnosis/profile-edits-reach-ai.md",
@@ -13,7 +13,11 @@ refs = [
   "blueprints/users.py",
   "db/build_context.py:205-220",
 ]
-summary = "Rows stale before item 130's fix are repaired only when Settings is saved again; whether to repair once is undecided."
+summary = "Profile rows left stale before item 130's fix are repaired from the saved configs once, at the next start of Sartor."
+resolution = "At start-up, once per data folder, each saved config is copied to its row with the copy a Settings save makes. Not covered: a WSGI host that never calls main()."
+verified_by = [
+  "tests/test_profile_repair_at_startup.py",
+]
 ```
 
 Item 130 (closed 2026-12-09) made a Settings save copy the six Settings-owned fields (name, email, phone,
@@ -71,3 +75,10 @@ Quoted from `docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`, which qu
 
 - `a1-201` (round 1, "The owner's picks, 2026-12-18"): "Repair once at start-up" (rec.).
 - **Run:** D1, per the revised run sequence ("The program as revised, 2026-12-18 (current)").
+
+### 2026-12-28 -- closed on `chore/run-d1-correctness` (run `d1-correctness`, unit `repair201`)
+
+Built to the owner's pick, "Repair once at start-up". `app.main()` calls `web_infra/provisioning.py:repair_stale_profile_rows`,
+which runs `sync_candidate_profile` for each saved config and then leaves a marker file beside the database. A row with no
+config is untouched; a failure is logged, does not stop the start, and is tried again at the next one. The evidence and the
+limits: `docs/dev/diagnosis/run-d1-correctness/repair201.md`.

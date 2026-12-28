@@ -968,6 +968,45 @@ def _select_fixtures(suite: str, single: str | None) -> list[Path]:
     return fixtures
 
 
+REAL_FIXTURES_GUIDE = "docs/dev/real-fixtures.md"
+
+
+def _fixture_gaps(fixture_dir: Path, *, seed_mode: bool) -> list[str]:
+    """What stops `_load_fixture` from loading this folder, in words; empty when nothing does."""
+    gaps = [
+        f"no {name}" for name in ("jd.txt", "expected.json") if not (fixture_dir / name).is_file()
+    ]
+    if not seed_mode and not any(
+        (fixture_dir / f"resume{ext}").exists() for ext in (".md", ".docx", ".pdf")
+    ):
+        gaps.append("no resume file")
+    if not gaps and _fixture_iterates(fixture_dir, seed_mode=seed_mode) is None:
+        gaps.append("expected.json cannot be read as JSON")
+    return gaps
+
+
+def _require_a_real_fixture(fixtures: list[Path], *, seed_mode: bool) -> None:
+    """Refuse ``--suite real`` when no folder can run, saying what one needs (item 16).
+
+    The repo ships none, on purpose: a real fixture is somebody's own résumé and postings. Raises
+    before a key is read or a client built. One folder that can run is enough; the others are
+    logged and skipped by the run, as before.
+    """
+    gaps = {f.name: _fixture_gaps(f, seed_mode=seed_mode) for f in fixtures}
+    if any(not missing for missing in gaps.values()):
+        return
+    needs = "jd.txt and expected.json" + (
+        "" if seed_mode else ", and your résumé as resume.md, resume.docx or resume.pdf"
+    )
+    found = "; ".join(f"{name}: {', '.join(missing)}" for name, missing in gaps.items())
+    raise ValueError(
+        "--suite real has no fixture it can run. Nothing was spent. A real fixture is one you make "
+        f"yourself: a folder under evals/fixtures/real/ holding {needs}. "
+        + (f"Found there: {found}. " if found else "That folder has none yet. ")
+        + f"The guide is {REAL_FIXTURES_GUIDE}"
+    )
+
+
 def _case_dir(case_id: str) -> Path:
     """The fixture directory of a catalog ``case_id`` (``<suite>/<name>``); an unknown one raises."""
     roots = {
@@ -2062,6 +2101,9 @@ def run_suite(
     anchor_version: str | None = "v1" if suite == "anchor" else None
 
     fixtures = _select_fixtures(suite, fixture_name) if cases is None else list(cases)
+    if suite == "real" and cases is None and not fixture_name:
+        # A seed, given or (assemble) each folder's own, replaces the résumé file.
+        _require_a_real_fixture(fixtures, seed_mode=seed_data is not None or mode == "assemble")
     # Needs the fixtures (a golden cell carries its own seed), so it runs here: after the cheap
     # directory listing, before a client, a seed import or a paid call.
     seed_source = _seed_source(mode, has_seed=seed_data is not None, fixtures=fixtures)

@@ -101,10 +101,18 @@ def build_context_set_from_db(
             .order_by(Experience.start_date.desc(), Experience.id)
         ).scalars()
     )
+    # Item 240: accepted skills only, the rule Compose and the rendered résumé use. One
+    # waiting for review, or retired (also what a rejected one is), reaches no prompt.
     skills = [
         s.name
         for s in session.execute(
-            select(Skill).where(Skill.candidate_id == candidate.id).order_by(Skill.name)
+            select(Skill)
+            .where(
+                Skill.candidate_id == candidate.id,
+                Skill.is_active == 1,
+                Skill.is_pending_review == 0,
+            )
+            .order_by(Skill.name)
         ).scalars()
     ]
     cert_rows = list(

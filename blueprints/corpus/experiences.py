@@ -34,9 +34,64 @@ from web_infra import (
 from web_infra.openapi import ExperiencesListResponse
 
 if TYPE_CHECKING:
-    from db.models import Candidate
+    from sqlalchemy.orm import Session
+
+    from db.models import Candidate, Experience
 
 logger = logging.getLogger(__name__)
+
+
+def _save_role_summary(session: Session, exp: Experience, raw_text: str) -> None:
+    """Save the role card's Summary box, as a role-intro variant (item 59).
+
+    Prompts and rendered résumés read `ExperienceSummaryItem` rows, never
+    `Experience.summary`, so the typed text is left as an active, reviewed variant:
+    a new one, or the one that already holds the same words. No existing variant's
+    text changes, because an earlier application may have chosen it.
+
+    The column keeps the box's last text, which is what the card shows. Text only the
+    column held (box edits made before this) is first kept as a variant waiting for
+    review, so no save drops it; pending, since an import may have written it.
+
+    `exp` must be flushed (its id is used); the caller commits.
+    """
+    from db.models import ExperienceSummaryItem
+
+    text = raw_text.strip()
+    previous = (exp.summary or "").strip()
+    rows = session.query(ExperienceSummaryItem).filter_by(experience_id=exp.id).all()
+    # A usable row wins over a pending or retired one holding the same words.
+    by_text = {
+        row.text.strip(): row
+        for row in sorted(rows, key=lambda r: bool(r.is_active and not r.is_pending_review))
+    }
+    next_order = len(rows)
+
+    def add(variant_text: str, *, pending: int) -> None:
+        nonlocal next_order
+        session.add(
+            ExperienceSummaryItem(
+                experience_id=exp.id,
+                text=variant_text,
+                display_order=next_order,
+                is_active=1,
+                is_pending_review=pending,
+                source="manual",
+                has_outcome=0,
+            )
+        )
+        next_order += 1
+
+    if previous and previous != text and previous not in by_text:
+        add(previous, pending=1)
+    if text:
+        match = by_text.get(text)
+        if match is None:
+            add(text, pending=0)
+        elif text != previous:
+            match.is_active = 1
+            match.is_pending_review = 0
+    exp.summary = text or None
 
 
 # ---------------------------------------------------------------------------
@@ -102,6 +157,7 @@ def create_experience(username: str) -> ResponseReturnValue:
     """Create a new experience under this candidate.
 
     Body: {company, start_date (YYYY-MM or YYYY), end_date?, location?, summary?}.
+    A summary is also saved as a role-intro variant (`_save_role_summary`).
     Returns the full detail payload so the UI can expand it immediately.
     """
     from db.models import Experience
@@ -154,9 +210,10 @@ def create_experience(username: str) -> ResponseReturnValue:
             start_date=start_date,
             end_date=end_date,
             display_order=existing,
-            summary=(data.get("summary") or "").strip() or None,
         )
         session.add(exp)
+        session.flush()  # _save_role_summary needs exp.id
+        _save_role_summary(session, exp, data.get("summary") or "")
         session.commit()
         session.refresh(exp)
         return jsonify(_experience_detail_dict(exp)), 201
@@ -194,7 +251,8 @@ def update_experience(experience_id: int) -> ResponseReturnValue:
     """Update company / location / dates / summary / is_active on an experience.
 
     Body fields are all optional — only those present in the payload are
-    written. Returns the updated detail dict.
+    written. Returns the updated detail dict. A `summary` is also saved as a
+    role-intro variant (`_save_role_summary`).
 
     `is_active` is where RESTORE lands (mirrors update_bullet / update_experience_title):
     PUT {"is_active": true} un-retires a role. Note that `_load_experience_for_candidate`
@@ -233,7 +291,7 @@ def update_experience(experience_id: int) -> ResponseReturnValue:
                 return jsonify({"error": "end_date must be YYYY-MM (month required) or empty"}), 400
             exp.end_date = ed
         if "summary" in data:
-            exp.summary = (data.get("summary") or "").strip() or None
+            _save_role_summary(session, exp, data.get("summary") or "")
         if "display_order" in data and isinstance(data["display_order"], int):
             exp.display_order = data["display_order"]
         if "is_active" in data:

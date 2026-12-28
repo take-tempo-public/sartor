@@ -526,6 +526,62 @@ class TestUnknownEducationKeys:
             assert [(r.degree, r.field) for r in rows] == [("BS", "Computer Science")]
 
 
+class TestEntryNames:
+    """Item 90: an education entry with no institution, or a role with no company, comes out of
+    `json_resume_to_markdown` as a header its own parser reads back into the wrong fields. The
+    app's forms cannot store one; a seed could carry one in, so the import refuses it."""
+
+    @pytest.mark.parametrize("value", [None, "", "   "])
+    @pytest.mark.parametrize(
+        ("collection", "key", "says"),
+        [
+            ("educations", "institution", "education entry 1 (id 7) has no institution"),
+            ("experiences", "company", "work entry 1 (id 7) has no company"),
+        ],
+    )
+    def test_an_entry_with_a_blank_name_is_refused_and_named(
+        self, db_session, collection: str, key: str, says: str, value: str | None
+    ) -> None:
+        _seed_candidate(db_session)
+        seed = export_seed(db_session, candidate_username="alex")
+        seed[collection][0].update({"id": 7, key: value})
+        with pytest.raises(ValueError) as err:
+            validate_seed(seed)
+        assert says in str(err.value)
+
+    @pytest.mark.parametrize(
+        ("collection", "key"), [("educations", "institution"), ("experiences", "company")]
+    )
+    def test_an_entry_without_the_key_is_refused_before_anything_is_inserted(
+        self, db_session, collection: str, key: str
+    ) -> None:
+        from db.models import Candidate
+
+        _seed_candidate(db_session)
+        seed = export_seed(db_session, candidate_username="alex")
+        del seed[collection][0][key]
+        fresh, engine = _fresh_session()
+        try:
+            with pytest.raises(ValueError, match=f"has no {key}"):
+                import_seed(fresh, seed)
+            assert fresh.query(Candidate).count() == 0
+        finally:
+            fresh.close()
+            engine.dispose()
+
+    def test_every_nameless_entry_is_in_the_one_message(self, db_session) -> None:
+        _seed_candidate(db_session)
+        seed = export_seed(db_session, candidate_username="alex")
+        school = seed["educations"][0]
+        seed["educations"] = [school, {**school, "id": 8, "institution": ""}]
+        seed["experiences"][0]["company"] = ""
+        with pytest.raises(ValueError) as err:
+            validate_seed(seed)
+        assert "education entry 2 (id 8) has no institution" in str(err.value)
+        assert "education entry 1" not in str(err.value)
+        assert "work entry 1" in str(err.value)
+
+
 class TestLoadSeed:
     def test_load_seed_reads_and_validates(self, tmp_path: Path, db_session) -> None:
         _seed_candidate(db_session)

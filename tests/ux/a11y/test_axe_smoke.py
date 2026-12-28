@@ -227,6 +227,14 @@ def test_axe_main_tabs_and_settings(page: Page, live_server: str, ux_app: Module
     found["delete-profile-confirm"] = _axe_serious(page)
     page.click(ConfirmModal.CANCEL)
 
+    # Item 241: the Edit drawer with its help control. Settings is closed first, because its
+    # backdrop would sit in front.
+    page.keyboard.press("Escape")
+    page.wait_for_selector(Settings.DRAWER, state="hidden")
+    page.evaluate("() => openEditDrawer('resume')")
+    page.wait_for_selector(f"#editDrawer {Help.icon('editDrawer')}", state="visible")
+    found["edit-drawer"] = _axe_serious(page)
+
     _assert_clean(found)
 
 

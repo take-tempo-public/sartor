@@ -175,6 +175,20 @@ async function quitSartor(triggerEl) {
 }
 
 // ---- Users ----
+// A list of names the server put on an element as JSON; [] when it is missing or broken.
+function _namesOnElement(id, key) {
+  try { return JSON.parse(document.getElementById(id).dataset[key]) || []; } catch (_) { return []; }
+}
+
+// Whether a stored profile has a name Sartor keeps for itself, in any letter case. The
+// sample profiles hold theirs by right. A new profile can't get such a name (create_user
+// refuses it), so this finds profiles made before that rule. They are marked, not renamed.
+const _RESERVED_MARK = '(reserved name)';
+function _hasReservedName(username) {
+  return _namesOnElement('userSelect', 'reservedProfiles').includes(username.toLowerCase())
+    && !_namesOnElement('deleteProfileSection', 'sampleProfiles').includes(username);
+}
+
 async function loadUsers() {
   const res = await fetch('/api/users');
   const users = await res.json();
@@ -183,9 +197,17 @@ async function loadUsers() {
   users.forEach(u => {
     const opt = document.createElement('option');
     opt.value = u;
-    opt.textContent = u;
+    opt.textContent = _hasReservedName(u) ? `${u} ${_RESERVED_MARK}` : u;
     sel.appendChild(opt);
   });
+  const marked = users.filter(_hasReservedName).sort();
+  const note = document.getElementById('reservedProfileNote');
+  if (note) {
+    note.classList.toggle('hidden', marked.length === 0);
+    note.textContent = marked.length === 0 ? '' :
+      `Reserved name: ${marked.join(', ')}. Sartor now keeps this name for its own files, so a `
+      + 'new profile can’t use it. A profile that already has it can still be opened, and nothing in it was changed.';
+  }
 }
 
 // ---- Candidate roster (Wave 2 recruiter tier, UX review F-08) ----
@@ -244,7 +266,10 @@ function _renderCandidateRosterCard(c) {
     id: `roster-card-${c.username}`,
     tabIndex: 0,
   }, [], { role: 'listitem' });
-  card.appendChild(_el('div', { className: 'candidate-roster-card-name', textContent: c.name }));
+  card.appendChild(_el('div', {
+    className: 'candidate-roster-card-name',
+    textContent: _hasReservedName(c.username) ? `${c.name} ${_RESERVED_MARK}` : c.name,
+  }));
   const latest = c.latest_application;
   card.appendChild(_el('div', {
     className: 'candidate-roster-card-target',
@@ -541,8 +566,6 @@ async function onUserSelect() {
   // latches go too, because the database can hand a deleted application's id to the next
   // one (docs/dev/diagnosis/profile-delete-uncovered.md, O-1 and O-4).
   if (username !== currentUser) {
-    lastContextPath = '';
-    _composeApplicationId = null;
     _resetRunState();
     _composeLoopbackNote = null;
     _composeRefinementProposal = null;
@@ -679,12 +702,16 @@ function _resetRunState() {
   _resetIterationState();
   // 3. Drop the server handles so forward-gating re-locks Steps 2–6 until the
   //    new JD is analyzed / generated.
+  // Item 228: the application id goes with the context path. Kept, it let a new run ask
+  // for the previous application's preview and recommendations.
   lastContextPath = '';
+  _composeApplicationId = null;
   lastResumePath = '';
   lastCoverLetterPath = '';
   lastTemplatePath = '';
   _compositionFrozen = false;  // F-09: new run — no approved composition yet
   _compositionStale = false;
+  _compositionLockReason = null;
   _renderCompositionStaleState();
   _composeAnswersLoopback = false;
   // 4. Clear the Step-6 preview editor so no stale document lingers (it is a
@@ -1270,6 +1297,7 @@ async function runAnalysis() {
     _composeApplicationId = finalData.application_id ?? null;
     _compositionFrozen = false;  // F-09: fresh analysis — nothing frozen yet
     _compositionStale = false;
+    _compositionLockReason = finalData.composition_lock_reason ?? null;
     _renderCompositionStaleState();
     _renderAnalysis(finalData);
     show('panelAnalysis');
@@ -1794,9 +1822,9 @@ async function _fireRecommendThenCompose() {
   // including its own `_settleComposeIfIdle()` (which flushes an EMPTY waiter list),
   // has already returned by the time this line runs, so a hold raised here would
   // have nothing left to flush it and would strand the banner until the cap.
-  // Defensive: no live path is known where lastContextPath is truthy while
-  // _composeApplicationId is null at this point — this closes the logic hole, it is
-  // not a fix to an observed failure.
+  // Reachable (item 64, observed 2026-12-28): a generate that answers after its run was
+  // dropped, by a profile switch or a new run, sets lastContextPath again while
+  // _composeApplicationId stays null.
   if (_wizardStep === 3 && _composeApplicationId != null) _holdComposingBusy();
 }
 
@@ -2474,8 +2502,7 @@ function openSettingsDrawer() {
   // never for a sample profile, which the route refuses (its list rides on the section).
   const delSection = document.getElementById('deleteProfileSection');
   if (delSection) {
-    let samples = [];
-    try { samples = JSON.parse(delSection.dataset.sampleProfiles || '[]'); } catch (_) { samples = []; }
+    const samples = _namesOnElement('deleteProfileSection', 'sampleProfiles');
     delSection.classList.toggle('hidden', !currentUser || samples.includes(currentUser));
     const delName = document.getElementById('deleteProfileName');
     if (delName) delName.textContent = currentUser || '';
@@ -2490,7 +2517,8 @@ function openSettingsDrawer() {
 // again (DELETE /api/users/<name> refuses without it). On success the page goes back to
 // the profile picker with nothing selected; if that was the last profile, the picker is
 // the first-run state. A 500 means part of the profile could not be removed (a file open
-// in another program): the profile is still listed and deleting again finishes the job.
+// in another program, or a busy database; the route's message says which): the profile is
+// still listed and deleting again finishes the job.
 async function deleteProfile(triggerEl) {
   const user = currentUser;
   if (!user) return;
@@ -2721,6 +2749,20 @@ const _HELP_REGISTRY = {
     tip: 'Settings',
   },
 
+  // ---- Edit drawer (item 241): one drawer, for the résumé or the letter --
+  editDrawer: {
+    title: 'Edit before downloading',
+    learnMore: 'user-walkthrough#step-6--download',
+    body: 'Change the wording yourself, in the résumé or the cover letter, '
+      + 'whichever you opened. The preview follows as you type, and the '
+      + 'download uses your text. Closing the editor keeps your changes. '
+      + 'Editing here uses no AI and doesn’t change your Career corpus. If you '
+      + 'generate again or ask for follow-up questions with changes you '
+      + 'haven’t saved, Sartor asks whether to use them as the new starting '
+      + 'point, discard them or cancel.',
+    tip: 'Edit before downloading',
+  },
+
   // ---- KW3 first-run tour stops with no panel of their own -------------
   // These fire once at a milestone in the first run; their topic is covered
   // by the nearest section’s (i) for later reference (see _maybeFireTourStop).
@@ -2786,7 +2828,9 @@ function openHelpModal(blockId, triggerEl) {
 // help: a .cb-panel (icon appended to its .panel-header) and a .settings-drawer
 // (item 138: icon placed straight after the title in its .settings-drawer-header,
 // so it is the drawer's first control and stays left of Close). Anything else is
-// skipped (tab-level help is a later branch).
+// skipped: a tab has no help control of its own yet. The owner's pick for one
+// (`a2-tabhelp`, 2026-12-18) is a description, guide links and an assistant button;
+// it is run F's work in the alpha-readiness program (item 177, point 10).
 function _initHelp() {
   Object.keys(_HELP_REGISTRY).forEach((blockId) => {
     const block = document.getElementById(blockId);
@@ -5913,6 +5957,8 @@ async function _saveExperienceField(expId, field, value) {
     // showing stale text until a full page reload. Same refresh
     // `_reloadCorpusCard` already uses after title/bullet edits.
     await refreshCorpusSummaryFor(expId);
+    // The Summary box saves a role-intro variant (item 59): show it in the list below.
+    if (field === 'summary') await refreshExperienceSummaries(expId);
     _toast(`${field} saved`);
   } catch (e) {
     _toast(`Save failed: ${e.message}`, true);
@@ -6133,7 +6179,9 @@ async function _dismissMerge(expA, expB) {
 
 // P2 — persistent "working…" banner for long actions (ingest / analyze /
 // generate). Unlike _toast (2.4s auto-hide), this stays until _setBusy(false),
-// so a user who scrolls away still sees the app is busy and not to click around.
+// so a user who scrolls away still sees the app is busy. ADVISORY (item 63, the
+// owner's pick): it blocks no input, so its text asks only for the one thing that
+// matters, keeping the page open, and must not read as if the page were blocked.
 function _setBusy(on, label) {
   let bar = document.getElementById('_busyBanner');
   if (on) {
@@ -6153,12 +6201,10 @@ function _setBusy(on, label) {
       document.body.appendChild(bar);
     }
     bar.querySelector('.cb-busy-text').textContent =
-      (label || 'Working…') + ' — please wait, don’t navigate away.';
+      (label || 'Working…') + ' — keep this page open until it finishes.';
     bar.classList.add('show');
-    document.body.classList.add('cb-busy');
   } else if (bar) {
     bar.classList.remove('show');
-    document.body.classList.remove('cb-busy');
   }
 }
 
@@ -6169,7 +6215,7 @@ function _setBusy(on, label) {
 // _fireSuggestSkills it mirrored) — this centralizes that pattern so the
 // pulse ships everywhere consistently instead of being one more manual copy
 // per call site. Complements (not replaces) _setBusy: _setBusy is the
-// app-wide "don't navigate away" banner for genuinely blocking actions;
+// app-wide "keep this page open" banner for long actions (it blocks nothing);
 // this is the LOCAL affordance on the one button the user actually clicked.
 function _setBtnPending(btn, label) {
   if (!btn) return;
@@ -7274,6 +7320,7 @@ function resumeApplicationIntoWizard(detail) {
   // fix/frozen-composition-staleness — Compose changed since that approval (the
   // same server predicate the generate routes refuse on); Step 5 stays locked.
   _compositionStale = !!(rs && rs.composition_stale);
+  _compositionLockReason = (rs && rs.composition_lock_reason) ?? null;
   _renderCompositionStaleState();
   const personaSel = document.getElementById('personaSelect');
   if (personaSel && rs.persona_template_id != null) {
@@ -7765,6 +7812,12 @@ function _wizardLockReason(step) {
     return 'You changed your composition after approving it — click Save and '
       + 'continue in Compose (step 3) to approve the changes, then generate.';
   }
+  // Item 68 — the analysis ran with no active role, so no save in Compose can
+  // open Step 5; the way out is outside the rail.
+  if (step === 5 && lastContextPath && _compositionLockReason === 'empty_corpus') {
+    return 'This analysis found no active roles in your career corpus. Add or '
+      + 'restore a role in the Career corpus tab, then run ANALYZE again (step 1).';
+  }
   if (step === 5 && lastContextPath) {
     return 'Save your composition in Compose (step 3) first — Generate builds '
       + 'the documents from exactly what you approved there.';
@@ -7950,6 +8003,11 @@ let _compositionFrozen = false;
 // (409), and Compose + Template say the changes aren't approved yet. The next Save
 // and continue clears it.
 let _compositionStale = false;
+// Item 68 — why the composition isn't frozen, in the server's words
+// (hardening.composition_lock_reason): 'not_approved', 'empty_corpus', or null when
+// it is frozen or the server didn't say. Read only by _wizardLockReason, to name the
+// right way out; whether Step 5 is locked never depends on it.
+let _compositionLockReason = null;
 // Phase 4 — when a refinement loops the user back to Compose (corpus mode has no
 // résumé-body LLM to re-run), this holds their note so loadComposition can render
 // an explaining banner until dismissed. Null = no pending loop-back.
@@ -8091,7 +8149,7 @@ function _markComposeBgReload(delta, label) {
 // they route through `_clearBusyUnlessComposing()` instead.
 let _composeBusyHolds = 0;
 // Bound on the hold. A POST that rejects in a way that never reaches a terminal
-// render must not strand a "don't navigate away" banner over a usable page.
+// render must not strand a "keep this page open" banner on an idle page.
 const _COMPOSE_SETTLE_CAP_MS = 20000;
 
 function _clearBusyUnlessComposing() {
@@ -8105,7 +8163,7 @@ function _clearBusyUnlessComposing() {
 // gap-fill → role intros) STARTS, not when it finishes — so the step read as
 // "done" while cards were still being torn down and rebuilt underneath.
 // Reuses the two existing idioms rather than inventing a third: `_setBusy`
-// (the app-wide "don't navigate away" banner) and the analyze/generate
+// (the app-wide "keep this page open" banner) and the analyze/generate
 // streaming-panel block (#analysisPending / #generatePending → #composePending).
 // Held until the volley settles, released synchronously by
 // `_flushComposeSettleWaiters` at the true terminal render.
@@ -10216,6 +10274,10 @@ async function _postComposition(state) {
 // the rail lock, the notices and the generate routes' 409 can't disagree.
 function _applyCompositionState(body) {
   if (!body) return;
+  // Item 68 — an answer without the key (touch, the 409) leaves the last reason.
+  if ('composition_lock_reason' in body) {
+    _compositionLockReason = body.composition_lock_reason;
+  }
   let stale = null;
   if (typeof body.stale === 'boolean') stale = body.stale;
   else if (typeof body.composition_stale === 'boolean') stale = body.composition_stale;

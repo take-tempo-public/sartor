@@ -42,6 +42,7 @@ from config import STATIC_DIR, TEMPLATES_DIR, Config
 from dashboard import dashboard_bp
 from save_key import write_api_key as _write_api_key
 from web_infra.openapi import app_version
+from web_infra.provisioning import repair_stale_profile_rows
 
 # P7 Observability: structured logging
 logging.basicConfig(
@@ -437,6 +438,10 @@ def main(argv: list[str] | None = None) -> None:
             logger.warning("Could not write the instance file: %s", exc)
         else:
             atexit.register(instance.release_instance_file, base_dir, instance_id)
+        # Item 201. Eager on purpose: the first AI call must not read a stale profile, and no
+        # request should pay for the check. Measured with 6 profiles: about 0.9 s on the one start
+        # that repairs (SQLAlchemy's import included), 0.1 ms (one file check) on every later one.
+        repair_stale_profile_rows(base_dir, app.config["CONFIGS_DIR"])
     app.config["INSTANCE_ID"] = instance_id
     # The callable `POST /api/shutdown` and the idle monitor invoke. Set here, not in
     # create_app, so a WSGI host that never calls main() reports 501 instead of exiting.

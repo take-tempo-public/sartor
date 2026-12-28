@@ -177,7 +177,8 @@ A GET/POST pair on the application's context file:
   function, not `score_corpus_bullet`), reading pin/exclude/added/summary/title
   overrides out of the context file named by the `context_path` query param, loaded once via
   [`blueprints/applications.py:_load_compose_context`](../../../blueprints/applications.py).
-  Response includes `has_frozen_composition` and `composition_stale`
+  Response includes `has_frozen_composition`, `composition_stale` and
+  `composition_lock_reason`
   ([`blueprints/applications.py:_read_freeze_state`](../../../blueprints/applications.py))
   `[synthesis]` — see [[corpus-to-output-reach]].
 - [`blueprints/applications.py:save_application_composition`](../../../blueprints/applications.py)
@@ -194,6 +195,10 @@ A GET/POST pair on the application's context file:
   response also includes `stale`
   ([`hardening.py:composition_is_stale`](../../../hardening.py)) to signal whether
   Compose has changed since the freeze `[synthesis]` — see [[corpus-to-output-reach]].
+  Its `composition_lock_reason` says why there is no frozen document
+  ([`hardening.py:composition_lock_reason`](../../../hardening.py), item 68):
+  `empty_corpus` when the analysis ran with no active role, `not_approved` when nothing
+  usable has been approved yet, and null when there is one.
 - [`blueprints/applications.py:touch_application_composition`](../../../blueprints/applications.py)
   (`POST /api/applications/<id>/composition/touch`) — marks that the application's
   Compose is about to edit a corpus row (fix/frozen-composition-staleness, item 106).
@@ -342,11 +347,10 @@ inventory:
   or 409 if already taken, both comparisons case-insensitive.
   A name with no config is also refused with 409 when
   [`blueprints/users.py:_profile_leftovers`](../../../blueprints/users.py)
-  finds something stored under it: one of the three folders in `_PROFILE_FOLDERS`
-  holding at least one entry (a folder that is there but cannot be listed counts
-  too), or a `candidate` row with exactly that username.
-  The answer carries the labels it found as `leftovers`, and no config is written.
-  An empty folder is not listed. The check runs under
+  finds something under it: anything at one of the three places in `_PROFILE_FOLDERS`,
+  an empty folder and a same-named file included, or a `candidate` row with exactly
+  that username. The answer carries the labels it found as `leftovers`, its message says
+  what is there and where, and no config is written. The check runs under
   [`web_infra/provisioning.py:PROFILE_LOCK`](../../../web_infra/provisioning.py)
   together with the taken-name check and the write; if it raises, the route
   answers 500 and nothing is created.

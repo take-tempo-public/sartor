@@ -77,14 +77,43 @@ EDUCATION_SEED_KEYS = frozenset(
 )
 
 
+# The name each of these entries leads with, and what a refusal calls the entry.
+_NAMED_ENTRIES = (
+    ("experiences", "company", "work entry"),
+    ("educations", "institution", "education entry"),
+)
+
+
+def _nameless_entries(seed: dict[str, Any]) -> list[str]:
+    """Each role with no company and education entry with no institution, by position and id.
+
+    Never by its text: a seed is one person's real history, and this goes to the log.
+    """
+    found: list[str] = []
+    for collection, key, called in _NAMED_ENTRIES:
+        entries = seed[collection]
+        if not isinstance(entries, list):
+            continue
+        for position, entry in enumerate(entries, start=1):
+            if not isinstance(entry, dict):
+                continue
+            name = entry.get(key)
+            if not isinstance(name, str) or not name.strip():
+                found.append(f"{called} {position} (id {entry.get('id')}) has no {key}")
+    return found
+
+
 def validate_seed(seed: Any) -> None:
     """Raise ValueError unless ``seed`` is an importable seed_schema_version-1 doc.
 
     Checks the schema version against ``SUPPORTED_SEED_SCHEMA_VERSIONS``, that the
-    required top-level collections are present, and that no education entry carries a
-    key the importer does not read (``EDUCATION_SEED_KEYS``). Fail-closed: shape drift
-    is rejected rather than half-imported. The message names ``seed_schema_version``
-    (or the unread education keys) so callers/tests can match on it.
+    required top-level collections are present, that no education entry carries a
+    key the importer does not read (``EDUCATION_SEED_KEYS``), and that every role has a
+    company and every education entry an institution (item 90: without one,
+    ``json_resume_to_markdown`` writes a header that is read back into the wrong fields).
+    Fail-closed: shape drift is rejected rather than half-imported. The message names
+    ``seed_schema_version`` (or the unread education keys, or the nameless entries) so
+    callers/tests can match on it.
     """
     if not isinstance(seed, dict):
         raise ValueError(f"seed must be a JSON object, got {type(seed).__name__}")
@@ -107,6 +136,12 @@ def validate_seed(seed: Any) -> None:
                 f"seed education entries carry keys the importer does not read: {unread}; "
                 f"it reads {sorted(EDUCATION_SEED_KEYS)} (a dropped key would be lost silently)"
             )
+    nameless = _nameless_entries(seed)
+    if nameless:
+        raise ValueError(
+            f"seed cannot be imported: {'; '.join(nameless)}. Fill the name in, in the corpus "
+            "and export again, or in the seed file"
+        )
 
 
 def load_seed(path: str | Path) -> dict[str, Any]:

@@ -69,6 +69,10 @@ RESUMES_DIR = sartor_home.data_path("resumes")
 # summary by design (docs/dev/blast-radius/run-loop-2026-12-18.md, Deferred 1).
 INSTITUTION_MAX_CHARS = 200
 
+# How the row holding the whole Settings summary is recognised: its `notes` start with this
+# text, on every such row stored so far (migration 0017 matches the same text).
+_SEEDED_SUMMARY_NOTE = "Imported from legacy education_summary"
+
 
 # ---------------------------------------------------------------------------
 # Dry-run result reporting
@@ -263,7 +267,7 @@ def import_candidate_from_config(
                     Education(
                         candidate_id=candidate.id,
                         institution=edu_summary,
-                        notes="Imported from legacy education_summary; split into structured rows when ready.",
+                        notes=f"{_SEEDED_SUMMARY_NOTE}; split into structured rows when ready.",
                         # Item 105: the person typed this text in Settings, so it is
                         # accepted from the start, unlike a résumé import's rows.
                         is_pending_review=0,
@@ -901,21 +905,31 @@ def _insert_pending_education(
     Dedup is against EVERY existing education row of the candidate, in any state
     (accepted, pending, retired, rejected), on institution + degree + field with
     case ignored, so a second import of the same résumé offers nothing twice and a
-    rejected entry is not offered again. One query for the existing rows, whatever
-    the number of entries. A dry run counts without the stored-row dedup, as the
-    skills dry run does.
+    rejected entry is not offered again. An entry is also skipped when its
+    institution appears anywhere, case ignored, in the active row that holds the
+    whole Settings summary (item 236): that school is already on the résumé. A
+    retired summary row hides nothing, or its schools would be in neither place.
+    One query for the existing rows, whatever the number of entries. A dry run counts
+    without the stored-row dedup, as the skills dry run does.
     """
     if not entries:
         return
 
     seen: set[tuple[str, str, str]] = set()
+    seeded_summaries: list[str] = []
     next_order = 0
     if not dry_run:
-        existing = session.query(Education.institution, Education.degree, Education.field).filter(
-            Education.candidate_id == candidate_id
-        )
-        for institution, degree, field in existing:
+        existing = session.query(
+            Education.institution,
+            Education.degree,
+            Education.field,
+            Education.notes,
+            Education.is_active,
+        ).filter(Education.candidate_id == candidate_id)
+        for institution, degree, field, notes, is_active in existing:
             seen.add(_education_key(institution or "", degree, field))
+            if is_active and (notes or "").startswith(_SEEDED_SUMMARY_NOTE):
+                seeded_summaries.append((institution or "").lower())
             next_order += 1
 
     for entry in entries:
@@ -930,7 +944,7 @@ def _insert_pending_education(
             )
             continue
         key = _education_key(institution, entry.get("degree"), entry.get("field"))
-        if key in seen:
+        if key in seen or any(institution.lower() in summary for summary in seeded_summaries):
             report.education_skipped += 1
             continue
         seen.add(key)

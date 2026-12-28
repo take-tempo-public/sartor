@@ -126,11 +126,14 @@
         </div>
         <div class="form-row">
           <label for="userSelect" class="sr-only">Select user</label>
-          <select id="userSelect" aria-label="Select user">
+          {#- The names a new profile can't take (`_RESERVED_PROFILE_NAMES` in
+              blueprints/users.py); loadUsers marks an older profile that has one. -#}
+          <select id="userSelect" aria-label="Select user" data-reserved-profiles='{{ reserved_profiles | tojson }}'>
             <option value="">-- Select User --</option>
           </select>
           <button class="cb-btn cb-bg-amber" id="btnNewUser" onclick="showNewUserForm()">New user</button>
         </div>
+        <p class="edit-hint hidden" id="reservedProfileNote"></p>
         <div id="newUserForm" class="hidden">
           <!-- Required fields carry `required` + `aria-required="true"`; the
                visible cue is the inline .required-marker asterisk (labels here

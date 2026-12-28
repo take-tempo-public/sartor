@@ -235,6 +235,11 @@ A pending variant renders or appears as an eligible pick ONLY when its id is in
 this set for THIS application; approved (`is_pending_review=0`) variants are
 unaffected — visible everywhere, as before `[synthesis]`.
 
+The drafting call is stricter: the intros it is given as already written, which a draft may
+cite, are active and reviewed ones only. An intro this application kept is left out too until
+it is reviewed ([`blueprints/applications.py:_active_intros_by_experience`](../../../blueprints/applications.py),
+item 69).
+
 JSON persists object keys as strings, so every reader coerces keys + ids back to
 `int` and skips malformed entries rather than failing (see `_read_*` helpers in
 [`corpus_to_json_resume.py`](../../../corpus_to_json_resume.py) and the

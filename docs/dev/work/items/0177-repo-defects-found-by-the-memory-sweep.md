@@ -209,3 +209,17 @@ Quoted from `docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`, which qu
 - `a2-tabhelp` (round 2, "Round 2 picks, 2026-12-18", the question back on that note): "Description, guide links and assistant button". Note: "the documentation (not the local md, the web based documentation) has a search. this should be sufficient for search for v1 along with the in-app assistant link".
 - `a1-threaded` (round 1, "The owner's picks, 2026-12-18"): "Audit and fix in run E" (rec.). The doc's handoff-line table routes line 33 (this item) to "`a1-177` and `a1-threaded`", and its 2026-12-17 run E row reads "Item 177 point 12, context reads outside the lock on a threaded server".
 - **Run:** D1 ("177 points 8, 10, 13"), E ("177 point 12") and F1/F2 ("tab-level help (description, guide links, assistant button)"), per the revised run sequence ("The program as revised, 2026-12-18 (current)").
+
+### 2026-12-28 -- points 10 and 13 corrected, point 8 listed again (run `d1-correctness`, unit `copy`)
+
+- **Point 10, done.** The comment in `static/app.js` above `_initHelp` no longer says "a later branch". It names the owner's
+  pick `a2-tabhelp` ("Description, guide links and assistant button") and says it is run F's work.
+- **Point 13, done but for the CHANGELOG.** The false reason stood in two merged handoffs, `diagnostics-run-cancel.md` and
+  `context-write-lost-update-gap.md`; each has a row in `docs/dev/record-errata.md`. `docs/dev/RELEASE_ARC.md:1355` has an
+  erratum in place. The review `docs/dev/reviews/2026-07-diagnostics-round2-findings.md` has had one since 2026-10-18. The
+  unreleased CHANGELOG entry (`CHANGELOG.md:2992-2995`) still gives the reason; the run's close-out owns that file.
+- **Point 8, nothing changed: the owner's call.** The five places at this tip: `docs/dev/RELEASE_ARC.md:1351`,
+  `docs/dev/RELEASE_CHECKLIST.md:718`, `:2626` and `:2636`, and `docs/dev/handoffs/chore-scrub-local-eval-paths.md:85`. A
+  sixth is item 7's own record, `docs/dev/work/items/0007-px46-memory-consolidation.md:241`.
+- **Still open:** points 8, 9 and 12, and point 11's private file. Status unchanged.
+- **Point 13, now whole (unit `closeout`, 2026-12-28).** The unreleased CHANGELOG entry gives the true reason.

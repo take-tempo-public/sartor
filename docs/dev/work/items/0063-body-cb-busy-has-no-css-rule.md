@@ -3,14 +3,19 @@ schema = 1
 id = 63
 kind = "item"
 title = "`body.cb-busy` has no CSS rule — `_setBusy` blocks no input anywhere in the app despite its \"don't navigate away\" copy"
-status = "watching"
+status = "closed"
 decision_owner = "user"
+branches = ["chore/run-d1-correctness"]
 refs = [
   "static/app.js",
   "static/style.css",
   "docs/dev/blast-radius/compose-wait-ux.md",
 ]
-summary = "`_setBusy` adds `body.cb-busy`, but no rule matches it — the busy banner is cosmetic, not blocking."
+summary = "The busy banner is advisory: its text asks to keep the page open, and the unused `body.cb-busy` class is gone."
+resolution = "The owner picked advisory wording. The banner now ends 'keep this page open until it finishes', and the class nothing styled is no longer set."
+verified_by = [
+  "tests/ux/regression/test_20260629_corpus_retire_and_busy.py::test_busy_banner_shows_and_clears",
+]
 ```
 
 **Found by the sprint A2 implementer while attaching the Compose arrival hold, and
@@ -68,3 +73,9 @@ Quoted from `docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`, which qu
 
 - `a1-63` (round 1, "The owner's picks, 2026-12-18"): "Advisory wording" (rec.).
 - **Run:** D1, per the revised run sequence ("The program as revised, 2026-12-18 (current)").
+
+### 2026-12-28 -- closed on `chore/run-d1-correctness` (run `d1-correctness`, unit `copy`)
+
+Built to the pick "Advisory wording". The text was "please wait, don't navigate away" and is now "keep this page open until
+it finishes"; the `body.cb-busy` toggle is gone. The count re-derived today: 27 calls to `_setBusy`, 13 that raise the
+banner and 14 that clear it, so this item's 27 was right. Evidence: `docs/dev/diagnosis/run-d1-correctness/copy.md`.

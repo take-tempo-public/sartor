@@ -95,6 +95,29 @@ def test_corpus_role_intro_editor_add(page: Page, live_server: str, ux_app: Modu
     )
 
 
+@pytest.mark.ux
+@pytest.mark.slow
+def test_summary_box_save_appears_in_the_role_intro_list(
+    page: Page, live_server: str, ux_app: ModuleType
+) -> None:
+    """Item 59: the card's Summary box saves a role intro, listed without a reload."""
+    cid = seed_user(ux_app, "alice")
+    eid = seed_exp_with_bullets(cid)
+
+    BasePage(page, live_server).load()
+    UserPickerPage(page, live_server).select("alice")
+    corpus = CorpusPage(page, live_server).open().wait_for_cards()
+    corpus.expand_card(0)
+
+    box = page.locator(f"#exp-{eid}-summary")
+    box.fill("Ran the platform group.")
+    box.press("Tab")  # the box saves on change, which fires when it loses focus
+
+    expect(page.locator(f"{Corpus.EXP_SUMMARY_SECTION} .summary-variant-text")).to_have_value(
+        "Ran the platform group."
+    )
+
+
 # -------------------------------------------------------------------
 # Compose — "Add role intros" opt-in toggle + per-role picker
 # -------------------------------------------------------------------

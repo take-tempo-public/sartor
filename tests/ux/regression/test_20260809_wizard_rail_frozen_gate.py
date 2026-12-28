@@ -173,6 +173,56 @@ def test_rail_truth_table_after_analyze_gates_only_step5_and_step6(
     assert "compose" in step5_title.lower(), (
         f"the locked Step-5 button carries no explanation; title={step5_title!r}"
     )
+    # Item 68: this profile has roles, so the text must not send anyone to add one.
+    assert "career corpus" not in step5_title.lower(), step5_title
+
+
+@pytest.mark.ux
+@pytest.mark.slow
+def test_step5_lock_names_the_career_corpus_when_the_analysis_found_no_role(
+    page: Page, live_server: str, ux_app: ModuleType, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Item 68: with no active role at analyze time, nothing saved in Compose can open
+    Step 5, so the lock has to name the way out that works: the Career corpus tab and a
+    new analysis. Read at each moment the page learns the reason from a different answer:
+    after the analysis, after Save and continue, and on a resumed application."""
+    seed_user(ux_app, "alice")
+    install_llm_stubs(ux_app, monkeypatch)
+
+    def check_lock(moment: str) -> None:
+        step5 = _rail(page)["steps"]["5"]
+        assert step5["disabled"] is True, (moment, step5)
+        assert "career corpus" in step5["title"].lower(), (moment, step5)
+        assert "analyze" in step5["title"].lower(), (moment, step5)
+        assert "save your composition" not in step5["title"].lower(), (moment, step5)
+
+    BasePage(page, live_server).load()
+    UserPickerPage(page, live_server).select("alice")
+    WizardJobPage(page, live_server).open().analyze(_JD)
+    check_lock("after the analysis")
+
+    # Not `WizardComposePage.open()`: with no role to show, Compose ends on its "no
+    # experiences" text and never sets the marker that method waits for.
+    page.click(Wizard.SKIP_TO_COMPOSE)
+    expect(page.locator("#composeList:not([data-compose-bg-pending])")).to_contain_text(
+        "No corpus experiences to rank", timeout=DEFAULT_TIMEOUT_MS
+    )
+    WizardComposePage(page, live_server).continue_to_template()
+    check_lock("after Save and continue")
+
+    from db.models import Application
+    from db.session import get_session
+
+    s = get_session()
+    try:
+        aid = s.query(Application.id).scalar()
+    finally:
+        s.close()
+    BasePage(page, live_server).load()
+    UserPickerPage(page, live_server).select("alice")
+    PriorAppsPage(page, live_server).resume_application(aid)
+    page.wait_for_function("() => !!lastContextPath")
+    check_lock("on a resumed application")
 
 
 def _latest_context_file(ux_app: ModuleType, username: str) -> Path:

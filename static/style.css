@@ -1729,9 +1729,9 @@ textarea:focus-visible {
 
 /* UX fix (feat/ux-busy-states-and-hydration) — subdued chip for Compose's
    background auto-cascade (summary draft / skills recommend / gap-fill).
-   Deliberately quieter than .cb-busy-banner: this reload never blocks
-   input, so it shouldn't compete for attention the way a full-page busy
-   state does. Visibility is driven by _markComposeBgReload off the same
+   Deliberately quieter than .cb-busy-banner (which blocks no input either):
+   this reload runs on its own, so it shouldn't compete for attention the
+   way an action the user started does. Visibility is driven by _markComposeBgReload off the same
    counter as the (test-only) data-compose-bg-pending attribute. */
 .compose-bg-chip {
   display: inline-flex;

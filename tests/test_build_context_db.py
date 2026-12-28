@@ -30,6 +30,7 @@ from db.models import (
     ExperienceTitle,
     Skill,
 )
+from hardening import assemble_source_union
 
 
 def _seed_full_candidate(session) -> Candidate:
@@ -791,6 +792,44 @@ class TestBuildContextSetFromDb:
         assert ctx["supplemental_resumes"] == []
         assert ctx["resume"]["format"] == "md"
         assert "Casey Tester" in ctx["resume"]["text"]
+
+    def test_only_accepted_skills_reach_the_context(self, db_session):
+        """Item 240: a skill waiting for review, or one retired or rejected, reaches no prompt.
+
+        The whole context is searched, so a second way in fails here too. The grounding
+        source union reads the same résumé text, so it must not vouch for them either.
+        """
+        candidate = Candidate(username="skills240", name="Casey Tester")
+        db_session.add(candidate)
+        db_session.flush()
+        db_session.add_all(
+            [
+                Skill(candidate_id=candidate.id, name="Acceptedskill"),
+                Skill(
+                    candidate_id=candidate.id,
+                    name="Pendingskill",
+                    is_pending_review=1,
+                    source="imported",
+                ),
+                Skill(candidate_id=candidate.id, name="Retiredskill", is_active=0),
+            ]
+        )
+        db_session.commit()
+
+        ctx, _app, _run = build_context_set_from_db(
+            db_session,
+            candidate_username="skills240",
+            jd_text="A job.",
+            run_id="skills240run",
+        )
+
+        assert ctx["candidate"]["skills"] == ["Acceptedskill"]
+        assert "Acceptedskill" in ctx["resume"]["text"]
+        union = " ".join(assemble_source_union(ctx))
+        assert "Acceptedskill" in union
+        everything = (repr(ctx) + union).lower()
+        assert "pendingskill" not in everything
+        assert "retiredskill" not in everything
 
     def test_corpus_mode_suppresses_ats_warnings(self, db_session):
         """Walkthrough G1: no ATS heading/length warnings on the corpus synthesis.

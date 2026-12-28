@@ -278,6 +278,13 @@ and clarification questions with the pinned bootstrap's, and answers 409 when th
 makes the same comparison before it restores a browser draft
 ([`dashboard.html:_bootstrapIdentity`](../../../dashboard/templates/dashboard.html)).
 
+**A restored draft can be discarded (item 257).** While the open labels came from a browser draft,
+the page shows a **Discard draft** button. It asks first, loads the last saved labels (or the blank
+set) and only then drops the draft, so a failed load keeps it
+([`dashboard.html:discardDraft`](../../../dashboard/templates/dashboard.html),
+[`dashboard.html:loadFixture`](../../../dashboard/templates/dashboard.html)). Reload rebuilds the
+fixture list only.
+
 The same routes surface F-14 labels so a JD's identity is visible at the moment it
 matters: `annotation_fixtures` passes the bootstrap's `jd_labels` through to the
 fixture dropdown; the collate response adds `anchor_jd_label` next to `anchor_jd`, and

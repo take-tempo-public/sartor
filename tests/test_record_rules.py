@@ -14,6 +14,7 @@ The integration tests drive real throwaway repositories: the property is what gi
 
 from __future__ import annotations
 
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -206,16 +207,64 @@ class TestErrata:
         assert rr.new_approvals(None, old) == {HANDOFF: "a real reason"}
 
 
-def test_the_quote_check_tripwire() -> None:
-    """Item 206's second check is watched, not built (the owner's pick, 2026-12-21: "Watch plus
-    a tripwire test"). The first erratum row is the data it was waiting for."""
+def _errata_problems(errata_text: str, root: Path) -> list[str]:
+    """Erratum rows that no longer match the record they name (item 206's quote check).
+
+    The "Record and where" cell holds the record's path in backticks and at least one passage in
+    double quotes, which must still occur in that record. Whitespace is folded, because records
+    wrap their lines. Line numbers are not checked: the quote is the anchor.
+    """
+    problems: list[str] = []
+    for cells in rr._section_rows(errata_text, rr.ERRATA_HEADING):
+        where = cells[1] if len(cells) > 1 else ""
+        path = re.search(r"`([^`:]+)(?::[^`]*)?`", where)
+        quotes = re.findall(r'"([^"]+)"', where)
+        if len(cells) != 5 or not all(cells) or path is None or not quotes:
+            problems.append(f"needs five filled cells, a path in backticks and a quote: {where}")
+            continue
+        record = root / path.group(1)
+        if not record.is_file():
+            problems.append(f"no such record: {path.group(1)}")
+            continue
+        text = " ".join(record.read_text(encoding="utf-8").split())
+        problems += [
+            f"{path.group(1)} no longer says: {quote}"
+            for quote in quotes
+            if " ".join(quote.split()) not in text
+        ]
+    return problems
+
+
+def test_every_erratum_row_still_quotes_its_record() -> None:
+    """Built with the first erratum rows, as the tripwire test that stood here asked (the
+    owner's pick, 2026-12-21: "Watch plus a tripwire test")."""
     text = (_REPO_ROOT / ERRATA).read_text(encoding="utf-8")
     assert "## Errata" in text and "## Rewrites the owner approved" in text
-    assert rr.erratum_rows(text) == 0, (
-        "docs/dev/record-errata.md now holds an erratum row. Item 206's quote check must be "
-        "built now: a check that each row's quoted words still occur at the record it names. "
-        "Build it (or have the owner defer it on item 206) before changing this test."
-    )
+    assert rr.erratum_rows(text) > 0, "the errata table is empty, or is no longer parsed"
+    assert _errata_problems(text, _REPO_ROOT) == []
+
+
+@pytest.mark.parametrize(
+    ("where", "problem"),
+    [
+        ('`rec.md`:1, "the server is slow"', None),
+        ('`rec.md:1-2`, "is slow today"', None),
+        ('`rec.md`:1, "the server is fast"', "no longer says"),
+        ('`rec.md`:1, "the server" and "gone"', "no longer says"),
+        ('`other.md`:1, "the server"', "no such record"),
+        ("`rec.md`:1", "needs five filled cells"),
+        ('rec.md:1, "the server"', "needs five filled cells"),
+    ],
+)
+def test_the_quote_check(tmp_path: Path, where: str, problem: str | None) -> None:
+    (tmp_path / "rec.md").write_text("the server is slow\n  today\n", encoding="utf-8")
+    row = f"| 2026-12-28 | {where} | wrong | right | a branch |\n"
+    found = _errata_problems(_ERRATA_BASE + row, tmp_path)
+    if problem is None:
+        assert found == []
+    else:
+        assert len(found) == 1
+        assert problem in found[0]
 
 
 # --------------------------------------------------------------------------- #

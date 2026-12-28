@@ -857,6 +857,9 @@
               title="About Score grounding" aria-label="Help: Score grounding — run the offline scorers here" aria-haspopup="dialog" aria-controls="helpModal" aria-expanded="false">i</button>
       <button class="ann-btn" id="annScoreCancelBtn" type="button" hidden>Cancel</button>
       <span id="annStatus" class="sub" role="status" aria-live="polite"></span>
+      <!-- Item 257: shown only while the open labels came from a restored browser draft. -->
+      <button class="ann-btn" id="annDiscardDraft" type="button" hidden
+              title="Throw away this browser's unsaved draft and load what was last saved.">Discard draft</button>
     </div>
     <p class="ann-guide" id="annActionsGuide"><strong>Save</strong> writes your labels.
       <strong>Collate</strong> saves them, then builds a runnable test case from them — free, no AI
@@ -1392,7 +1395,9 @@
         + 'empty until you produce or import a bootstrap, so step ① auto-expands '
         + 'when there is nothing to annotate yet. Your in-progress edits are '
         + 'auto-saved to this browser as you type, so a reload or a failed Save '
-        + 'never loses labor — Save clears that local draft once it succeeds.',
+        + 'never loses labor — Save clears that local draft once it succeeds. '
+        + 'When a draft is restored, Discard draft (next to Save) throws it away '
+        + 'and loads what was last saved.',
     },
     // Field-level entries below (v1.1.0 close-out step 10, content cluster
     // #2/#4/#5/#6/#16): the tab-level explainers above cover "what is this
@@ -1762,7 +1767,8 @@
         + 'merged, “annotated” once labels have been saved, and the job(s) it '
         + 'covers. Picking one loads its saved labels, or a blank set to fill '
         + 'in — and restores an unsaved draft from this browser if you left '
-        + 'one. Reload refreshes the list.',
+        + 'one. Reload refreshes the list only; to drop a restored draft, use '
+        + 'Discard draft next to Save.',
     },
     dashAnnFields: {
       title: 'Failed rules, honest rewrite, forbidden pattern',
@@ -2694,13 +2700,20 @@
     }).catch(function () { $('fixtureEmpty').hidden = false; });
   }
 
-  function loadFixture(slug, candidate) {
+  // Item 257: `dropDraft` drops the stored draft instead of restoring it. It goes
+  // only once the saved labels have arrived, so a failed load loses nothing.
+  function loadFixture(slug, candidate, dropDraft) {
     showError(null); setStatus('Loading…');
     window.sartorEval.setBtnPending($('fixtureSelect'));
     fetch(API + '/fixture/' + encodeURIComponent(candidate) + '/' + encodeURIComponent(slug)).then(jsonRes).then(function (res) {
       window.sartorEval.clearBtnPending($('fixtureSelect'));
       if (!res.ok) { setStatus((res.d && res.d.error) || 'Load failed', true); showError(res.d && res.d.detail); $('annEditor').hidden = true; return; }
       state.slug = slug; state.candidate = candidate; state.doc = res.d.annotations; state.vocab = res.d.vocab || state.vocab;
+      if (dropDraft) {
+        // An edit from the last 400 ms still has its timer, which would store it again.
+        if (_draftTimer) window.clearTimeout(_draftTimer);
+        _clearDraft();
+      }
       // #9: restore an unsaved draft if one exists for this (candidate, slug) —
       // guarded on content, so a stale draft from a different bootstrap of the
       // same slug can't silently clobber a fresh template/annotations.json
@@ -2713,12 +2726,23 @@
         });
         state.doc = draft;
         renderEditor();
-        setStatus('Restored an unsaved draft from this browser — Save to persist it, or Reload to discard it.');
+        setStatus('Restored an unsaved draft from this browser — Save to persist it, or Discard draft to go back to the last save.');
+        $('annDiscardDraft').hidden = false;
       } else {
         renderEditor();
-        setStatus(res.d.has_annotations ? 'Loaded existing annotations.' : 'New template — fill every verdict, then Save.');
+        setStatus((dropDraft ? 'Draft discarded. ' : '')
+          + (res.d.has_annotations ? 'Loaded existing annotations.' : 'New template — fill every verdict, then Save.'));
+        // Hiding the focused button would drop keyboard focus to the top of the page.
+        if (document.activeElement === $('annDiscardDraft')) $('annSave').focus();
+        $('annDiscardDraft').hidden = true;
       }
     }).catch(function () { window.sartorEval.clearBtnPending($('fixtureSelect')); setStatus('Load failed', true); });
+  }
+
+  function discardDraft() {
+    if (!state.doc) return;
+    if (!window.confirm('Discard the unsaved draft and go back to the last save?\n\nThe draft\'s labels can\'t be recovered.')) return;
+    loadFixture(state.slug, state.candidate, true);
   }
 
   // ---- rendering ----
@@ -2843,6 +2867,7 @@
         }
         setStatus('Saved annotations.json (' + res.d.bullets + 'b / ' + res.d.skills + 's).');
         _clearDraft();  // #9: a successful Save retires the in-progress draft
+        $('annDiscardDraft').hidden = true;
         loadFixtures(); if (cb) cb();
       }).catch(function () { window.sartorEval.clearBtnPending($('annSave')); setStatus('Save failed', true); if (onFail) onFail(); });
   }
@@ -3086,6 +3111,7 @@
     loadFixture(this.value, (opt && opt.dataset.candidate) || '');
   });
   $('annSave').addEventListener('click', function () { save(); });
+  $('annDiscardDraft').addEventListener('click', discardDraft);
   $('annCollate').addEventListener('click', collate);
   $('annScore').addEventListener('click', scoreGrounding);
   $('bsAddJd').addEventListener('click', function () { addJdRow('', ''); });

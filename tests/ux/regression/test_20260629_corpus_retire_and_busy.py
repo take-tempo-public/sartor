@@ -18,6 +18,7 @@ from playwright.sync_api import Page
 from tests.ux.seeding import seed_user
 from ui_pages import BasePage, CorpusPage, UserPickerPage
 from ui_pages.base import DEFAULT_TIMEOUT_MS
+from ui_pages.selectors import Settings
 
 
 def _seed_exp_with_retired(candidate_id: int) -> int:
@@ -115,14 +116,20 @@ def test_busy_banner_shows_and_clears(page: Page, live_server: str, ux_app: Modu
     seed_user(ux_app, "alice")
     BasePage(page, live_server).load()
 
-    # Busy on → persistent banner with the label + a body.cb-busy hook.
+    # Busy on → persistent banner with the label. It is advisory (item 63): the text asks
+    # the user to keep the page open and does not read as if the page were blocked.
     page.evaluate("window._setBusy(true, 'Testing busy state')")
     page.wait_for_selector("#_busyBanner.show", timeout=DEFAULT_TIMEOUT_MS)
     text = page.locator("#_busyBanner .cb-busy-text").text_content() or ""
-    assert "testing busy state" in text.lower()
-    assert page.locator("body.cb-busy").count() == 1
+    assert text == "Testing busy state — keep this page open until it finishes."
 
-    # Busy off → banner loses .show and the body hook clears.
+    # The page really is usable underneath: a control still takes a click.
+    page.click(Settings.OPEN_PILL)
+    page.wait_for_selector(Settings.DRAWER, state="visible", timeout=DEFAULT_TIMEOUT_MS)
+    assert page.locator("#_busyBanner.show").count() == 1
+    # The class nothing styled is gone.
+    assert page.locator("body.cb-busy").count() == 0
+
+    # Busy off → banner loses .show.
     page.evaluate("window._setBusy(false)")
     assert page.locator("#_busyBanner.show").count() == 0
-    assert page.locator("body.cb-busy").count() == 0

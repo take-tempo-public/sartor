@@ -28,6 +28,7 @@ class UserPicker:
     # reached its terminal state, not just that the <select>'s value updated.
     # Consumed by UserPickerPage.select().
     SELECT_READY = "#userSelect[data-user-select-ready]"
+    RESERVED_NOTE = "#reservedProfileNote"
     NEW_USER_LINK = "text=New user"
     NEW_USER_FORM = "#newUserForm"
     NEW_USERNAME = "#newUsername"

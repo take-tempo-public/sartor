@@ -3,8 +3,9 @@ schema = 1
 id = 74
 kind = "item"
 title = "refreshPipeline() refetches the entire cross-candidate roster on 7 trigger sites -- wider payload, no N+1, revisit if roster grows"
-status = "watching"
+status = "closed"
 decision_owner = "agent"
+branches = ["chore/run-d1-correctness"]
 refs = [
   "docs/dev/blast-radius/prior-apps-pipeline.md",
   "static/app.js",
@@ -12,6 +13,10 @@ refs = [
   "tests/test_roster_avoids_n_plus_1_query_growth.py",
 ]
 summary = "refreshApplications() (1 candidate) replaced by refreshPipeline() (whole roster) at 7 sites -- disclosed trade, no N+1."
+resolution = "The owner accepted the roster-wide reload. A browser test pins one roster request for each of the seven triggers."
+verified_by = [
+  "tests/ux/regression/test_20261228_pipeline_one_reload_per_action.py",
+]
 ```
 
 **What changed.** `feat/prior-apps-pipeline` (Epic A, sprint A4) removed the
@@ -78,3 +83,10 @@ Quoted from `docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`, which qu
 - `a1-b-limits` (round 1, "The owner's picks, 2026-12-18"): "Show me each first". Each limit became its own card in round 2. This item is on the card's list ("Accept as documented limits").
 - Its round 2 card (round 2, "Round 2 picks, 2026-12-18", "Limits, one by one"): "Fix before the alpha". Note: "not sure which of the selections match your recommendation, but follow the recommended text". The doc reads it as: "the reload is accepted and the missing test is added".
 - **Run:** D1 ("74's test"), per the revised run sequence ("The program as revised, 2026-12-18 (current)").
+
+### 2026-12-28 -- closed on `chore/run-d1-correctness` (run `d1-correctness`, unit `tests`)
+
+This item names no missing test, so the one added pins what the owner accepted: each of the seven triggers sends one
+roster request, and not more. Each trigger was changed in a scratch copy to reload twice, then not at all, and the test
+failed each time. No product code changed. "Not more" is read 400 ms after the answer; a later second request would be
+missed.

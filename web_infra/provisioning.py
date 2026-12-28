@@ -16,6 +16,7 @@ P1 Hardening boundary: deterministic, no LLM calls (charter C-6).
 
 from __future__ import annotations
 
+import logging
 import threading
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -27,6 +28,7 @@ if TYPE_CHECKING:
 
     from db.models import Candidate
 
+logger = logging.getLogger(__name__)
 
 # A profile is a config file plus a candidate row, and the two share no transaction. This
 # lock is what joins them (item 133). Held by: creating a row from a config (below),
@@ -99,3 +101,71 @@ def sync_candidate_profile(session: Session, safe_user: str, config: Mapping[str
     for field in SETTINGS_PROFILE_FIELDS:
         setattr(candidate, field, config.get(field) or None)
     return True
+
+
+#: Beside the database: present once `repair_stale_profile_rows` has finished for a data folder.
+PROFILE_REPAIR_MARKER = "resume.sqlite-profile-repair"
+
+
+def repair_stale_profile_rows(base_dir: Path, configs_dir: Path) -> None:
+    """Copy every saved config onto its candidate row, once per data folder (item 201).
+
+    Rows that went stale before item 130's fix are otherwise repaired only by the next
+    Settings save. The copy is `sync_candidate_profile`. The config is never the older side:
+    the app only ever fills these fields on a row from a config, and since item 130 a save
+    writes both. A row whose config is missing or empty is left alone, and no row is created.
+
+    "Once" is the marker file, not a schema change. It sits in the database's folder, so a
+    backup carries it with the rows and a new data folder starts without it. It is written
+    only when every profile was copied; after a failure the next start tries them all again,
+    which is safe because the copy is idempotent.
+
+    Never raises: a failure is logged and the app starts. It does not call `init_db`, because
+    a migration run in a checkout disables every existing logger (alembic's `fileConfig`),
+    which would swallow that log line and the server's own.
+    """
+    marker = base_dir / "db" / PROFILE_REPAIR_MARKER
+    try:
+        if marker.exists():
+            return  # before the import below: `import app` does not load SQLAlchemy
+        from db import session as db_session
+
+        if not db_session.DEFAULT_DB_PATH.exists():
+            return  # a first run: no rows yet, and nothing here should create the database
+        try:
+            if _copy_every_config(db_session.get_session(), configs_dir):
+                marker.parent.mkdir(parents=True, exist_ok=True)
+                marker.write_text("Item 201: profile rows repaired from configs.\n", "utf-8")
+        finally:
+            # The reloader's supervisor never serves, so it must not keep the file open.
+            db_session.get_engine().dispose()
+    except Exception:
+        logger.exception("Could not repair the saved profiles; the next start tries again")
+
+
+def _copy_every_config(session: Session, configs_dir: Path) -> bool:
+    """Sync each profile in its own transaction; True when none failed. Closes `session`.
+
+    One indexed lookup per config file, and an UPDATE only for a row that differs.
+    """
+    from web_infra.config_io import _load_config
+
+    failed = repaired = 0
+    try:
+        for path in sorted(configs_dir.glob("*.config")):
+            user = path.stem
+            try:
+                config = _load_config(user, configs_dir=configs_dir)
+                if config and sync_candidate_profile(session, user, config):
+                    changed = any(session.is_modified(row) for row in session.dirty)
+                    session.commit()
+                    repaired += changed
+            except Exception as exc:
+                session.rollback()
+                failed += 1
+                # The type only: SQLAlchemy's message quotes the values it was writing.
+                logger.error("Could not repair the profile row of %s: %s", user, type(exc).__name__)
+    finally:
+        session.close()
+    logger.info("Profile rows repaired from Settings: %d (failed: %d)", repaired, failed)
+    return failed == 0

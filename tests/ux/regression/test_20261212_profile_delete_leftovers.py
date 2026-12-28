@@ -10,6 +10,7 @@ What each test pins:
   are cleared when a different profile is selected and when the selected one is deleted.
   They are set here by hand, to values that name no real application: the test is about
   what a user switch does to them, not about how an analysis fills them.
+* **Two clicks on Create make one request** (item 228).
 * **Selecting the same profile again keeps them.** A Pipeline row re-selects its candidate,
   who may be the one already at work.
 
@@ -24,7 +25,7 @@ from pathlib import Path
 from types import ModuleType
 
 import pytest
-from playwright.sync_api import Dialog, Page, expect
+from playwright.sync_api import Dialog, Page, Route, expect
 
 from tests.ux.seeding import seed_user
 from ui_pages import BasePage, UserPickerPage
@@ -34,6 +35,7 @@ from ui_pages.selectors import ConfirmModal, ErrorModal, Settings, UserPicker
 _ONE = "leftover_one_133"
 _TWO = "leftover_two_133"
 _SAMPLE = "example"
+_NEW = "leftover_new_228"
 
 _SET_HANDLES = "() => { lastContextPath = 'stale/context.json'; _composeApplicationId = 987654; }"
 _READ_HANDLES = "() => [lastContextPath, _composeApplicationId]"
@@ -118,6 +120,47 @@ def test_a_refused_new_profile_is_shown_and_creates_nothing(
 
 
 @pytest.mark.ux
+def test_two_clicks_on_create_send_one_request(
+    page: Page, live_server: str, profiles: None
+) -> None:
+    """Item 228: the second click lands while the first request is still unanswered. Sent, it
+    would be refused as "already exists" for the profile the first click has just made."""
+    BasePage(page, live_server).load()
+    messages: list[str] = []
+
+    def _on_dialog(dialog: Dialog) -> None:
+        messages.append(dialog.message)
+        dialog.accept()
+
+    page.on("dialog", _on_dialog)
+    held: list[Route] = []
+
+    def _hold_create(route: Route) -> None:
+        if route.request.method == "POST":
+            held.append(route)
+        else:
+            route.continue_()
+
+    page.route("**/api/users", _hold_create)
+    page.click(UserPicker.NEW_USER_LINK)
+    page.wait_for_selector(UserPicker.NEW_USERNAME, state="visible")
+    page.fill(UserPicker.NEW_USERNAME, _NEW)
+    page.fill(UserPicker.NEW_NAME, "Someone New")
+    with page.expect_request(lambda r: r.method == "POST" and r.url.endswith("/api/users")):
+        page.click(UserPicker.CREATE_BUTTON)
+    page.click(UserPicker.CREATE_BUTTON)
+    # A round trip through the page, started after the second click: a request that click had
+    # sent would have reached the handler before this one is answered.
+    page.evaluate("() => fetch('/api/users').then((r) => r.status)")
+    assert len(held) == 1
+
+    held[0].continue_()
+    expect(page.locator(UserPicker.SELECT)).to_have_value(_NEW)
+    page.wait_for_selector(UserPicker.SELECT_READY, state="attached", timeout=DEFAULT_TIMEOUT_MS)
+    assert messages == []
+
+
+@pytest.mark.ux
 def test_a_refused_delete_is_shown_and_changes_nothing(
     page: Page, live_server: str, ux_app: ModuleType, profiles: None
 ) -> None:
@@ -176,6 +219,11 @@ def test_deleting_the_profile_drops_its_application_handles(
     BasePage(page, live_server).load()
     UserPickerPage(page, live_server).select(_ONE)
     page.evaluate(_SET_HANDLES)
+    # The selection above left the settle mark set. Take it off, so that the wait below can
+    # only be met by the selection the delete itself makes (item 228).
+    page.evaluate(
+        "() => document.getElementById('userSelect').removeAttribute('data-user-select-ready')"
+    )
     _delete_selected(page, _ONE)
 
     expect(page.locator(Settings.DRAWER)).to_be_hidden()

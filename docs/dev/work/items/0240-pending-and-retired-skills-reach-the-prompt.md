@@ -3,10 +3,9 @@ schema = 1
 id = 240
 kind = "item"
 title = "Pending and retired skills still reach the prompt"
-status = "blocked"
+status = "closed"
 decision_owner = "user"
-blocked_on = "run D1 (product correctness), per the revised program; not started in run A1"
-branches = ["chore/run-loop-2026-12-19"]
+branches = ["chore/run-loop-2026-12-19", "chore/run-d1-correctness"]
 refs = [
   "db/build_context.py:104-109",
   "db/models.py:559-560",
@@ -14,7 +13,11 @@ refs = [
   "docs/dev/work/items/0105-education-not-imported-from-corpus.md",
   "docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md",
 ]
-summary = "build_context's Skill query has no is_active / is_pending_review filter, so unaccepted and retired skills reach the LLM."
+summary = "build_context's Skill query had no lifecycle filter, so unaccepted and retired skills reached the LLM. Fixed."
+resolution = "The query takes active, reviewed skills only, the same rule as Compose and the rendered résumé."
+verified_by = [
+  "tests/test_build_context_db.py::TestBuildContextSetFromDb::test_only_accepted_skills_reach_the_context",
+]
 ```
 
 Filed on 2026-12-20 on `chore/run-loop-2026-12-19` (unattended run `loop-2026-12-19`, unit `file`), by the owner's
@@ -48,3 +51,10 @@ filter when fixing (consumers first, C-10).
 ## Updates
 
 ### 2026-12-20 -- filed on `chore/run-loop-2026-12-19` (unit `file`)
+
+### 2026-12-27 -- closed by run `d1-correctness`, unit `skills240`
+
+The owner's pick `a1-skills`: "File and fix in run D". The new test failed before the filter (the pending and the retired
+skill were both in the context) and passes with it. The grounding source union narrows with the résumé text, which is
+right: an unreviewed skill is not the person's confirmed material. Consumers, evidence and what is not covered:
+`docs/dev/diagnosis/run-d1-correctness/skills240.md`.

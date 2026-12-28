@@ -230,6 +230,12 @@ matched by normalized bullet text rather than index — so ground-truth annotati
 in sync with the latest grounding evaluations without requiring a manual re-score pass
 `[synthesis]`.
 
+The repository ships no real fixture. `--suite real` with none it can run stops with exit 1
+before a key is read, and says what a fixture needs
+([`evals/runner.py:_require_a_real_fixture`](../../../evals/runner.py), item 16). A corpus seed in
+which a role has no company, or an education entry no institution, is refused before a row is
+written ([`evals/seed_import.py:validate_seed`](../../../evals/seed_import.py), item 90).
+
 ## Baseline + the frozen anchor
 
 Two distinct artifacts, easy to conflate:

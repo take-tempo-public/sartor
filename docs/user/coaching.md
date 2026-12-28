@@ -94,13 +94,20 @@ Two things stay behind. Sartor's log of AI calls keeps its rows for that person 
 costs, with the username). If you used the diagnostics console to save an annotation fixture
 from one of their runs, that fixture stays too.
 
-If Sartor says some of the profile could not be removed, a file is probably open in another
-program. Close it and delete the profile again; the second attempt finishes the job.
+If Sartor says the profile is only partly deleted, the message gives the likely cause and what to
+do: close the program that has a file open, or wait until other work, such as an import, has
+finished. Then delete the profile again; the second attempt finishes the job.
 
 The sample profiles `example` and `testuser` come with Sartor and can't be deleted, so
 Settings doesn't show **Delete this profile** for them. For the same reason a new user can't
 be named `example`, `testuser` or `bundled`, or take a name that is already in use; Sartor
-says so when you click **Create**.
+says so when you click **Create**. A profile that got one of those names earlier, such as
+`Example`, is marked **(reserved name)** in the list. It can still be opened, and Sartor changes
+nothing in it.
+
+A name is also refused when Sartor's data folder already has a folder or a file with that name,
+even an empty folder, or when records are left under it. The message says what is there and
+where. Choose another name, or remove a leftover folder if the message offers that.
 
 To remove a single application and keep the person, retire it instead (see
 [Iterating](iterating.md#retiring-an-application); a retired application can be restored).

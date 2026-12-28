@@ -140,3 +140,9 @@ the owner, question dialog, 2026-12-23: "Watching (Recommended)". The record gua
 Both are from that handoff's own block, which the next handoff does not copy forward. How the mid-file ledger rows get where
 they are (the hook's ordering, or a branch that took `main` in) was not traced. The guard had six weaknesses found by two
 automated reviews, all fixed, and that handoff recorded no human review of it. No status change.
+
+### 2026-12-28 -- the quote check built (run `d1-correctness`, unit `copy`)
+
+Item 177's point 13 needed the first two erratum rows, and the tripwire test asks for the check at that point. It is built in
+`tests/test_record_rules.py` (`test_every_erratum_row_still_quotes_its_record`, `test_the_quote_check`) in the tripwire's
+place. I know of nothing left for this item to watch; the status is the owner's and is unchanged.

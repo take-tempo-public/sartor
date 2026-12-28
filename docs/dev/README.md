@@ -58,6 +58,7 @@ request.
 - [screenshot capture](screenshot-capture.md): regenerating the documentation screenshots
 - [bundled templates](bundled-templates.md): changing or adding a bundled résumé template
 - [engineering recipes](engineering-recipes.md): adding a route, and keeping the typing and docstring floors green
+- [real fixtures](real-fixtures.md): making an eval fixture from your own résumé, and running it
 - [maintainer lane](maintainer-lane.md): starting and closing a branch in the owner's lane
 - [unattended runs](unattended-runs.md): a multi-hour session while the owner is away
 

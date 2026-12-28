@@ -339,6 +339,8 @@ class TestDeleteProfile:
         assert "output" in body["remaining"]
         assert "config" in body["remaining"]
         assert "database" in body["remaining"]
+        assert "its output folder" in body["error"]
+        assert "open in another program" in body["error"]
         # The rows go only once the folders are gone: a profile that is still listed still
         # has its corpus, so selecting it does not re-seed an empty one from the config.
         assert _table_counts() == before
@@ -600,8 +602,7 @@ class TestDeleteProfile:
     def test_a_failed_row_delete_leaves_the_profile_listed_and_the_delete_repeatable(
         self, del_app, monkeypatch
     ):
-        """The row is deleted once, while the config still exists. If that statement fails (a
-        locked database, say) the config stays, so the profile is still listed and the person
+        """The row is deleted once, while the config still exists. If that statement fails the config stays, so the profile is still listed and the person
         can delete it again."""
         import blueprints.users as users_module
 
@@ -613,7 +614,7 @@ class TestDeleteProfile:
         def _fail_first_time(username: str) -> int:
             calls.append(username)
             if len(calls) == 1:
-                raise RuntimeError("database is locked")
+                raise RuntimeError("the row delete failed")
             return real(username)
 
         monkeypatch.setattr(users_module, "_delete_candidate_row", _fail_first_time)
@@ -623,6 +624,10 @@ class TestDeleteProfile:
         body = r.get_json()
         assert body is not None, "the failure was answered as a bare error page"
         assert "database" in body["remaining"]
+        # Not SQLite's busy answer, so the message does not claim it is, nor an open file.
+        assert "database error" in body["error"]
+        assert "busy" not in body["error"]
+        assert "open" not in body["error"]
         assert paths["config"].exists()
         assert del_app.client.get("/api/users").get_json() == ["alice"]
         assert _table_counts()["candidate"] == 1
@@ -631,6 +636,29 @@ class TestDeleteProfile:
         assert again.status_code == 200, again.get_json()
         assert calls == ["alice", "alice"]
         assert _table_counts()["candidate"] == 0
+
+    def test_a_config_that_cannot_be_removed_is_named(self, del_app, monkeypatch):
+        paths = _seed_files(del_app, "alice")
+        _seed_rows("alice")
+        real_unlink = Path.unlink
+
+        def _fail_on_config(self, *args, **kwargs):
+            if self.name == "alice.config":
+                raise PermissionError("locked")
+            return real_unlink(self, *args, **kwargs)
+
+        monkeypatch.setattr(Path, "unlink", _fail_on_config)
+        r = _delete(del_app, "alice")
+        assert r.status_code == 500
+        body = r.get_json()
+        assert body["remaining"] == ["config"]
+        assert "settings file" in body["error"]
+        assert "open in another program" in body["error"]
+        assert "are still there" not in body["error"]
+
+        monkeypatch.setattr(Path, "unlink", real_unlink)
+        assert _delete(del_app, "alice").status_code == 200
+        assert not paths["config"].exists()
 
     @pytest.mark.parametrize("name", ["example", "testuser"])
     def test_the_sample_profiles_are_refused(self, del_app, name):
@@ -740,6 +768,11 @@ class TestWhatADeleteLeavesReachable:
         body = r.get_json()
         assert body["remaining"] == ["database", "config"]
         assert sorted(body["removed"]) == ["output", "personas", "resumes"]
+        # The message names the real cause and what to do, not an open file (run D1).
+        assert "busy" in body["error"]
+        assert "Wait" in body["error"]
+        assert "open" not in body["error"]
+        assert "career corpus and applications are still there" in body["error"]
         # The folders are gone; the rows and the config are whole; the profile is listed.
         assert not paths["resumes"].exists()
         assert not paths["output"].exists()
@@ -792,17 +825,36 @@ class TestWhatADeleteLeavesReachable:
         assert r.status_code == 409, r.get_json()
         assert r.get_json()["leftovers"] == ["resumes", "output", "personas", "database"]
 
-    def test_an_empty_folder_or_a_file_of_that_name_does_not_refuse_the_name(self, del_app):
-        """An empty folder holds nothing to take over, and a file that carries the name is
-        not a profile's folder (the delete route leaves such a file alone too)."""
-        (del_app.resumes / "ghost").mkdir(parents=True)
-        del_app.personas.mkdir(parents=True, exist_ok=True)
-        (del_app.personas / "ghost").write_text("a file, not a folder", encoding="utf-8")
+    @pytest.mark.parametrize("root", ["resumes", "output", "personas"])
+    @pytest.mark.parametrize("kind", ["empty folder", "file"])
+    def test_an_empty_folder_or_a_file_of_that_name_refuses_the_name(self, del_app, root, kind):
+        """The stricter reading (run D1; "Fix before the alpha"). The answer says which of the
+        two is in the way and where, and what was there is untouched."""
+        there = getattr(del_app, root) / "ghost"
+        there.parent.mkdir(parents=True, exist_ok=True)
+        if kind == "file":
+            there.write_text("a file, not a folder", encoding="utf-8")
+        else:
+            there.mkdir()
 
         r = del_app.client.post("/api/users", json={"username": "ghost", "name": "New Person"})
 
+        assert r.status_code == 409, r.get_json()
+        body = r.get_json()
+        assert body["leftovers"] == [root]
+        assert f"the {kind} {there.parent.name}/ghost" in body["error"]
+        assert del_app.client.get("/api/users").get_json() == []
+        assert there.is_dir() == (kind == "empty folder")
+        if kind == "file":
+            assert there.read_text(encoding="utf-8") == "a file, not a folder"
+
+    def test_a_deleted_name_can_be_used_again(self, del_app):
+        """The stricter reading must not refuse the name a finished delete freed."""
+        _seed_files(del_app, "alice")
+        _seed_rows("alice")
+        assert _delete(del_app, "alice").status_code == 200
+        r = del_app.client.post("/api/users", json={"username": "alice", "name": "Alice"})
         assert r.status_code == 200, r.get_json()
-        assert del_app.client.get("/api/users").get_json() == ["ghost"]
 
     def test_the_leftovers_check_adds_one_statement_and_no_per_row_work(self, del_app):
         """One lookup by the indexed username, whatever the database holds."""

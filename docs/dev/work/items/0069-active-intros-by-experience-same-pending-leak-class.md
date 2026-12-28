@@ -3,13 +3,18 @@ schema = 1
 id = 69
 kind = "item"
 title = "`_active_intros_by_experience` feeds a foreign PENDING intro into the draft prompt as \"existing intros\" -- same is_active-only filter the A3 pending-leak fix closed elsewhere"
-status = "watching"
+status = "closed"
 decision_owner = "agent"
+branches = ["chore/run-d1-correctness"]
 refs = [
   "blueprints/applications.py",
   "docs/dev/blast-radius/role-summary-drafting.md",
 ]
-summary = "Prompt-context bias only (no rendered-resume leak) -- lower severity than what A3 fixed, but the same root class."
+summary = "Prompt-context bias only (no rendered-resume leak) -- lower severity than what A3 fixed, but the same root class. Fixed."
+resolution = "The draft prompt's existing intros are active, reviewed rows only, the same rule as the grounding source union."
+verified_by = [
+  "tests/test_draft_experience_summaries.py::TestDraftExperienceSummariesRoute::test_a_pending_intro_is_not_sent_as_an_existing_intro",
+]
 ```
 
 **Disclosed in the A3 commit message itself (`7d3ff33`), filed here as the tracked
@@ -67,3 +72,10 @@ this one inherits").
 ## Updates
 
 ### 2026-08-09 — filed at `feat/role-summary-drafting` close-out (Epic A, sprint A3)
+
+### 2026-12-27 -- closed by run `d1-correctness`, unit `intro69`
+
+The new test failed before the filter (both pending intros were sent) and passes with it. Every pending intro is left
+out, one kept for this application included: the prompt lets a draft cite these lines as evidence, and an unreviewed one
+is the model's own text. Consumers, the reasoning, and the same gap seen in `/recommend-experience-summaries` (not fixed
+here): `docs/dev/diagnosis/run-d1-correctness/intro69.md`.

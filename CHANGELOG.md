@@ -13,6 +13,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed: product correctness before the alpha (`chore/run-d1-correctness`; items 16, 59, 63, 68, 69, 74, 90, 91, 177, 201, 206, 228, 236, 240, 241, 257)
+
+What the AI is given:
+
+- **Skills you have not accepted, or have retired, are no longer given to the AI as yours** (item 240). The skill-suggestion call still gets every name, as the list not to propose again. This starts with the next analysis; a saved one keeps the skills it was built with.
+- **A role intro still waiting for review is no longer given to the intro drafting call as something you already wrote** (item 69).
+- **The Summary box on a role card now does something** (item 59). Its text is saved as a role intro you can choose in Compose; before, no prompt and no résumé read it. No existing intro is reworded: new words add another one. Text saved in the box earlier is kept as an intro waiting for review when the box is next changed.
+- **Profiles that went stale before item 130's fix are repaired once at start-up** (item 201), by copying the Settings values. A marker file beside the database, `resume.sqlite-profile-repair`, records that it ran.
+
+In the app:
+
+- **The locked Generate step names the way out that works** (item 68). An analysis that found no active role now points to the Career corpus tab and a new analysis, not to Compose. The analyze and composition answers carry a new key, `composition_lock_reason`.
+- **"Start new tailoring" drops the previous application's id** (item 228). Before, the page could still ask for that application's preview and recommendations.
+- **A résumé import no longer offers a school already named in your Settings education text** (item 236), while that entry is active. The match is on letters, so a short name inside a longer one is skipped too.
+- **A new profile's name is refused when a folder or file of that name exists, even an empty folder.** A delete that only partly worked names its cause: an open file, a busy database, another database error or the settings file. An older profile with a reserved name is marked "(reserved name)".
+- **The busy banner asks you to keep the page open** (item 63). It used to say "don't navigate away", as if the page were blocked. **The Edit drawer has help** (item 241).
+- **Modern, Spacious and Tech print an education score, as Classic and the `.docx` do** (item 91). Nothing in the app fills that field yet, so no résumé changes.
+
+Evaluation and developer tools:
+
+- **The Annotate tab can discard a restored draft** (item 257). It used to say that Reload did so, which was not true.
+- **A corpus seed with a role that has no company, or a school with no name, is refused** (item 90). The message gives the position and id, never the text.
+- **`--suite real` with no fixture it can run exits 1 and says what one needs** (item 16); it used to exit 0. The guide is `docs/dev/real-fixtures.md`.
+- **A test checks that the words an erratum quotes are still in the record it names** (item 206), and the first two errata are written (item 177).
+- **Tests.** The browser suite's server waits up to 5 s for its own requests before a test gives the database back; without that, 6 of 22 local loops failed in teardown. New browser tests pin one roster request per action (item 74), two clicks on Create, and a profile switch after a real run.
+
 ### Fixed: the diagnostics console keeps an annotation's grounding scores (`chore/run-item5-fix`; items 5, 223)
 
 - **Scoring no longer locks a saved fixture** (item 5). Scoring rewrites the bootstrap file, so the saved annotations no longer matched it and the fixture stopped opening. The new fingerprint is now stored with the scores, if the old one matched. If the bootstrap or the pin changes while scoring runs, no scores are written.
@@ -255,9 +281,9 @@ Developer tooling only: no product change.
 
 ### Fixed: a new profile no longer takes over leftovers, and a profile switch clears the previous run (`fix/profile-delete-uncovered`, item 133)
 
-- **A name with data still stored under it is refused.** `POST /api/users` answers 409 for a name that has no profile but still has rows in the database, or a résumés, output or templates folder that holds something. The answer says what is left and carries it as `leftovers`. Before this, the new profile took the old rows and files as its own. An empty folder, or a file that happens to carry the name, does not refuse the name.
+- **A name with data still stored under it is refused.** `POST /api/users` answers 409 for a name that has no profile but still has rows in the database, or a résumés, output or templates folder that holds something. The answer says what is left and carries it as `leftovers`. Before this, the new profile took the old rows and files as its own. (An empty folder or a same-named file refuses the name too since `chore/run-d1-correctness`.)
 - **Selecting another profile clears the previous profile's run from the page.** The pasted posting, the analysis, the clarify questions, the document in the Step 6 editor, the paths of the generated documents and the Compose state are reset when a different profile, or none, is selected. Selecting the same profile again keeps them. "Start new tailoring" and a profile switch now share one reset.
-- **Reproduced and not changed:** a delete that meets a busy database answers an error after about six seconds, loses nothing it was not asked to remove, and finishes when repeated. Its message names an open file, which is not the cause in that case.
+- **Reproduced and not changed:** a delete that meets a busy database answers an error after about six seconds, loses nothing it was not asked to remove, and finishes when repeated. Its message named an open file, which is not the cause in that case; `chore/run-d1-correctness` corrected it.
 
 **Not covered:** the database can give a deleted application's number to the next application, so a second browser tab left open on the old one would be shown the new one. Stopping that is a change to the database's tables and was not started. A request still in flight when the profile is switched was not examined. Evidence: `docs/dev/diagnosis/profile-delete-uncovered.md`.
 
@@ -275,7 +301,7 @@ Developer tooling only: no product change.
 - **A database failure during a delete is reported.** If the row cannot be removed, the route answers 500 with `remaining`, keeps the config, and the profile stays listed so the delete can be repeated. It used to answer an error page with no detail.
 - **Settings no longer offers "Delete profile…" for a sample profile.** The route still refuses them.
 
-**Not covered:** the lock works inside one server process, which is how Sartor runs; a host that starts several worker processes is not covered. A request that loses the race to a delete gets an error answer, as any request for a missing profile does. A profile already named `Example` or `Bundled` from before this change is left as it is.
+**Not covered:** the lock works inside one server process, which is how Sartor runs; a host that starts several worker processes is not covered. A request that loses the race to a delete gets an error answer, as any request for a missing profile does. A profile already named `Example` or `Bundled` from before this change is left as it is, and marked in the list since `chore/run-d1-correctness`.
 
 ### Fixed: three things deleting a profile left behind (`fix/profile-delete-leftovers`, item 133)
 
@@ -2989,11 +3015,10 @@ the run, it billed and completed silently, and the only existing safeguard (`sar
 was a client-side button-lock, not anything server-side. The owner explicitly opted into a
 real abort path.
 
-`app.run()` has never been `threaded=True` in this project (that flag stays its own
-deliberately-deferred governance decision, touching the C-1-sensitive loopback-bind area) —
-so with the dev server handling one request at a time, a literal second `POST /cancel`
-couldn't be serviced while the original run's SSE connection is still open. The cancel
-signal instead travels over that same connection:
+The cancel signal travels over the run's own connection, not through a second
+`POST /cancel`. (Corrected 2026-12-28: this entry used to say that the server handles one
+request at a time, so a second request could not be served. The server is threaded;
+`docs/dev/diagnosis/threaded-server-claim.md`.)
 
 - All 4 SSE routes in `blueprints/diagnostics.py` (`annotation_score_grounding`,
   `annotation_bootstrap_stream`, `eval_run_stream`, `tune_run_stream`) switched their

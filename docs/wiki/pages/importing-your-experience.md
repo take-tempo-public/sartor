@@ -40,7 +40,9 @@ résumé's education section are pulled out by the same call
 ([`onboarding/extract_experiences.py:extract_resume`](../../../onboarding/extract_experiences.py))
 and stored as pending education entries
 ([`onboarding/corpus_import.py:_insert_pending_education`](../../../onboarding/corpus_import.py));
-you accept or reject each one in the Education section of the Career corpus tab.
+you accept or reject each one in the Education section of the Career corpus tab. A school
+already named in the education text you typed in Settings is not offered, while that text is
+still listed there as an entry.
 
 If your résumé shows only a year (no month) for any role's start or end date, sartor will
 import it but flag it in the import summary: **the role will hard-block resume generation

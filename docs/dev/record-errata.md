@@ -31,9 +31,12 @@ rewrite by any tool fails before a merge. The rules are in
 
 **Unenforced** (charter C-11): every other kind of record (a diagnosis, a run log, a review
 record, an archived doc, a work item), by the owner's pick, since those are edited on most
-branches; and nothing checks that a record listed under Errata has not changed since its
-erratum was written. Item 206 watches that second check: a test fails when the first erratum
-row is added, and says the check must be built then.
+branches.
+
+**Checked since the first erratum row** (item 206, 2026-12-28): the words a row quotes must
+still occur in the record it names, so **Where** needs the path in backticks and at least one
+passage in double quotes (`tests/test_record_rules.py`). It shows that the quoted words are
+still there, not that the rest of the record is unchanged.
 
 ## Rewrites the owner approved
 
@@ -64,3 +67,5 @@ commit's parent.
 
 | Date | Record and where | What is wrong | Correction | Found by |
 | --- | --- | --- | --- | --- |
+| 2026-12-28 | `docs/dev/handoffs/diagnostics-run-cancel.md`:72-76, "single-threaded dev server a real second" | It says a separate cancel request could not be served while the run's stream was open, because the server is single-threaded. | `Flask.run()` serves each request on its own thread by default (`tests/test_production_server_concurrency.py`, `docs/dev/diagnosis/threaded-server-claim.md`), so a second request could have been served. | `chore/run-d1-correctness`, item 177 point 13 |
+| 2026-12-28 | `docs/dev/handoffs/context-write-lost-update-gap.md`:199-203, "request genuinely cannot be serviced while an SSE" | It gives the same false reason, as the settled design direction for the cancel branch. | `Flask.run()` serves each request on its own thread by default (`tests/test_production_server_concurrency.py`, `docs/dev/diagnosis/threaded-server-claim.md`), so a second request could have been served. | `chore/run-d1-correctness`, item 177 point 13 |

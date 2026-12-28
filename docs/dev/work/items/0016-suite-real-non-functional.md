@@ -3,10 +3,15 @@ schema = 1
 id = 16
 kind = "item"
 title = "evals/runner.py --suite real is non-functional - no fixtures exist"
-status = "watching"
+status = "closed"
 decision_owner = "user"
+branches = ["chore/run-d1-correctness"]
 refs = ["evals/runner.py:163-196", "evals/fixtures/real/"]
 summary = "No jd.txt/expected.json under evals/fixtures/real/ anywhere in this project - --suite real exits 1, zero LLM spend."
+resolution = "Kept as bring-your-own: the run says what a fixture needs and names the guide, docs/dev/real-fixtures.md."
+verified_by = [
+  "tests/test_eval_runner.py::TestRealSuiteWithoutAFixture",
+]
 ```
 
 Found 2026-07-28 during PX-39 research. `_load_fixture` unconditionally
@@ -31,3 +36,11 @@ Quoted from `docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`, which qu
 - `a2-16` (round 2, "Round 2 picks, 2026-12-18"): "Keep as bring-your-own, with the message and the guide".
 - A later note on `a1-16` (18:42 UTC, after the `a2-16` pick): "need more information about this to make decision. is this included in the git? how do we get real fixtures without pii? should this be a local, end-user application only?" The doc: the answers go to the owner in chat; "the `a2-16` pick stands unless the owner changes it".
 - **Run:** D1 ("the bring-your-own guide for the real suite (16)"), per the revised run sequence ("The program as revised, 2026-12-18 (current)").
+
+### 2026-12-28 -- closed on `chore/run-d1-correctness` (run `d1-correctness`, unit `tests`)
+
+Owner's pick `a2-16`: "Keep as bring-your-own, with the message and the guide".
+
+`--suite real` with no fixture it can run now ends with exit 1 before a key is read. It names each folder with what is
+missing, and the guide. Seen first: an empty folder ended with exit 0, and a folder holding only a seed went as far as
+asking for a client. No fixture is committed. `--estimate` still prints a plan of $0 for such a suite.
