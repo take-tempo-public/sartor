@@ -2,7 +2,7 @@
 
 Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-edited. Regenerate with `python -m scripts.work_items board --write`.
 
-**Open 9 / 10 ceiling** | Blocked 24 | Deferred 11 | Watching 36 | Epics 7 | Closed 177
+**Open 9 / 10 ceiling** | Blocked 23 | Deferred 11 | Watching 35 | Epics 7 | Closed 179
 
 ## Open
 
@@ -27,7 +27,6 @@ Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-e
 - **207** -- recommend_summary returns invalid JSON on about a quarter of first replies (`user`) -- 31 of 132 recommend_summary and 14 of 132 recommend first replies were invalid JSON; retries passed; replies unread. [blocked on: a paid probe, the owner's spend]
 - **215** -- A deleted application's id is given to the next application, and the id-keyed routes answer for whoever holds it (`user`) -- SQLite reuses a deleted application id; 21 routes answer by id alone. Stopping it is a migration: decide before 1.1.0. [blocked on: the owner's pick, before 1.1.0]
 - **217** -- CodeQL findings never block a merge, and the open alerts are untracked (`user`) -- The required CodeQL checks pass when the scan completes; 311 open alerts on 2026-12-17, 48 high, none reviewed. [blocked on: the owner's two answers]
-- **241** -- The Edit drawer has no help bubble (`user`) -- #editDrawer is a settings-drawer that _initHelp would accept, but _HELP_REGISTRY has no editDrawer entry. [blocked on: run D1 (product correctness), per the revised program; not started in run A1]
 - **244** -- Save and continue during an in-flight arrival draft locks Generate with a message blaming the user (`agent`) -- A draft landing after the freeze stales the approval; Generate then blames the user for a change they did not make. [blocked on: run E (concurrency, a fix/* branch, evidence first), per the revised program; not started in run A1]
 
 ## Deferred
@@ -52,7 +51,6 @@ Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-e
 - **51** -- Flake-rate budget gate: report --check against a committed threshold (`agent`) -- flake_rates.py is an instrument, not a gate; report --check against a committed budget is a named, unbuilt successor.
 - **52** -- Gate-window gap: post-gate artifacts (handoffs, staged modes, amends) are never re-gated against the final committed tree (`user`) -- The tree that lands is never the tree the gate examined; class study documents 6 instances + candidate mechanisms.
 - **61** -- Migration "upgrade adds column X" tests never execute op.add_column — revision 0001 is create_all against the live models (`agent`) -- Stopping the chain at N-1 yields today's full schema, so the guard skips and the ADD path goes unexercised.
-- **63** -- `body.cb-busy` has no CSS rule — `_setBusy` blocks no input anywhere in the app despite its "don't navigate away" copy (`user`) -- `_setBusy` adds `body.cb-busy`, but no rule matches it — the busy banner is cosmetic, not blocking.
 - **64** -- Open question: is the `_composeApplicationId == null` strand actually reachable, or is the A2 guard defending an impossible state? (`agent`) -- A2 guarded a confirmed mechanism whose reachability was never established — the question, not a bug claim.
 - **71** -- Gather data toward a future design pass: managed/orchestrated epic execution with robust guardrails (`user`) -- Pointer + aggregated data for a future orchestrated-epic-execution design pass -- not a proposal.
 - **72** -- Pipeline rows have no pending-proposals indicator -- the removed panel's pill has no equivalent (`user`) -- At-a-glance pending-review discoverability regressed -- count is still reachable in the detail modal, not on the row.
@@ -148,7 +146,7 @@ Build the eval redesign (design doc section 9): steps 1-10 are items 181-190, st
 - **197** -- The fabricated-specifics check skips non-bullet lines and false-flags a true derived tenure in a bullet (`agent`) -- compute_fabricated_specifics reads bullets only, and flags a true years figure derived from dates.
 - **209** -- The banned-phrase search marks down a letter for honestly naming a skill the candidate lacks (`user`) -- Résumé-only search, rubric and ux-design degree field built (run b-evalprep); 4 cells stale for run C. [blocked on: run C: the four ux-design cells rebuilt from the changed facts, then the paid re-judge]
 
-## Closed (177)
+## Closed (179)
 
 - 1 -- Quality gate unrunnable by an agent in one shot (2026-07-28, chore/work-item-tracking: root cause found (real ~30min runtime, no mystery kill); -n auto lands for the non-UX tier in scripts/gate.py, cutting it substantially; UX-tier flakiness confirmed as this project's pre-existing, CI-accepted (--reruns 2) characteristic, not a new problem, and deliberately left un-parallelized.)
 - 2 -- Wordmark sweep owed on docs/wiki/ and docs/dev/reviews/ (Closed on the owner's pick a1-b-fixed: the wordmark lint excludes docs/wiki/ and docs/dev/reviews/ as this item required. The sweep itself stays opportunistic.)
@@ -193,6 +191,7 @@ Build the eval redesign (design doc section 9): steps 1-10 are items 181-190, st
 - 59 -- A corpus role card shows two different summary editors — the legacy denormalized field and the canonical variants section (Saving the role card's Summary box, or the Add experience dialog's, now also saves a reviewed role-intro variant; the legacy column stays as the box's own text.)
 - 60 -- Corpus count reads "0 experiences" while retired cards render, when every role is retired and Show retired is ticked (The count appends ' · N retired' when the list shows retired roles (static/app.js _corpusLiveCountText).)
 - 62 -- A scroll-creep xfail flips to xpass between runs — nondeterministic, currently invisible because the marker is non-strict (The two non-strict xfail instruments are removed and one strict test replaces them (chore/scroll-creep-xfail-counts, 2026-12-13). The review found both read the page's scroll limit (194), not their baseline of 300, and found that an explicit scroll made from an ordinary task during the wizard's smooth scroll did not hold; static/app.js now applies such a scroll once more in the next animation frame. Not covered by this close: why the old first instrument failed on CI was never observed; only Chromium, and only one position in the frame, was measured; a person's own wheel or touch scroll was not examined.)
+- 63 -- `body.cb-busy` has no CSS rule — `_setBusy` blocks no input anywhere in the app despite its "don't navigate away" copy (The owner picked advisory wording. The banner now ends 'keep this page open until it finishes', and the class nothing styled is no longer set.)
 - 65 -- The wiki freshness counter measures "files changed since checkpoint", not "coverage current" — a scoped pass can never honestly advance it (Option 1, built under item 98: the gate counts the paths no coverage record inspected at their current content, not commit distance.)
 - 66 -- `_compositionFrozen` goes sticky-stale: a post-freeze Compose edit leaves the Step-5 rail open over a stale snapshot (2026-10-10, fix/frozen-composition-staleness: a freeze stamps a digest of the composition inputs; any later Compose edit makes hardening.composition_is_stale true, POST /composition returns stale, the rail re-locks Step 5, and both generate routes refuse with a 409 until Save and continue re-approves. UX half verified in CI (not locally: memory).)
 - 67 -- `/api/generate` still reaches the legacy full-LLM `generate()` by direct POST, outside the Step-5 rail gate (Accepted as a limit: the legacy LLM fallback stays as the floor. Stated in both route docstrings (blueprints/generation.py, run_generation and run_generation_stream) and in docs/dev/architecture.md.)
@@ -320,6 +319,7 @@ Build the eval redesign (design doc section 9): steps 1-10 are items 181-190, st
 - 236 -- PR #264's review findings: update_education flags, split import counts, institution cap, seeded-school duplicate (An import skips a school whose name appears in the active row holding the Settings education text. Accepted limit: a short name inside an unrelated word of that text is skipped too.)
 - 237 -- The app's own smooth scrolls ignored prefers-reduced-motion (One helper, `_scrollBehavior()`, returns 'auto' under `prefers-reduced-motion: reduce`; all five sites use it.)
 - 240 -- Pending and retired skills still reach the prompt (The query takes active, reviewed skills only, the same rule as Compose and the rendered résumé.)
+- 241 -- The Edit drawer has no help bubble (_HELP_REGISTRY has an editDrawer entry; _initHelp needed no change. The help text is for the owner to confirm.)
 - 242 -- work_items check accepts an agent closing an item whose decision owner is the user (work_items check refuses a closed user item unless it has a closure_exception or a ## Updates line quoting the owner.)
 - 245 -- The wiki-freshness reminder still says "file(s) changed since the last ingest" for the un-inspected count, and only names checkpoint passes (The reminder names the figure un-inspected, in the merge guard's words, and takes what clears it from wiki_freshness.CLEAR_HINT (the scoped pass's record step included). _TYPED_FIGURES unchanged.)
 - 246 -- run-unit-orientation.md says to start the gate "in the background" and names no method; n1-baseline-pipeline.md names one and forbids the harness's background mode (The orientation's gate step gives the nohup launch line, says never the harness's run_in_background, and cites the n1 page's Gate #1. A test keeps the two pages in agreement.)

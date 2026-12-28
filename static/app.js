@@ -2724,6 +2724,20 @@ const _HELP_REGISTRY = {
     tip: 'Settings',
   },
 
+  // ---- Edit drawer (item 241): one drawer, for the résumé or the letter --
+  editDrawer: {
+    title: 'Edit before downloading',
+    learnMore: 'user-walkthrough#step-6--download',
+    body: 'Change the wording yourself, in the résumé or the cover letter, '
+      + 'whichever you opened. The preview follows as you type, and the '
+      + 'download uses your text. Closing the editor keeps your changes. '
+      + 'Editing here uses no AI and doesn’t change your Career corpus. If you '
+      + 'generate again or ask for follow-up questions with changes you '
+      + 'haven’t saved, Sartor asks whether to use them as the new starting '
+      + 'point, discard them or cancel.',
+    tip: 'Edit before downloading',
+  },
+
   // ---- KW3 first-run tour stops with no panel of their own -------------
   // These fire once at a milestone in the first run; their topic is covered
   // by the nearest section’s (i) for later reference (see _maybeFireTourStop).
@@ -2789,7 +2803,9 @@ function openHelpModal(blockId, triggerEl) {
 // help: a .cb-panel (icon appended to its .panel-header) and a .settings-drawer
 // (item 138: icon placed straight after the title in its .settings-drawer-header,
 // so it is the drawer's first control and stays left of Close). Anything else is
-// skipped (tab-level help is a later branch).
+// skipped: a tab has no help control of its own yet. The owner's pick for one
+// (`a2-tabhelp`, 2026-12-18) is a description, guide links and an assistant button;
+// it is run F's work in the alpha-readiness program (item 177, point 10).
 function _initHelp() {
   Object.keys(_HELP_REGISTRY).forEach((blockId) => {
     const block = document.getElementById(blockId);
@@ -6138,7 +6154,9 @@ async function _dismissMerge(expA, expB) {
 
 // P2 — persistent "working…" banner for long actions (ingest / analyze /
 // generate). Unlike _toast (2.4s auto-hide), this stays until _setBusy(false),
-// so a user who scrolls away still sees the app is busy and not to click around.
+// so a user who scrolls away still sees the app is busy. ADVISORY (item 63, the
+// owner's pick): it blocks no input, so its text asks only for the one thing that
+// matters, keeping the page open, and must not read as if the page were blocked.
 function _setBusy(on, label) {
   let bar = document.getElementById('_busyBanner');
   if (on) {
@@ -6158,12 +6176,10 @@ function _setBusy(on, label) {
       document.body.appendChild(bar);
     }
     bar.querySelector('.cb-busy-text').textContent =
-      (label || 'Working…') + ' — please wait, don’t navigate away.';
+      (label || 'Working…') + ' — keep this page open until it finishes.';
     bar.classList.add('show');
-    document.body.classList.add('cb-busy');
   } else if (bar) {
     bar.classList.remove('show');
-    document.body.classList.remove('cb-busy');
   }
 }
 
@@ -6174,7 +6190,7 @@ function _setBusy(on, label) {
 // _fireSuggestSkills it mirrored) — this centralizes that pattern so the
 // pulse ships everywhere consistently instead of being one more manual copy
 // per call site. Complements (not replaces) _setBusy: _setBusy is the
-// app-wide "don't navigate away" banner for genuinely blocking actions;
+// app-wide "keep this page open" banner for long actions (it blocks nothing);
 // this is the LOCAL affordance on the one button the user actually clicked.
 function _setBtnPending(btn, label) {
   if (!btn) return;
@@ -8108,7 +8124,7 @@ function _markComposeBgReload(delta, label) {
 // they route through `_clearBusyUnlessComposing()` instead.
 let _composeBusyHolds = 0;
 // Bound on the hold. A POST that rejects in a way that never reaches a terminal
-// render must not strand a "don't navigate away" banner over a usable page.
+// render must not strand a "keep this page open" banner on an idle page.
 const _COMPOSE_SETTLE_CAP_MS = 20000;
 
 function _clearBusyUnlessComposing() {
@@ -8122,7 +8138,7 @@ function _clearBusyUnlessComposing() {
 // gap-fill → role intros) STARTS, not when it finishes — so the step read as
 // "done" while cards were still being torn down and rebuilt underneath.
 // Reuses the two existing idioms rather than inventing a third: `_setBusy`
-// (the app-wide "don't navigate away" banner) and the analyze/generate
+// (the app-wide "keep this page open" banner) and the analyze/generate
 // streaming-panel block (#analysisPending / #generatePending → #composePending).
 // Held until the volley settles, released synchronously by
 // `_flushComposeSettleWaiters` at the true terminal render.
