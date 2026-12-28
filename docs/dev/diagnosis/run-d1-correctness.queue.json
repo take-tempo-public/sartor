@@ -1,0 +1,404 @@
+{
+  "schema": 1,
+  "run": "d1-correctness",
+  "plan": "~/.claude/plans/review-the-last-long-stateful-meerkat-of-64a1da14-978f-4151-90be-e58a3a0a27ab.md",
+  "created": "2026-12-28T06:27:09Z",
+  "units": [
+    {
+      "id": "skills240",
+      "branch": "chore/run-d1-correctness",
+      "title": "Item 240: pending and retired skills no longer reach the prompt",
+      "independent": true,
+      "after": [],
+      "status": "done",
+      "head": "5c5507aadc1284e486b2dd1d661851e2b70a91c6",
+      "note": "",
+      "events": [
+        {
+          "ts": "2026-12-28T07:02:13Z",
+          "status": "active",
+          "note": "started by run_loop",
+          "head": null
+        },
+        {
+          "ts": "2026-12-28T07:30:51Z",
+          "status": "done",
+          "note": "",
+          "head": "5c5507aadc1284e486b2dd1d661851e2b70a91c6"
+        }
+      ]
+    },
+    {
+      "id": "intro69",
+      "branch": "chore/run-d1-correctness",
+      "title": "Item 69: a pending intro no longer reaches the draft prompt",
+      "independent": true,
+      "after": [],
+      "status": "done",
+      "head": "2484ee452cba36644e59c669d5196ca88a3d9b46",
+      "note": "",
+      "events": [
+        {
+          "ts": "2026-12-28T07:31:01Z",
+          "status": "active",
+          "note": "started by run_loop",
+          "head": null
+        },
+        {
+          "ts": "2026-12-28T07:57:33Z",
+          "status": "done",
+          "note": "",
+          "head": "2484ee452cba36644e59c669d5196ca88a3d9b46"
+        }
+      ]
+    },
+    {
+      "id": "summary59",
+      "branch": "chore/run-d1-correctness",
+      "title": "Item 59: the role Summary box saves a role-intro variant",
+      "independent": true,
+      "after": [],
+      "status": "done",
+      "head": "f580da1322d8a363bd54ad598c8df78530b8388f",
+      "note": "",
+      "events": [
+        {
+          "ts": "2026-12-28T07:57:41Z",
+          "status": "active",
+          "note": "started by run_loop",
+          "head": null
+        },
+        {
+          "ts": "2026-12-28T08:34:20Z",
+          "status": "done",
+          "note": "",
+          "head": "f580da1322d8a363bd54ad598c8df78530b8388f"
+        }
+      ]
+    },
+    {
+      "id": "lock68",
+      "branch": "chore/run-d1-correctness",
+      "title": "Item 68: the step 5 lock gets a reason code from the server",
+      "independent": true,
+      "after": [],
+      "status": "done",
+      "head": "f712462c8fc4a768d21e4a072602300027dbdc2a",
+      "note": "",
+      "events": [
+        {
+          "ts": "2026-12-28T08:34:29Z",
+          "status": "active",
+          "note": "started by run_loop",
+          "head": null
+        },
+        {
+          "ts": "2026-12-28T09:40:25Z",
+          "status": "done",
+          "note": "",
+          "head": "f712462c8fc4a768d21e4a072602300027dbdc2a"
+        }
+      ]
+    },
+    {
+      "id": "gpa91",
+      "branch": "chore/run-d1-correctness",
+      "title": "Item 91: the education score renders in all four personas",
+      "independent": true,
+      "after": [],
+      "status": "done",
+      "head": "ef56848cc75642ab4add82b96961cdd007090dea",
+      "note": "",
+      "events": [
+        {
+          "ts": "2026-12-28T09:40:36Z",
+          "status": "active",
+          "note": "started by run_loop",
+          "head": null
+        },
+        {
+          "ts": "2026-12-28T10:08:22Z",
+          "status": "done",
+          "note": "",
+          "head": "ef56848cc75642ab4add82b96961cdd007090dea"
+        }
+      ]
+    },
+    {
+      "id": "repair201",
+      "branch": "chore/run-d1-correctness",
+      "title": "Item 201: stale profile rows repaired once at start-up",
+      "independent": true,
+      "after": [],
+      "status": "done",
+      "head": "7f9b0a7018d6c964d2b4724ffcbefbf06104c24b",
+      "note": "",
+      "events": [
+        {
+          "ts": "2026-12-28T10:08:33Z",
+          "status": "active",
+          "note": "started by run_loop",
+          "head": null
+        },
+        {
+          "ts": "2026-12-28T10:39:09Z",
+          "status": "done",
+          "note": "",
+          "head": "7f9b0a7018d6c964d2b4724ffcbefbf06104c24b"
+        }
+      ]
+    },
+    {
+      "id": "edu236",
+      "branch": "chore/run-d1-correctness",
+      "title": "Item 236: a school seeded from Settings is not offered again",
+      "independent": true,
+      "after": [],
+      "status": "done",
+      "head": "5c3afb61ffbfc5ba1411a64d1a588e2d2e6d05de",
+      "note": "",
+      "events": [
+        {
+          "ts": "2026-12-28T10:39:20Z",
+          "status": "active",
+          "note": "started by run_loop",
+          "head": null
+        },
+        {
+          "ts": "2026-12-28T11:06:34Z",
+          "status": "done",
+          "note": "",
+          "head": "5c3afb61ffbfc5ba1411a64d1a588e2d2e6d05de"
+        }
+      ]
+    },
+    {
+      "id": "page228",
+      "branch": "chore/run-d1-correctness",
+      "title": "Items 228 and 64: the handle a new run leaves set; three browser-test gaps",
+      "independent": true,
+      "after": [],
+      "status": "done",
+      "head": "fe1b16afdbf67b918f260de488048639f69609e1",
+      "note": "",
+      "events": [
+        {
+          "ts": "2026-12-28T11:06:45Z",
+          "status": "active",
+          "note": "started by run_loop",
+          "head": null
+        },
+        {
+          "ts": "2026-12-28T12:19:33Z",
+          "status": "done",
+          "note": "",
+          "head": "fe1b16afdbf67b918f260de488048639f69609e1"
+        }
+      ]
+    },
+    {
+      "id": "copy",
+      "branch": "chore/run-d1-correctness",
+      "title": "Item 63's wording, item 241's Edit drawer help, item 177 points 8, 10, 13",
+      "independent": true,
+      "after": [],
+      "status": "done",
+      "head": "c6ca3d66232baed57d1b03f1a143100ad73807ff",
+      "note": "",
+      "events": [
+        {
+          "ts": "2026-12-28T12:19:43Z",
+          "status": "active",
+          "note": "started by run_loop",
+          "head": null
+        },
+        {
+          "ts": "2026-12-28T12:56:13Z",
+          "status": "done",
+          "note": "",
+          "head": "c6ca3d66232baed57d1b03f1a143100ad73807ff"
+        }
+      ]
+    },
+    {
+      "id": "profiles",
+      "branch": "chore/run-d1-correctness",
+      "title": "Profile-delete leftovers and messages; sample names in another letter case",
+      "independent": true,
+      "after": [],
+      "status": "done",
+      "head": "f7e64a92b77abc2da737dfea1ec57d3a3b90b9bf",
+      "note": "",
+      "events": [
+        {
+          "ts": "2026-12-28T12:56:24Z",
+          "status": "active",
+          "note": "started by run_loop",
+          "head": null
+        },
+        {
+          "ts": "2026-12-28T13:28:40Z",
+          "status": "done",
+          "note": "",
+          "head": "f7e64a92b77abc2da737dfea1ec57d3a3b90b9bf"
+        }
+      ]
+    },
+    {
+      "id": "tests",
+      "branch": "chore/run-d1-correctness",
+      "title": "Item 74's test, item 90's import check, item 16's message and guide",
+      "independent": true,
+      "after": [],
+      "status": "done",
+      "head": "2b08c5b11ad442ad38833222077279004d02f7aa",
+      "note": "",
+      "events": [
+        {
+          "ts": "2026-12-28T13:28:51Z",
+          "status": "active",
+          "note": "started by run_loop",
+          "head": null
+        },
+        {
+          "ts": "2026-12-28T15:14:38Z",
+          "status": "done",
+          "note": "",
+          "head": "2b08c5b11ad442ad38833222077279004d02f7aa"
+        }
+      ]
+    },
+    {
+      "id": "annot257",
+      "branch": "chore/run-d1-correctness",
+      "title": "Item 257: a control that discards a restored draft",
+      "independent": true,
+      "after": [],
+      "status": "done",
+      "head": "8c023c726617c997d80cda0826fbd0c4a7f4852c",
+      "note": "",
+      "events": [
+        {
+          "ts": "2026-12-28T15:14:52Z",
+          "status": "active",
+          "note": "started by run_loop",
+          "head": null
+        },
+        {
+          "ts": "2026-12-28T16:03:24Z",
+          "status": "done",
+          "note": "",
+          "head": "8c023c726617c997d80cda0826fbd0c4a7f4852c"
+        }
+      ]
+    },
+    {
+      "id": "closeout",
+      "branch": "chore/run-d1-correctness",
+      "title": "Changelog, wiki, record, handoff, gate, PR",
+      "independent": true,
+      "after": [],
+      "status": "parked",
+      "head": "8bb894b139d4545b97c4b569855f4218a00a216b",
+      "note": "ci_wait 310 exit 2: all required checks passed, but the run's log was unavailable while the advisory job Starter: macOS was queued, so the rerun scan did not run. Re-run ci_wait 310 once that job ends; merge only on exit 0.",
+      "events": [
+        {
+          "ts": "2026-12-28T16:03:33Z",
+          "status": "active",
+          "note": "started by run_loop",
+          "head": null
+        },
+        {
+          "ts": "2026-12-28T16:47:50Z",
+          "status": "gated",
+          "note": "",
+          "head": "b230bcea4acc7120fdf0a54d39835e390661dc60"
+        },
+        {
+          "ts": "2026-12-28T16:48:26Z",
+          "status": "pushed",
+          "note": "",
+          "head": "8bb894b139d4545b97c4b569855f4218a00a216b"
+        },
+        {
+          "ts": "2026-12-28T16:56:20Z",
+          "status": "parked",
+          "note": "ci_wait 310 exit 2: all required checks passed, but the run's log was unavailable while the advisory job Starter: macOS was queued, so the rerun scan did not run. Re-run ci_wait 310 once that job ends; merge only on exit 0.",
+          "head": "8bb894b139d4545b97c4b569855f4218a00a216b"
+        }
+      ]
+    }
+  ],
+  "card": {
+    "text": "PR #310 is open at 8bb894b1; full gate passed on b230bcea (6436 passed, 17 skipped; browser tier 249 passed, no rerun). ci_wait ended exit 2 (its own error, not a failed check): all required checks passed, but the advisory job Starter: macOS was still queued, so GitHub would not hand over the run's log and the rerun and stall scan could not run. pip-audit is red, advisory; the cause was not read. For the owner: once Starter: macOS has finished, run python -m scripts.ci_wait 310, and merge only on exit 0. Nothing is half-done. Handoff: docs/dev/handoffs/run-d1-correctness.md. Not on it, because it was written before CI: ci_wait gives up after 3 tries while a non-required job in the same run is still queued.",
+    "by": "closeout",
+    "ts": "2026-12-28T16:56:20Z"
+  },
+  "cards": [
+    {
+      "text": "Item 240 fixed at 5c5507aa and closed: build_context's Skill query takes active, reviewed rows only. Fast gate passed: 6343 passed, 17 skipped, 1 xfailed, 20m37s; free memory at start 2696 MB. Nothing half-done. For closeout: (1) export_corpus_seed.py/_skill_row drops a skill's review state, so eval seeds re-import pending and retired skills as accepted (read, not run; not fixed, no item); (2) CHANGELOG line and a wiki pass for db/build_context.py. Tool note: a Bash heredoc holding a doubled backslash is refused by a hook; use Write/Edit.",
+      "by": "skills240",
+      "ts": "2026-12-28T07:30:50Z"
+    },
+    {
+      "text": "Item 69 fixed at 2484ee45 and closed: _active_intros_by_experience takes active, reviewed intros only; every pending one is left out, this application's kept one included (reason in the entry). Fast gate passed: 6344 passed, 17 skipped, 1 xfailed, 21m56s; free memory at start 2795 MB. Nothing half-done. For closeout: (1) /recommend-experience-summaries has the same gap, it stages intros on is_active only, so a pending intro of another application reaches the selector (read, not run; not fixed, no item); (2) CHANGELOG line and a wiki check for blueprints/applications.py. For summary59: a variant saved from the role Summary box must be is_pending_review=0 to reach the draft prompt.",
+      "by": "intro69",
+      "ts": "2026-12-28T07:57:31Z"
+    },
+    {
+      "text": "Item 59 fixed at f580da13 and closed: a save of the role Summary box (and of the Add experience dialog's Summary) also writes an active, reviewed role-intro variant; no existing variant is changed; Experience.summary stays as the box's text; text only that column held is kept as a pending variant. Fast gate passed: 6356 passed, 17 skipped, 1 xfailed, pytest 19m48s; free memory at start 3053 MB. New browser test: file looped 20 of 20. Nothing half-done. One refusal after the entry was written: block-doubled-backslash on my gate command; re-run without backslashes, as its message says. For closeout: (1) an imported role intro is stored pending and the page has no control to accept it, so it never reaches Compose or a resume (read, not run; no item); (2) merge_experience drops the source role's intros and Summary (read, not run; no item); (3) CHANGELOG line and wiki check for blueprints/corpus/experiences.py and static/app.js; the comment in db/models.py calling the column a cache is untouched (gated file).",
+      "by": "summary59",
+      "ts": "2026-12-28T08:34:18Z"
+    },
+    {
+      "text": "Item 68 fixed at 66c775ee and f712462c, and closed: the answers the wizard reads (both analyze routes, the application detail's resume_state, GET and POST /composition) carry composition_lock_reason (empty_corpus, not_approved or null), from hardening.composition_lock_reason; frozen_composition_doc is unchanged. An analysis with no active role now points to the Career corpus tab and a new analysis. Fast gate passed: 6372 passed, 17 skipped, 1 xfailed in 1288.05s (0:21:28); free memory at start 3267 MB. A first gate on 66c775ee failed at tests/test_ux_toast_wait_gate.py: a browser test may not wait on the shared toast. Nothing half-done. For closeout: CHANGELOG line; wiki pass for hardening.py, blueprints/applications.py, blueprints/analysis.py and static/app.js (frontend-wizard.md describes the lock text). Tool notes: write a long test file with the Write tool (block-long-bash-command); WizardComposePage.open() never settles on a profile with no roles.",
+      "by": "lock68",
+      "ts": "2026-12-28T09:40:24Z"
+    },
+    {
+      "text": "Item 91 fixed at ef56848c and closed: Modern, Spacious and Tech render education[].score as Classic and the .docx writer do. NO USER SEES IT YET: nothing in the app fills that field (no column, no parser rule), and a GPA line typed under an education entry in the resume text is dropped from every output (observed: docx, md and all four personas). Fast gate passed:  6389 passed, 17 skipped, 1 xfailed in 1400.30s (0:23:20) ; free memory at start 3330 MB. Nothing half-done. For closeout: (1) lead the handoff's own block with that finding, an owner decision (what text counts as a score; a corpus field is a schema change), no item filed; (2) CHANGELOG line that does not claim users now see a GPA; (3) wiki pass: education-degree-field-rendering.md describes the persona templates. Tool note: a grep over the whole tree walks docs-site/.next and is slow; use git grep.",
+      "by": "gpa91",
+      "ts": "2026-12-28T10:08:21Z"
+    },
+    {
+      "text": "Item 201 fixed at 13d769df and 7f9b0a70, and closed: app.main() runs web_infra/provisioning.py:repair_stale_profile_rows once per data folder; the marker is db/resume.sqlite-profile-repair (gitignored). About 0.9 s on the one start that repairs, 0.1 ms after. Fast gate passed:  6400 passed, 17 skipped, 1 xfailed in 1259.00s (0:20:59) ; free memory at start 3815 MB. Nothing half-done. For closeout: (1) finding, no item: in a checkout, init_db (alembic fileConfig in db/migrations/env.py) disables the existing loggers and sets root to WARNING, so app and server log lines should stop at the first database request (disabled loggers observed; a running server going quiet not seen); (2) tell the owner that the next start repairs their one stale profile from its config, and a config hand-restored to an older copy would win; (3) CHANGELOG line and wiki check for app.py and web_infra/provisioning.py. Tool note: never log a SQLAlchemy exception on profile writes, its text quotes the values.",
+      "by": "repair201",
+      "ts": "2026-12-28T10:39:08Z"
+    },
+    {
+      "text": "Item 236 fixed at 5c3afb61 and closed: _insert_pending_education (onboarding/corpus_import.py) skips a school whose name appears in the active row holding the Settings education text; the strict xfail is off. Fast gate passed:  6404 passed, 17 skipped in 1263.24s (0:21:03) ; free memory at start 4188 MB. Nothing half-done. For closeout: (1) tell the owner this is one step narrower than the pick: a retired summary row hides nothing, or its school would be in neither place; (2) limits: the match is on letters, so MIT is skipped when the text names Smith College (accepted with the pick); a summary row edited down to one school still counts as the summary, so a second degree from that school is skipped (read, not run; no item); (3) CHANGELOG line and a wiki check for onboarding/corpus_import.py (importing-your-experience.md, career-corpus.md); docs/user/walkthrough.md is already updated.",
+      "by": "edu236",
+      "ts": "2026-12-28T11:06:32Z"
+    },
+    {
+      "text": "Item 228 fixed at fe1b16af and closed; item 64 answered (reachable, the guard is live) and left as it was. Start new tailoring now clears _composeApplicationId. Fast gate passed: 6406 passed, 17 skipped in 1241.83s; free memory at start 3642 MB. The whole browser tier also passed once: 233 passed. Nothing half-done. Beyond the brief: the browser suite's server now waits at most 5 s for its own request threads (tests/ux/serving.py), because item 223's teardown failure hit 6 of 22 loops and its cause was shown; 20 of 20 after. Item 223's status is unchanged. For closeout: (1) LEAD the handoff's own block with this, not fixed, no item: an undecided refinement proposal survives Start new tailoring and shows, with its Accept button, in the next application's Compose (seen with the two variables set by hand; Accept not clicked); the likely fix is moving two lines from onUserSelect into _resetRunState; (2) also not fixed, no item: a generate that answers after a profile switch opens step 6 with the OLD profile's document under the new profile (seen with a held request); (3) side effect to tell the owner: a generate still running when a new run starts now comes back without its application id (no preview, no Mark submitted; read, not run); (4) CHANGELOG line and wiki check for static/app.js. For annot257 and other browser tests: loop with ERROR lines shown, not only FAILED.",
+      "by": "page228",
+      "ts": "2026-12-28T12:19:31Z"
+    },
+    {
+      "text": "Items 63 and 241 fixed at c6ca3d66 and closed; item 177 points 10 and 13 corrected, point 8 only listed again (177 stays open). Fast gate passed: 6414 passed, 17 skipped in 1184.52s; free memory at start 3696 MB. New browser file looped 20 of 20, reruns off. The full browser tier was not run. Nothing half-done. Beyond the brief: point 13 needed the first erratum rows, whose tripwire test asks for item 206's quote check, so that is built (tests/test_record_rules.py); 206's status is the owner's, unchanged. For closeout: (1) the owner confirms the Edit drawer help text, quoted in this unit's entry; (2) CHANGELOG.md:2992-2995 (unreleased) still gives the false single-threaded reason: correct it there, with this unit's own line; (3) wiki: frontend-wizard.md:305 quotes the old banner text, and check editing-and-refining.md; (4) not fixed, no item: Refine on a composed application does not ask about unsaved typed edits, while docs/user/iterating.md and the drawer's hints say it does (the next Generate asks; read, not run); (5) not fixed, no item: the Edit drawer has no Escape, no Tab trap and no focus return, though marked aria-modal (read, not run).",
+      "by": "copy",
+      "ts": "2026-12-28T12:56:11Z"
+    },
+    {
+      "text": "Handoff lines 37 and 38 done at f7e64a92. An empty folder or same-named file now refuses a new profile's name; a partly failed delete names its cause (open file, busy database, other database error, settings file); an old profile named Example or Bundled is marked (reserved name) in the picker and roster, nothing renamed. Reproduced: a delete on a busy database loses no data and a second one finishes. Fast gate passed: 6421 passed, 17 skipped in 1178.05s; free memory at start 3912 MB. New browser file looped 20 of 20. The full browser tier was not run. Nothing half-done. For closeout: (1) owner, no item: nothing in the product removes leftovers, records left without a profile cannot be cleared from the app at all, and the stricter rule refuses more names; (2) one step wider than line 38: an old profile named exactly bundled is marked too; (3) not marked: the dashboard user lists and the Copy to candidate list; (4) the profile lock is still held about 5.5 s on a busy delete, unchanged; (5) CHANGELOG line, and its unreleased item 133 entries (CHANGELOG.md:260 and 278) describe the old message and unmarked names; (6) wiki: managing-users.md (adding and deleting a user). docs/user/coaching.md is already updated. Dossier docs/dev/blast-radius/run-d1-correctness.md now exists for the branch: add to it for another gated file.",
+      "by": "profiles",
+      "ts": "2026-12-28T13:28:38Z"
+    },
+    {
+      "text": "Items 74 and 16 closed, item 90's import check built (90 stays open for the grammar), at f01149e4 and 2b08c5b1. A seed with a role that has no company or a school entry with no institution is refused, by position and id. --suite real with no fixture it can run exits 1 before a key is read and names the new guide, docs/dev/real-fixtures.md. A browser test pins one roster request for each of the seven triggers; no product change for 74. Fast gate passed: 6436 passed, 17 skipped in 1309.82s; free memory at start 3562 MB. A first gate failed on two things of this unit's own (both fixed). New browser file looped 20 of 20; the full browser tier was not run. Nothing half-done. For closeout: (1) CHANGELOG line: item 90's check, item 16's message and guide; note that --suite real on an empty folder used to exit 0 and now exits 1; (2) the guide's run commands were not executed (paid); only --estimate was; (3) not changed: --suite real --estimate still exits 0 with a $0 plan; (4) wiki check for evals/runner.py and evals/seed_import.py (eval-harness.md); the guide itself is classified as not wiki-relevant; (5) say in the handoff that this unit first edited a gated file, scripts/wiki_relevance.py, through a shell script; the commit guard caught it, and it was reverted and redone with the consumer list first (the entry has it). Tool notes: a caplog test must switch the logger on, since a migration test in the same worker can disable it; after a refused commit, stop before starting the gate",
+      "by": "tests",
+      "ts": "2026-12-28T15:14:37Z"
+    },
+    {
+      "text": "Item 257 fixed at 8c023c72 and closed (board: open 8 of 10): a Discard draft button appears while a restored Annotate draft is open; it asks first, loads the last saved labels, and only then drops the draft. Reload is unchanged. Fast gate passed: 6436 passed, 17 skipped in 1220.30s; free memory at start 3041 MB. New browser file looped 20 of 20; the full browser tier was not run. Nothing half-done. For closeout: (1) CHANGELOG line; (2) wiki check for dashboard/templates/dashboard.html (diagnostics-console.md, its passage on browser drafts near line 273); (3) not fixed, no item: docs/dev/diagnostics.md cites dashboard.html:2846, 2902 and 2979, all stale before this unit; naming the functions instead would end it; (4) same fault as audit row UX-25 (docs/dev/reviews/epic-c-console-ux-audit.md:78), a record, left as it is.",
+      "by": "annot257",
+      "ts": "2026-12-28T16:03:23Z"
+    },
+    {
+      "text": "PR #310 is open at 8bb894b1; full gate passed on b230bcea (6436 passed, 17 skipped; browser tier 249 passed, no rerun). ci_wait ended exit 2 (its own error, not a failed check): all required checks passed, but the advisory job Starter: macOS was still queued, so GitHub would not hand over the run's log and the rerun and stall scan could not run. pip-audit is red, advisory; the cause was not read. For the owner: once Starter: macOS has finished, run python -m scripts.ci_wait 310, and merge only on exit 0. Nothing is half-done. Handoff: docs/dev/handoffs/run-d1-correctness.md. Not on it, because it was written before CI: ci_wait gives up after 3 tries while a non-required job in the same run is still queued.",
+      "by": "closeout",
+      "ts": "2026-12-28T16:56:20Z"
+    }
+  ]
+}

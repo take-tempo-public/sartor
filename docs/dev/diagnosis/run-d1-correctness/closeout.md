@@ -53,3 +53,23 @@ On `b230bcea`, started with 2841 MB free. It passed on the first run:
 - `gate: all steps passed.`
 
 The queue is not exported here: `docs/dev/run-unit-orientation.md` leaves `export` to the owner.
+
+## After the run: the morning close-out (2026-12-28, session `616b4e21`)
+
+An attended session, on the owner's request to close out, merge and prune. No product code changed.
+
+- **Why the pull request was still open.** `python -m scripts.ci_wait 310` was run again after every job had ended
+  and exited 2 again. All 7 required contexts passed. The advisory job `Starter: macOS` (job `161882478644`, CI run
+  `52340550858`) was cancelled after 15 minutes with no runner and no steps, so it has no log, and the rerun scan
+  cannot read that run. Waiting could not change it. Filed as item 261 with the output.
+- **The owner's picks** (question dialog): "Bundle into 4 items (Recommended)" for the findings with no item, and
+  "Re-run that job once, then stop (Recommended)" if the macOS job stalls again on the next CI run.
+- **Filed:** items 258 (run state on the page), 259 (review-state gaps), 260 (the Edit drawer's gaps and the loggers,
+  blocked on runs F1 and E) and 261 (`ci_wait`). They carry the handoff's part 1 lines 2, 3, 5, 8, 9 and 10 as that
+  handoff stood at `8bb894b1`. The board reads 11 open of a ceiling of 10.
+- **The queue was exported here,** to `docs/dev/diagnosis/run-d1-correctness.queue.json`, because the export is a
+  tracked file and has to land before the merge. Unit `closeout` reads `parked` in it: its mark needs `ci_wait` exit
+  0, which came after this commit if it came at all.
+- **The handoff was amended** by this session and stamped again.
+- **Not recorded here:** this session's full gate and the result of the next CI run. Both come after the last commit;
+  they are in the comments of PR #310.

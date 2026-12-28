@@ -2,7 +2,7 @@
 
 Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-edited. Regenerate with `python -m scripts.work_items board --write`.
 
-**Open 8 / 10 ceiling** | Blocked 23 | Deferred 11 | Watching 33 | Epics 7 | Closed 182
+**Open 11 / 10 ceiling -- OVER** | Blocked 24 | Deferred 11 | Watching 33 | Epics 7 | Closed 182
 
 ## Open
 
@@ -12,6 +12,9 @@ Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-e
 - **177** -- Repo defects and gaps found while sweeping memory for item 7 (`agent`) -- Sweep found a threaded-server contradiction, a wrong gate.py item path, README min_* claims and stale counts.
 - **224** -- A PR stacked on another branch gets no required checks, and its automatic move to main starts none; ci_wait then errors (exit 2) (`user`) -- PR on another branch gets no CI; its move to main starts none, so ci_wait exits 2. Close and reopen starts it.
 - **247** -- "A hook refusal stops the unit" disagrees with how units meet guards whose way through is a doc write or a different tool (`user`) -- A hook refusal stops the unit, but units take a hook's named way through; an interim rule stands until a sitting.
+- **258** -- Run state on the page outlives its run: an undecided refinement survives Start new tailoring, and a late generate lands under another profile (`agent`) -- A pending refinement shows in the next application; a late generate shows the old profile's document.
+- **259** -- Review-state gaps: an imported role intro cannot be accepted, a role merge drops intros, and two paths ignore review state (`agent`) -- An imported intro has no Accept; a merge drops intros; a route and the seed export ignore review state. Read, not run.
+- **261** -- ci_wait can never exit 0 when an advisory job in a required run was cancelled before it got a runner (`agent`) -- A cancelled advisory job with no log makes the run's log unreadable, so ci_wait exits 2 on a green PR.
 
 ## Blocked
 
@@ -27,6 +30,7 @@ Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-e
 - **215** -- A deleted application's id is given to the next application, and the id-keyed routes answer for whoever holds it (`user`) -- SQLite reuses a deleted application id; 21 routes answer by id alone. Stopping it is a migration: decide before 1.1.0. [blocked on: the owner's pick, before 1.1.0]
 - **217** -- CodeQL findings never block a merge, and the open alerts are untracked (`user`) -- The required CodeQL checks pass when the scan completes; 311 open alerts on 2026-12-17, 48 high, none reviewed. [blocked on: the owner's two answers]
 - **244** -- Save and continue during an in-flight arrival draft locks Generate with a message blaming the user (`agent`) -- A draft landing after the freeze stales the approval; Generate then blames the user for a change they did not make. [blocked on: run E (concurrency, a fix/* branch, evidence first), per the revised program; not started in run A1]
+- **260** -- Two gaps beside the Edit drawer (run F1), and app log lines that should stop once a migration disables the loggers (run E) (`agent`) -- Refine does not ask about unsaved edits; the drawer has no Escape or focus trap; a migration disables app loggers. [blocked on: run F1 (console and wizard UX) for the drawer's two gaps; run E (concurrency and data, a fix/* branch, evidence first) for the loggers; per the revised program]
 
 ## Deferred
 

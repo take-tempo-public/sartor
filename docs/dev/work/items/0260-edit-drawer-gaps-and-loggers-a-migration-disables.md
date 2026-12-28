@@ -1,0 +1,46 @@
+```toml
+schema = 1
+id = 260
+kind = "item"
+title = "Two gaps beside the Edit drawer (run F1), and app log lines that should stop once a migration disables the loggers (run E)"
+status = "blocked"
+decision_owner = "agent"
+blocked_on = "run F1 (console and wizard UX) for the drawer's two gaps; run E (concurrency and data, a fix/* branch, evidence first) for the loggers; per the revised program"
+branches = ["chore/run-d1-correctness"]
+refs = [
+  "static/app.js",
+  "docs/user/iterating.md",
+  "db/migrations/env.py",
+  "docs/dev/diagnosis/run-d1-correctness/copy.md",
+  "docs/dev/diagnosis/run-d1-correctness/repair201.md",
+  "docs/dev/handoffs/run-d1-correctness.md",
+]
+summary = "Refine does not ask about unsaved edits; the drawer has no Escape or focus trap; a migration disables app loggers."
+```
+
+Filed on 2026-12-28 on `chore/run-d1-correctness`, at the close-out of run `d1-correctness`, on the owner's pick
+"Bundle into 4 items (Recommended)" (question dialog, 2026-12-28). It bundles lines 8 and 10 of part 1 of
+`docs/dev/handoffs/run-d1-correctness.md` as that handoff stood at `8bb894b1`.
+
+`blocked`, not `open`: each part was recommended for a named later run, and neither is started here.
+
+## For run F1: beside the Edit drawer (read, not run; unit `copy`)
+
+1. **Refine on a composed application does not ask about unsaved typed edits,** while `docs/user/iterating.md` and the
+   drawer's hints say it does. The next Generate asks, so nothing is lost there.
+2. **The drawer has no Escape, no Tab trap and no focus return,** though it is marked `aria-modal`.
+
+## For run E: the loggers (unit `repair201`)
+
+3. **In a checkout, Sartor's own log lines should stop at the first request that opens the database,** because the
+   migration step (`fileConfig` in `db/migrations/env.py`) disables the loggers that exist and sets root to WARNING.
+   **Observed:** the disabled loggers. **Not observed:** a running server going quiet. Run `d1-correctness` also met
+   the test side of the same cause: a migration test in the same worker switched off a logger another test reads.
+
+## What would close it
+
+Points 1 and 2: a browser test each, then the fix, or the docs and hints corrected to what the page does. Point 3: a
+running server seen going quiet (or seen not to), then `disable_existing_loggers=False` or its equivalent, with a
+test that a logger made before the migration still emits after it.
+
+## Updates
