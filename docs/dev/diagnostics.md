@@ -202,6 +202,7 @@ flowchart TB
 | ① Export seed | `POST /api/annotation/seed/export` (`annotation_seed_export`) | no | no | — |
 | ② Fixture picker | `GET /api/annotation/fixtures` (`annotation_fixtures`), `GET /api/annotation/fixture/<user>/<slug>` (`annotation_load`) | no | no | `dashFixturePicker` |
 | ③ Verdict fields | — (in-browser; drafts auto-saved to `localStorage`) | — | — | `dashVerdicts`, `dashAnnFields` |
+| ③ Discard draft (shown when a draft was restored) | `GET /api/annotation/fixture/<user>/<slug>` (`annotation_load`), then drops the `localStorage` draft | no (`confirm()`) | no | — |
 | ③ Save | `POST /api/annotation/fixture/<user>/<slug>` (`annotation_save`) | no | no | — |
 | ③ Collate | `POST …/collate` (`annotation_collate`) | no | governed button | `dashCollate` |
 | ③ Score grounding | `POST …/score` (`annotation_score_grounding`) | no (CPU scorers; needs the `[eval-grounding]` extras) | yes, token checked (`dashboard.html:2979`) | `dashAnnScore` |

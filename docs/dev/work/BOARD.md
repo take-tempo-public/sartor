@@ -2,7 +2,7 @@
 
 Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-edited. Regenerate with `python -m scripts.work_items board --write`.
 
-**Open 9 / 10 ceiling** | Blocked 23 | Deferred 11 | Watching 33 | Epics 7 | Closed 181
+**Open 8 / 10 ceiling** | Blocked 23 | Deferred 11 | Watching 33 | Epics 7 | Closed 182
 
 ## Open
 
@@ -12,7 +12,6 @@ Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-e
 - **177** -- Repo defects and gaps found while sweeping memory for item 7 (`agent`) -- Sweep found a threaded-server contradiction, a wrong gate.py item path, README min_* claims and stale counts.
 - **224** -- A PR stacked on another branch gets no required checks, and its automatic move to main starts none; ci_wait then errors (exit 2) (`user`) -- PR on another branch gets no CI; its move to main starts none, so ci_wait exits 2. Close and reopen starts it.
 - **247** -- "A hook refusal stops the unit" disagrees with how units meet guards whose way through is a doc write or a different tool (`user`) -- A hook refusal stops the unit, but units take a hook's named way through; an interim rule stands until a sitting.
-- **257** -- The Annotate tab says Reload discards a restored draft, and it does not (`agent`) -- The Reload button only refreshes the fixture list, so a browser draft can't be thrown away from the page.
 
 ## Blocked
 
@@ -144,7 +143,7 @@ Build the eval redesign (design doc section 9): steps 1-10 are items 181-190, st
 - **197** -- The fabricated-specifics check skips non-bullet lines and false-flags a true derived tenure in a bullet (`agent`) -- compute_fabricated_specifics reads bullets only, and flags a true years figure derived from dates.
 - **209** -- The banned-phrase search marks down a letter for honestly naming a skill the candidate lacks (`user`) -- Résumé-only search, rubric and ux-design degree field built (run b-evalprep); 4 cells stale for run C. [blocked on: run C: the four ux-design cells rebuilt from the changed facts, then the paid re-judge]
 
-## Closed (181)
+## Closed (182)
 
 - 1 -- Quality gate unrunnable by an agent in one shot (2026-07-28, chore/work-item-tracking: root cause found (real ~30min runtime, no mystery kill); -n auto lands for the non-UX tier in scripts/gate.py, cutting it substantially; UX-tier flakiness confirmed as this project's pre-existing, CI-accepted (--reruns 2) characteristic, not a new problem, and deliberately left un-parallelized.)
 - 2 -- Wordmark sweep owed on docs/wiki/ and docs/dev/reviews/ (Closed on the owner's pick a1-b-fixed: the wordmark lint excludes docs/wiki/ and docs/dev/reviews/ as this item required. The sweep itself stays opportunistic.)
@@ -327,3 +326,4 @@ Build the eval redesign (design doc section 9): steps 1-10 are items 181-190, st
 - 252 -- A scroll test fails its own setup check when the page's change has not run 150 ms after it was scheduled (The test waits, up to 15 s, for the page change and ten frames after it. A second test holds the frames back 600 ms, so a return to a fixed wait fails.)
 - 254 -- The scroll growth test passes with the restore loop broken, though its docstring says it would fail (A new test turns the browser's scroll anchoring back on, so only the loop can hold the position. The old docstring now says what it checks.)
 - 255 -- The container image takes the newest package versions at build time, so the same commit can stop building (Both pip installs in the Dockerfile read image-constraints.lock, and the required image job fails on any package the file does not pin.)
+- 257 -- The Annotate tab says Reload discards a restored draft, and it does not (A Discard draft button, shown while a restored draft is open, drops the draft and loads what was last saved.)
