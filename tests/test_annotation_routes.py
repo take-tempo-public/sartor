@@ -859,12 +859,6 @@ class TestScoreGrounding:
         assert patched["bullets"][0]["verdict"] == "keep"
         assert patched["bullets"][0]["note"] == "human note"
 
-    @pytest.mark.xfail(
-        strict=True,
-        raises=AssertionError,
-        reason="item 5: scoring rewrites the pinned bootstrap, so the saved fingerprint no "
-        "longer matches and the fixture stops loading",
-    )
     def test_fixture_still_loads_after_save_then_score(self, ann_app, monkeypatch):
         """Item 5, fault 1: open, save, score, load again, the way the Annotate tab does it.
 
@@ -960,6 +954,170 @@ class TestScoreGrounding:
         client = ann_app.app.test_client()
         resp = client.post("/api/annotation/fixture/nobody/alice-bootstrap/score")
         assert resp.status_code == 400
+
+
+class TestGroundingScorePersistence:
+    """Item 5: scoring and saving must not lose the scores, nor loosen item 13's pin guard."""
+
+    URL = "/api/annotation/fixture/alice/alice-bootstrap"
+
+    @pytest.fixture
+    def fixture_dir(self, ann_app, monkeypatch):
+        fixture_dir, _ = _seed_bootstrap(ann_app.ANNOTATION_ROOT)
+        _write_seed(fixture_dir)
+        monkeypatch.setattr("evals.grounding_signals.run_grounding_signals", _fake_scorer)
+        return fixture_dir
+
+    def _filled(self, client):
+        """The doc the page holds: the load route's own, every verdict filled."""
+        doc = client.get(self.URL).get_json()["annotations"]
+        control(bool(doc["bootstrap_fingerprint"]), "the template carries no fingerprint")
+        for item in doc["bullets"] + doc["skills"]:
+            item["verdict"] = "keep"
+        return doc
+
+    def _save(self, client, doc):
+        resp = client.post(self.URL, json=doc)
+        control(resp.status_code == 200, resp.get_data(as_text=True))
+
+    def _score(self, client):
+        body = client.post(f"{self.URL}/score").get_data(as_text=True)
+        control("event: done" in body, body)
+
+    @staticmethod
+    def _swap(path):
+        """Overwrite a bootstrap in place with another posting's, keeping its shape."""
+        text = path.read_text(encoding="utf-8")
+        path.write_text(text.replace("jd1.txt", "other-jd.txt"), encoding="utf-8")
+
+    @staticmethod
+    def _saved(fixture_dir):
+        return json.loads((fixture_dir / "annotations.json").read_text(encoding="utf-8"))
+
+    def _nli(self, fixture_dir):
+        return [b["nli_entailment_score"] for b in self._saved(fixture_dir)["bullets"]]
+
+    @pytest.mark.parametrize("saved_before", [False, True])
+    def test_save_of_a_pre_scoring_draft_keeps_scores_and_loads(
+        self, ann_app, fixture_dir, saved_before
+    ):
+        client = ann_app.app.test_client()
+        draft = self._filled(client)
+        if saved_before:
+            self._save(client, draft)
+        self._score(client)
+
+        assert client.post(self.URL, json=draft).status_code == 200
+        saved = self._saved(fixture_dir)
+        assert self._nli(fixture_dir) == [0.9, 0.9]
+        assert [b["minicheck_grounding_score"] for b in saved["bullets"]] == [0.8, 0.8]
+        assert [b["nli_contradiction_flag"] for b in saved["bullets"]] == [False, False]
+        assert client.get(self.URL).status_code == 200
+        assert client.post(f"{self.URL}/collate").status_code == 200
+
+    def test_save_keeps_scores_the_eval_runner_wrote(self, ann_app, fixture_dir):
+        """`patch_grounding_scores_by_text` writes the annotations only, never the bootstrap."""
+        client = ann_app.app.test_client()
+        draft = self._filled(client)
+        self._save(client, draft)
+        on_disk = self._saved(fixture_dir)
+        on_disk["bullets"][1]["nli_entailment_score"] = 0.4
+        (fixture_dir / "annotations.json").write_text(json.dumps(on_disk), encoding="utf-8")
+
+        self._save(client, draft)
+
+        assert self._nli(fixture_dir) == [None, 0.4]
+
+    @pytest.mark.parametrize(("method", "suffix"), [("get", ""), ("post", ""), ("post", "/score")])
+    def test_stale_pin_is_409_with_the_reason(self, ann_app, fixture_dir, method, suffix):
+        client = ann_app.app.test_client()
+        doc = self._filled(client)
+        self._save(client, doc)
+        before = (fixture_dir / "annotations.json").read_bytes()
+        self._swap(fixture_dir / "bootstrap.json")
+        swapped = (fixture_dir / "bootstrap.json").read_bytes()
+
+        resp = getattr(client, method)(
+            f"{self.URL}{suffix}", json=doc if method == "post" else None
+        )
+
+        assert resp.status_code == 409
+        assert resp.get_json()["error"] == "Stale bootstrap pin"
+        assert "fingerprint" in resp.get_json()["detail"]
+        assert (fixture_dir / "annotations.json").read_bytes() == before
+        assert (fixture_dir / "bootstrap.json").read_bytes() == swapped
+
+    def test_stale_fixture_is_still_listed(self, ann_app, fixture_dir):
+        """Left out of the list, it could not be opened, so its reason was never shown."""
+        client = ann_app.app.test_client()
+        self._save(client, self._filled(client))
+        self._swap(fixture_dir / "bootstrap.json")
+
+        rows = client.get("/api/annotation/fixtures").get_json()["fixtures"]
+
+        assert [(r["slug"], r["candidate_username"], r["stale"]) for r in rows] == [
+            ("alice-bootstrap", "alice", True)
+        ]
+        assert (rows[0]["bullet_clusters"], rows[0]["skill_clusters"]) == (2, 1)
+
+    def test_save_refuses_a_draft_of_another_bootstrap(self, ann_app, fixture_dir):
+        """Save writes the current fingerprint, so it must first check the draft is of the
+        pinned bootstrap. Otherwise it would vouch for item 13's mismatch."""
+        client = ann_app.app.test_client()
+        draft = self._filled(client)
+        self._swap(fixture_dir / "bootstrap.json")
+
+        resp = client.post(self.URL, json=draft)
+
+        assert resp.status_code == 409
+        assert resp.get_json()["error"] == "Stale bootstrap pin"
+        assert not (fixture_dir / "annotations.json").exists()
+
+    def test_first_save_pins_the_bootstrap_the_page_opened(self, ann_app, fixture_dir):
+        """A newer bootstrap that arrives while the page is open does not take the pin."""
+        opened = fixture_dir / "bootstrap-20260101T000000Z.json"
+        opened.write_bytes((fixture_dir / "bootstrap.json").read_bytes())
+        client = ann_app.app.test_client()
+        draft = self._filled(client)
+        control(draft["bootstrap_source"] == str(opened), draft["bootstrap_source"])
+        newer = fixture_dir / "bootstrap-20260202T000000Z.json"
+        newer.write_bytes(opened.read_bytes())
+        self._swap(newer)
+
+        assert client.post(self.URL, json=draft).status_code == 200
+        assert self._saved(fixture_dir)["bootstrap_source"] == str(opened)
+
+    @pytest.mark.parametrize("saved_before", [False, True])
+    def test_score_refuses_a_bootstrap_swapped_while_scoring(
+        self, ann_app, fixture_dir, monkeypatch, saved_before
+    ):
+        client = ann_app.app.test_client()
+        if saved_before:
+            self._save(client, self._filled(client))
+
+        def swapping_scorer(resume_md, source_texts, *, cancel_check=None):
+            self._swap(fixture_dir / "bootstrap.json")
+            return _fake_scorer(resume_md, source_texts, cancel_check=cancel_check)
+
+        monkeypatch.setattr("evals.grounding_signals.run_grounding_signals", swapping_scorer)
+        body = client.post(f"{self.URL}/score").get_data(as_text=True)
+
+        assert "event: error" in body
+        assert "event: done" not in body
+        on_disk = json.loads((fixture_dir / "bootstrap.json").read_text(encoding="utf-8"))
+        assert on_disk["per_jd"][0]["jd_file"] == "other-jd.txt"
+        assert on_disk["grounding_signals"] is None
+
+    def test_scoring_leaves_a_file_without_a_fingerprint_without_one(self, ann_app, fixture_dir):
+        """Files from before item 13 were never checked; scoring must not vouch for them."""
+        client = ann_app.app.test_client()
+        doc = self._filled(client)
+        del doc["bootstrap_fingerprint"]
+        (fixture_dir / "annotations.json").write_text(json.dumps(doc), encoding="utf-8")
+        self._score(client)
+
+        assert "bootstrap_fingerprint" not in self._saved(fixture_dir)
+        assert self._nli(fixture_dir) == [0.9, 0.9]
 
 
 class TestBootstrapGrounding:

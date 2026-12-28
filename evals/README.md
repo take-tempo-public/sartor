@@ -821,7 +821,7 @@ reusing the existing rubric vocabulary (`jd_pandering`, `invented_metric`,
 {
   "annotation_schema_version": 1,
   "bootstrap_source": "<path to the bootstrap.json this annotates>",
-  "bootstrap_fingerprint": "<sha256[:12] of bootstrap_source's content at template-build time>",
+  "bootstrap_fingerprint": "<sha256[:12] of bootstrap_source's content; the console moves it when it writes scores there>",
   "candidate_username": "<carried from bootstrap.json>",
   "prompt_version": "<carried — what was annotated>",
   "jd_labels": [
@@ -864,7 +864,11 @@ invalid until you fill it in.
 
 `bootstrap_fingerprint` (item 13) content-verifies the `bootstrap_source` pin at
 read time — collate refuses to trust a path whose target was silently
-overwritten in place, instead of trusting path-existence alone. `jd_labels`
+overwritten in place, instead of trusting path-existence alone. In the console,
+load, Save, Score and Collate all answer such a pin with 409 and the reason. Scoring
+rewrites the bootstrap, so it stores the new fingerprint with the scores, but only if the
+old one matched. Save takes the scores and the pin from the server's files, never from
+the browser, and refuses annotations built from another bootstrap (item 5). `jd_labels`
 (F-14) is carried straight through from the bootstrap doc — never
 re-derived — so a human opening this file sees every JD's identity without
 cross-referencing `bootstrap_source`.

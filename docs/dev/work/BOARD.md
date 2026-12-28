@@ -2,11 +2,10 @@
 
 Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-edited. Regenerate with `python -m scripts.work_items board --write`.
 
-**Open 10 / 10 ceiling** | Blocked 26 | Deferred 11 | Watching 41 | Epics 7 | Closed 168
+**Open 9 / 10 ceiling** | Blocked 26 | Deferred 11 | Watching 41 | Epics 7 | Closed 169
 
 ## Open
 
-- **5** -- Grounding-score persistence gap blocks calibrated L1/L2 metric layers (`agent`) -- Reproduced: Save then Score locks the fixture; a restored draft saves null scores. Next: the fix.
 - **7** -- PX-46 selective memory consolidation (`user`) -- Memory consolidation: 85 deleted, 16 trimmed, 12 merged, index rebuilt; further deletions await owner approval.
 - **105** -- Corpus import produced bullets and skills but no education entries (`agent`) -- Merged (#264). The second education call was measured: the role shift stays (30% against 45%). The owner picks next.
 - **145** -- One-line install: a starter per system that sets up and runs the Sartor container (`agent`) -- A pasted line fetches a starter: engine, image, data volume, key, icon, backup. No PyPI. Drafted as run K1.
@@ -156,10 +155,11 @@ Build the eval redesign (design doc section 9): steps 1-10 are items 181-190, st
 - **197** -- The fabricated-specifics check skips non-bullet lines and false-flags a true derived tenure in a bullet (`agent`) -- compute_fabricated_specifics reads bullets only, and flags a true years figure derived from dates.
 - **209** -- The banned-phrase search marks down a letter for honestly naming a skill the candidate lacks (`user`) -- Résumé-only search, rubric and ux-design degree field built (run b-evalprep); 4 cells stale for run C. [blocked on: run C: the four ux-design cells rebuilt from the changed facts, then the paid re-judge]
 
-## Closed (168)
+## Closed (169)
 
 - 1 -- Quality gate unrunnable by an agent in one shot (2026-07-28, chore/work-item-tracking: root cause found (real ~30min runtime, no mystery kill); -n auto lands for the non-UX tier in scripts/gate.py, cutting it substantially; UX-tier flakiness confirmed as this project's pre-existing, CI-accepted (--reruns 2) characteristic, not a new problem, and deliberately left un-parallelized.)
 - 2 -- Wordmark sweep owed on docs/wiki/ and docs/dev/reviews/ (Closed on the owner's pick a1-b-fixed: the wordmark lint excludes docs/wiki/ and docs/dev/reviews/ as this item required. The sweep itself stays opportunistic.)
+- 5 -- Grounding-score persistence gap blocks calibrated L1/L2 metric layers (Scoring stores the bootstrap's new fingerprint when the old one matched. Save takes the scores and the pin from the server's files and refuses annotations of another bootstrap. A stale pin answers 409 with the reason.)
 - 6 -- PX-39 real-corpus Sonnet-5 baseline (Closed 2026-07-28 (docs/pipeline-truth-and-era4-baseline) with a different deliverable than filed: the analyze+generate split-pair metric this item planned has no subject anymore, because fix/compose-frozen-composition (merged 2026-07-06, one day into this era) retired generate() from the dominant real-corpus path. Defined a new Era 4 in PERFORMANCE_HISTORY.md instead (total LLM wall-clock+cost per application per run_id): frozen path n=13 p50=109.3s $0.2508, legacy path n=2 (86.2s/163.9s, no p50 published). Zero new spend, 128 records copied from owner's E2E clone. Also found the wizard-rail gap that lets a user reach legacy generate() by accident (filed as a new item) and the check_refinement_scope untelemetered-call gap (filed as a new item).)
 - 9 -- release/visual-assets refresh - stale screenshots (Done on feat/docs-assets-enforcement (Epic D D4, 2026-10-01). All 10 PNGs regenerated with scripts/capture_screenshots.py (they still showed the pre-rename product name). The README hero is wired under How it works. Two defects found on the way are fixed: the capture fixture's year-only dates (the month-precision gate refused Generate) and the projector's image links (all 10 images broke the docs-site build since D2). Follow-ons: item 139 (capture leaves demo state behind) and item 140 (bullet-id leak and invented letter date visible in two shots).)
 - 11 -- Bootstrap run overwrites prior annotation work with no merge or versioning (Fixed on fix/bootstrap-annotation-overwrite: every run now writes a never-colliding bootstrap-<timestamp>.json (bootstrap.json kept only as a disposable latest-mirror for backward compat); reads pin to whatever annotations.json's own bootstrap_source names, when it still exists, so a later run can no longer even semantically hijack an in-progress annotation's cluster_index. Reproduced live first (docs/dev/diagnosis/bootstrap-annotation-overwrite.md) with a new regression test, tests/test_annotation_routes.py::TestBootstrapStream::test_second_run_does_not_destroy_first_runs_bootstrap, which fails on the pre-fix code and passes after.)

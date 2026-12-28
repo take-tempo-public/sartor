@@ -251,12 +251,92 @@ def _write_seed_json(fixture_dir: Path, seed: dict[str, Any]) -> Path:
     return seed_path
 
 
-def _patch_annotation_scores(ann_path: Path, grounding_signals: dict[str, Any]) -> int:
+def _stale_pin_response(reason: str) -> ResponseReturnValue:
+    """The 409 every annotation route answers when the pinned bootstrap no longer matches."""
+    return jsonify({"error": "Stale bootstrap pin", "detail": reason}), 409
+
+
+def _stale_fixture_summary(fixture_dir: Path) -> dict[str, Any] | None:
+    """List-row source for a fixture whose pin is stale; None when it isn't stale.
+
+    Built from annotations.json alone, in the bootstrap doc's shape: the bootstrap on
+    disk is no longer the one that was annotated, so nothing is read from it.
+    """
+    _path, stale_reason = _resolve_bootstrap_pin(fixture_dir)
+    doc = _read_json_doc(fixture_dir / "annotations.json") if stale_reason else None
+    if doc is None:
+        return None
+    return {
+        **doc,
+        "jd_count": len(doc.get("jd_labels") or []),
+        "dedup": {
+            kind: {"cluster_count": len(doc.get(kind) or [])} for kind in ("bullets", "skills")
+        },
+    }
+
+
+_SCORE_FIELDS = ("nli_entailment_score", "nli_contradiction_flag", "minicheck_grounding_score")
+
+
+def _bootstrap_identity(doc: dict[str, Any]) -> list[Any]:
+    """What an annotations doc carries over from its bootstrap, leaving out the scores.
+
+    Scoring rewrites a bootstrap without touching any of this, so two docs of one
+    bootstrap agree here whether they were taken before or after scoring.
+    """
+
+    def rows(collection: str, *fields: str) -> list[Any]:
+        return [
+            [item.get(field) for field in fields] if isinstance(item, dict) else item
+            for item in doc.get(collection) or []
+        ]
+
+    return [
+        rows("bullets", "cluster_index", "representative", "jd_files"),
+        rows("skills", "cluster_index", "representative", "jd_files"),
+        rows("clarification_ratings", "jd_file", "question_id", "question_text"),
+    ]
+
+
+def _adopt_server_fields(
+    doc: dict[str, Any], template: dict[str, Any], saved: dict[str, Any] | None
+) -> None:
+    """Overwrite, in a doc the browser sent, the fields the server owns.
+
+    The browser may hold a draft taken before scoring (item 5): its scores are null and
+    its fingerprint is the pre-scoring one. ``template`` is a fresh one of the pinned
+    bootstrap, already checked to be the bootstrap ``doc`` was built from. Where it has
+    no score, the saved file's is kept, because an eval run writes scores there only
+    (``evals.annotation.patch_grounding_scores_by_text``).
+    """
+    doc["bootstrap_source"] = template["bootstrap_source"]
+    doc["bootstrap_fingerprint"] = template["bootstrap_fingerprint"]
+    saved_bullets = {
+        (item.get("cluster_index"), item.get("representative")): item
+        for item in (saved or {}).get("bullets") or []
+        if isinstance(item, dict)
+    }
+    for item, fresh in zip(doc["bullets"], template["bullets"], strict=True):
+        prior = saved_bullets.get((fresh["cluster_index"], fresh["representative"]), {})
+        for field in _SCORE_FIELDS:
+            item[field] = fresh[field] if fresh[field] is not None else prior.get(field)
+
+
+def _patch_annotation_scores(
+    ann_path: Path,
+    grounding_signals: dict[str, Any],
+    *,
+    old_fingerprint: str,
+    new_fingerprint: str,
+) -> int:
     """Patch ONLY the inline grounding score fields onto an existing annotations.json.
 
     Joins the freshly-computed nli/minicheck lists to each bullet by cluster_index
     (the same index alignment ``build_annotation_template`` uses) and overwrites the
     three score fields, leaving every human-entered verdict / note / rewrite intact.
+    Writing the scores into the bootstrap changed its content, so a doc that carried the
+    bootstrap's ``old_fingerprint`` gets the new one with them; any other value (or none)
+    was not vouched for before and is left as it is.
     Returns the number of bullet items patched. Best-effort: a malformed file is left
     untouched (returns 0). Does NOT re-validate — an in-progress annotations.json is
     intentionally incomplete and must not be rejected by a score backfill.
@@ -286,7 +366,10 @@ def _patch_annotation_scores(ann_path: Path, grounding_signals: dict[str, Any]) 
             changed = True
         if changed:
             patched += 1
-    if patched:
+    refresh = doc.get("bootstrap_fingerprint") == old_fingerprint
+    if refresh:
+        doc["bootstrap_fingerprint"] = new_fingerprint
+    if patched or refresh:
         ann_path.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return patched
 
@@ -307,6 +390,10 @@ def annotation_fixtures() -> ResponseReturnValue:
             if not entry.is_dir():
                 continue
             doc = _load_bootstrap_doc(entry)
+            stale = doc is None
+            if doc is None:
+                # Listed, not dropped: opening it is how the user learns why it is refused.
+                doc = _stale_fixture_summary(entry)
             if doc is None:
                 continue
             dedup = doc.get("dedup", {}) or {}
@@ -321,6 +408,7 @@ def annotation_fixtures() -> ResponseReturnValue:
                     "skill_clusters": (dedup.get("skills", {}) or {}).get("cluster_count", 0),
                     "has_annotations": (entry / "annotations.json").exists(),
                     "has_expected": (entry / "expected.json").exists(),
+                    "stale": stale,
                 }
             )
     return jsonify({"fixtures": fixtures})
@@ -343,7 +431,9 @@ def annotation_load(username: str, slug: str) -> ResponseReturnValue:
     fixture_dir = _annotation_fixture_path(slug, annotation_root)
     if fixture_dir is None or not _within(fixture_dir, annotation_root):
         return jsonify({"error": "Invalid fixture slug"}), 400
-    bootstrap_path = _resolve_bootstrap_path(fixture_dir)
+    bootstrap_path, stale_reason = _resolve_bootstrap_pin(fixture_dir)
+    if stale_reason:
+        return _stale_pin_response(stale_reason)
     bootstrap = _read_json_doc(bootstrap_path) if bootstrap_path else None
     if bootstrap is None or bootstrap_path is None:
         return jsonify({"error": "No bootstrap.json for this fixture"}), 404
@@ -382,6 +472,10 @@ def annotation_save(username: str, slug: str) -> ResponseReturnValue:
     contract the CLI uses, so the on-disk file is always collation-ready (every
     bullet/skill has a verdict; fix→honest_rewrite; fabricated→compilable
     forbidden_pattern). An incomplete doc is rejected with the validator message.
+
+    The scores and the bootstrap pin are the server's, never the browser's (item 5; see
+    `_adopt_server_fields`). Since that writes the current fingerprint, a doc that was
+    not built from the pinned bootstrap is refused first (409), as item 13's guard would.
     """
     if not _is_localhost_request():
         return jsonify({"error": "localhost only"}), 403
@@ -392,21 +486,41 @@ def annotation_save(username: str, slug: str) -> ResponseReturnValue:
     fixture_dir = _annotation_fixture_path(slug, annotation_root)
     if fixture_dir is None or not _within(fixture_dir, annotation_root):
         return jsonify({"error": "Invalid fixture slug"}), 400
-    if _resolve_bootstrap_path(fixture_dir) is None:
+    bootstrap_path, stale_reason = _resolve_bootstrap_pin(fixture_dir)
+    if stale_reason:
+        return _stale_pin_response(stale_reason)
+    if bootstrap_path is None:
         return jsonify({"error": "No bootstrap.json for this fixture"}), 404
     doc = request.get_json(silent=True)
     if not isinstance(doc, dict):
         return jsonify({"error": "Request body must be a JSON annotations object"}), 400
 
-    from evals.annotation import validate_annotations
+    from evals.annotation import build_annotation_template, validate_annotations
 
     try:
         validate_annotations(doc)
     except ValueError as exc:
         return jsonify({"error": "Annotations failed validation", "detail": str(exc)}), 400
 
-    fixture_dir.mkdir(parents=True, exist_ok=True)
     out_path = fixture_dir / "annotations.json"
+    if not out_path.exists():
+        # A first Save pins the bootstrap the page opened, even if a newer one has
+        # arrived since. Matched against the files present, so no path is taken from the
+        # request body.
+        for candidate in fixture_dir.glob("bootstrap*.json"):
+            if str(candidate) == doc.get("bootstrap_source"):
+                bootstrap_path = candidate
+    bootstrap = _read_json_doc(bootstrap_path)
+    if bootstrap is None:
+        return jsonify({"error": "No bootstrap.json for this fixture"}), 404
+    template = build_annotation_template(bootstrap, bootstrap_source=str(bootstrap_path))
+    if _bootstrap_identity(doc) != _bootstrap_identity(template):
+        return _stale_pin_response(
+            f"these annotations were not built from this fixture's bootstrap "
+            f"({bootstrap_path.name}): their bullets, skills or questions differ from it"
+        )
+    _adopt_server_fields(doc, template, _read_json_doc(out_path))
+
     out_path.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     logger.info(
         "Saved annotations for fixture %s (%d bullets, %d skills)",
@@ -444,7 +558,7 @@ def annotation_collate(username: str, slug: str) -> ResponseReturnValue:
         return jsonify({"error": "Invalid fixture slug"}), 400
     bootstrap_path, stale_reason = _resolve_bootstrap_pin(fixture_dir)
     if stale_reason:
-        return jsonify({"error": "Stale bootstrap pin", "detail": stale_reason}), 409
+        return _stale_pin_response(stale_reason)
     bootstrap = _read_json_doc(bootstrap_path) if bootstrap_path else None
     if bootstrap is None:
         return jsonify({"error": "No bootstrap.json for this fixture"}), 404
@@ -550,10 +664,16 @@ def annotation_score_grounding(username: str, slug: str) -> ResponseReturnValue:
     fixture_dir = _annotation_fixture_path(slug, annotation_root)
     if fixture_dir is None or not _within(fixture_dir, annotation_root):
         return jsonify({"error": "Invalid fixture slug"}), 400
-    bootstrap_path = _resolve_bootstrap_path(fixture_dir)
+    bootstrap_path, stale_reason = _resolve_bootstrap_pin(fixture_dir)
+    if stale_reason:
+        return _stale_pin_response(stale_reason)
     bootstrap = _read_json_doc(bootstrap_path) if bootstrap_path else None
     if bootstrap is None or bootstrap_path is None:
         return jsonify({"error": "No bootstrap.json for this fixture"}), 404
+
+    from evals.annotation import fingerprint
+
+    scored_fingerprint = fingerprint(bootstrap_path)
 
     seed_path = fixture_dir / "seed.json"
     if not seed_path.exists():
@@ -680,13 +800,37 @@ def annotation_score_grounding(username: str, slug: str) -> ResponseReturnValue:
                 )
                 return
 
+            # Scoring takes minutes. If the pin or the bootstrap's content moved meanwhile,
+            # writing would overwrite another bootstrap, or vouch for one never annotated.
+            if (
+                _resolve_bootstrap_pin(fixture_dir) != (bootstrap_path, None)
+                or fingerprint(bootstrap_path) != scored_fingerprint
+            ):
+                yield _sse(
+                    "error",
+                    {
+                        "error": "Stale bootstrap pin",
+                        "detail": f"{bootstrap_path.name} changed while it was being scored; "
+                        "no scores were written",
+                        "http_status": 409,
+                    },
+                )
+                return
+
             gs = result["gs"]
             bootstrap["grounding_signals"] = gs
             bootstrap_path.write_text(
                 json.dumps(bootstrap, indent=2, ensure_ascii=False) + "\n",
                 encoding="utf-8",
             )
-            patched = _patch_annotation_scores(ann_path, gs) if ann_path.exists() else 0
+            patched = 0
+            if ann_path.exists():
+                patched = _patch_annotation_scores(
+                    ann_path,
+                    gs,
+                    old_fingerprint=scored_fingerprint,
+                    new_fingerprint=fingerprint(bootstrap_path),
+                )
             bullet_count = gs.get("bullet_count", 0)
             logger.info(
                 "Grounding backfill wrote %s (%d bullets scored, %d annotations patched)",
