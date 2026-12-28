@@ -160,10 +160,11 @@ def _copy_every_config(session: Session, configs_dir: Path) -> bool:
                     changed = any(session.is_modified(row) for row in session.dirty)
                     session.commit()
                     repaired += changed
-            except Exception:
+            except Exception as exc:
                 session.rollback()
                 failed += 1
-                logger.exception("Could not repair the profile row of %s", user)
+                # The type only: SQLAlchemy's message quotes the values it was writing.
+                logger.error("Could not repair the profile row of %s: %s", user, type(exc).__name__)
     finally:
         session.close()
     logger.info("Profile rows repaired from Settings: %d (failed: %d)", repaired, failed)

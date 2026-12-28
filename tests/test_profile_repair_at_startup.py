@@ -169,6 +169,19 @@ def test_an_unreadable_config_is_logged_and_retried_and_holds_nobody_back(
     assert home.row("aaron") == NEW_ROW
 
 
+def test_a_failed_write_keeps_the_profile_out_of_the_log(
+    home: Home, caplog: pytest.LogCaptureFixture
+) -> None:
+    """SQLAlchemy puts the values it was writing in its error text; the log must not have them."""
+    home.config("alice", {**NEW, "notes": ["not text, so the write fails"]})
+    home.add_row("alice", OLD)
+    with caplog.at_level(logging.INFO, logger="web_infra.provisioning"):
+        home.start()
+    assert home.row("alice") == OLD
+    assert "alice" in caplog.text  # the profile's name, so the person knows which one
+    assert NEW["phone"] not in caplog.text
+
+
 def test_a_failing_copy_does_not_stop_startup(
     home: Home, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:

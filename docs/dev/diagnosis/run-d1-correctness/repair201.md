@@ -77,6 +77,10 @@ E   AssertionError: assert {'name': 'Ali...ice-old', ...} == {'name': 'Ali...ice
 guard against doing too much: the reload child does not repair, and a first run makes no database. With the change, that
 file and `tests/test_cli_setup.py`: `28 passed`.
 
+After the first commit, the security-review hook pointed out that logging the exception would put profile values in the log,
+because SQLAlchemy's message quotes what it was writing. True: a new test failed on the phone number being there. The
+per-profile line now gives the profile's name and the error's type only.
+
 ## Stops and refusals
 
 Two hook refusals, each followed by the way through its message names: `block-long-bash-command` (the test file, then written
