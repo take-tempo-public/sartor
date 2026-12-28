@@ -3,13 +3,21 @@ schema = 1
 id = 59
 kind = "item"
 title = "A corpus role card shows two different summary editors — the legacy denormalized field and the canonical variants section"
-status = "watching"
+status = "closed"
 decision_owner = "user"
+branches = ["chore/run-d1-correctness"]
 refs = [
   "static/app.js",
   "db/models.py",
+  "blueprints/corpus/experiences.py",
 ]
-summary = "A role card offers two summary editors: the legacy Experience.summary cache and the canonical variants section."
+summary = "A role card offered two summary editors; the Summary box now saves into the canonical variants section."
+resolution = "Saving the role card's Summary box, or the Add experience dialog's, now also saves a reviewed role-intro variant; the legacy column stays as the box's own text."
+verified_by = [
+  "tests/test_role_summary_box_saves_variant.py::test_saving_the_box_adds_a_reviewed_variant",
+  "tests/test_role_summary_box_saves_variant.py::test_text_held_only_by_the_legacy_column_is_kept",
+  "tests/ux/regression/test_20260612_experience_summary_item.py::test_summary_box_save_appears_in_the_role_intro_list",
+]
 ```
 
 **Observed while reordering the role card in Epic A sprint A1a.** One expanded
@@ -59,3 +67,10 @@ Quoted from `docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`, which qu
 
 - `a1-59` (round 1, "The owner's picks, 2026-12-18"): "Make the box save as a variant" (differs). The doc: "Run D keeps the Summary box and makes it write a role-intro variant".
 - **Run:** D1, per the revised run sequence ("The program as revised, 2026-12-18 (current)").
+
+### 2026-12-28 -- closed on `chore/run-d1-correctness` (run `d1-correctness`, unit `summary59`)
+
+The three questions, answered by running the code: a box edit left the variants untouched, the pipeline reads the
+variants only, and Alembic 0008 is not the column's only writer (the two experience routes and the résumé import write
+it too). A save of the box now writes a variant, and changes no existing one. Evidence, the choices and what was not
+fixed: `docs/dev/diagnosis/run-d1-correctness/summary59.md`.

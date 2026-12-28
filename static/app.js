@@ -5913,6 +5913,8 @@ async function _saveExperienceField(expId, field, value) {
     // showing stale text until a full page reload. Same refresh
     // `_reloadCorpusCard` already uses after title/bullet edits.
     await refreshCorpusSummaryFor(expId);
+    // The Summary box saves a role-intro variant (item 59): show it in the list below.
+    if (field === 'summary') await refreshExperienceSummaries(expId);
     _toast(`${field} saved`);
   } catch (e) {
     _toast(`Save failed: ${e.message}`, true);
