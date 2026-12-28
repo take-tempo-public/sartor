@@ -2,7 +2,7 @@
 
 Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-edited. Regenerate with `python -m scripts.work_items board --write`.
 
-**Open 10 / 10 ceiling** | Blocked 26 | Deferred 11 | Watching 41 | Epics 7 | Closed 169
+**Open 10 / 10 ceiling** | Blocked 25 | Deferred 11 | Watching 41 | Epics 7 | Closed 170
 
 ## Open
 
@@ -29,7 +29,6 @@ Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-e
 - **207** -- recommend_summary returns invalid JSON on about a quarter of first replies (`user`) -- 31 of 132 recommend_summary and 14 of 132 recommend first replies were invalid JSON; retries passed; replies unread. [blocked on: a paid probe, the owner's spend]
 - **215** -- A deleted application's id is given to the next application, and the id-keyed routes answer for whoever holds it (`user`) -- SQLite reuses a deleted application id; 21 routes answer by id alone. Stopping it is a migration: decide before 1.1.0. [blocked on: the owner's pick, before 1.1.0]
 - **217** -- CodeQL findings never block a merge, and the open alerts are untracked (`user`) -- The required CodeQL checks pass when the scan completes; 311 open alerts on 2026-12-17, 48 high, none reviewed. [blocked on: the owner's two answers]
-- **240** -- Pending and retired skills still reach the prompt (`user`) -- build_context's Skill query has no is_active / is_pending_review filter, so unaccepted and retired skills reach the LLM. [blocked on: run D1 (product correctness), per the revised program; not started in run A1]
 - **241** -- The Edit drawer has no help bubble (`user`) -- #editDrawer is a settings-drawer that _initHelp would accept, but _HELP_REGISTRY has no editDrawer entry. [blocked on: run D1 (product correctness), per the revised program; not started in run A1]
 - **244** -- Save and continue during an in-flight arrival draft locks Generate with a message blaming the user (`agent`) -- A draft landing after the freeze stales the approval; Generate then blames the user for a change they did not make. [blocked on: run E (concurrency, a fix/* branch, evidence first), per the revised program; not started in run A1]
 
@@ -156,7 +155,7 @@ Build the eval redesign (design doc section 9): steps 1-10 are items 181-190, st
 - **197** -- The fabricated-specifics check skips non-bullet lines and false-flags a true derived tenure in a bullet (`agent`) -- compute_fabricated_specifics reads bullets only, and flags a true years figure derived from dates.
 - **209** -- The banned-phrase search marks down a letter for honestly naming a skill the candidate lacks (`user`) -- Résumé-only search, rubric and ux-design degree field built (run b-evalprep); 4 cells stale for run C. [blocked on: run C: the four ux-design cells rebuilt from the changed facts, then the paid re-judge]
 
-## Closed (169)
+## Closed (170)
 
 - 1 -- Quality gate unrunnable by an agent in one shot (2026-07-28, chore/work-item-tracking: root cause found (real ~30min runtime, no mystery kill); -n auto lands for the non-UX tier in scripts/gate.py, cutting it substantially; UX-tier flakiness confirmed as this project's pre-existing, CI-accepted (--reruns 2) characteristic, not a new problem, and deliberately left un-parallelized.)
 - 2 -- Wordmark sweep owed on docs/wiki/ and docs/dev/reviews/ (Closed on the owner's pick a1-b-fixed: the wordmark lint excludes docs/wiki/ and docs/dev/reviews/ as this item required. The sweep itself stays opportunistic.)
@@ -320,6 +319,7 @@ Build the eval redesign (design doc section 9): steps 1-10 are items 181-190, st
 - 233 -- The headless loop let a unit finish unchecked, a pushed unit skip CI, and one park end the run (done needs gate --fast; a pushed unit must reach green (ci_wait); after-dependencies; per-unit logs.)
 - 234 -- A PreCompact ledger row lands in whatever tree the session shares, on another session's branch (A compaction row follows the session's own branch, read from the newest own entry of the harness transcript; when that differs from the checkout the row is spooled and carries session_branch.)
 - 237 -- The app's own smooth scrolls ignored prefers-reduced-motion (One helper, `_scrollBehavior()`, returns 'auto' under `prefers-reduced-motion: reduce`; all five sites use it.)
+- 240 -- Pending and retired skills still reach the prompt (The query takes active, reviewed skills only, the same rule as Compose and the rendered résumé.)
 - 242 -- work_items check accepts an agent closing an item whose decision owner is the user (work_items check refuses a closed user item unless it has a closure_exception or a ## Updates line quoting the owner.)
 - 245 -- The wiki-freshness reminder still says "file(s) changed since the last ingest" for the un-inspected count, and only names checkpoint passes (The reminder names the figure un-inspected, in the merge guard's words, and takes what clears it from wiki_freshness.CLEAR_HINT (the scoped pass's record step included). _TYPED_FIGURES unchanged.)
 - 246 -- run-unit-orientation.md says to start the gate "in the background" and names no method; n1-baseline-pipeline.md names one and forbids the harness's background mode (The orientation's gate step gives the nohup launch line, says never the harness's run_in_background, and cites the n1 page's Gate #1. A test keeps the two pages in agreement.)
