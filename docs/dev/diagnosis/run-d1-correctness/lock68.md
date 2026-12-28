@@ -81,6 +81,10 @@ more browser files that read these answers, and the profile-switch file, passed:
 - `block-long-bash-command` refused one Bash command that wrote the tests from a heredoc. The way through its message
   names was used: the Write tool.
 - The item-87 witness pause on the first write, re-run as its message says.
+- The first fast gate, on `66c775ee`, failed at `tests/test_ux_toast_wait_gate.py::test_toast_sites_equal_the_allowlist`
+  (6371 passed): the new browser test waited on the shared toast, which any save can overwrite (item 155). The wait was
+  removed, not allowlisted. The toast and the button's title come from one function, `_wizardLockReason`, and the title is
+  what the test checks. The 20 runs above were repeated on the changed file.
 - The first green run of the new browser test timed out in the test's own wait: with no role to show, Compose ends on
   "No corpus experiences to rank" and never sets the marker `WizardComposePage.open()` waits for. The test now waits for
   that text. No product code was changed for it.

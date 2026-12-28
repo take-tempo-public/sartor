@@ -201,9 +201,6 @@ def test_step5_lock_names_the_career_corpus_when_the_analysis_found_no_role(
     WizardJobPage(page, live_server).open().analyze(_JD)
     check_lock("after the analysis")
 
-    page.evaluate("() => wizardGoTo(5)")
-    expect(page.locator(_TOAST)).to_contain_text("Career corpus", timeout=DEFAULT_TIMEOUT_MS)
-
     # Not `WizardComposePage.open()`: with no role to show, Compose ends on its "no
     # experiences" text and never sets the marker that method waits for.
     page.click(Wizard.SKIP_TO_COMPOSE)
