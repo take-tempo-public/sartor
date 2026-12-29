@@ -244,3 +244,46 @@ Two product faults that units of this run saw and that no other item covers. Nei
     companion files yet. Seen in the edited-letter preview and pinned there as a strict expected failure
     (`tests/test_live_preview_route.py`). The preview route, the `.docx` and the `.pdf` of the letter have the same line
     (read, not run): `docs/dev/diagnosis/run-f1-followups/tests88.md`.
+
+### 2026-12-29 -- the broken list after run `f1-followups` (review session `e5c2eb30`)
+
+A snapshot for the next run's brief, not a maintained register: each line's home is the number or file it names, and the
+home governs. "Seen" means a unit of the run saw it happen; "read" means it was only read in the code.
+
+**Product, seen:**
+
+- A role merge drops the merged-in role's intros and Summary (259; strict expected failure).
+- A late generate still lands when a second posting is analyzed or another application is resumed (258).
+- Two analyses of one profile in one second share a context file (point 14).
+- A cover letter ignores an uploaded template's font until a resume has been previewed (point 15; strict expected
+  failure).
+- A refused context read answers as if the file were empty; seen only with a refusal made on purpose (point 12).
+- "Use edits as baseline" leaves the page asking again at the next Generate (260).
+- The corpus banner says ready while an imported intro waits (259).
+- An "Other lines" row is cut at 120 characters, so the flagged word is often not shown (197).
+- `pip-audit` is red on pillow 13.0.0 (253).
+
+**Product, read only:**
+
+- Analyze, cover letter and refine can answer late into another run; the "answers are saved" banner and a refinement
+  still being drafted outlive their run (258).
+- A typed edit saved while Generate runs stays in the old context file (point 12,
+  [`context-reads-outside-the-lock.md`](../../diagnosis/context-reads-outside-the-lock.md)).
+- The Groundedness trend joins fixtures into one line; an eval's reload drops pasted job descriptions and an A/B's score
+  table (113).
+- Intro text boxes have no accessible name; a merge loses the intro a half-composed application had picked (259).
+- The Settings drawer ignores Escape after a click on its plain text (260).
+
+**Tools and tests, on no item until now:**
+
+16. A dossier `TEMPLATE.md` that is missing or locked reads as empty, which turns off the untouched-copy check.
+    `capture-before-compact` would raise on one that is not UTF-8 (read, not run).
+    `docs/dev/diagnosis/run-f1-followups/guards.md`.
+17. One `pytest -n 3` run of `tests/test_enforcement_core.py` printed every result and never ended (seen once, not
+    looked into). Same entry.
+18. Two looped browser tests each had one run of about 120 s against a usual 15 to 40 s, cause unknown (seen):
+    `newrun258.md` (116 s) and `ground113.md` (120 s), under `docs/dev/diagnosis/run-f1-followups/`.
+19. `docs/dev/run-unit-orientation.md` section 6 says a unit never runs `export`; `docs/dev/unattended-runs.md` has the
+    close-out run it. One wording is owed.
+20. Nothing enforces that an "upgrade adds a column" test restores the old shape first: revision 0001 builds from the
+    live models (`docs/dev/diagnosis/run-f1-followups/tests88.md`). Unenforced.
