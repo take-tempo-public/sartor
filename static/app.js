@@ -567,8 +567,6 @@ async function onUserSelect() {
   // one (docs/dev/diagnosis/profile-delete-uncovered.md, O-1 and O-4).
   if (username !== currentUser) {
     _resetRunState();
-    _composeLoopbackNote = null;
-    _composeRefinementProposal = null;
     _retiredGapFillKeys = [];
     _draftSummaryFiredForApp = null;
     _gapFillFiredForApp = null;
@@ -714,10 +712,19 @@ function _resetRunState() {
   _compositionLockReason = null;
   _renderCompositionStaleState();
   _composeAnswersLoopback = false;
+  _dropPendingRefinement();
   // 4. Clear the Step-6 preview editor so no stale document lingers (it is a
   //    contenteditable surface read via innerText — see _readEditorText).
   const preview = document.getElementById('resumePreview');
   if (preview) preview.innerText = '';
+}
+
+// Item 258: an undecided refinement belongs to the application it was drafted for. Accept
+// applies it to whichever application is on the page, so it is dropped wherever that changes:
+// in _resetRunState, when an analysis lands, and on resuming a different application.
+function _dropPendingRefinement() {
+  _composeLoopbackNote = null;
+  _composeRefinementProposal = null;
 }
 
 // Wordmark / logo click → route home: clear the selected user (onUserSelect's
@@ -1295,6 +1302,7 @@ async function runAnalysis() {
     lastContextPath = finalData.context_path;
     lastTemplatePath = finalData.template_path || '';
     _composeApplicationId = finalData.application_id ?? null;
+    _dropPendingRefinement();  // item 258: Step 1 can analyze again without a new run
     _compositionFrozen = false;  // F-09: fresh analysis — nothing frozen yet
     _compositionStale = false;
     _compositionLockReason = finalData.composition_lock_reason ?? null;
@@ -7305,6 +7313,8 @@ function resumeApplicationIntoWizard(detail) {
   // Bind the compose/preview routes to this application + reselect the persona
   // so preview iframes + downloads honor the template. lastContextPath enables
   // the Step 2/3 reachability gate (_wizardReachable).
+  // Item 258: the same application keeps its undecided refinement, which is only on the page.
+  if (detail.id !== _composeApplicationId) _dropPendingRefinement();
   _composeApplicationId = detail.id;
   // F-09 + item 20: the resume payload NOW says whether this context carries a
   // frozen approved_composition (`has_frozen_composition`, from
@@ -8018,7 +8028,7 @@ let _composeAnswersLoopback = false;
 // Item (a) — the ONE scoped bullet/summary proposal /draft-refinement returned
 // for the pending loop-back note, or null when the model couldn't scope one
 // (the plain loop-back banner renders instead). Cleared together with
-// _composeLoopbackNote on Accept/Retire.
+// _composeLoopbackNote on Accept/Retire, and by _dropPendingRefinement.
 let _composeRefinementProposal = null;
 // Generation-experience re-architecture — which application we've already
 // auto-fired the summary draft for, so a legitimately-empty draft (no JD facts)

@@ -38,3 +38,9 @@ the next unattended run. Point 2 is a concurrency fault and was recommended for 
 it is left there, this item says so when point 1 closes.
 
 ## Updates
+
+**2026-12-28, run `f1-followups`, unit `newrun258`: point 1 is done.** An undecided refinement is dropped when a new
+run starts, when a second posting is analyzed without one, and when another application is resumed; resuming the same
+application keeps it. Before the fix, Accept in the next application was seen to write the change there (200). Four
+browser tests in `tests/ux/regression/test_20261228_pending_refinement_ends_with_its_run.py`; the evidence is
+`docs/dev/diagnosis/run-f1-followups/newrun258.md`. Point 2 is unit `late258`'s, so the item stays open.
