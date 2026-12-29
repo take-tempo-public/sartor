@@ -363,6 +363,26 @@ class TestMigrationChainStaysValid:
             engine.dispose()
 
 
+def _column_names(conn: Any, table: str) -> set[str]:
+    return {row[1] for row in conn.execute(text(f"PRAGMA table_info({table})"))}
+
+
+def _drop_column_as_before_its_revision(db_path: Path, table: str, column: str) -> None:
+    """Make a database stopped just before `column`'s revision really lack that column.
+
+    Revision 0001 builds from the live models, so every later column is already there and
+    the revision's guard would skip its `op.add_column` (item 61). Seed first, then call
+    this. The last assert is what makes the upgrade under test run its ADD.
+    """
+    engine = make_engine(db_path)
+    try:
+        with engine.begin() as conn:
+            conn.execute(text(f"ALTER TABLE {table} DROP COLUMN {column}"))
+            assert column not in _column_names(conn, table)
+    finally:
+        engine.dispose()
+
+
 def _application_index_columns(conn: object, index_name: str) -> list[str]:
     """Column names of a sqlite index, in index-key order (PRAGMA index_info)."""
     rows = conn.execute(text(f"PRAGMA index_info('{index_name}')")).fetchall()  # type: ignore[attr-defined]
@@ -443,6 +463,19 @@ class TestApplicationIndexAddIsActive:
         cfg = _alembic_config(db_path)
         command.upgrade(cfg, "0014")
         ids = _seed_current_shape_application_with_run(db_path)
+        # 0001 already built the index in its new shape (item 61), so put the old one back:
+        # otherwise this passes even when 0015 does nothing.
+        index = "ix_application_candidate_status_updated"
+        engine = make_engine(db_path)
+        try:
+            with engine.begin() as conn:
+                conn.execute(text(f"DROP INDEX {index}"))
+                conn.execute(
+                    text(f"CREATE INDEX {index} ON application (candidate_id, status, updated_at)")
+                )
+                assert "is_active" not in _application_index_columns(conn, index)
+        finally:
+            engine.dispose()
 
         command.upgrade(cfg, "head")
 
@@ -623,6 +656,65 @@ def _assert_experience_tree_intact(db_path: Path, ids: dict[str, int]) -> None:
         engine.dispose()
 
 
+class TestExperienceTitleIsActive:
+    """Migration 0011: experience_title.is_active, a native ADD COLUMN and a backfill.
+
+    Titles retired before the column existed are recognized by their cleared flags and
+    must come up retired. `application_run_title` is a CASCADE child of the table, so a
+    recreate would lose the title chosen for a past run.
+    """
+
+    def test_upgrade_adds_is_active_and_keeps_old_retirements(self, tmp_path: Path) -> None:
+        db_path = tmp_path / "up0011.sqlite"
+        cfg = _alembic_config(db_path)
+        command.upgrade(cfg, "0010")
+        ids = _seed_experience_tree(db_path)
+        run_id = _seed_current_shape_application_with_run(db_path)["run_id"]
+        _drop_column_as_before_its_revision(db_path, "experience_title", "is_active")
+        engine = make_engine(db_path)
+        try:
+            with engine.begin() as conn:
+                conn.execute(
+                    text(
+                        "INSERT INTO experience_title (experience_id, title, is_official,"
+                        " truthful_enough_to_use, is_pending_review, source, created_at,"
+                        " updated_at) VALUES"
+                        " (:e, 'Usable alternate', 0, 1, 0, 'user_added', :now, :now),"
+                        " (:e, 'Waiting for review', 0, 0, 1, 'user_added', :now, :now),"
+                        " (:e, 'Retired the old way', 0, 0, 0, 'user_added', :now, :now)"
+                    ),
+                    {"e": ids["experience_id"], "now": "2026-06-01T00:00:00Z"},
+                )
+                conn.execute(
+                    text(
+                        "INSERT INTO application_run_title"
+                        " (application_run_id, experience_id, experience_title_id)"
+                        " VALUES (:r, :e, :t)"
+                    ),
+                    {"r": run_id, "e": ids["experience_id"], "t": ids["title_id"]},
+                )
+        finally:
+            engine.dispose()
+
+        command.upgrade(cfg, "head")
+
+        _assert_experience_tree_intact(db_path, ids)
+        engine = make_engine(db_path)
+        try:
+            with engine.connect() as conn:
+                rows = conn.execute(text("SELECT title, is_active FROM experience_title")).all()
+                chosen = conn.execute(text("SELECT count(*) FROM application_run_title")).scalar()
+        finally:
+            engine.dispose()
+        assert {title: active for title, active in rows} == {
+            "Staff Engineer": 1,
+            "Usable alternate": 1,
+            "Waiting for review": 1,
+            "Retired the old way": 0,
+        }
+        assert chosen == 1
+
+
 class TestExperienceIsActive:
     """Migration 0016: experience.is_active, added with a NATIVE ADD COLUMN.
 
@@ -638,6 +730,7 @@ class TestExperienceIsActive:
         cfg = _alembic_config(db_path)
         command.upgrade(cfg, "0015")
         ids = _seed_experience_tree(db_path)
+        _drop_column_as_before_its_revision(db_path, "experience", "is_active")
 
         command.upgrade(cfg, "head")
 

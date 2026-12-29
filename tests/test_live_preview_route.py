@@ -1015,3 +1015,143 @@ class TestUserPreview:
         assert docx_path.with_suffix(".css").exists()
         # ...and the preview used ITS typography (tech's Georgia), not Classic's.
         assert "Georgia" in r.get_data(as_text=True)
+
+
+# -------------------------------------------------------------------
+# The refreshed companion at every place that renders a resume (item 88)
+# -------------------------------------------------------------------
+
+_OLD_COMPANION = "COMPANION FROM AN OLDER SKELETON"
+
+
+def _stage_uploaded_persona(preview_app, candidate_id: int, companion: str) -> tuple[Path, int]:
+    """An uploaded persona whose companion is `absent` or `stale`; returns (.docx, template id).
+
+    It is a copy of the bundled Tech template, whose Georgia tells it from the Classic
+    fallback. The stale companion has the sidecar every import wrote before the skeleton
+    stamp existed, so it is known to be generated and known to be old.
+    """
+    import shutil
+
+    from db.models import PersonaTemplate
+    from db.session import get_session
+
+    owner_dir = preview_app.PERSONAS_DIR / "casey"
+    owner_dir.mkdir(parents=True, exist_ok=True)
+    docx_path = owner_dir / "mine.docx"
+    repo_root = Path(__file__).resolve().parents[1]
+    shutil.copy(repo_root / "personas" / "bundled" / "tech.docx", docx_path)
+    if companion == "stale":
+        docx_path.with_suffix(".html").write_text(
+            f"<html><head></head><body>{_OLD_COMPANION}</body></html>", encoding="utf-8"
+        )
+        docx_path.with_suffix(".css").write_text("/* old */", encoding="utf-8")
+        docx_path.with_name("mine.persona.json").write_text(
+            '{"layout_fidelity": "full"}', encoding="utf-8"
+        )
+
+    session = get_session()
+    try:
+        row = PersonaTemplate(
+            candidate_id=candidate_id,
+            name="Mine",
+            path="personas/casey/mine.docx",
+            source="user_upload",
+        )
+        session.add(row)
+        session.commit()
+        return docx_path, row.id
+    finally:
+        session.close()
+
+
+def _assert_rendered_through_refreshed_companion(html: str, css: str) -> None:
+    assert _OLD_COMPANION not in html, "rendered with the stale companion"
+    assert "Casey Rivera" in html
+    assert "Georgia" in css, "rendered with the Classic fallback, not the uploaded template"
+
+
+@pytest.mark.parametrize("companion", ["absent", "stale"])
+class TestEveryRenderUsesTheRefreshedCompanion:
+    """`resolve_companion_html` is tested on its own; these pin that each caller uses it."""
+
+    @pytest.mark.parametrize("route", ["application", "edited", "user"])
+    def test_preview_routes(self, preview_app, route, companion):
+        cid, aid = _seed_candidate_app(preview_app, username="casey")
+        _seed_experience_with_bullets(cid)
+        _docx, template_id = _stage_uploaded_persona(preview_app, cid, companion)
+        client = preview_app.app.test_client()
+
+        if route == "application":
+            ctx = _write_context_with_cached_json_resume(
+                preview_app.OUTPUT_DIR / "casey", aid, _WYSIWYG_MARKDOWN
+            )
+            r = client.get(
+                f"/api/applications/{aid}/preview?template_id={template_id}&context_path={ctx}"
+            )
+        elif route == "edited":
+            r = client.post(
+                f"/api/applications/{aid}/preview-edited",
+                json={
+                    "content": _WYSIWYG_MARKDOWN,
+                    "type": "resume",
+                    "template_id": template_id,
+                },
+            )
+        else:
+            r = client.get(f"/api/users/casey/preview?template_id={template_id}")
+
+        assert r.status_code == 200
+        html = r.get_json()["html"] if route == "edited" else r.get_data(as_text=True)
+        _assert_rendered_through_refreshed_companion(html, css=html)  # the routes inline the CSS
+
+    @pytest.mark.parametrize("source", ["markdown", "json_resume"])
+    def test_pdf(self, preview_app, monkeypatch, source, companion):
+        """Chromium is replaced by the HTML step before it, so this runs in every gate."""
+        import pdf_render
+        from generator import generate_resume, generate_resume_from_json_resume
+        from json_resume import md_to_json_resume
+
+        cid, _aid = _seed_candidate_app(preview_app, username="casey")
+        docx_path, _template_id = _stage_uploaded_persona(preview_app, cid, companion)
+        rendered: list[tuple[str, str]] = []
+
+        def fake_render_pdf(json_resume, *, html_template_path, output_pdf_path):
+            html = pdf_render.render_html_string(json_resume, html_template_path=html_template_path)
+            css = Path(html_template_path).with_suffix(".css").read_text(encoding="utf-8")
+            rendered.append((html, css))
+            return output_pdf_path
+
+        monkeypatch.setattr(pdf_render, "render_pdf", fake_render_pdf)
+        out = str(preview_app.OUTPUT_DIR)
+        if source == "markdown":
+            generate_resume(_WYSIWYG_MARKDOWN, ".pdf", "casey", out, str(docx_path))
+        else:
+            doc = md_to_json_resume(_WYSIWYG_MARKDOWN)
+            generate_resume_from_json_resume(doc, ".pdf", "casey", out, str(docx_path))
+
+        assert len(rendered) == 1
+        _assert_rendered_through_refreshed_companion(*rendered[0])
+
+
+@pytest.mark.xfail(
+    strict=True,
+    raises=AssertionError,
+    reason="The cover letter reads the template's .css without generating it first; found by"
+    " run f1-followups, unit tests88, left for the owner.",
+)
+def test_cover_letter_uses_the_uploaded_font_before_any_resume_render(preview_app):
+    """A letter opened first gets the default font; after a resume preview it gets Georgia."""
+    cid, aid = _seed_candidate_app(preview_app, username="casey")
+    _docx, template_id = _stage_uploaded_persona(preview_app, cid, "absent")
+    r = preview_app.app.test_client().post(
+        f"/api/applications/{aid}/preview-edited",
+        json={
+            "content": "Dear Hiring Manager,\n\nBody.",
+            "type": "cover_letter",
+            "template_id": template_id,
+        },
+    )
+    if r.status_code != 200:
+        pytest.fail(f"the route itself failed: {r.status_code}")  # not the expected failure
+    assert "Georgia" in r.get_json()["html"]
