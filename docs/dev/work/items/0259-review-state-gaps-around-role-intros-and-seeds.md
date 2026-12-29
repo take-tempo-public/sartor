@@ -50,3 +50,10 @@ at all, pending or not, because the list was asked for before it was on the page
 "Accept all pending" leaves intros alone on purpose. Three browser tests in
 `tests/ux/regression/test_20261229_accept_pending_role_intro.py`; the evidence, and three smaller findings, are in
 `docs/dev/diagnosis/run-f1-followups/intro259.md`. Points 2 to 4 are unit `review259`'s, so the item stays open.
+
+**2026-12-29, run `f1-followups`, unit `review259`: points 3 and 4 are done, point 2 waits on the owner.** The
+recommend route stages only the intros Compose offers for that application. A seed export carries a skill's retired or
+pending state, and the import reads it; a seed exported earlier needs exporting again. Point 2 is confirmed: a merge
+loses the merged-in role's intros and its Summary (a strict expected failure in
+`tests/test_corpus_merge_and_retire.py`). `merge_experience` is unchanged. What a merge would keep is proposed, for the
+owner to pick, in `docs/dev/diagnosis/run-f1-followups/review259.md`.

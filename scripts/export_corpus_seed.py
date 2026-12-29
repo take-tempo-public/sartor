@@ -244,13 +244,21 @@ def _summary_item_row(item: Any) -> dict[str, Any]:
 
 
 def _skill_row(skill: Any) -> dict[str, Any]:
-    return {
+    """Item 259: a retired or pending skill carries that flag; an accepted one carries
+    neither, so its entry is what it was before and the committed seeds do not change.
+    `source` and `display_order` are still not exported."""
+    row = {
         "id": skill.id,
         "name": skill.name,
         "category": skill.category,
         "proficiency": skill.proficiency,
         "years": skill.years,
     }
+    if not skill.is_active:
+        row["is_active"] = False
+    if skill.is_pending_review:
+        row["is_pending_review"] = True
+    return row
 
 
 def _education_row(ed: Any) -> dict[str, Any]:

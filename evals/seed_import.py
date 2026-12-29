@@ -58,8 +58,8 @@ _REQUIRED_TOP_LEVEL_KEYS = (
 # this set is REFUSED by `validate_seed`: the committed corpus seed used `area` /
 # `study_type`, the importer read `field`, and the discipline was silently dropped
 # (item 192). Education only, not every entity: the synthetic seed's skills also carry
-# keys the importer ignores (`display_order`, `is_active`, `is_pending_review`, `source`,
-# `tag_links`), a skill-lifecycle gap that is a separate decision (see
+# keys the importer ignores (`display_order`, `source`, `tag_links`), a gap that is a
+# separate decision (see
 # docs/dev/diagnosis/seed-import-unknown-keys.md). Keep this beside the importer's reads;
 # tests/test_seed_import.py pins it equal to the exporter's `_education_row` keys.
 EDUCATION_SEED_KEYS = frozenset(
@@ -336,6 +336,9 @@ def import_seed(session: Session, seed: dict[str, Any]) -> str:
                 category=s.get("category"),
                 proficiency=s.get("proficiency"),
                 years=s.get("years"),
+                # Item 259: written only when not the default; absent means accepted.
+                is_active=_flag(s.get("is_active", 1)),
+                is_pending_review=_flag(s.get("is_pending_review", 0)),
             )
         )
 

@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import pytest
 
+from tests._controls import control
+
 
 @pytest.fixture
 def corpus_app(tmp_path, monkeypatch, _migrated_template_db):
@@ -409,6 +411,50 @@ class TestMergeExperience:
             assert s.query(Experience).filter_by(id=source).first() is None
         finally:
             s.close()
+
+    @pytest.mark.xfail(
+        strict=True,
+        raises=AssertionError,
+        reason="item 259 point 2: a merge drops the source role's intros and Summary; the owner "
+        "has a proposal to pick from (docs/dev/diagnosis/run-f1-followups/review259.md)",
+    )
+    @pytest.mark.parametrize("lost", ["Reviewed intro.", "Pending intro.", "Summary text."])
+    def test_merge_keeps_the_source_roles_intros_and_summary(self, corpus_app, lost):
+        from db.models import Experience, ExperienceSummaryItem
+        from db.session import get_session
+
+        cid = _seed_candidate()
+        target = _seed_experience(cid, company="Acme Corp")
+        source = _seed_experience(cid, company="Acme, Inc.", display_order=1)
+        s = get_session()
+        try:
+            s.query(Experience).filter_by(id=source).one().summary = "Summary text."
+            s.add_all(
+                [
+                    ExperienceSummaryItem(experience_id=source, text="Reviewed intro."),
+                    ExperienceSummaryItem(
+                        experience_id=source, text="Pending intro.", is_pending_review=1
+                    ),
+                ]
+            )
+            s.commit()
+            control(s.query(ExperienceSummaryItem).count() == 2, "both intros must be stored")
+        finally:
+            s.close()
+
+        r = corpus_app.test_client().post(
+            f"/api/experiences/{target}/merge", json={"source_id": source}
+        )
+        control(r.status_code == 200, r.get_data(as_text=True))
+
+        s = get_session()
+        try:
+            control(s.query(Experience).count() == 1, "the source role must be gone")
+            kept = {i.text for i in s.query(ExperienceSummaryItem).filter_by(experience_id=target)}
+            kept.add(s.query(Experience).filter_by(id=target).one().summary or "")
+        finally:
+            s.close()
+        assert lost in kept
 
     def test_merge_rejects_self_and_missing_source(self, corpus_app):
         cid = _seed_candidate()
