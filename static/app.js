@@ -5424,8 +5424,7 @@ function _renderExperienceSummarySection(expId) {
   section.appendChild(_el('div', {
     className: 'exp-summary-variants-list', id: `expSummaryList-${expId}`,
   }));
-  refreshExperienceSummaries(expId);  // async populate
-  return section;
+  return section;  // _loadCorpusDetail fills the list once it is on the page
 }
 
 async function refreshExperienceSummaries(expId) {
@@ -5479,6 +5478,24 @@ function _renderExperienceSummaryRow(expId, v) {
   row.appendChild(ta);
 
   const actions = _el('div', { className: 'summary-variant-actions' });
+  if (v.is_pending_review) {
+    actions.appendChild(_el('span', {
+      className: 'corpus-row-flag pending', textContent: 'Pending',
+      title: 'Waiting for your review. Accept it to use it for any job.',
+    }));
+    const accept = _el('button', { className: 'corpus-action-btn', textContent: 'Accept' });
+    accept.onclick = async () => {
+      try {
+        // The words in the box go with it: leaving the box saves them in a request
+        // of its own, which may land after this one.
+        const updated = await _putJson(`/api/experience-summaries/${v.id}`,
+          { text: ta.value, is_pending_review: false });
+        row.replaceWith(_renderExperienceSummaryRow(expId, updated));
+        _toast('Role intro accepted');
+      } catch (e) { _toast('Could not accept: ' + e.message, true); }
+    };
+    actions.appendChild(accept);
+  }
   const labelBtn = _el('button', {
     className: 'corpus-action-btn', textContent: v.label ? 'Rename' : '+ Label',
   });
@@ -5696,6 +5713,9 @@ async function _loadCorpusDetail(experienceId) {
     return;
   }
   _renderCorpusDetail(body, await res.json());
+  // The intros have their own route. Asked for only now, because the refresh finds
+  // its list by id; before the scroll is restored, because they sit above the bullets.
+  await refreshExperienceSummaries(experienceId);
   _restoreScrollY(_scrollY);
 }
 
@@ -5740,7 +5760,7 @@ function _renderCorpusDetail(body, exp) {
   // it is meant to frame.
   body.appendChild(_renderTitleSection(expId, exp.titles || []));
   // B.4 — per-role intro variants editor (mirrors the candidate summary-variant
-  // editor, scoped to this experience). Loads asynchronously into its list.
+  // editor, scoped to this experience). Its list is filled by _loadCorpusDetail.
   body.appendChild(_renderExperienceSummarySection(expId));
   body.appendChild(_renderBulletSection(expId, exp.bullets || []));
 }

@@ -43,3 +43,10 @@ recommended before the alpha. Point 4 matters before run C uses an exported seed
 so the owner sees the proposed behaviour before it is built.
 
 ## Updates
+
+**2026-12-29, run `f1-followups`, unit `intro259`: point 1 is done.** A pending role intro shows `Pending` and `Accept`
+on its role card, and once accepted Compose offers it. The cause was wider than filed: an opened card listed no intros
+at all, pending or not, because the list was asked for before it was on the page (since `598aef8d`). Both are fixed.
+"Accept all pending" leaves intros alone on purpose. Three browser tests in
+`tests/ux/regression/test_20261229_accept_pending_role_intro.py`; the evidence, and three smaller findings, are in
+`docs/dev/diagnosis/run-f1-followups/intro259.md`. Points 2 to 4 are unit `review259`'s, so the item stays open.
