@@ -111,7 +111,10 @@ Health against the baseline has three bands (`dashboard/routes.py:923-933`):
 - **ok:** delta of −0.3 or above.
 
 The overall badge shows the worst band present. A run started from the command line
-(`python evals/runner.py …`) lands in the same results directory, so it shows here too. The page reloads when a console run finishes (`:2411`).
+(`python evals/runner.py …`) lands in the same results directory, so it shows here too.
+
+The page reloads when a Run eval finishes, and comes back to the same tab: the open tab is
+kept in the address (`/_dashboard/#quality`).
 
 ---
 
@@ -159,8 +162,11 @@ flowchart LR
 | Tuning-loop and baseline tiles | rendered by `index()` | no | no | `dashTileTuningLoop`, `dashTileBaseline` |
 
 The candidate run stamps `prompt_version=candidate:<hash>`, so it never enters
-score-over-time. Promotion is manual: nothing here edits `analyzer.py`. The console's cost
-copy for this tab disagrees with the Quality tab's (item 134).
+score-over-time. Promotion is manual: nothing here edits `analyzer.py`.
+
+The candidate text and its constant stay a pair. Picking another constant loads that constant's
+text, and asks first when the text was edited; answering no puts the constant back. The pair
+survives a page reload, in the browser tab's `sessionStorage` (`sartor_tune_draft`).
 
 ---
 

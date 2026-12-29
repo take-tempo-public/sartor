@@ -603,7 +603,7 @@
             aria-haspopup="dialog" aria-controls="helpModal" aria-expanded="false">i</button>
     <div class="filters">
       <label>Constant
-        <select id="tuneConstant" title="Which analyzer.py persona/system-prompt constant to A/B — the candidate text below REPLACES this constant for the run, via analyzer.prompt_overrides() (analyzer.py is never edited)."></select>
+        <select id="tuneConstant" autocomplete="off" title="Which analyzer.py persona/system-prompt constant to A/B — the candidate text below REPLACES this constant for the run, via analyzer.prompt_overrides() (analyzer.py is never edited)."></select>
       </label>
       <button class="help-info" id="help-icon-dashTuneConstant" data-help="dashTuneConstant" type="button" style="align-self:end;margin-bottom:0.4rem"
               title="About Constant" aria-label="Help: Constant — which prompt you’re A/B-ing" aria-haspopup="dialog" aria-controls="helpModal" aria-expanded="false">i</button>
@@ -635,7 +635,7 @@
         <button class="help-info" id="help-icon-dashTuneCandidate" data-help="dashTuneCandidate" type="button"
                 title="About the candidate text" aria-label="Help: Candidate text — the full replacement" aria-haspopup="dialog" aria-controls="helpModal" aria-expanded="false">i</button>
       </div>
-      <textarea id="tuneCandidate" rows="10" spellcheck="false"
+      <textarea id="tuneCandidate" rows="10" spellcheck="false" autocomplete="off"
         placeholder="Candidate text — the FULL replacement for the chosen constant (not a diff)."></textarea>
     </div>
     <details class="annotate-section">
@@ -1465,7 +1465,9 @@
         + 'constant — not a diff, not a snippet to append. Click "Load current '
         + 'text" first so you’re editing the real baseline rather than '
         + 'starting from scratch; that way the parts you don’t mean to change '
-        + 'stay identical to what’s already live.',
+        + 'stay identical to what’s already live. Picking another constant '
+        + 'loads that constant’s text, and asks first if you have edits. Your '
+        + 'text survives a page reload, until you close this browser tab.',
     },
     dashTuneSeed: {
       title: 'Real-corpus seed — A/B against your own data',
@@ -1875,15 +1877,25 @@
     t.addEventListener('click', function () {
       var name = t.dataset.tab;
       activateTab(name);
+      // The tab lives in the address, so a reload (ours after an eval, or the
+      // browser's) comes back to it. replaceState: a tab is not a history entry.
+      window.history.replaceState(null, '', '#' + name);
       // First-expand explainer fires on the user's tab CLICK (once-ever); never
       // inside activateTab, which also runs programmatically.
       _maybeFireDashHelp(_DASH_HELP_ID[name], _dashIcon(name));
     });
   });
-  activateTab('pipeline');
+  // Pipeline unless the address names another tab. Matched against the tabs
+  // themselves, so an unknown or odd fragment falls back to Pipeline.
+  var firstTab = 'pipeline';
+  tabs.forEach(function (t) {
+    if ('#' + t.dataset.tab === window.location.hash) firstTab = t.dataset.tab;
+  });
+  activateTab(firstTab);
   // The Pipeline explainer is the welcome-equivalent: auto-opens once on first
-  // visit, right after the load-time activation.
-  _maybeFireDashHelp('dashPipeline', _dashIcon('pipeline'));
+  // visit, right after the load-time activation (the opened tab's own explainer
+  // when the address named one).
+  _maybeFireDashHelp(_DASH_HELP_ID[firstTab], _dashIcon(firstTab));
 
   // ---- Reusable: auto-populate any <select data-user-source> with the
   // candidate usernames from GET /api/users (mirrors loadUsers() in app.js).
@@ -1929,7 +1941,7 @@
     panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
     closeBtn.focus();
   }
-  // Defensive `if (panel)`: activateTab('pipeline') calls closeDetail on first
+  // Defensive `if (panel)`: activateTab(firstTab) calls closeDetail on first
   // paint, before `var panel` is assigned (hoisted function, not-yet-run var).
   function closeDetail() {
     if (panel) panel.hidden = true;
@@ -2487,9 +2499,46 @@
   var promote = document.getElementById('tunePromote');
   var cancelBtn = document.getElementById('tuneCancelBtn');
 
+  // ---- The text and its constant stay a pair (UX-28), across a reload too (UX-23) ----
+  // `textFor` is the constant the text in the box belongs to. The run sends the text
+  // under the selected constant, so a switch either brings that constant's text or is
+  // undone: the two never differ when a paid A/B starts.
+  var DRAFT_KEY = 'sartor_tune_draft';
+  var textFor = sel.value;
+  function isEdited() { return ta.value.trim() !== '' && ta.value !== byName[textFor]; }
+  function loadCurrentText() { textFor = sel.value; ta.value = byName[textFor] || ''; }
   document.getElementById('tuneLoadBtn').addEventListener('click', function () {
-    ta.value = byName[sel.value] || '';
+    if (isEdited() && !window.confirm('Replace your edited text with the current text of ' + sel.value
+      + '?\n\nYour edits can\'t be recovered.')) return;
+    loadCurrentText();
   });
+  sel.addEventListener('change', function () {
+    if (ta.value.trim() === '') { textFor = sel.value; return; }
+    if (isEdited() && !window.confirm('Switch to ' + sel.value + ' and load its current text?\n\nYour edited text for '
+      + textFor + ' will be replaced and can\'t be recovered. To keep it, choose Cancel and copy it first.')) {
+      sel.value = textFor;
+      return;
+    }
+    loadCurrentText();
+  });
+  // One write as the page goes away, not one per keystroke. sessionStorage, so the
+  // draft belongs to this browser tab and ends with it. Unedited text is stored as such
+  // and re-read from the page, so a prompt changed meanwhile is never restored stale.
+  window.addEventListener('pagehide', function () {
+    try {
+      window.sessionStorage.setItem(DRAFT_KEY, JSON.stringify({
+        constant: textFor, loaded: ta.value.trim() !== '', edit: isEdited() ? ta.value : null,
+      }));
+    } catch (e) { /* storage unavailable/full — non-fatal, best-effort */ }
+  });
+  (function restoreDraft() {
+    var draft = null;
+    try { draft = JSON.parse(window.sessionStorage.getItem(DRAFT_KEY) || 'null'); } catch (e) { /* no draft */ }
+    if (!draft || !Object.prototype.hasOwnProperty.call(byName, draft.constant)) return;
+    sel.value = textFor = draft.constant;
+    if (typeof draft.edit === 'string') ta.value = draft.edit;
+    else if (draft.loaded) loadCurrentText();
+  })();
 
   // #3 (diagnostics round-2): cross-link to the Annotate tab's "Export seed"
   // button instead of leaving only the CLI-only pointer above — switch tabs,
@@ -2930,7 +2979,7 @@
       window.sartorEval.run(
         { suite: 'real', subset: 'full', fixture: state.slug, slug: state.slug, username: state.candidate, grounding_signals: false },
         prog, runBtn,
-        function () { prog.textContent += ' Reload the Quality tab to see the scored run.'; },
+        function () { prog.textContent += ' Reload the page, then open the Quality tab, to see the scored run.'; },
         bar,
       );
     });

@@ -34,3 +34,18 @@ Quoted from `docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`, which qu
 
 - `a1-113` (round 1, "The owner's picks, 2026-12-18"): "All eighteen fixed" (differs). The doc: "Run F grows; it may split in two".
 - **Run:** F1 ("113's six majors"), then F2 ("its twelve minors"), per the revised run sequence ("The program as revised, 2026-12-18 (current)").
+
+### 2026-12-29 -- UX-23 and UX-28 fixed (run `f1-followups`, unit `tuning113`)
+
+Both reproduced in a browser first; the failure lines are in
+`docs/dev/diagnosis/run-f1-followups/tuning113.md`, and the tests in
+`tests/ux/regression/test_20261229_tuning_tab_keeps_place_and_text.py`.
+
+- **UX-23:** the open tab is kept in the address, so the reload after an eval comes back to it, and the
+  Tuning text and its constant survive the reload. The message that told the reader to "reload the
+  Quality tab" now names something they can do.
+- **UX-28:** picking another constant loads its text, asking first when the text was edited; answering
+  no puts the constant back. "Load current text" asks too. No A/B can start with one constant's text
+  under another's name.
+
+The item stays open for the rest.
