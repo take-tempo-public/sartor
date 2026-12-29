@@ -58,3 +58,11 @@ reads `active` in it, because its own mark comes after the last commit.
 edit, which cited `scripts/export_corpus_seed.py`, a file that `RELEVANT_OVERRIDES` does not list. The sentence was taken out;
 adding the file to the list would have changed a shared contract for one line of a page. The gate was run again on the
 commit that holds this entry.
+
+**The second run passed,** on `e81a8323`, started with 1.24 GB free (the gate's own reading; another project's container was running):
+
+- `6491 passed, 17 skipped, 4 xfailed in 1417.54s (0:23:37)` (the first tier)
+- `284 passed, 6512 deselected in 1018.55s (0:16:58)` (the browser tier, no rerun; 2 pre-drain stalls in 140)
+- `gate: all steps passed.`
+
+The pull request's number and `ci_wait`'s verdict come after this file's last commit; they are in the queue.
