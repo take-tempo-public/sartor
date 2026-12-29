@@ -13,6 +13,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed: run D1's follow-ups, the console's major findings, and guards that passed what they could not read (`chore/run-f1-followups`; items 61, 72, 88, 113, 177, 197, 249, 251, 258, 259, 260, 261)
+
+In the app:
+
+- **A suggested refinement no longer follows you into the next application** (item 258). One you had not accepted stayed on the page after a new run, a second analysis or a resume, and Accept then wrote it to the wrong application.
+- **A résumé that finishes after you moved on no longer opens over what you are doing** (item 258): another profile, a new run, or home. It is saved with its application. It still opens there after a second analysis or a resume of another application.
+- **A role card lists its intros when you open it, and an imported intro can be accepted** (item 259). The list used to stay empty until you added an intro. "Accept all pending" covers bullets and titles only.
+- **The intro recommendation picks only from intros that Compose offers for that application** (item 259).
+- **Refine asks about typed edits you have not saved**, as Generate does (item 260).
+- **The Edit drawer closes with Escape, keeps Tab inside it, and gives focus back** to the button that opened it (item 260).
+- **A Pipeline card says how many AI suggestions wait for your review** (item 72). `GET /api/candidates/roster` carries the count as `pending_proposals`, from one more query for the whole roster.
+
+In the diagnostics console (item 113):
+
+- **The page comes back to the same tab after an eval**, and the Tuning text and its constant survive the reload.
+- **Picking another constant on Tuning replaces the text in the box with that constant's**, and asks first if you edited it. An A/B could send one constant's text under another's name.
+- **The Groundedness score names its fixture, its run and its time.**
+
+Developer tools:
+
+- **A secret in a file whose name has a letter outside ASCII is now found** (item 251). `café.txt` passed `block-secrets` at commit time, and the CI scan, with git working normally. No file tracked today has such a name.
+- **Four commit guards refuse when they cannot read the staged files** (item 251): `block-secrets`, `route-security-lint`, `ruff-changed` and `validate-context`. They used to pass. The CI secrets scan refuses a tracked file it cannot read, and the two dossier guards name a template that is not UTF-8.
+- **`scripts/ci_wait.py` reads one log per required job** (item 261), so an advisory job with no log cannot stop it from going green. It waits for an unfinished advisory job until its deadline.
+- **A corpus seed keeps a skill's retired or pending state** (item 259). A seed exported earlier reads such a skill as accepted, so export it again.
+- **An audit lists every read of a context file outside its lock** (item 177): `docs/dev/diagnosis/context-reads-outside-the-lock.md`. Nothing is fixed yet.
+- **Tests.** The template companion refresh is tested at every place that renders (item 88), and the upgrade tests of migrations 0011, 0015 and 0016 fail when the upgrade does nothing (item 61). Two known faults are strict expected failures: a role merge loses the other role's intros and Summary, and a cover letter can miss an uploaded template's font.
+
 ### Fixed: product correctness before the alpha (`chore/run-d1-correctness`; items 16, 59, 63, 68, 69, 74, 90, 91, 177, 201, 206, 228, 236, 240, 241, 257)
 
 What the AI is given:

@@ -71,3 +71,13 @@ So the audit's out-of-scope majors are all fixed, and the twelve minors (UX-30 t
 
 **For the owner:** `blocked_on` looks stale. It waits for a triage, and the pick of 2026-12-18 recorded above ("All
 eighteen fixed") reads as that triage. The field is left as it is, because its owner is the user.
+
+### 2026-12-29 -- found beside the majors (run `f1-followups`, unit `closeout`)
+
+All by reading, none run; detail in `docs/dev/diagnosis/run-f1-followups/tuning113.md` and `ground113.md`.
+
+- The reload after an eval still drops job descriptions pasted for a bootstrap, and an A/B's score table. The A/B's two
+  result files stay in `evals/results/`.
+- The Groundedness trend joins runs of different fixtures into one line, and a point's tooltip does not name the fixture.
+- `docs/dev/diagnostics.md` still cites lines of `dashboard.html` that have moved (`:1283-1771`, `:1783`, `:2120`, `:2354`,
+  `:2494`, `:2902`, `:2979`). The close-out of run `d1-correctness` said that all of them named functions; these did not.

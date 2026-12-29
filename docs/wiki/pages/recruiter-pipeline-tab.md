@@ -9,7 +9,8 @@
 > **Grounding:** the Pipeline tab in `templates/index.html` (`#tab-pipeline`,
 > `#pipelineBoard`) driven by `static/app.js` (`refreshPipeline`,
 > `_renderPipelineBoard`, `_renderPipelineRow`), backed by the aggregate
-> `GET /api/candidates/roster` route (`blueprints/users.py:candidate_roster`).
+> `GET /api/candidates/roster` route (`blueprints/users.py:candidate_roster`), which counts the
+> applications' pending proposals (`pending_proposals`) in one grouped query.
 > Show retired: `static/app.js:togglePipelineRetired` reloads the board with
 > `?include_retired=1`; `static/app.js:_renderPipelineRow` marks a retired card,
 > `static/app.js:_renderAppDetailAdminRow` offers Restore, and
@@ -30,7 +31,9 @@ stands:
 - **Withdrawn**
 
 Each card in a column shows the candidate's name, the job title, the
-company (when known), and how long ago it last changed. It's the same five statuses your
+company (when known), and how long ago it last changed. A card marked **2 to review** has that
+many AI-suggested bullets or titles still waiting for you to accept or retire in
+[[career-corpus]]; a card with none waiting shows no mark. It's the same five statuses your
 individual application list uses per candidate — see [[tailoring-a-resume]]
 — just laid out across everyone at once instead of one person at a time.
 

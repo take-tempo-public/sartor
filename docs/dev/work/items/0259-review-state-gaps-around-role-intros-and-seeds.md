@@ -5,7 +5,7 @@ kind = "item"
 title = "Review-state gaps: an imported role intro cannot be accepted, a role merge drops intros, and two paths ignore review state"
 status = "open"
 decision_owner = "agent"
-branches = ["chore/run-d1-correctness"]
+branches = ["chore/run-d1-correctness", "chore/run-f1-followups"]
 refs = [
   "blueprints/corpus/experiences.py",
   "blueprints/applications.py",
@@ -15,7 +15,7 @@ refs = [
   "docs/dev/diagnosis/run-d1-correctness/skills240.md",
   "docs/dev/handoffs/run-d1-correctness.md",
 ]
-summary = "An imported intro has no Accept; a merge drops intros; a route and the seed export ignore review state. Read, not run."
+summary = "Left: a role merge drops the other role's intros and Summary. A proposal waits for the owner's pick."
 ```
 
 Filed on 2026-12-28 on `chore/run-d1-correctness`, at the close-out of run `d1-correctness`, on the owner's pick
@@ -57,3 +57,14 @@ pending state, and the import reads it; a seed exported earlier needs exporting 
 loses the merged-in role's intros and its Summary (a strict expected failure in
 `tests/test_corpus_merge_and_retire.py`). `merge_experience` is unchanged. What a merge would keep is proposed, for the
 owner to pick, in `docs/dev/diagnosis/run-f1-followups/review259.md`.
+
+### 2026-12-29 -- found beside the points (run `f1-followups`, unit `closeout`)
+
+1. **Seen:** the corpus banner says "Your career corpus is ready." while an imported intro waits for review. The
+   pending counts cover bullets and titles only.
+2. By reading: "Accept all pending" leaves a pending intro, and its message does not say so.
+3. By reading: the intro text boxes have no accessible name.
+4. By reading: a merge is refused only when a generated run used the role, so an application still being composed loses
+   the intro it had picked from the merged-in role.
+
+Detail: `docs/dev/diagnosis/run-f1-followups/intro259.md` and `review259.md`.

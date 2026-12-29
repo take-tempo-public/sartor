@@ -5,13 +5,13 @@ kind = "item"
 title = "Run state on the page outlives its run: an undecided refinement survives Start new tailoring, and a late generate lands under another profile"
 status = "open"
 decision_owner = "agent"
-branches = ["chore/run-d1-correctness"]
+branches = ["chore/run-d1-correctness", "chore/run-f1-followups"]
 refs = [
   "static/app.js",
   "docs/dev/diagnosis/run-d1-correctness/page228.md",
   "docs/dev/handoffs/run-d1-correctness.md",
 ]
-summary = "A pending refinement shows in the next application; a late generate shows the old profile's document."
+summary = "Left: a late generate still lands after a second analysis or another resume. Analyze, letter, refine: read only."
 ```
 
 Filed on 2026-12-28 on `chore/run-d1-correctness`, at the close-out of run `d1-correctness`, on the owner's pick
@@ -54,3 +54,13 @@ from step 1, or when another application is resumed, meanwhile. Both were seen a
 application's id on the page with another's document. The likely fix raises the same counter in `runAnalysis` and
 `resumeApplicationIntoWizard`; the run's plan did not cover that. The same shape in analyze, cover letter and refine is
 read, not run.
+
+### 2026-12-29 -- what else the units read, not run (run `f1-followups`, unit `closeout`)
+
+The evidence and the reasons are in `docs/dev/diagnosis/run-f1-followups/newrun258.md` and `late258.md`.
+
+- The "Your answers are saved" banner outlives its run on the same two paths, a second analysis and another resume. It
+  has no Accept, so it writes nothing.
+- A refinement still being drafted when a new run starts sets its proposal, and opens Compose, when its answer comes.
+- A second generate cannot start until a dropped one ends, and the dropped one hides the busy banner of the new run.
+- A dropped answer does not refresh Pipeline when that is the open tab.

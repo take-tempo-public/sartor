@@ -234,7 +234,10 @@ The repository ships no real fixture. `--suite real` with none it can run stops 
 before a key is read, and says what a fixture needs
 ([`evals/runner.py:_require_a_real_fixture`](../../../evals/runner.py), item 16). A corpus seed in
 which a role has no company, or an education entry no institution, is refused before a row is
-written ([`evals/seed_import.py:validate_seed`](../../../evals/seed_import.py), item 90).
+written ([`evals/seed_import.py:validate_seed`](../../../evals/seed_import.py), item 90). A seed skill may
+carry `is_active: false` or `is_pending_review: true`; without them it is imported as accepted. The
+export writes them only for a retired or a pending skill
+([`scripts/export_corpus_seed.py:_skill_row`](../../../scripts/export_corpus_seed.py), item 259).
 
 ## Baseline + the frozen anchor
 

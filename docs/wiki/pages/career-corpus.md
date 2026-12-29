@@ -93,6 +93,9 @@ The **Summary** box on a role card saves what you type as a role intro, ready to
 appears in the role's list of intros. No intro already in the list is reworded: new words add
 another one, and words the list already holds make that one ready to use ([`blueprints/corpus/experiences.py:_save_role_summary`](../../../blueprints/corpus/experiences.py)).
 A résumé shows a role intro only when you turn on **Add role intros** in Compose and choose one.
+An intro marked **Pending** waits for your review: **Accept** makes it available for any job
+([`app.js:_renderExperienceSummaryRow`](../../../static/app.js)). **Accept all pending** covers
+bullets and titles, not intros ([`app.js:acceptAllPendingCorpus`](../../../static/app.js)).
 
 ## How it's used
 When you tailor to a job (see [[tailoring-a-resume]]), sartor selects and orders

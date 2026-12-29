@@ -165,8 +165,9 @@ flowchart LR
 The candidate run stamps `prompt_version=candidate:<hash>`, so it never enters
 score-over-time. Promotion is manual: nothing here edits `analyzer.py`.
 
-The candidate text and its constant stay a pair. Picking another constant loads that constant's
-text, and asks first when the text was edited; answering no puts the constant back. The pair
+The candidate text and its constant stay a pair. Once the box holds text, picking another constant
+loads that constant's text, and asks first when the text was edited; answering no puts the constant
+back. An empty box stays empty. The pair
 survives a page reload, in the browser tab's `sessionStorage` (`sartor_tune_draft`).
 
 ---

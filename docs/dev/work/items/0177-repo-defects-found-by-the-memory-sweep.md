@@ -231,3 +231,16 @@ Owner's pick, 2026-12-28: "177 point 12: audit only". The list is
 context-file reads are outside the lock. Six of them answer as if the file were empty when the read is refused. That was
 seen for four of the six with a refusal made on purpose; it did not happen by itself in 683 requests against a
 constant writer. The fix is run E's. Status unchanged: points 8, 9 and 12 stay open, and point 11's private file.
+
+### 2026-12-29 -- points 14 and 15 added (run `f1-followups`, unit `closeout`)
+
+Two product faults that units of this run saw and that no other item covers. Neither is fixed.
+
+14. **Two analyses of one profile finished in the same second share one context file, and the first application can no
+    longer be resumed.** `hardening.save_context_set` names the file by the second and writes over what is there. Seen
+    with a pinned clock. `save_iteration_context` builds its name the same way (read, not run). A gated file, for run E:
+    `docs/dev/diagnosis/run-f1-followups/drawer260.md`, and the audit of point 12 names it under "Related, and not a read".
+15. **A cover letter ignores an uploaded template's font until a resume has been previewed,** when that template has no
+    companion files yet. Seen in the edited-letter preview and pinned there as a strict expected failure
+    (`tests/test_live_preview_route.py`). The preview route, the `.docx` and the `.pdf` of the letter have the same line
+    (read, not run): `docs/dev/diagnosis/run-f1-followups/tests88.md`.
