@@ -223,3 +223,11 @@ Quoted from `docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`, which qu
   sixth is item 7's own record, `docs/dev/work/items/0007-px46-memory-consolidation.md:241`.
 - **Still open:** points 8, 9 and 12, and point 11's private file. Status unchanged.
 - **Point 13, now whole (unit `closeout`, 2026-12-28).** The unreleased CHANGELOG entry gives the true reason.
+
+### 2026-12-29 -- point 12 audited, nothing fixed (run `f1-followups`, unit `audit177`)
+
+Owner's pick, 2026-12-28: "177 point 12: audit only". The list is
+[`docs/dev/diagnosis/context-reads-outside-the-lock.md`](../../diagnosis/context-reads-outside-the-lock.md): 27 of the 28
+context-file reads are outside the lock. Six of them answer as if the file were empty when the read is refused. That was
+seen for four of the six with a refusal made on purpose; it did not happen by itself in 683 requests against a
+constant writer. The fix is run E's. Status unchanged: points 8, 9 and 12 stay open, and point 11's private file.
