@@ -18,6 +18,7 @@ from typing import Any
 
 from scripts.enforcement import gitutil
 from scripts.enforcement.guards.result import GuardResult
+from scripts.enforcement.path_rules import unread_index
 
 _CONTEXT_PATH_RE = re.compile(r"(^|/)output/[^/]+/context_[^/]*\.json$")
 
@@ -71,13 +72,16 @@ def git_precommit_check(repo_root: Path) -> GuardResult:
 
     `output/` is gitignored (AGENTS.md), so this is defense-in-depth for the
     rare `git add -f` case rather than a path that fires in normal use.
+    A failed read is a refusal (item 251).
     """
-    for path in gitutil.staged_files():
-        norm = path.replace("\\", "/")
-        if not _CONTEXT_PATH_RE.search(norm):
-            continue
-        content = gitutil.staged_content(path)
-        result = decide(path, content, repo_root)
-        if result.blocked:
-            return result
+    try:
+        for path in gitutil.staged_files():
+            norm = path.replace("\\", "/")
+            if not _CONTEXT_PATH_RE.search(norm):
+                continue
+            result = decide(path, gitutil.staged_content(path), repo_root)
+            if result.blocked:
+                return result
+    except gitutil.StagedReadError as exc:
+        return unread_index("validate-context", exc)
     return GuardResult.allow()

@@ -1,7 +1,7 @@
 # Blast radius — run-f1-followups
 
 > **Branch:** `chore/run-f1-followups`
-> **Status:** complete for unit `pipeline72`. A later unit that edits a gated surface adds its own rows.
+> **Status:** complete for units `pipeline72` and `guards`. Both units' sites are under `## Consumers`.
 
 ## Unit pipeline72 (item 72)
 
@@ -63,11 +63,55 @@ API returns it there (`blueprints/applications.py`, `get_application`), but noth
 | 15 | `docs/user/iterating.md` ("Each card shows ...") | update | names what a card shows |
 | 16 | `docs/wiki/pages/recruiter-pipeline-tab.md` | deferred | the close-out's wiki pass |
 
+### Unit guards (item 251): `scripts/enforcement/gitutil.py`
+
+**What changes in `gitutil.py`.** `staged_files` raises `StagedReadError` when git fails or cannot be started, where it
+gave `[]`; it lists with `-z`, so a name outside ASCII comes back as it is and not quoted. `staged_content` raises where
+it gave `""`. New: `in_a_repository(cwd)`, moved from `block_personal_detail._in_a_repository`. Unchanged: `_run`,
+`git_branch`, `repo_root`, `staged_changes`, `staged_blob_ids`, `staged_blobs`, `StagedReadError`, `GIT_COMMIT_RE`.
+
+**Why `-z` belongs to it.** Tried in a throwaway repository: a staged `café.txt` is listed as `"caf\303\251.txt"`, and
+`git show` on that name exits 128. Today that reads as empty content. With the raise alone, every commit holding such a
+name would be refused.
+
+Run over the whole tree at `74f03f91`, before the first edit:
+
+```text
+git grep -nE "staged_files|staged_content" -- . ':!docs/dev/diagnosis' ':!docs/dev/handoffs'
+    -> code: gitutil.py, 4 guards (rows 17 to 20), tests/test_commit_guards_item226.py; the rest is prose in records
+git grep -nE "getattr\(gitutil|import gitutil|from scripts.enforcement.gitutil"
+    -> 16 importers under scripts/, 4 test files; no alias, no re-export, no string lookup
+git grep -nE "template_text|check_secrets|_tracked_files"
+    -> two template_text functions and their readers (rows 24, 25); ci_backstop.py and its test (row 23);
+       build_vector_index.py and wheel_smoke.py each have their own _tracked_files
+git ls-files, names with a byte outside ASCII; git ls-files -s, modes but 100644 and 100755
+    -> 0 and 0: no quoted name, submodule or symlink is tracked here today
+```
+
+| # | Site | Decision | Rationale |
+|---|---|---|---|
+| 17 | `guards/block_secrets.py` `git_precommit_check` | update | reads through `staged_blob_ids` and `staged_blobs`: a failed read is a refusal, a submodule entry is left out, and one process reads all files where each cost one `git show`. No size cap, as before |
+| 18 | `guards/route_security_lint.py` `git_precommit_check` | update | catches `StagedReadError`, refuses by name |
+| 19 | `guards/validate_context.py` `git_precommit_check` | update | the same |
+| 20 | `guards/ruff_changed.py` `claude_check` and `git_precommit_check` | update | the same. `claude_check` still allows a folder in no repository, where there is nothing to commit |
+| 21 | `guards/block_personal_detail.py` | update | `_in_a_repository` moves to `gitutil`; its behaviour does not change |
+| 22 | `path_rules.py`, `block_failing_work_items.py`, `block_stale_handoff_stamp.py` | no change to what they read | they use `staged_changes`, `_run`, `staged_blob_ids`; `path_rules` gains the shared refusal text |
+| 23 | `ci_backstop.py` `_tracked_files`, `check_secrets` (own git call, not `gitutil`) | update | lists with `-z`; a listed file it cannot read is a refusal that names it |
+| 24 | `require_consumer_enumeration.template_text` and `evidence.template_text`, read by the two dossier guards' `decide` | update the two `decide` functions only | a `TEMPLATE.md` that is not UTF-8 is a refusal. `evidence.py` is gated and is not edited |
+| 25 | `claude_context_hook.capture_before_compact` reads `evidence.template_text` | no change | a warning to the person, not a guard; it cannot refuse |
+| 26 | The other importers: `claude_context_hook.py`, `git_hook.py`, `wiki_reminder_hook.py`, `block_merge_to_main.py`, `block_record_rewrite.py`, `require_feature_branch.py`, the two dossier guards | no change | they use `git_branch`, `repo_root` or `GIT_COMMIT_RE` |
+| 27 | `tests/test_commit_guards_item226.py` | no change | its fakes keep the signature; its real-git cases use plain names |
+| 28 | `tests/test_shared_commit_pattern.py`, `test_commit_time_dossier_rules.py`, `test_personal_detail_commit_guard.py`, `test_ci_backstop_*.py` | no change | must pass as they are |
+| 29 | `docs/wiki/` | deferred | no page names either function; the close-out's pass decides |
+
 ---
 
 ## Deferred
 
 - Row 16, to `closeout`, which owns the run's one wiki pass.
+- Row 29, to the same pass.
+- A `TEMPLATE.md` that is missing or locked still reads as `""`, so the check it feeds (an untouched copy is refused) is
+  off then. Repositories without the file rely on it. Named in the unit's entry.
 - The detail window still shows no count. Item 72 asks for the row; the wrong sentence in the item is corrected there.
 
 ---
@@ -76,3 +120,5 @@ API returns it there (`blueprints/applications.py`, `get_application`), but noth
 
 - A missed reader of the row or the response would fail in rows 3 to 6, 10 or 11; all are run with the change in place.
 - `test_avoids_n_plus_1_query_growth` compares the query count for 2 and for 6 candidates, so a count per row fails it.
+- Unit guards: `tests/test_guards_failed_reads.py`, one test for each failed read, plus the positives (a name outside
+  ASCII, a submodule, a folder in no repository) that a raise alone would have broken.

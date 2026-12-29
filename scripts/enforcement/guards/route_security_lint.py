@@ -21,6 +21,7 @@ from typing import Any
 
 from scripts.enforcement import gitutil
 from scripts.enforcement.guards.result import GuardResult
+from scripts.enforcement.path_rules import unread_index
 
 _ROUTE_FILE_RE = re.compile(r"(^|/)app\.py$|(^|/)blueprints/.*\.py$")
 _ROUTE_DECORATOR_RE = re.compile(r"@[A-Za-z_][A-Za-z0-9_]*\.(route|get|post|put|delete|patch)\(")
@@ -84,14 +85,16 @@ def git_precommit_check() -> GuardResult:
     whole-file scope `tests/test_route_containment_gate.py` already commits
     as the do-not-regress gate. Hunk-level diffing isn't attempted here: git
     doesn't expose it simply, and whole-file is the correct, already-validated
-    unit for this check.
+    unit for this check. A failed read is a refusal (item 251).
     """
-    for path in gitutil.staged_files():
-        norm = path.replace("\\", "/")
-        if not _ROUTE_FILE_RE.search(norm):
-            continue
-        content = gitutil.staged_content(path)
-        result = decide(path, content)
-        if result.blocked:
-            return result
+    try:
+        for path in gitutil.staged_files():
+            norm = path.replace("\\", "/")
+            if not _ROUTE_FILE_RE.search(norm):
+                continue
+            result = decide(path, gitutil.staged_content(path))
+            if result.blocked:
+                return result
+    except gitutil.StagedReadError as exc:
+        return unread_index("route-security-lint", exc)
     return GuardResult.allow()

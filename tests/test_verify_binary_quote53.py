@@ -35,6 +35,17 @@ MUST_ALLOW = [
     ("backtick, cat heredoc", f"{GC} -m \"`cat <<'EOF'\n{FIRST}\nEOF\n`\""),
     ("backtick, echo with quotes", f'{GC} -m "`echo "a\n  genuine b"`"'),
     ("then another command", f"{GC} -m \"$(cat <<'EOF'\n{FIRST}\nEOF\n)\" && git log -1"),
+    # Item 249: two refusals found in past transcripts, blocked before c729ad86 (`'^from'`, and
+    # two words of a grep pattern). The second is cut down, with a made-up name in the pattern.
+    (
+        "quoted grep pattern in a nested substitution",
+        'for s in a b; do grep -nE "argparse|sys.argv" $s.py | head -4; sed -n '
+        '"$(($(grep -nE "^from doc_|^from check_doc" $s.py | cut -d: -f1)-6)),+6p" $s.py; done',
+    ),
+    (
+        "quoted grep pattern in a substitution inside echo",
+        'echo "hits: $(grep -aciE "value=|\'someone\'|Users.{1,2}someone" "$S/red-one.log")"',
+    ),
 ]
 
 MUST_BLOCK = [

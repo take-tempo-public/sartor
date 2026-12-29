@@ -54,8 +54,20 @@ def judge_paths(
     )
 
 
+def unread_index(name: str, exc: Exception) -> GuardResult:
+    """Guard `name`'s refusal of a commit whose staged files it could not read (item 251).
+
+    It claims only that nothing was checked, not that anything is wrong with the files.
+    """
+    return GuardResult.block(
+        f"BLOCKED ({name}): the staged files could not be read ({exc}), so {name} did not check "
+        "this commit.",
+        "Run `git status` and `git fsck` to see what is wrong with the index, then commit again.",
+    )
+
+
 def not_utf8(name: str, dossier: Path, root: Path, exc: UnicodeDecodeError) -> GuardResult:
-    """Guard `name`'s refusal of a dossier it cannot decode: an answer, where a traceback was."""
+    """Guard `name`'s refusal of a dossier, or its template, that it cannot decode."""
     shown = dossier.relative_to(root).as_posix()
     return GuardResult.block(
         f"BLOCKED ({name}): {shown} is not valid UTF-8 (byte 0x{exc.object[exc.start]:02x} at "

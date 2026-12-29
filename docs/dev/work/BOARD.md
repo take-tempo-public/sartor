@@ -2,7 +2,7 @@
 
 Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-edited. Regenerate with `python -m scripts.work_items board --write`.
 
-**Open 10 / 10 ceiling** | Blocked 24 | Deferred 11 | Watching 30 | Epics 7 | Closed 186
+**Open 10 / 10 ceiling** | Blocked 24 | Deferred 11 | Watching 28 | Epics 7 | Closed 188
 
 ## Open
 
@@ -68,8 +68,6 @@ Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-e
 - **239** -- PR #264 merged with CodeQL red: six new alerts, two of them errors, never looked at (`agent`) -- CodeQL check run 151230252899 on #264: two assert-with-side-effect errors in tests, four unused globals. Run L.
 - **243** -- The DDaT ladders and the OGL v3.0 text are unread, and live prose uses the O*NET name in the possessive (`agent`) -- Read the other DDaT ladders and the OGL text before relying on them; check the O*NET possessive rule and its 5 uses.
 - **248** -- The plan gate writes no branch stamp in a linked worktree, so an approval there does not retire when its branch merges (`user`) -- In a linked worktree the plan gate writes no branch stamp, so an approval outlives its branch's merge.
-- **249** -- Three guard false blocks seen in run a2-guards and not fixed there: two in verify-binary-on-path, one in block-merge-to-main (`agent`) -- Two verify-binary-on-path false blocks on grep patterns; the merge guard refuses a read-only merge-base loop.
-- **251** -- Some guards still read a failed git or file read as nothing to check (`agent`) -- staged_files, staged_content and the CI secrets scan turn a failed read into an empty one. Read, not seen.
 - **253** -- The advisory pip-audit job is red on a pillow advisory that names no fix version (`agent`) -- CVE-2026-137940 in pillow 13.0.0: Sartor does not reach it. Raise pillow once 13.1.0 is on PyPI.
 - **256** -- The starters' tests make every local gate minutes longer, whatever the branch changes (`agent`) -- The gate's test step went from about 12 to 14 minutes to about 20 on the owner's machine during run K1.
 
@@ -143,7 +141,7 @@ Build the eval redesign (design doc section 9): steps 1-10 are items 181-190, st
 - **197** -- The fabricated-specifics check skips non-bullet lines and false-flags a true derived tenure in a bullet (`agent`) -- compute_fabricated_specifics reads bullets only, and flags a true years figure derived from dates.
 - **209** -- The banned-phrase search marks down a letter for honestly naming a skill the candidate lacks (`user`) -- Résumé-only search, rubric and ux-design degree field built (run b-evalprep); 4 cells stale for run C. [blocked on: run C: the four ux-design cells rebuilt from the changed facts, then the paid re-judge]
 
-## Closed (186)
+## Closed (188)
 
 - 1 -- Quality gate unrunnable by an agent in one shot (2026-07-28, chore/work-item-tracking: root cause found (real ~30min runtime, no mystery kill); -n auto lands for the non-UX tier in scripts/gate.py, cutting it substantially; UX-tier flakiness confirmed as this project's pre-existing, CI-accepted (--reruns 2) characteristic, not a new problem, and deliberately left un-parallelized.)
 - 2 -- Wordmark sweep owed on docs/wiki/ and docs/dev/reviews/ (Closed on the owner's pick a1-b-fixed: the wordmark lint excludes docs/wiki/ and docs/dev/reviews/ as this item required. The sweep itself stays opportunistic.)
@@ -325,7 +323,9 @@ Build the eval redesign (design doc section 9): steps 1-10 are items 181-190, st
 - 242 -- work_items check accepts an agent closing an item whose decision owner is the user (work_items check refuses a closed user item unless it has a closure_exception or a ## Updates line quoting the owner.)
 - 245 -- The wiki-freshness reminder still says "file(s) changed since the last ingest" for the un-inspected count, and only names checkpoint passes (The reminder names the figure un-inspected, in the merge guard's words, and takes what clears it from wiki_freshness.CLEAR_HINT (the scoped pass's record step included). _TYPED_FIGURES unchanged.)
 - 246 -- run-unit-orientation.md says to start the gate "in the background" and names no method; n1-baseline-pipeline.md names one and forbids the harness's background mode (The orientation's gate step gives the nohup launch line, says never the harness's run_in_background, and cites the n1 page's Gate #1. A test keeps the two pages in agreement.)
+- 249 -- Three guard false blocks seen in run a2-guards and not fixed there: two in verify-binary-on-path, one in block-merge-to-main (Both grep-pattern shapes were already fixed by item 53's change and are now tested; the merge guard's refusal is listed in tooling.md with its way round.)
 - 250 -- The CI secrets scan passes with zero files scanned when git ls-files fails (The scan refuses with exit 1 when git ls-files fails or lists nothing, and prints git's own reason. The stale docstring sentence now says the scan runs on every pull request.)
+- 251 -- Some guards still read a failed git or file read as nothing to check (Each failed read named here is now a refusal that names the guard and says nothing was checked; a file name outside ASCII is read instead of skipped.)
 - 252 -- A scroll test fails its own setup check when the page's change has not run 150 ms after it was scheduled (The test waits, up to 15 s, for the page change and ten frames after it. A second test holds the frames back 600 ms, so a return to a fixed wait fails.)
 - 254 -- The scroll growth test passes with the restore loop broken, though its docstring says it would fail (A new test turns the browser's scroll anchoring back on, so only the loop can hold the position. The old docstring now says what it checks.)
 - 255 -- The container image takes the newest package versions at build time, so the same commit can stop building (Both pip installs in the Dockerfile read image-constraints.lock, and the required image job fails on any package the file does not pin.)

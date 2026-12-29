@@ -57,12 +57,6 @@ from scripts.enforcement.guards.result import GuardResult
 MAX_SCAN_BYTES = 1 << 24
 
 
-def _in_a_repository(cwd: str | None) -> bool:
-    """Whether `cwd` lies in a checkout. A file lookup, asked only once git has failed."""
-    here = cwd or os.getcwd()
-    return (gitutil.repo_root(here, {}, default=here) / ".git").exists()
-
-
 def check_staged(cwd: str | None = None) -> GuardResult:
     """Decide over the staged files of the repository at `cwd` (default: the process's)."""
     try:
@@ -77,7 +71,7 @@ def check_staged(cwd: str | None = None) -> GuardResult:
             gitutil.staged_blobs(entries, cwd, max_bytes=MAX_SCAN_BYTES)
         )
     except (gitutil.StagedReadError, OSError) as exc:
-        if not _in_a_repository(cwd):
+        if not gitutil.in_a_repository(cwd):
             return GuardResult.allow()
         # Refuse, and never raise: this guard shares one process with every other Bash
         # guard, and an exception here would stop their refusals from being reported.

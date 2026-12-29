@@ -7,6 +7,7 @@ git_grep_source.py` pattern.
 
 from __future__ import annotations
 
+import os
 import re
 import subprocess
 import tempfile
@@ -75,6 +76,20 @@ def git_branch(cwd: str) -> str:
     return result.stdout.strip()
 
 
+def in_a_repository(cwd: str | None = None) -> bool:
+    """Whether `cwd` (default: the process's) lies in a checkout. A file lookup, no process.
+
+    For a Bash-hook guard whose read of the index failed: outside a checkout there is nothing
+    to commit, so it allows; inside one it refuses.
+    """
+    here = cwd or os.getcwd()
+    return (repo_root(here, {}, default=here) / ".git").exists()
+
+
+class StagedReadError(RuntimeError):
+    """git's answer about the index could not be read; what was not read was not checked."""
+
+
 def staged_files(diff_filter: str = "ACM", pathspec: str | None = None) -> list[str]:
     """Staged (index) file paths, repo-root-relative.
 
@@ -85,18 +100,21 @@ def staged_files(diff_filter: str = "ACM", pathspec: str | None = None) -> list[
     Rename detection is off (item 226), as in `staged_blob_ids`: a file renamed and
     edited in one commit is staged as `R`, which `ACM` dropped, so no caller checked it.
     It is now listed under its new name as an addition; a pure rename is listed too.
+
+    Raises `StagedReadError` when git fails or cannot be started (item 251), so a failed read is
+    never an empty commit. `-z` keeps a name outside ASCII as it is: git's quoted form of it
+    names no file, and `staged_content` could not read it.
     """
-    args = ["diff", "--cached", "--name-only", "--no-renames", f"--diff-filter={diff_filter}"]
+    args = ["diff", "--cached", "--name-only", "-z", "--no-renames", f"--diff-filter={diff_filter}"]
     if pathspec:
         args += ["--", pathspec]
-    result = _run(args)
+    try:
+        result = _run(args)
+    except OSError as exc:
+        raise StagedReadError("git could not be started") from exc
     if result.returncode != 0:
-        return []
-    return [line for line in result.stdout.splitlines() if line]
-
-
-class StagedReadError(RuntimeError):
-    """git's answer about the index could not be read; what was not read was not checked."""
+        raise StagedReadError(f"git diff failed with exit code {result.returncode}")
+    return [name for name in result.stdout.split("\0") if name]
 
 
 def staged_changes(cwd: str | None = None) -> list[str]:
@@ -238,8 +256,15 @@ def staged_blobs(
 
 
 def staged_content(path: str) -> str:
-    """The staged (index) content of `path`; "" if unreadable."""
-    result = _run(["show", f":{path}"])
+    """The staged (index) content of `path`. Raises `StagedReadError` when git cannot give it.
+
+    One process a call: for the rare staged file a guard's path pattern matches. A guard that
+    reads every staged file uses `staged_blobs`.
+    """
+    try:
+        result = _run(["show", f":{path}"])
+    except OSError as exc:
+        raise StagedReadError("git could not be started") from exc
     if result.returncode != 0:
-        return ""
+        raise StagedReadError(f"git show of {path} failed with exit code {result.returncode}")
     return result.stdout
