@@ -550,12 +550,14 @@
     control on the Quality tab, or
     <code class="short">python evals/runner.py --suite anchor --subset smoke</code>.</p>
   {% else %}
+  {# UX-29: the score is one run of one fixture, so the tile names both. Eval timestamps are UTC. #}
   <div class="bento">
     <div class="tile-cell span-2">
       <button class="tile" data-detail="groundedness" data-title="Groundedness — trend & evidence">
         <span class="k">groundedness score</span>
         <span class="v brand">{{ "%.2f"|format(groundedness_detail.score) }}<span style="font-size:0.6em"> / 5</span></span>
         <span class="sub"><span class="num">{{ "%.1f"|format(groundedness_detail.fabricated_specifics_rate * 100) }}%</span> of specifics unsupported · {{ groundedness_detail.flagged_count }} flagged · prompt version <code class="short">{{ groundedness_detail.prompt_version }}</code></span>
+        <span class="sub">fixture <code class="short">{{ groundedness_detail.fixture or "not recorded" }}</code> · run <code class="short">{{ groundedness_detail.run_id or "not recorded" }}</code> · {{ groundedness_detail.timestamp[:16]|replace("T", " ") }} UTC</span>
         <span class="lay">Out of 5 (higher is better): how well one fixture’s specifics, from the latest eval run, trace back to the candidate’s own material.</span>
       </button>
       <button class="help-info" id="help-icon-dashTileGroundedScore" data-help="dashTileGroundedScore" type="button"
@@ -1237,6 +1239,8 @@
     <p class="legend">Groundedness score (0–5, higher is better), one point per eval run; hover a point for its prompt version. {{ groundedness_trend.points }} run(s).</p>
     {% endif %}
     <p class="sub">Latest: <strong>{{ "%.2f"|format(groundedness_detail.score) }}/5</strong> ·
+      fixture <code class="short">{{ groundedness_detail.fixture or "not recorded" }}</code> ·
+      run {% if groundedness_detail.run_id %}<button type="button" class="run-link" data-run-id="{{ groundedness_detail.run_id }}">{{ groundedness_detail.run_id }}</button>{% else %}<code class="short">not recorded</code>{% endif %} · {{ groundedness_detail.timestamp[:16]|replace("T", " ") }} UTC ·
       fabricated rate {{ "%.1f"|format(groundedness_detail.fabricated_specifics_rate * 100) }}% ·
       {{ groundedness_detail.flagged_count }} flagged of {{ groundedness_detail.total_specifics }} specifics ·
       prompt version <code class="short">{{ groundedness_detail.prompt_version }}</code></p>

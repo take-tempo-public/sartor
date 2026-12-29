@@ -796,6 +796,7 @@ def _latest_groundedness_detail(records: list[dict[str, Any]]) -> dict[str, Any]
         "has_data": True,
         "prompt_version": points[-1]["prompt_version"],
         "timestamp": latest_ts,
+        "run_id": latest_run,
         "fixture": points[-1]["fixture"],
         "score": round(points[-1]["score"], 3),
         "fabricated_specifics_rate": points[-1]["fabricated_specifics_rate"],

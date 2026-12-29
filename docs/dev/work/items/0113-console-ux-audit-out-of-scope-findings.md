@@ -49,3 +49,25 @@ Both reproduced in a browser first; the failure lines are in
   under another's name.
 
 The item stays open for the rest.
+
+### 2026-12-29 -- UX-29 fixed; UX-25, UX-26 and UX-27 were already fixed (run `f1-followups`, unit `ground113`)
+
+- **UX-29:** the Groundedness score tile and its panel name the fixture, the run and its time. Test:
+  `tests/ux/regression/test_20261229_groundedness_names_its_run.py`; the failure lines from before are in
+  `docs/dev/diagnosis/run-f1-followups/ground113.md`.
+
+The other three were fixed by other items before this run. At `a565b331` the code is there, and I read each test:
+
+- **UX-25** (no way to discard a draft), by item 257: a "Discard draft" button, and the message names it.
+  `tests/ux/regression/test_20261228_annotate_discard_draft.py`: the saved labels come back and the stored draft is gone.
+- **UX-26** (a restored draft hides new grounding scores), by item 5: the draft takes the server's scores.
+  `tests/ux/regression/test_20261226_grounding_score_persistence.py::test_scores_survive_a_save_after_unsaved_edits`
+  checks the scores on the page and in the saved file.
+- **UX-27** (cost estimates that disagree), by item 134: one table, checked against the eval catalog's prices.
+  `tests/test_dashboard_cost_copy.py` also fails if any place states a figure of its own, or a full run is priced below
+  a smoke run.
+
+So the audit's out-of-scope majors are all fixed, and the twelve minors (UX-30 to UX-41, run F2) are what is left.
+
+**For the owner:** `blocked_on` looks stale. It waits for a triage, and the pick of 2026-12-18 recorded above ("All
+eighteen fixed") reads as that triage. The field is left as it is, because its owner is the user.

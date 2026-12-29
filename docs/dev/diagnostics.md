@@ -134,7 +134,8 @@ flowchart LR
 |---|---|---|---|---|
 | Grounded-score and flagged-specifics tiles | rendered by `index()` (`dashboard/routes.py:1050-1051`) | no | no | `dashTileGroundedScore`, `dashTileFlagged` |
 
-The tab has no controls of its own; it fills in from Quality runs. The metric is
+The tab has no controls of its own; it fills in from Quality runs. The score is one run of
+one fixture, and the tile and its panel name both. The metric is
 rule-based, with no model call at scoring time. What it measures and its known limits are
 in [`GROUNDING_METRIC.md`](GROUNDING_METRIC.md).
 

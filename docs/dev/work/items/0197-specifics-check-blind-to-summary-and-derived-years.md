@@ -50,3 +50,14 @@ Quoted from `docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`, which qu
 
 - `a1-197` (round 1, "The owner's picks, 2026-12-18"): "Narrow, apply, check, close" (rec.).
 - **Run:** F1/F2, per the revised run sequence ("The program as revised, 2026-12-18 (current)").
+
+### 2026-12-29 -- the browser check done; the rule is unchanged and stays open (run `f1-followups`, unit `ground113`)
+
+The owner's pick of 2026-12-28 was "Browser check only; rule stays open (Recommended)". The Groundedness tab was opened
+on a kept calibration record with prose lines. The tile and the "Other lines" table show the record's own figures, and
+prose stays out of the score. `tests/ux/regression/test_20261229_groundedness_names_its_run.py` now checks that. Two
+things read badly, neither fixed here (detail in `docs/dev/diagnosis/run-f1-followups/ground113.md`):
+
+- A row shows the first 120 characters of its line, so a flagged word is often not in it: in 15 of the 24 flagged
+  rows over the 132 kept records.
+- The tile counts every other line and the table only those with a specific in them ("4 other lines", then "(2)").
