@@ -50,3 +50,11 @@ reads `active` in it, because its own mark comes after the last commit.
 ## Refusals
 
 - The one-time pause on the first Write (item 87). The identical call was re-run.
+
+## The full gate
+
+**The first run failed,** on `af09c722`, started with 2489 MB free: `1 failed, 6490 passed, 17 skipped, 4 xfailed in 1293.00s
+(0:21:32)`. The browser tier did not run. `test_relevant_overrides_equal_wiki_cited_mixed_files` refused this unit's own wiki
+edit, which cited `scripts/export_corpus_seed.py`, a file that `RELEVANT_OVERRIDES` does not list. The sentence was taken out;
+adding the file to the list would have changed a shared contract for one line of a page. The gate was run again on the
+commit that holds this entry.

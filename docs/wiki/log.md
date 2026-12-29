@@ -4317,5 +4317,6 @@ unfixed certification-requirement defect (item 194).
 - **Cite check** (`wiki_cites --base HEAD --strict-removed`): "OK (0 violation(s), 0 removed cite(s) listed)", before the audit and again after the correction.
 - **Auditor** (Sonnet `wiki-grounding-auditor`, fresh context, the added and changed lines of the eight pages): 24 SUPPORTED / 0 DRIFTED / 1 UNSUPPORTED, and right. `diagnostics-console.md` said that picking another constant loads its text; with an empty box it loads nothing. The same sentence stood in `docs/dev/diagnostics.md` and, in short, in the CHANGELOG; all three were corrected. The orchestrator checked the correction against the handler; it was not sent to a second auditor.
 - **Review** (orchestrator): one phrase before the audit. A draft said that the server has saved a dropped document; a failed generate has none, so it now says a finished one.
+- **Gate** (`tests/test_wiki_relevance_classification.py`): a sentence in `eval-harness.md` cited `scripts/export_corpus_seed.py`, which `RELEVANT_OVERRIDES` does not list. The sentence was taken out after the audit; the importer's half stays and cites the importer.
 
 **Coverage ledger:** one record, `--tip 27a13061`: seven files behind the edits as edited, the other seven verified-no-edit. **Checkpoint:** not advanced (scoped pass).
