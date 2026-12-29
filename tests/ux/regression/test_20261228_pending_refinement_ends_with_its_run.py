@@ -13,6 +13,7 @@ back to the same application, which must keep the proposal.
 
 from __future__ import annotations
 
+from datetime import datetime
 from types import ModuleType
 from typing import Any
 
@@ -81,6 +82,19 @@ def _analyze(page: Page, live_server: str, jd: str) -> int:
     return application_id
 
 
+def _let_the_context_files_second_pass(page: Page) -> None:
+    """Keep the next analysis from replacing this one's file.
+
+    `hardening.save_context_set` names a context file by the second, so two analyses in one
+    second share a file and the first application can no longer be resumed. That is a defect
+    of the server, open as of 2026-12-29 (docs/dev/diagnosis/run-f1-followups/drawer260.md),
+    not what this module tests; stubbed analyses are fast enough to meet it.
+    """
+    path = page.evaluate("() => lastContextPath")
+    while datetime.now().strftime("%Y%m%d_%H%M%S") in path:
+        page.wait_for_timeout(50)
+
+
 def _run_and_refine(page: Page, live_server: str, jd: str) -> int:
     """Take one application to Step 6, refine it, and leave the proposal undecided."""
     application_id = _analyze(page, live_server, jd)
@@ -131,6 +145,7 @@ def test_resuming_another_application_does_not_offer_it(
     page: Page, live_server: str, ready: None
 ) -> None:
     other = _analyze(page, live_server, _OTHER_JD)
+    _let_the_context_files_second_pass(page)
     page.click(Wizard.NEW_TAILORING_BUTTON)
     _run_and_refine(page, live_server, _FIRST_JD)
 

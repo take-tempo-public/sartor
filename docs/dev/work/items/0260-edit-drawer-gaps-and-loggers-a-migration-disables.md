@@ -44,3 +44,9 @@ running server seen going quiet (or seen not to), then `disable_existing_loggers
 test that a logger made before the migration still emits after it.
 
 ## Updates
+
+**2026-12-29, run `f1-followups`, unit `drawer260`: points 1 and 2 are done, both seen in a browser first.** Refine on a
+composed application asks about unsaved typed edits, with the dialog Generate already used. In the Edit drawer, Escape
+closes it, Tab stays inside it, and focus returns to the button that opened it. Eight browser tests in
+`tests/ux/regression/test_20261229_edit_drawer_keys_and_refine_gate.py`; the evidence, and what was found beside it, is in
+`docs/dev/diagnosis/run-f1-followups/drawer260.md`. Point 3, the loggers, is run E's, so the item stays open.

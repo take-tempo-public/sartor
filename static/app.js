@@ -2783,9 +2783,9 @@ const _HELP_REGISTRY = {
       + 'whichever you opened. The preview follows as you type, and the '
       + 'download uses your text. Closing the editor keeps your changes. '
       + 'Editing here uses no AI and doesn’t change your Career corpus. If you '
-      + 'generate again or ask for follow-up questions with changes you '
-      + 'haven’t saved, Sartor asks whether to use them as the new starting '
-      + 'point, discard them or cancel.',
+      + 'refine, generate again or ask for follow-up questions with changes '
+      + 'you haven’t saved, Sartor asks whether to use them as the new '
+      + 'starting point, discard them or cancel.',
     tip: 'Edit before downloading',
   },
 
@@ -3162,6 +3162,12 @@ async function submitRefinement() {
   const note = input.value.trim();
   if (!note || !lastContextPath) return;
 
+  // Edit gate: ask about text typed in the Step 6 editors before either refine path
+  // below. Item 260: it sat after the corpus-mode branch, so refining a composed
+  // application never asked, though the drawer and the user docs say it does.
+  const proceed = await _gateEditsBeforeAction(document.getElementById('btnRefinement'));
+  if (!proceed) return;
+
   // Phase 4 / item (a) — in corpus mode the résumé is a DETERMINISTIC assembly
   // of the Compose-approved composition; there is no résumé-body LLM to re-run
   // wholesale. Instead of a full regenerate, draft ONE scoped item (a sharpened
@@ -3172,12 +3178,6 @@ async function submitRefinement() {
     await _submitSurgicalRefinement(note);
     return;
   }
-
-  // Edit gate: handle in-progress preview edits before the refinement call
-  // so the user's typed changes feed the next generation rather than being
-  // silently discarded by the regenerate-from-context path.
-  const proceed = await _gateEditsBeforeAction(document.getElementById('btnRefinement'));
-  if (!proceed) return;
 
   const entry = { note, status: 'pending' };
   refinementHistory.push(entry);
@@ -3829,17 +3829,48 @@ function showTab(name, clickedBtn) {
 const _EDIT_DRAWER_TARGETS = {
   resume: {
     editorId: 'resumePreview',
+    openerId: 'btnOpenEditDrawer',
     title: 'Edit résumé before downloading',
     hint: 'This is the generated résumé that downloads — the exact content the AI produced for this job. Edit it here, then download. Your edits also become the baseline for the next refine / iterate round.',
   },
   cover: {
     editorId: 'coverLetterPreview',
+    openerId: 'btnOpenCoverEditDrawer',
     title: 'Edit cover letter before downloading',
     hint: 'This is the generated cover letter that downloads — edit it here, then download. Your edits also become the baseline for the next refine / iterate round.',
   },
 };
 const _editDrawerHome = {};        // editorId -> original parent node
 let _editDrawerActiveEditorId = null;
+
+// Item 260: Escape closes the drawer and Tab stays inside it. On the document, not on the
+// drawer as openSettingsDrawer does it: a click on the drawer's own text leaves focus on the
+// page body, and a key pressed then never reaches the drawer. So a dialog opened over the
+// drawer (its help) has to be left alone here: one still open owns the key, and one that has
+// just closed on this same Escape has already called preventDefault.
+function _onEditDrawerKey(e) {
+  if (e.defaultPrevented || e.isComposing) return;
+  if (e.key !== 'Escape' && e.key !== 'Tab') return;
+  if (document.querySelector('.cb-modal:not(.hidden)')) return;
+  if (e.key === 'Escape') { e.preventDefault(); closeEditDrawer(); return; }
+  const drawer = document.getElementById('editDrawer');
+  // Read at the keypress, visible controls only (item 138); the editor is a
+  // contenteditable div, which the usual list of form controls leaves out.
+  const focusable = Array.from(
+    drawer.querySelectorAll('button, input, textarea, select, a[href], [contenteditable="true"]'),
+  ).filter(el => !el.disabled && el.getClientRects().length > 0);
+  if (focusable.length === 0) return;
+  const first = focusable[0];
+  const last = focusable[focusable.length - 1];
+  const outside = !drawer.contains(document.activeElement);
+  if (e.shiftKey && (outside || document.activeElement === first)) {
+    e.preventDefault();
+    last.focus();
+  } else if (!e.shiftKey && (outside || document.activeElement === last)) {
+    e.preventDefault();
+    first.focus();
+  }
+}
 
 function openEditDrawer(target = 'resume') {
   const cfg = _EDIT_DRAWER_TARGETS[target] || _EDIT_DRAWER_TARGETS.resume;
@@ -3865,6 +3896,7 @@ function openEditDrawer(target = 'resume') {
   editor.classList.remove('hidden');
   host.appendChild(editor);
   drawer.classList.remove('hidden');
+  document.addEventListener('keydown', _onEditDrawerKey);  // same function: never added twice
   // Defer focus until after the slide-in animation so screen readers
   // announce the drawer + heading first.
   setTimeout(() => editor.focus(), 220);
@@ -3874,6 +3906,7 @@ function closeEditDrawer() {
   const drawer = document.getElementById('editDrawer');
   if (!drawer) return;
   drawer.classList.add('hidden');
+  document.removeEventListener('keydown', _onEditDrawerKey);
   const editor = _editDrawerActiveEditorId
     ? document.getElementById(_editDrawerActiveEditorId)
     : null;
@@ -3882,6 +3915,10 @@ function closeEditDrawer() {
     home.appendChild(editor);
     editor.classList.add('hidden');
   }
+  // Back to the button that opened it (each editor has exactly one).
+  const target = Object.values(_EDIT_DRAWER_TARGETS)
+    .find(t => t.editorId === _editDrawerActiveEditorId);
+  if (target) document.getElementById(target.openerId)?.focus();
   _editDrawerActiveEditorId = null;
 }
 
