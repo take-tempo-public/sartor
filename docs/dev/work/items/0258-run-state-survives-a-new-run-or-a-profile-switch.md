@@ -44,3 +44,13 @@ run starts, when a second posting is analyzed without one, and when another appl
 application keeps it. Before the fix, Accept in the next application was seen to write the change there (200). Four
 browser tests in `tests/ux/regression/test_20261228_pending_refinement_ends_with_its_run.py`; the evidence is
 `docs/dev/diagnosis/run-f1-followups/newrun258.md`. Point 2 is unit `late258`'s, so the item stays open.
+
+**2026-12-28, run `f1-followups`, unit `late258`: point 2 is fixed as filed; the item stays open for two more paths.** A
+generate that answers, fails or is cut off after a change of profile, a new run or going home is dropped, and its
+document can still be opened from its application. Tests in
+`tests/ux/regression/test_20261228_late_generate_is_dropped.py`; the evidence is
+`docs/dev/diagnosis/run-f1-followups/late258.md`. **Left:** a late generate still lands when a second posting is analyzed
+from step 1, or when another application is resumed, meanwhile. Both were seen after the fix, and both leave one
+application's id on the page with another's document. The likely fix raises the same counter in `runAnalysis` and
+`resumeApplicationIntoWizard`; the run's plan did not cover that. The same shape in analyze, cover letter and refine is
+read, not run.

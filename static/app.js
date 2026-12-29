@@ -685,7 +685,14 @@ function startNewTailoring() {
 // What one tailoring run leaves on the page, put back to empty. Shared by "Start new
 // tailoring" and by a change of profile (onUserSelect), so the two can't drift apart.
 // Synchronous, and it navigates nowhere: each caller decides where the wizard goes next.
+//
+// Item 258: raised every time a run ends here, so a generate can tell that the run it was
+// sent for is gone and drop its answer. _statusGen and _navGen don't fit: they move on every
+// status write and every tab click, with the run still on the page.
+let _runGen = 0;
+
 function _resetRunState() {
+  _runGen++;
   // 1. Clear the Step-1 inputs + analysis view.
   const jd = document.getElementById('jdText');
   if (jd) jd.value = '';
@@ -1899,6 +1906,8 @@ async function runGeneration() {
 // else undefined.
 async function _runGenerationOnce(confirmDiscardEdits) {
   setStatus('GENERATING');
+  const runGenAtStart = _runGen;  // item 258: detect a run that ended during the wait below
+  const statusGenAtStart = _statusGen;
   _setBusy(true, 'Generating your tailored résumé');
   document.getElementById('btnGenerate').disabled = true;
 
@@ -2011,6 +2020,11 @@ async function _runGenerationOnce(confirmDiscardEdits) {
       },
     );
 
+    // Item 258: the run this was sent for is gone. A document or an error would land in
+    // whatever is on the page now. The server saved the document with its application, which
+    // Pipeline opens.
+    if (_runGen !== runGenAtStart) return;
+
     if (httpError) {
       // item 170 — the server asked before spending (409 edits_would_be_discarded):
       // hand the question to runGeneration. Not an error, so no error modal.
@@ -2046,8 +2060,12 @@ async function _runGenerationOnce(confirmDiscardEdits) {
     _announce(`Iteration ${currentIteration} ready. Resume and cover letter generated.`);
     _wizardAdvanceTo(6);
   } catch (e) {
-    reportError('Generate', 'Generation request failed', e.message);
+    if (_runGen === runGenAtStart) {
+      reportError('Generate', 'Generation request failed', e.message);
+    }
   } finally {
+    // Item 258: going home writes no status, so a dropped answer would leave "Generating" up.
+    if (_runGen !== runGenAtStart && _statusGen === statusGenAtStart) setStatus('READY');
     _setBusy(false);
     document.getElementById('btnGenerate').disabled = false;
     // Always hide the pending placeholder — leaving the streamed-tokens

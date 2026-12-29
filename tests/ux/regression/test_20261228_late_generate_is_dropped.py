@@ -99,8 +99,8 @@ def _select(page: Page, name: str) -> None:
     page.wait_for_selector(UserPicker.SELECT_READY, state="attached")
 
 
-def _assert_nothing_landed(page: Page) -> None:
-    assert page.evaluate(_READ_RUN) == _NO_RUN
+def _assert_nothing_landed(page: Page, step: int = 1) -> None:
+    assert page.evaluate(_READ_RUN) == {**_NO_RUN, "step": step}
     expect(page.locator(Wizard.OUTPUT_PREVIEW_BLOCK)).to_be_hidden()
     expect(page.locator("#statusPill .cb-status-text")).to_have_text("Ready")
     expect(page.locator("#_busyBanner.show")).to_have_count(0)
@@ -150,7 +150,8 @@ def test_a_late_generate_does_not_open_after_going_home(
     page.click(Header.WORDMARK)
     expect(page.locator(UserPicker.SELECT)).to_have_value("")
     _let_go(page, route.continue_)
-    _assert_nothing_landed(page)
+    # Going home hides the wizard and leaves its step where it was; selecting a profile resets it.
+    _assert_nothing_landed(page, step=5)
 
 
 @pytest.mark.ux
