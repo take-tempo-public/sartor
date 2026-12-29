@@ -2,7 +2,7 @@
 
 Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-edited. Regenerate with `python -m scripts.work_items board --write`.
 
-**Open 11 / 10 ceiling -- OVER** | Blocked 24 | Deferred 11 | Watching 33 | Epics 7 | Closed 182
+**Open 10 / 10 ceiling** | Blocked 24 | Deferred 11 | Watching 33 | Epics 7 | Closed 183
 
 ## Open
 
@@ -14,7 +14,6 @@ Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-e
 - **247** -- "A hook refusal stops the unit" disagrees with how units meet guards whose way through is a doc write or a different tool (`user`) -- A hook refusal stops the unit, but units take a hook's named way through; an interim rule stands until a sitting.
 - **258** -- Run state on the page outlives its run: an undecided refinement survives Start new tailoring, and a late generate lands under another profile (`agent`) -- A pending refinement shows in the next application; a late generate shows the old profile's document.
 - **259** -- Review-state gaps: an imported role intro cannot be accepted, a role merge drops intros, and two paths ignore review state (`agent`) -- An imported intro has no Accept; a merge drops intros; a route and the seed export ignore review state. Read, not run.
-- **261** -- ci_wait can never exit 0 when an advisory job in a required run was cancelled before it got a runner (`agent`) -- A cancelled advisory job with no log makes the run's log unreadable, so ci_wait exits 2 on a green PR.
 
 ## Blocked
 
@@ -147,7 +146,7 @@ Build the eval redesign (design doc section 9): steps 1-10 are items 181-190, st
 - **197** -- The fabricated-specifics check skips non-bullet lines and false-flags a true derived tenure in a bullet (`agent`) -- compute_fabricated_specifics reads bullets only, and flags a true years figure derived from dates.
 - **209** -- The banned-phrase search marks down a letter for honestly naming a skill the candidate lacks (`user`) -- Résumé-only search, rubric and ux-design degree field built (run b-evalprep); 4 cells stale for run C. [blocked on: run C: the four ux-design cells rebuilt from the changed facts, then the paid re-judge]
 
-## Closed (182)
+## Closed (183)
 
 - 1 -- Quality gate unrunnable by an agent in one shot (2026-07-28, chore/work-item-tracking: root cause found (real ~30min runtime, no mystery kill); -n auto lands for the non-UX tier in scripts/gate.py, cutting it substantially; UX-tier flakiness confirmed as this project's pre-existing, CI-accepted (--reruns 2) characteristic, not a new problem, and deliberately left un-parallelized.)
 - 2 -- Wordmark sweep owed on docs/wiki/ and docs/dev/reviews/ (Closed on the owner's pick a1-b-fixed: the wordmark lint excludes docs/wiki/ and docs/dev/reviews/ as this item required. The sweep itself stays opportunistic.)
@@ -331,3 +330,4 @@ Build the eval redesign (design doc section 9): steps 1-10 are items 181-190, st
 - 254 -- The scroll growth test passes with the restore loop broken, though its docstring says it would fail (A new test turns the browser's scroll anchoring back on, so only the loop can hold the position. The old docstring now says what it checks.)
 - 255 -- The container image takes the newest package versions at build time, so the same commit can stop building (Both pip installs in the Dockerfile read image-constraints.lock, and the required image job fails on any package the file does not pin.)
 - 257 -- The Annotate tab says Reload discards a restored draft, and it does not (A Discard draft button, shown while a restored draft is open, drops the draft and loads what was last saved.)
+- 261 -- ci_wait can never exit 0 when an advisory job in a required run was cancelled before it got a runner (The rerun scan reads each required job's own log, and waits inside its deadline while the run is unfinished.)

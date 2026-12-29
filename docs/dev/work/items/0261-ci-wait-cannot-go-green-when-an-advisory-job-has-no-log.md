@@ -3,9 +3,9 @@ schema = 1
 id = 261
 kind = "item"
 title = "ci_wait can never exit 0 when an advisory job in a required run was cancelled before it got a runner"
-status = "open"
+status = "closed"
 decision_owner = "agent"
-branches = ["chore/run-d1-correctness"]
+branches = ["chore/run-d1-correctness", "chore/run-f1-followups"]
 refs = [
   "scripts/ci_wait.py",
   ".github/workflows/ci.yml",
@@ -14,6 +14,10 @@ refs = [
   "docs/dev/work/items/0224-stacked-prs-get-no-ci-until-reopened.md",
 ]
 summary = "A cancelled advisory job with no log makes the run's log unreadable, so ci_wait exits 2 on a green PR."
+resolution = "The rerun scan reads each required job's own log, and waits inside its deadline while the run is unfinished."
+verified_by = [
+  "tests/test_ci_wait.py",
+]
 ```
 
 Filed on 2026-12-28 on `chore/run-d1-correctness`, at the close-out of run `d1-correctness`, on the owner's pick
@@ -70,3 +74,11 @@ instead of spending its 3 tries.
 
 The owner's pick for a repeat on the next CI run: "Re-run that job once, then stop (Recommended)". What happened on
 that later CI run is in the comments of PR #310, because a commit recording it would start CI again.
+
+### 2026-12-28 -- closed on `chore/run-f1-followups` (run `f1-followups`, unit `ciwait261`)
+
+Both halves are built. The scan reads the log of each required check's own job, so an advisory job with no log is never
+asked for. A required check with no job id, or whose job has no log, still ends in exit 2 and is named. While `gh` says the
+run is still in progress, the scan says so and tries again inside the deadline, then exits 8. The first inferred line above
+is confirmed: `gh` 2.96.0 refuses the whole read. It also refuses a finished job's log until the whole run has finished,
+which is why the wait is needed. Evidence: `docs/dev/diagnosis/run-f1-followups/ciwait261.md`.

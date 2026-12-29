@@ -48,8 +48,9 @@ Design commitments, each traceable to one of the above:
   (8). Treating it as an error is precisely the PR #99 defect.
 * **Never `jq`.** No system `jq` exists here, and even ``gh --jq`` is avoided: parsing is
   ``--json`` plus Python's `json`, so every decision is testable without a subprocess.
-* **An unverifiable rerun scan never reads as clean.** A log fetch that fails exits 2
-  rather than reporting green.
+* **An unverifiable rerun scan never reads as clean.** The scan reads each required
+  check's own job log, so an advisory job with no log cannot block it (item 261). A required
+  check with no job id, or whose log cannot be fetched, exits 2 rather than reporting green.
 * **A passing fault is not a verdict** (item 79). Every `gh` read that fails or comes back
   empty is tried ``_GH_READ_ATTEMPTS`` times, ``_GH_RETRY_PAUSE_S`` apart, before it counts:
   a TLS error on one poll had ended a wait with exit 2 while the checks were fine. A fault
@@ -74,7 +75,8 @@ Exit codes:
   4  not green: the PR's base branch is not ``CI_BASE`` (``main``). CI runs only on
      pull requests to ``main`` (``.github/workflows/ci.yml``), so no required check
      will report on it (item 224). Said in one line naming the base; nothing is watched
-  8  still pending when the deadline expired
+  8  still pending when the deadline expired: a required check, or a job outside the
+     required set in the same run (``gh`` serves no log until the whole run finishes)
 ===  ============================================================================
 
 Every exit but 0 is not green, and the last line is always ``ci-wait: <VERDICT> (exit N)``
@@ -84,7 +86,7 @@ The pre-drain arm (item 30, `docs/dev/diagnosis/keyboard-reorder-instrument.md`)
 2026-10-15 a stalled `networkidle` pre-drain costs 5 s and no longer fails an attempt, so
 the rerun alarm cannot see it. The ux tier prints `[ux] networkidle pre-drain: N stall(s)
 in M reach(es)` with one line per stalled test; a stall outside `DELIBERATE_STALL_TESTS`,
-or a count its detail lines do not account for, exits 3. **Not covered:** a run log with
+or a count its detail lines do not account for, exits 3. **Not covered:** a job log with
 no report at all is said in the output and is not an alarm.
 
 Exit 3 applies C-7 rule 3 at the wrapper boundary without disturbing CI's deliberately
@@ -145,9 +147,13 @@ _GH_RETRY_PAUSE_S = 5.0
 # `gh pr checks --json link` yields either
 #   .../actions/runs/<run_id>/job/<job_id>   (a workflow job)
 #   .../runs/<check_run_id>                  (a bare check run, e.g. CodeQL's roll-up)
-# so the job pattern must be anchored on `/job/` and the run pattern on `/actions/runs/`.
+# so the job pattern must be anchored on `/job/`.
 _JOB_LINK_RE = re.compile(r"/job/(\d+)")
-_RUN_LINK_RE = re.compile(r"/actions/runs/(\d+)")
+
+# What `gh run view --log` says while any job of the run is unfinished, `--job` or not
+# (gh 2.96.0, `pkg/cmd/run/view/view.go`, `runView`). Reworded by a later `gh`, it stops
+# matching and the scan ends in exit 2 after its tries, as it did before item 261.
+_UNFINISHED_RE = re.compile(r"(?:run|job) \d+ is still in progress")
 
 # Emitted by `tests/ux/conftest.py::pytest_terminal_summary`. Deliberately matched with
 # `search`, not `match`: `gh run view --log` prefixes every line with
@@ -234,16 +240,17 @@ _NO_PREDRAIN = PredrainScan(lines=0, declared_stalls=0, reaches=0, waited_s=0.0,
 
 
 @dataclass(frozen=True)
-class RunScan:
-    """Result of scanning one workflow run's log for the ux rerun-rate alarm and the
-    pre-drain report."""
+class JobScan:
+    """Result of scanning one required job's log for the ux rerun-rate alarm and the
+    pre-drain report. `unfinished`: the deadline came before `gh` would serve the log."""
 
-    run_id: str
+    name: str
     ok: bool
-    error: str
-    declared: list[int]
-    tests: list[tuple[str, int]]
+    error: str = ""
+    declared: tuple[int, ...] = ()
+    tests: tuple[tuple[str, int], ...] = ()
     predrain: PredrainScan = _NO_PREDRAIN
+    unfinished: bool = False
 
 
 def parse_checks(payload: str) -> list[Check]:
@@ -274,28 +281,21 @@ def parse_job_id(link: str) -> str | None:
     return match.group(1) if match else None
 
 
-def parse_run_id(link: str) -> str | None:
-    """Extract the workflow run id from a check's link, or `None` if it carries none."""
-    match = _RUN_LINK_RE.search(link)
-    return match.group(1) if match else None
+def distinct_job_checks(checks: Sequence[Check]) -> list[Check]:
+    """`checks` with repeats of one job dropped, in first-seen order.
 
+    One log per **job**, not per run (item 261): `gh` refuses a whole run's log when any one
+    job in it has none, and an advisory job cancelled before it got a runner never has one.
+    The cost is one `gh` call per required job instead of one per run: 9 against 3 on PR #310,
+    at 1.5 to 2.1 s each (measured 2026-12-28). They run one at a time because `gh` keeps the
+    run's log in an on-disk cache that every job of the run shares.
 
-def distinct_run_ids(checks: Sequence[Check]) -> list[str]:
-    """Run ids across `checks`, de-duplicated, in first-seen order.
-
-    De-duplicating by **run** rather than by job is the whole efficiency story. Measured
-    on this repo (2026-08-05): a whole-run log (4 jobs, 2.88 MB) took 4.7 s; a single-job
-    log (133 KB) took 4.4 s — so `gh` log fetches are latency-bound per request, not
-    payload-bound. The six required checks span three runs (one CI run holding four jobs,
-    plus two CodeQL runs), so scanning per-run costs three round-trips where a per-job
-    scan would cost six, for the same coverage.
+    A check whose link carries no job id is kept, so the scan refuses it by name.
     """
-    seen: dict[str, None] = {}
+    seen: dict[str, Check] = {}
     for check in checks:
-        run_id = parse_run_id(check.link)
-        if run_id is not None:
-            seen.setdefault(run_id, None)
-    return list(seen)
+        seen.setdefault(parse_job_id(check.link) or f"no job id: {check.name}", check)
+    return list(seen.values())
 
 
 def scan_reruns(log_text: str) -> tuple[list[int], list[tuple[str, int]]]:
@@ -509,34 +509,57 @@ def _protected_contexts(base: str) -> frozenset[str]:
     return parse_protected_contexts(result.stdout)
 
 
-def _scan_run(run_id: str) -> RunScan:
-    """Fetch one run's full log and scan it for the rerun alarm.
+def _run_unfinished(result: subprocess.CompletedProcess[str]) -> bool:
+    return result.returncode != 0 and _UNFINISHED_RE.search(result.stderr) is not None
 
-    `--log` (not `--log-failed`): on a green run there are no failed steps, so
+
+def _scan_job(check: Check, *, deadline: float, pause: float) -> JobScan:
+    """Fetch one required check's own job log and scan it for the rerun alarm.
+
+    `--log` (not `--log-failed`): on a green job there are no failed steps, so
     `--log-failed` returns nothing and the scan would pass vacuously — the inert-instrument
     trap that item 44's own probe hit before its control arm caught it.
+
+    `gh` serves no job's log until the whole run has finished, so an advisory job still
+    queued or running holds this one back. That is a wait, not a failed read (item 261): it
+    is said, and tried again every `pause` seconds inside `deadline`.
     """
-    result = _gh_read(["run", "view", run_id, "--log"], _ok_and_nonempty)
-    if result.returncode != 0 or not result.stdout:
-        return RunScan(
-            run_id=run_id,
+    job_id = parse_job_id(check.link)
+    if job_id is None:
+        return JobScan(name=check.name, ok=False, error="its link carries no job id")
+    while True:
+        result = _gh_read(
+            ["run", "view", "--job", job_id, "--log"],
+            lambda r: _ok_and_nonempty(r) or _run_unfinished(r),
+        )
+        if not _run_unfinished(result):
+            break
+        reason = result.stderr.strip()
+        if _monotonic() + pause >= deadline:
+            return JobScan(name=check.name, ok=False, error=reason, unfinished=True)
+        print(
+            f"ci-wait: every required check is green, but {reason} - a job outside the "
+            f"required set has not finished; trying again in {pause:g} s",
+            flush=True,
+        )
+        _sleep(pause)
+    if not _ok_and_nonempty(result):
+        return JobScan(
+            name=check.name,
             ok=False,
             error=result.stderr.strip() or f"exit {result.returncode}, empty log",
-            declared=[],
-            tests=[],
         )
     declared, tests = scan_reruns(result.stdout)
-    return RunScan(
-        run_id=run_id,
+    return JobScan(
+        name=check.name,
         ok=True,
-        error="",
-        declared=declared,
-        tests=tests,
+        declared=tuple(declared),
+        tests=tuple(tests),
         predrain=scan_predrain(result.stdout),
     )
 
 
-def _predrain_alarm(scans: Sequence[RunScan]) -> bool:
+def _predrain_alarm(scans: Sequence[JobScan]) -> bool:
     """Print what the pre-drain reports say; True when a stall needs a look (item 30).
 
     An unintended stall is the flake the 5 s bound hides from the rerun alarm, so it gets
@@ -548,7 +571,7 @@ def _predrain_alarm(scans: Sequence[RunScan]) -> bool:
     """
     reports = [scan.predrain for scan in scans if scan.predrain.lines]
     if not reports:
-        print("ci-wait: no pre-drain report in any required run log - stalls NOT measured")
+        print("ci-wait: no pre-drain report in any required job log - stalls NOT measured")
         return False
     stalls = [stall for report in reports for stall in report.stalls]
     unintended = [stall for report in reports for stall in report.unintended]
@@ -713,14 +736,23 @@ def _run(args: argparse.Namespace) -> int:
         )
         return EXIT_GREEN
 
-    run_ids = distinct_run_ids(required)
-    print(f"\nci-wait: scanning {len(run_ids)} run log(s) for absorbed reruns")
-    scans = [_scan_run(run_id) for run_id in run_ids]
+    jobs = distinct_job_checks(required)
+    print(f"\nci-wait: scanning {len(jobs)} required job log(s) for absorbed reruns", flush=True)
+    scans: list[JobScan] = []
+    for check in jobs:
+        scan = _scan_job(check, deadline=deadline, pause=pause)
+        if scan.unfinished:
+            print(
+                f"ci-wait: deadline of {args.timeout_minutes:g} min reached before the logs "
+                f"could be read: {scan.error} - absorbed reruns NOT ruled out"
+            )
+            return EXIT_PENDING
+        scans.append(scan)
 
     broken = [s for s in scans if not s.ok]
     if broken:
         for scan in broken:
-            print(f"ci-wait: could not fetch log for run {scan.run_id}: {scan.error}")
+            print(f"ci-wait: could not read the log of {scan.name}: {scan.error}")
         print("ci-wait: rerun scan incomplete - refusing to report a clean green")
         return EXIT_ERROR
 
@@ -728,7 +760,7 @@ def _run(args: argparse.Namespace) -> int:
     tests = sorted({t for scan in scans for t in scan.tests})
     declared_total = sum(sum(scan.declared) for scan in scans)
     if not tests and declared_total == 0:
-        print("ci-wait: no absorbed reruns found in any required run log")
+        print("ci-wait: no absorbed reruns found in any required job log")
         return EXIT_GREEN_WITH_RERUNS if stalled else EXIT_GREEN
 
     print(f"ci-wait: RERUN ALARM - {len(tests)} test(s) needed a retry")
