@@ -384,6 +384,8 @@ class Pipeline:
     # Item 131 — the "Show retired" checkbox and the marker on a retired row.
     SHOW_RETIRED = "#pipelineShowRetired"
     ROW_RETIRED = ".pipeline-row-retired"
+    # Item 72 — "N to review", on a row whose application has pending proposals.
+    ROW_PENDING = ".pipeline-row-pending"
 
 
 class Memory:

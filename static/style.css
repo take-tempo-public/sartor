@@ -2145,6 +2145,22 @@ textarea:focus-visible {
   color: var(--fg-1);
 }
 
+/* Item 72: "N to review", in the brand attention treatment the removed
+   Applications-list badge had. */
+.pipeline-row-pending {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 2px 9px;
+  border: 1px solid var(--brand-edge);
+  border-radius: var(--radius-pill);
+  background: linear-gradient(180deg,
+    rgba(232,167,84,0.22) 0%,
+    rgba(232,167,84,0.12) 100%);
+  color: var(--brand);
+  font-size: 11px;
+  font-weight: 500;
+}
+
 .pipeline-row-date {
   font-size: 11px;
   color: var(--fg-2);

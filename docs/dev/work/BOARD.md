@@ -2,7 +2,7 @@
 
 Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-edited. Regenerate with `python -m scripts.work_items board --write`.
 
-**Open 10 / 10 ceiling** | Blocked 24 | Deferred 11 | Watching 33 | Epics 7 | Closed 183
+**Open 10 / 10 ceiling** | Blocked 24 | Deferred 11 | Watching 32 | Epics 7 | Closed 184
 
 ## Open
 
@@ -54,7 +54,6 @@ Generated from `docs/dev/work/items/` by `scripts/work_items.py` -- never hand-e
 - **61** -- Migration "upgrade adds column X" tests never execute op.add_column — revision 0001 is create_all against the live models (`agent`) -- Stopping the chain at N-1 yields today's full schema, so the guard skips and the ADD path goes unexercised.
 - **64** -- Open question: is the `_composeApplicationId == null` strand actually reachable, or is the A2 guard defending an impossible state? (`agent`) -- A2 guarded a confirmed mechanism whose reachability was never established — the question, not a bug claim.
 - **71** -- Gather data toward a future design pass: managed/orchestrated epic execution with robust guardrails (`user`) -- Pointer + aggregated data for a future orchestrated-epic-execution design pass -- not a proposal.
-- **72** -- Pipeline rows have no pending-proposals indicator -- the removed panel's pill has no equivalent (`user`) -- At-a-glance pending-review discoverability regressed -- count is still reachable in the detail modal, not on the row.
 - **76** -- BOARD_DEFERRAL.md's declared field has no expiry bound -- an unbounded exemption, and the gap itself was undisclosed (`user`) -- declared is checked for presence only, never as a date -- the staleness exemption never expires on its own.
 - **78** -- Unattributed billed alice/draft_summary row in llm_calls.jsonl, 2026-07-28 -- source unresolved, leading hypothesis unverified (`user`) -- One alice/draft_summary billed row predates the fixed test and doesn't match its token shape -- source unresolved.
 - **80** -- Merging to main while a long-running PR is open goes stale under strict branch protection -- sequencing guidance, not a defect (`agent`) -- Dependabot merges staled Epic A's open PR under strict:true, costing an update-branch cycle plus ~6 min CI.
@@ -146,7 +145,7 @@ Build the eval redesign (design doc section 9): steps 1-10 are items 181-190, st
 - **197** -- The fabricated-specifics check skips non-bullet lines and false-flags a true derived tenure in a bullet (`agent`) -- compute_fabricated_specifics reads bullets only, and flags a true years figure derived from dates.
 - **209** -- The banned-phrase search marks down a letter for honestly naming a skill the candidate lacks (`user`) -- Résumé-only search, rubric and ux-design degree field built (run b-evalprep); 4 cells stale for run C. [blocked on: run C: the four ux-design cells rebuilt from the changed facts, then the paid re-judge]
 
-## Closed (183)
+## Closed (184)
 
 - 1 -- Quality gate unrunnable by an agent in one shot (2026-07-28, chore/work-item-tracking: root cause found (real ~30min runtime, no mystery kill); -n auto lands for the non-UX tier in scripts/gate.py, cutting it substantially; UX-tier flakiness confirmed as this project's pre-existing, CI-accepted (--reruns 2) characteristic, not a new problem, and deliberately left un-parallelized.)
 - 2 -- Wordmark sweep owed on docs/wiki/ and docs/dev/reviews/ (Closed on the owner's pick a1-b-fixed: the wordmark lint excludes docs/wiki/ and docs/dev/reviews/ as this item required. The sweep itself stays opportunistic.)
@@ -199,6 +198,7 @@ Build the eval redesign (design doc section 9): steps 1-10 are items 181-190, st
 - 68 -- The Step-5 lock reason names Compose only — wrong for an empty analyze-time `career_corpus`, where recovery is outside the rail (The answers the wizard reads carry composition_lock_reason; an analysis with no active role now sends the user to the Career corpus tab and a new analysis, not to Compose.)
 - 69 -- `_active_intros_by_experience` feeds a foreign PENDING intro into the draft prompt as "existing intros" -- same is_active-only filter the A3 pending-leak fix closed elsewhere (The draft prompt's existing intros are active, reviewed rows only, the same rule as the grounding source union.)
 - 70 -- `tests/test_ux_stub_coverage.py`'s AST walker only matches `from web_infra import _get_client` -- a module-attribute form would evade it in either direction (minor, not exploitable today) (Accepted as a limit: the walker's blind spot (import web_infra + attribute access) is stated in its docstring (tests/test_ux_stub_coverage.py:67-69); no blueprint uses that form (grep, 2026-12-20).)
+- 72 -- Pipeline rows have no pending-proposals indicator -- the removed panel's pill has no equivalent (Restored on the owner's pick: a Pipeline row shows 'N to review' when proposals wait; the roster route counts them in one grouped query.)
 - 73 -- PriorAppsPage.open_detail() coverage-mode shift -- four test files went from UI-click to direct-JS-invocation with zero diff (Accepted as a limit: open_detail() opens the detail modal by JS, not a click. Stated in its docstring (ui_pages/prior_apps.py) with the two tests that do click in; two stale docstrings that still described a click were corrected.)
 - 74 -- refreshPipeline() refetches the entire cross-candidate roster on 7 trigger sites -- wider payload, no N+1, revisit if roster grows (The owner accepted the roster-wide reload. A browser test pins one roster request for each of the seven triggers.)
 - 75 -- Retired roles reach the A3 draft_experience_summaries prompt -- frozen snapshot never intersected against live is_active (Both consumers of _build_experience_summary_targets (the A3 route and evals/corpus_drafting_probe.py) now pass a live active_exp_ids set (same query shape as the gap-fill lane's cand_exp_ids); the helper skips frozen-snapshot roles not in it, and the 'mirrors exactly' docstring was fixed in the same change, never alone. Diagnosis: docs/dev/diagnosis/retired-roles-a3-prompt.md.)

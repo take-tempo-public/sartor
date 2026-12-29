@@ -216,7 +216,7 @@ async function loadUsers() {
 // value and fires the SAME onUserSelect() every other selection path uses,
 // so currentUser semantics are unchanged. Backed by the aggregate
 // /api/candidates/roster endpoint (also powers the Pipeline tab below), which
-// stays two DB queries regardless of candidate/application count
+// stays three DB queries regardless of candidate/application count
 // (blueprints/users.py:candidate_roster).
 let _candidateRoster = [];
 
@@ -396,6 +396,14 @@ function _renderPipelineRow(a) {
   }
   if (a.company) {
     row.appendChild(_el('div', { className: 'pipeline-row-company', textContent: a.company }));
+  }
+  // Item 72: the badge the removed Applications panel had. Absent when nothing waits.
+  if (a.pending_proposals > 0) {
+    row.appendChild(_el('span', {
+      className: 'pipeline-row-pending',
+      textContent: `${a.pending_proposals} to review`,
+      title: 'AI-proposed bullets or titles from this application, waiting for your review in Career corpus',
+    }));
   }
   row.appendChild(_el('div', { className: 'pipeline-row-date', textContent: _formatRelativeDate(a.updated_at) }));
 

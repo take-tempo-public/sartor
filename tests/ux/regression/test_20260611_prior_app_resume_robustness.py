@@ -105,11 +105,10 @@ def test_card_company_editable_and_persists(
     A4 (feat/prior-apps-pipeline): this used to also assert the relabeled
     proposal pill (`PriorApps.PENDING_PILL`, "N to review") and the edit
     echoing onto a card (`PriorApps.card_company()`) — both lived on the
-    now-removed Applications panel's card and have no DOM home anymore
-    (Pipeline rows carry neither a pending-proposals pill nor a company echo
-    outside the modal — see docs/dev/blast-radius/prior-apps-pipeline.md's
-    Deferred #3). The underlying `pending_proposals` VALUE stays covered at
-    the route level (`tests/test_application_routes.py::test_pending_proposals_per_run`).
+    now-removed Applications panel's card. The pill is back on the Pipeline row
+    since item 72, with its own test (test_20261229_pipeline_row_pending_count.py).
+    The per-run `pending_proposals` value stays covered at the route level
+    (`tests/test_application_routes.py::test_pending_proposals_per_run`).
     """
     _company_round_trip(page, live_server, ux_app)
 

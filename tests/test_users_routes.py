@@ -222,6 +222,48 @@ def _set_application_column(application_id, **cols):
         s.close()
 
 
+def _seed_roster_proposals(application_id, run_decisions):
+    """Give an application one run per entry, each with a proposal per listed decision."""
+    from db.models import Application, ApplicationRun, Bullet, Experience, ProposalReview
+    from db.session import get_session
+
+    s = get_session()
+    try:
+        app_row = s.query(Application).filter_by(id=application_id).one()
+        exp = Experience(
+            candidate_id=app_row.candidate_id, company="X", start_date="2020-01", display_order=0
+        )
+        s.add(exp)
+        s.flush()
+        bullet = Bullet(
+            experience_id=exp.id, text="bullet", display_order=0, source="manual", has_outcome=0
+        )
+        s.add(bullet)
+        s.flush()
+        for iteration, decisions in enumerate(run_decisions):
+            run = ApplicationRun(
+                application_id=application_id,
+                iteration=iteration,
+                run_id=f"run-{application_id}-{iteration}",
+                prompt_version="2026-05-12.1",
+                corpus_snapshot_json="{}",
+            )
+            s.add(run)
+            s.flush()
+            for decision in decisions:
+                s.add(
+                    ProposalReview(
+                        application_run_id=run.id,
+                        bullet_id=bullet.id,
+                        original_text="proposed text",
+                        decision=decision,
+                    )
+                )
+        s.commit()
+    finally:
+        s.close()
+
+
 _ALL_STATUS_COUNTS_ZERO = {
     "draft": 0,
     "interview": 0,
@@ -328,6 +370,31 @@ class TestCandidateRoster:
         assert c["status_counts"] == {**_ALL_STATUS_COUNTS_ZERO, "draft": 1}
         assert c["latest_application"]["id"] == live
 
+    def test_applications_carry_their_pending_proposal_count(self, roster_app):
+        """Item 72: a Pipeline row says how many proposals wait for review. Every run of
+        the application counts, a decided proposal does not, and no row borrows another's."""
+        _write_roster_config(roster_app.configs_dir, "alice")
+        _write_roster_config(roster_app.configs_dir, "bob")
+        alice = _seed_roster_candidate("alice")
+        two = _seed_roster_application(alice, title="Two", jd_text="jd-two")
+        none = _seed_roster_application(alice, title="None", jd_text="jd-none")
+        decided = _seed_roster_application(alice, title="Decided", jd_text="jd-decided")
+        gone = _seed_roster_application(alice, title="Gone", jd_text="jd-gone")
+        bobs = _seed_roster_application(_seed_roster_candidate("bob"), title="Bob's")
+        _seed_roster_proposals(two, [["pending", "reject"], ["pending"]])
+        _seed_roster_proposals(decided, [["accept_original", "accept_edit", "reject"]])
+        _seed_roster_proposals(gone, [["pending"]])
+        _seed_roster_proposals(bobs, [["pending", "pending", "pending"]])
+        _set_application_column(gone, is_active=0)
+
+        client = roster_app.app.test_client()
+        live = client.get("/api/candidates/roster").get_json()["applications"]
+        expected = {two: 2, none: 0, decided: 0, bobs: 3}
+        assert {a["id"]: a.get("pending_proposals") for a in live} == expected
+
+        every = client.get("/api/candidates/roster?include_retired=1").get_json()["applications"]
+        assert {a["id"]: a.get("pending_proposals") for a in every} == {**expected, gone: 1}
+
     def test_include_retired_costs_no_extra_query(self, roster_app):
         from sqlalchemy import event
 
@@ -355,8 +422,8 @@ class TestCandidateRoster:
 
     def test_avoids_n_plus_1_query_growth(self, roster_app):
         """N+1 regression guard: the SQL query count must be CONSTANT in the
-        number of candidates/applications (one Candidate IN-query + one
-        Application IN-query), not linear — mirrors
+        number of candidates/applications (one Candidate IN-query, one
+        Application IN-query, one grouped pending count), not linear — mirrors
         test_application_routes.py::TestListApplications::test_avoids_n_plus_1_query_growth.
         """
         from sqlalchemy import event
@@ -383,7 +450,8 @@ class TestCandidateRoster:
                 username = f"cand{i}"
                 _write_roster_config(roster_app.configs_dir, username)
                 cid = _seed_roster_candidate(username)
-                _seed_roster_application(cid, title=f"Role {i}", jd_text=f"jd-{i}")
+                aid = _seed_roster_application(cid, title=f"Role {i}", jd_text=f"jd-{i}")
+                _seed_roster_proposals(aid, [["pending"], ["pending"]])
 
         _seed_candidates(2, 0)
         body_small, q_small = _count_request()
@@ -395,4 +463,5 @@ class TestCandidateRoster:
         assert len(body_big["applications"]) == 6
         # The fix: query count does NOT grow with the candidate/application count.
         assert q_small == q_big, (q_small, q_big)
-        assert q_big <= 6  # absolute ceiling (two IN-queries + engine overhead)
+        assert q_big <= 6  # absolute ceiling (three queries + engine overhead)
+        assert {a["pending_proposals"] for a in body_big["applications"]} == {2}

@@ -146,8 +146,9 @@ nothing in it is shared with other users.
 
 Every application you've started is on the **Pipeline** tab, grouped into five columns by
 status: **Draft**, **No response yet**, **Got interview**, **Rejected**, and **Withdrawn**.
-Each card shows the person, the job title, the company, and when it last changed. Click
-**Refresh** to update it.
+Each card shows the person, the job title, the company, and when it last changed. A card marked
+**2 to review** has that many AI-suggested bullets or titles still waiting for you to accept or
+retire in **Career corpus**. Click **Refresh** to update the board.
 
 If you tailor résumés for several people, Pipeline shows everyone's applications together;
 see [Coaching several people](coaching.md).

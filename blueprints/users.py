@@ -23,7 +23,7 @@ applications) that the frontend uses BOTH for the searchable candidate-roster
 picker (F-08 — replaces the flat username `<select>` as the discoverable front
 door, which still exists underneath and still drives `currentUser`) and the
 cross-candidate pipeline board (F-17 — every candidate's applications grouped
-by status). See its docstring for the two-query design that keeps it constant
+by status). See its docstring for the three-query design that keeps it constant
 regardless of candidate/application count (mirrors
 `applications.list_applications`'s selectinload + grouped-count discipline).
 
@@ -708,18 +708,21 @@ def candidate_roster() -> ResponseReturnValue:
       - the roster picker (F-08) reads `candidates[]` — name, latest
         title/company, and a status-count summary per candidate;
       - the pipeline board (F-17) reads `applications[]` — the flat,
-        candidate-tagged list, groupable by status client-side.
+        candidate-tagged list, groupable by status client-side. Each row's
+        `pending_proposals` (item 72) is how many AI proposals, over all of
+        that application's runs, still wait for review.
 
     Query-count discipline (mirrors `applications.list_applications`'s
     selectinload + grouped-count pattern; guarded by
     `tests/test_users_routes.py::test_roster_avoids_n_plus_1_query_growth`):
-    exactly TWO queries total, regardless of how many candidates or
+    exactly THREE queries total, regardless of how many candidates or
     applications exist — one `Candidate` fetch by `username IN (...)`, one
-    `Application` fetch by `candidate_id IN (...)`. Everything else (latest-
-    per-candidate, status tallies) is derived in Python from those two result
-    sets. Config reads (for the display name) are bounded, sequential file I/O
-    over the same username list `list_users` already globs — not a SQL query,
-    so they don't count against the guard.
+    `Application` fetch by `candidate_id IN (...)`, one pending-proposal count
+    grouped by application. Everything else (latest-per-candidate, status
+    tallies) is derived in Python from those result sets. Config reads (for the
+    display name) are bounded, sequential file I/O over the same username list
+    `list_users` already globs — not a SQL query, so they don't count against
+    the guard.
 
     Every saved config is a candidate here, even ones with no corpus DB row
     yet (`has_corpus=False`, zero applications) — a recruiter should see a
@@ -728,10 +731,12 @@ def candidate_roster() -> ResponseReturnValue:
 
     `?include_retired=1` (item 131, Pipeline's "Show retired") adds retired
     applications to `applications[]`; every row carries `is_active`. The
-    `candidates[]` summary stays live-only. Default off, same two queries.
+    `candidates[]` summary stays live-only. Default off, same three queries.
     """
+    from sqlalchemy import ColumnElement, func
+
     from blueprints.applications import _VALID_APP_STATUSES
-    from db.models import Application, Candidate
+    from db.models import Application, ApplicationRun, Candidate, ProposalReview
     from db.session import get_session, init_db
 
     include_retired = request.args.get("include_retired") in ("1", "true", "yes")
@@ -748,15 +753,31 @@ def candidate_roster() -> ResponseReturnValue:
         candidate_ids = [c.id for c in candidate_rows]
 
         app_rows: list[Application] = []
+        pending_by_app: dict[int, int] = {}
         if candidate_ids:
             # Item 131: Pipeline's "Show retired" asks for retired applications too.
             # Same single query either way; the filter is the only difference.
-            app_query = session.query(Application).filter(
-                Application.candidate_id.in_(candidate_ids)
-            )
+            wanted: list[ColumnElement[bool]] = [Application.candidate_id.in_(candidate_ids)]
             if not include_retired:
-                app_query = app_query.filter(Application.is_active == 1)
-            app_rows = app_query.order_by(Application.updated_at.desc()).all()
+                wanted.append(Application.is_active == 1)
+            app_rows = (
+                session.query(Application)
+                .filter(*wanted)
+                .order_by(Application.updated_at.desc())
+                .all()
+            )
+            # Item 72: one grouped count for the whole roster, never one per row.
+            # An application with nothing pending has no group, so it reads as 0.
+            pending_by_app = {
+                application_id: count
+                for application_id, count in session.query(
+                    ApplicationRun.application_id, func.count(ProposalReview.id)
+                )
+                .join(ProposalReview, ProposalReview.application_run_id == ApplicationRun.id)
+                .join(Application, Application.id == ApplicationRun.application_id)
+                .filter(*wanted, ProposalReview.decision == "pending")
+                .group_by(ApplicationRun.application_id)
+            }
     finally:
         session.close()
 
@@ -814,6 +835,7 @@ def candidate_roster() -> ResponseReturnValue:
                     "updated_at": a.updated_at,
                     "jd_url": a.jd_url,
                     "is_active": bool(a.is_active),
+                    "pending_proposals": pending_by_app.get(a.id, 0),
                     "candidate_username": username,
                     "candidate_name": display_name,
                 }
