@@ -21,6 +21,8 @@ from pathlib import Path
 
 import pytest
 
+from tests._controls import control
+
 
 @pytest.fixture
 def preview_app(tmp_path, monkeypatch, _migrated_template_db):
@@ -1152,6 +1154,7 @@ def test_cover_letter_uses_the_uploaded_font_before_any_resume_render(preview_ap
             "template_id": template_id,
         },
     )
-    if r.status_code != 200:
-        pytest.fail(f"the route itself failed: {r.status_code}")  # not the expected failure
-    assert "Georgia" in r.get_json()["html"]
+    control(r.status_code == 200, f"the route itself failed: {r.status_code}")
+    html = r.get_json()["html"]
+    control("Dear Hiring Manager," in html, "the letter must be rendered")
+    assert "Georgia" in html

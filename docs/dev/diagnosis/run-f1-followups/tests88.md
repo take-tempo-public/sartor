@@ -59,6 +59,9 @@ routes and PDF, stale:   AssertionError: rendered with the stale companion
 
 - `verify-binary-on-path` once: `free` is not on this machine. Not used again.
 - `block-long-bash-command` once, on a long edit script. The Edit tool was used, as its message says.
+- **The first fast gate failed**, on `2e5ec8ef`: 1 failed, 6457 passed. `tests/test_xfail_controls_gate.py` refused the
+  new expected failure because it did not check its setup with `control` from `tests._controls`. It does now, and the
+  gate was run again.
 - The item-87 witness paused the first Edit once; the same call was run again.
 
 ## Not seen
