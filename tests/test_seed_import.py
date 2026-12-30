@@ -220,6 +220,34 @@ class TestRoundTrip:
         seed2_no_ts = {k: v for k, v in seed2.items() if k != "exported_at"}
         assert seed2_no_ts == seed_no_ts
 
+    def test_a_skills_review_state_survives(self, db_session) -> None:
+        """Item 259 point 4: a pending and a retired skill come back as they were, so
+        neither reaches the context a seed builds. An accepted skill's entry carries
+        neither key, so seeds written before this are unchanged."""
+        from db.build_context import build_context_set_from_db
+        from db.models import Candidate, Skill
+
+        _seed_candidate(db_session)
+        cid = db_session.query(Candidate).one().id
+        db_session.add_all(
+            [
+                Skill(candidate_id=cid, name="Pending", is_pending_review=1),
+                Skill(candidate_id=cid, name="Retired", is_active=0),
+            ]
+        )
+        db_session.commit()
+        seed = export_seed(db_session, candidate_username="alex")
+
+        with seeded_session(seed) as (fresh, username):
+            state = {s.name: (s.is_active, s.is_pending_review) for s in fresh.query(Skill)}
+            ctx, _app, _run = build_context_set_from_db(
+                fresh, candidate_username=username, jd_text=SAMPLE_JD, run_id="r1"
+            )
+        assert state == {"Python": (1, 0), "Pending": (1, 1), "Retired": (0, 0)}
+        assert ctx["candidate"]["skills"] == ["Python"]
+        accepted = next(s for s in seed["skills"] if s["name"] == "Python")
+        assert set(accepted) == {"id", "name", "category", "proficiency", "years"}
+
     def test_primary_keys_preserved(self, db_session) -> None:
         _seed_candidate(db_session)
         seed = export_seed(db_session, candidate_username="alex")

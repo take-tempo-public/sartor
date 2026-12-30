@@ -144,14 +144,23 @@ runtime CDN; lazy-init on open):
   ([`_groundedness_trend`](../../../dashboard/routes.py) via
   [`_dedup_by_run`](../../../dashboard/routes.py)) plus the latest run's
   `fabricated_specifics` drill-down
-  ([`_latest_groundedness_detail`](../../../dashboard/routes.py)). The drill-down also
+  ([`_latest_groundedness_detail`](../../../dashboard/routes.py)). The score is one run of
+  one fixture: the score tile and its panel name the fixture, the run and its time in UTC
+  ([`dashboard/templates/dashboard.html`](../../../dashboard/templates/dashboard.html)). The drill-down also
   lists the flagged lines outside the bullets (summary, role intros, cover letter) in
   a separate fold-out labelled as not in the score.
 - **Tuning** — runs an A/B pair (baseline vs. candidate override) from the browser via
   `POST /api/tune/run` ([`blueprints/diagnostics.py:tune_run_stream`](../../../blueprints/diagnostics.py)),
   writing eval results via SSE; the prompt picker in [`dashboard/templates/dashboard.html`](../../../dashboard/templates/dashboard.html)
   is populated by [`dashboard/routes.py:_tune_prompt_choices`](../../../dashboard/routes.py),
-  which reads `analyzer._BASE_SYSTEM_PROMPTS`.
+  which reads `analyzer._BASE_SYSTEM_PROMPTS`. Once the box holds text, picking another
+  constant loads that constant's text, and asks first when the text was edited; answering no puts
+  the constant back. An empty box stays empty until **Load current text**. The text and its constant survive a page reload, in the browser tab's
+  `sessionStorage` ([`dashboard.html:restoreDraft`](../../../dashboard/templates/dashboard.html)).
+
+The open tab is kept in the address (`/_dashboard/#quality`), so a reload comes back to it. An
+address that names no known tab opens Pipeline
+([`dashboard.html:activateTab`](../../../dashboard/templates/dashboard.html)).
 
 `prompt_version` is the trend axis throughout — score / groundedness charts drop
 records lacking one, so a regression is attributable to a specific prompt

@@ -3,16 +3,22 @@ schema = 1
 id = 88
 kind = "item"
 title = "Integration coverage for the four companion-resolution call sites (3 preview routes + PDF render)"
-status = "watching"
+status = "closed"
 decision_owner = "agent"
-branches = ["fix/b1-stale-template-companions"]
+branches = ["fix/b1-stale-template-companions", "chore/run-f1-followups"]
 refs = [
   "generator.py",
   "pdf_render.py",
   "docx_to_persona_html.py",
   "docs/dev/blast-radius/b1-stale-template-companions.md",
+  "docs/dev/diagnosis/run-f1-followups/tests88.md",
 ]
 summary = "The 3 preview routes + _render_pdf_from_json pass the refreshed companion; today only a manual grep verifies it."
+resolution = "All four call sites are tested with an absent and a stale companion, in the default pytest; each test fails when its site stops refreshing."
+verified_by = [
+  "tests/test_live_preview_route.py::TestEveryRenderUsesTheRefreshedCompanion::test_preview_routes",
+  "tests/test_live_preview_route.py::TestEveryRenderUsesTheRefreshedCompanion::test_pdf",
+]
 ```
 
 **Origin.** Raised by the `fix/b1-stale-template-companions` Sonnet refuter as
@@ -67,3 +73,13 @@ Quoted from `docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`, which qu
 - `a1-b-defer` (round 1, "The owner's picks, 2026-12-18"): "Pull some in (note which)". Note: "need to review these to know which". Each deferred item became its own card in round 2. This item is on the card's list ("Deferred until alpha feedback").
 - Its round 2 card (round 2, "Round 2 picks, 2026-12-18", "Deferred, one by one"): "Pull in before the alpha".
 - **Run:** D2 ("88's end-to-end template test"), per the revised run sequence ("The program as revised, 2026-12-18 (current)").
+
+### 2026-12-29 -- all four sites covered, and closed (run `f1-followups`, unit `tests88`)
+
+Ten cases: the three preview routes and both PDF entry points (markdown, and a ready JSON Resume), each with an absent
+and a stale companion. They read what was rendered, not which function was called. For the PDF, `pdf_render.render_pdf`
+is replaced by the HTML step before Chromium, so nothing is skipped in the gate; no new seam was added.
+
+**Found on the way, not fixed:** the cover letter does not use this step. An uploaded template with no companion gives
+the letter the default font until a resume preview has generated one. Pinned as a strict expected failure,
+`tests/test_live_preview_route.py::test_cover_letter_uses_the_uploaded_font_before_any_resume_render`, for the owner.

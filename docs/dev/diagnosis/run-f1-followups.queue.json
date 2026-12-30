@@ -1,0 +1,396 @@
+{
+  "schema": 1,
+  "run": "f1-followups",
+  "plan": "~/.claude/plans/assess-the-last-long-merry-bee-of-616b4e21-53dc-41db-852e-546c3e8a096a.md",
+  "created": "2026-12-29T04:06:34Z",
+  "units": [
+    {
+      "id": "ciwait261",
+      "branch": "chore/run-f1-followups",
+      "title": "Item 261: the rerun scan reads logs job by job",
+      "independent": true,
+      "after": [],
+      "status": "done",
+      "head": "109385b1ec1818a5ca0c663aec19b01db4bacd8f",
+      "note": "",
+      "events": [
+        {
+          "ts": "2026-12-29T06:07:00Z",
+          "status": "active",
+          "note": "started by run_loop",
+          "head": null
+        },
+        {
+          "ts": "2026-12-29T06:37:22Z",
+          "status": "done",
+          "note": "",
+          "head": "109385b1ec1818a5ca0c663aec19b01db4bacd8f"
+        }
+      ]
+    },
+    {
+      "id": "newrun258",
+      "branch": "chore/run-f1-followups",
+      "title": "Item 258 point 1: a pending refinement does not outlive its run",
+      "independent": true,
+      "after": [],
+      "status": "done",
+      "head": "6c41b66190007964d6dc5f1f6c5ba1bcb2bcd9f8",
+      "note": "",
+      "events": [
+        {
+          "ts": "2026-12-29T06:37:31Z",
+          "status": "active",
+          "note": "started by run_loop",
+          "head": null
+        },
+        {
+          "ts": "2026-12-29T07:20:56Z",
+          "status": "done",
+          "note": "",
+          "head": "6c41b66190007964d6dc5f1f6c5ba1bcb2bcd9f8"
+        }
+      ]
+    },
+    {
+      "id": "late258",
+      "branch": "chore/run-f1-followups",
+      "title": "Item 258 point 2: a generate that answers after the run changed is dropped",
+      "independent": false,
+      "after": [
+        "newrun258"
+      ],
+      "status": "done",
+      "head": "8fcf7c5cf3f217c7fc238baac3b4e3d5a9cdc210",
+      "note": "",
+      "events": [
+        {
+          "ts": "2026-12-29T07:21:08Z",
+          "status": "active",
+          "note": "started by run_loop",
+          "head": null
+        },
+        {
+          "ts": "2026-12-29T08:13:21Z",
+          "status": "done",
+          "note": "",
+          "head": "8fcf7c5cf3f217c7fc238baac3b4e3d5a9cdc210"
+        }
+      ]
+    },
+    {
+      "id": "intro259",
+      "branch": "chore/run-f1-followups",
+      "title": "Item 259 point 1: a pending role intro can be accepted",
+      "independent": true,
+      "after": [],
+      "status": "done",
+      "head": "7922bad11695a340fc284cffba212bfa01358725",
+      "note": "",
+      "events": [
+        {
+          "ts": "2026-12-29T08:13:32Z",
+          "status": "active",
+          "note": "started by run_loop",
+          "head": null
+        },
+        {
+          "ts": "2026-12-29T08:52:32Z",
+          "status": "done",
+          "note": "",
+          "head": "7922bad11695a340fc284cffba212bfa01358725"
+        }
+      ]
+    },
+    {
+      "id": "review259",
+      "branch": "chore/run-f1-followups",
+      "title": "Item 259 points 3 and 4; the role merge shown and proposed, not changed",
+      "independent": true,
+      "after": [],
+      "status": "done",
+      "head": "fe925c7f0b90e7f6b479dd8d52de539f15a5fe53",
+      "note": "",
+      "events": [
+        {
+          "ts": "2026-12-29T08:52:42Z",
+          "status": "active",
+          "note": "started by run_loop",
+          "head": null
+        },
+        {
+          "ts": "2026-12-29T09:22:53Z",
+          "status": "done",
+          "note": "",
+          "head": "fe925c7f0b90e7f6b479dd8d52de539f15a5fe53"
+        }
+      ]
+    },
+    {
+      "id": "drawer260",
+      "branch": "chore/run-f1-followups",
+      "title": "Item 260: Refine asks about unsaved edits; the Edit drawer gets Escape and a focus trap",
+      "independent": true,
+      "after": [],
+      "status": "done",
+      "head": "3a3442ef4379f03a0e34ec0faff4f44b49b26cfb",
+      "note": "",
+      "events": [
+        {
+          "ts": "2026-12-29T09:23:08Z",
+          "status": "active",
+          "note": "started by run_loop",
+          "head": null
+        },
+        {
+          "ts": "2026-12-29T10:29:47Z",
+          "status": "done",
+          "note": "",
+          "head": "3a3442ef4379f03a0e34ec0faff4f44b49b26cfb"
+        }
+      ]
+    },
+    {
+      "id": "tuning113",
+      "branch": "chore/run-f1-followups",
+      "title": "Console UX-23 and UX-28: the Tuning tab keeps its place and its text",
+      "independent": true,
+      "after": [],
+      "status": "done",
+      "head": "b944e79b9f4ea02dbca0c31c990da3e36d8d9455",
+      "note": "",
+      "events": [
+        {
+          "ts": "2026-12-29T10:30:02Z",
+          "status": "active",
+          "note": "started by run_loop",
+          "head": null
+        },
+        {
+          "ts": "2026-12-29T11:09:11Z",
+          "status": "done",
+          "note": "",
+          "head": "b944e79b9f4ea02dbca0c31c990da3e36d8d9455"
+        }
+      ]
+    },
+    {
+      "id": "ground113",
+      "branch": "chore/run-f1-followups",
+      "title": "Console UX-29; item 197's browser check; item 113's record",
+      "independent": true,
+      "after": [],
+      "status": "done",
+      "head": "0f7dc0924df97d5b55ea5b6d3c1319283b1cf271",
+      "note": "",
+      "events": [
+        {
+          "ts": "2026-12-29T11:09:23Z",
+          "status": "active",
+          "note": "started by run_loop",
+          "head": null
+        },
+        {
+          "ts": "2026-12-29T11:49:24Z",
+          "status": "done",
+          "note": "",
+          "head": "0f7dc0924df97d5b55ea5b6d3c1319283b1cf271"
+        }
+      ]
+    },
+    {
+      "id": "pipeline72",
+      "branch": "chore/run-f1-followups",
+      "title": "Item 72: a pending-proposals count on Pipeline rows",
+      "independent": true,
+      "after": [],
+      "status": "done",
+      "head": "019a161f26371592230420859511d38834da3fdf",
+      "note": "",
+      "events": [
+        {
+          "ts": "2026-12-29T11:49:36Z",
+          "status": "active",
+          "note": "started by run_loop",
+          "head": null
+        },
+        {
+          "ts": "2026-12-29T12:26:59Z",
+          "status": "done",
+          "note": "",
+          "head": "019a161f26371592230420859511d38834da3fdf"
+        }
+      ]
+    },
+    {
+      "id": "tests88",
+      "branch": "chore/run-f1-followups",
+      "title": "Items 88 and 61: two missing tests",
+      "independent": true,
+      "after": [],
+      "status": "done",
+      "head": "07644d7898bebe5118e39dfb2adfebec457ebf82",
+      "note": "",
+      "events": [
+        {
+          "ts": "2026-12-29T12:27:10Z",
+          "status": "active",
+          "note": "started by run_loop",
+          "head": null
+        },
+        {
+          "ts": "2026-12-29T13:25:26Z",
+          "status": "done",
+          "note": "",
+          "head": "07644d7898bebe5118e39dfb2adfebec457ebf82"
+        }
+      ]
+    },
+    {
+      "id": "audit177",
+      "branch": "chore/run-f1-followups",
+      "title": "Item 177 point 12: every context read outside the lock, listed",
+      "independent": true,
+      "after": [],
+      "status": "done",
+      "head": "74f03f910c47e1a1df5a630d7b96c92d85fa539a",
+      "note": "",
+      "events": [
+        {
+          "ts": "2026-12-29T13:25:38Z",
+          "status": "active",
+          "note": "started by run_loop",
+          "head": null
+        },
+        {
+          "ts": "2026-12-29T13:55:37Z",
+          "status": "done",
+          "note": "",
+          "head": "74f03f910c47e1a1df5a630d7b96c92d85fa539a"
+        }
+      ]
+    },
+    {
+      "id": "guards",
+      "branch": "chore/run-f1-followups",
+      "title": "Items 251 and 249: a failed read is a refusal; false blocks that reproduce",
+      "independent": true,
+      "after": [],
+      "status": "done",
+      "head": "90290fdb294f722f7a210058384dd62b6b38bf0f",
+      "note": "",
+      "events": [
+        {
+          "ts": "2026-12-29T13:55:48Z",
+          "status": "active",
+          "note": "started by run_loop",
+          "head": null
+        },
+        {
+          "ts": "2026-12-29T14:38:45Z",
+          "status": "done",
+          "note": "",
+          "head": "90290fdb294f722f7a210058384dd62b6b38bf0f"
+        }
+      ]
+    },
+    {
+      "id": "closeout",
+      "branch": "chore/run-f1-followups",
+      "title": "Changelog, wiki, record, handoff, gate, PR",
+      "independent": false,
+      "after": [
+        "ciwait261",
+        "newrun258",
+        "late258",
+        "intro259",
+        "review259",
+        "drawer260",
+        "tuning113",
+        "ground113",
+        "pipeline72",
+        "tests88",
+        "audit177",
+        "guards"
+      ],
+      "status": "active",
+      "head": null,
+      "note": "",
+      "events": [
+        {
+          "ts": "2026-12-29T14:39:01Z",
+          "status": "active",
+          "note": "started by run_loop",
+          "head": null
+        }
+      ]
+    }
+  ],
+  "card": {
+    "text": "Items 251 and 249 done and closed, commit 90290fdb. Fast gate passed on it: 6491 passed, 17 skipped, 4 xfailed in 1277.20s (0:21:17); free memory at start 2.29 GB. A guard that cannot read the staged files now refuses and says so (block-secrets, route-security-lint, ruff-changed, validate-context); the CI secrets scan refuses a tracked file it cannot read; both dossier guards refuse a TEMPLATE.md that is not UTF-8. WORSE THAN FILED, fixed: a key in a staged file whose name is outside ASCII passed block-secrets and the CI scan with git working normally. Item 249: both verify-binary-on-path shapes were already fixed by item 53's change and are now tested; the merge guard's refusal is the eighth line in tooling.md, no merge-guard code changed. FOR CLOSEOUT: you work under the changed guards; 'the staged files could not be read' means the index, so run git status and git fsck. ci_backstop runs in CI's quality job for the first time with this change on your PR, so read that step. CHANGELOG line, naming the ASCII finding; the wiki names neither changed function; the board says open 10 of 10. Four small notes and one odd run are in the entry (a 3-worker pytest run of test_enforcement_core.py printed every result, then never ended; not looked into). Refusals: block-doubled-backslash once (the Write tool was used). Whole browser tier not run here. Nothing half-done.",
+    "by": "guards",
+    "ts": "2026-12-29T14:38:44Z"
+  },
+  "cards": [
+    {
+      "text": "Item 261 closed, both halves, commit 109385b1. Fast gate passed on it: 6443 passed, 17 skipped, 20:51; free memory at start 3465 MB. ci_wait now reads one log per required job and waits (up to its deadline, then exit 8) while gh says the run is still in progress. Live on PR #310: GREEN, exit 0. NOT seen: the wait on a real unfinished run; closeout's own ci_wait may be the first, so read its log for 'still in progress'. For closeout: CHANGELOG line, and the ci_wait.py row in docs/wiki/pages/code-module-map.md. Nothing half-done, no new finding. Tip: in a Bash call, two backslashes in a row or a command over about 7,100 characters is refused; use the Write tool. The first Write or Edit pauses once.",
+      "by": "ciwait261",
+      "ts": "2026-12-29T06:37:20Z"
+    },
+    {
+      "text": "Item 258 point 1 done, commit 6c41b661; the item stays open for point 2. Fast gate passed on it: 6443 passed, 17 skipped in 1360.81s (0:22:40); free memory at start 3093 MB. New _dropPendingRefinement in static/app.js, called from _resetRunState, when an analysis lands, and on resuming another application. For late258: _composeApplicationId is written in exactly three places (_resetRunState, runAnalysis, resumeApplicationIntoWizard). runAnalysis and resume do NOT call _resetRunState, so a counter raised only there misses those two. The new test file tests/ux/regression/test_20261228_pending_refinement_ends_with_its_run.py drives analyze to step 6 and can be copied. For closeout: CHANGELOG line; two unfixed findings, read not run, are in the entry (the answers-saved banner on the same two paths; a refinement still being drafted lands after a new run); the whole browser tier was not run here.",
+      "by": "newrun258",
+      "ts": "2026-12-29T07:20:54Z"
+    },
+    {
+      "text": "Item 258 point 2 fixed as filed, commit 8fcf7c5c (reproduction 561aefb3). Fast gate passed on it: 6443 passed, 17 skipped in 1266.73s (0:21:06); free memory at start 3171 MB. A generate that answers, fails or is cut off after a profile change, a new run or going home is dropped; its document stays with its application. ITEM 258 STAYS OPEN, for the owner: seen after the fix, a late generate still lands when a second posting is analyzed or another application is resumed meanwhile, and the page then holds one application's id with another's document. Those paths do not call _resetRunState, and the plan limited the counter to it; likely fix is raising _runGen in runAnalysis and resumeApplicationIntoWizard. For closeout: CHANGELOG line; carry that finding and the entry's three smaller ones; analyze, cover letter and refine have the same shape, not done. Whole browser tier not run here. Nothing half-done.",
+      "by": "late258",
+      "ts": "2026-12-29T08:13:22Z"
+    },
+    {
+      "text": "Item 259 point 1 done, commit 7922bad1; the item stays open for points 2 to 4 (review259). Fast gate passed on it: 6443 passed, 17 skipped in 1243.75s (0:20:43); free memory just before start 2744 MB. WIDER THAN FILED: an opened role card listed no role intros at all, since 598aef8d (the list was asked for before it was on the page). Fixed, and a pending intro now shows Pending and Accept. 'Accept all pending' leaves intros alone on purpose (reason in the entry). For review259: Compose offers an intro that is active and either reviewed or kept for that application (blueprints/applications.py near line 1256); follow that rule for point 3. The new test file's _seed_intros seeds one reviewed and one pending intro. For closeout: CHANGELOG line, naming both fixes; three unfixed findings in the entry, first the corpus banner saying 'ready' while an intro waits. Refusals: block-doubled-backslash once, on a gate command that then never ran (use cygpath -m for the log path); not in the entry, which was already committed. Whole browser tier not run here. Nothing half-done.",
+      "by": "intro259",
+      "ts": "2026-12-29T08:52:33Z"
+    },
+    {
+      "text": "Item 259 points 3 and 4 done, commit fe925c7f. Fast gate passed on it: 6445 passed, 17 skipped, 3 xfailed in 1249.18s (0:20:49); free memory just before start 2813 MB. The recommend route stages only intros Compose offers for that application; a seed export carries a skill's retired or pending state and the import reads it (accepted skills written as before, no committed seed changed). ITEM 259 STAYS OPEN, for the owner: point 2 is confirmed (a role merge loses the other role's intros and its Summary), merge_experience unchanged, pinned by 3 strict xfails in tests/test_corpus_merge_and_retire.py. For closeout: CHANGELOG line; put the entry's four-part merge proposal to the owner; wiki page route-surface.md describes the recommend route; seeds exported before this commit need exporting again before run C. Nothing half-done.",
+      "by": "review259",
+      "ts": "2026-12-29T09:22:59Z"
+    },
+    {
+      "text": "Item 260 points 1 and 2 done, commit 3a3442ef; the item stays open for point 3 (loggers, run E). Fast gate passed on it: 6445 passed, 17 skipped, 3 xfailed in 1295.96s (0:21:35); free memory just before start 2733 MB. Refine asks about typed edits before either refine path; the Edit drawer has Escape, a Tab trap and focus return. NEW SERVER DEFECT, NOT FIXED, for the owner: hardening.save_context_set names a context file by the second, so two analyses of one profile in one second share a file and the first application can no longer be resumed (seen with a pinned clock). It made newrun258's test_resuming_another_application_does_not_offer_it fail once here; I made that TEST wait for the next second, the server is unchanged. audit177: it is a context write that no lock covers, worth a line in your list. For closeout: CHANGELOG line; carry the entry's findings, first that defect, then 'Use edits as baseline' leaving the page asking again on the next Generate (seen); wiki pages editing-and-refining.md and frontend-wizard.md. Any other test that runs two stubbed analyses back to back and then resumes the first needs the same wait. Refusal: block-doubled-backslash once. Whole browser tier not run here. Nothing half-done.",
+      "by": "drawer260",
+      "ts": "2026-12-29T10:29:48Z"
+    },
+    {
+      "text": "Console UX-23 and UX-28 (item 113) done, commit b944e79b; item 113 stays open. Fast gate passed on it: 6445 passed, 17 skipped, 3 xfailed in 1374.87s (0:22:54); free memory just before start 2758 MB. The open console tab is kept in the address (/_dashboard/#quality), the Tuning text and its constant in sessionStorage; a constant switch loads that constant's text, asking first when edited, and 'no' puts the constant back. For ground113: same file, dashboard.html, so audit line numbers moved by about 60; your tests can open a tab directly by its address; the notes on UX-25, 26 and 27 in item 113 are yours, not written here; I removed diagnostics.md's stale line that the two tabs' cost copy disagrees (item 134 closed it). For closeout: CHANGELOG line; wiki page diagnostics-console.md; three unfixed findings in the entry (first: an eval's reload still drops pasted bootstrap JDs and an A/B's score table). Refusals: block-doubled-backslash twice, verify-binary-on-path once (wmic). Checked: new test file looped 20 of 20, 16 other console browser files passed; whole browser tier not run here. Nothing half-done.",
+      "by": "tuning113",
+      "ts": "2026-12-29T11:09:09Z"
+    },
+    {
+      "text": "Console UX-29 and item 197's browser check done, commit 0f7dc092; items 113 and 197 stay open. Fast gate passed on it: 6446 passed, 17 skipped, 3 xfailed in 1369.11s (0:22:49); free memory just before start 3158 MB. The Groundedness score tile and its panel name the fixture, the run and its time. Item 197: tile and \"Other lines\" table show the check's own figures; kept as a browser test that does not pin the rule. Item 113 records UX-25, 26 and 27 as already fixed, so only its twelve minors (run F2) are left. For closeout: CHANGELOG line; wiki page diagnostics-console.md; for the owner, item 113's blocked_on looks stale (field left alone), and three unfixed findings are in the entry, first: an \"Other lines\" row shows only the first 120 characters, so in 15 of 24 flagged rows of the kept calibration data a flagged word is not in the text shown. Refusal: block-long-bash-command once (use the Write tool for long text). Checked: new file looped 20 of 20, 17 other console browser files passed; whole browser tier not run here. Nothing half-done.",
+      "by": "ground113",
+      "ts": "2026-12-29T11:49:23Z"
+    },
+    {
+      "text": "Item 72 done and closed, commit 019a161f. Fast gate passed on it: 6447 passed, 17 skipped, 3 xfailed in 1228.85s (0:20:28); free memory just before start 2593 MB. A Pipeline row shows 'N to review' when its application has pending proposals; GET /api/candidates/roster carries pending_proposals, from one grouped query for the whole roster (three queries in all, was two). WIDER THAN FILED: the item said the detail window still showed the count; nothing in the page did, and the item is corrected. For guards: docs/dev/blast-radius/run-f1-followups.md now exists for this branch; add your own unit section naming gitutil.py to it, and put your sites under its Consumers. For closeout: CHANGELOG line; wiki page recruiter-pipeline-tab.md; three notes in the entry, first for the owner: the badge says what waits, but the card opens the application, not Career corpus where it is reviewed. No hook refusal but the item-87 pause. Checked: new browser file looped 20 of 20, 20 other browser tests that open the board or check accessibility passed; whole browser tier not run here. Nothing half-done.",
+      "by": "pipeline72",
+      "ts": "2026-12-29T12:26:57Z"
+    },
+    {
+      "text": "Items 88 and 61 done and closed, commits 2e5ec8ef and 07644d78; tests only, no product code or migration changed. Fast gate passed on 07644d78: 6458 passed, 17 skipped, 4 xfailed in 1229.44s (0:20:29); free memory just before start 1934 MB. The first gate, on 2e5ec8ef, failed on one test (see the tip). All four companion call sites are tested, absent and stale; the 0015 and 0016 upgrade tests used to pass with the upgrade doing nothing and now do not; 0011 had no upgrade test and has one. NEW PRODUCT FAULT, NOT FIXED, for the owner: a cover letter gets the default font, not an uploaded template's, when that template has no companion yet, until a resume preview has made one. Seen in the edited-letter preview; the cover-letter preview route and the .docx and .pdf letters were only read. Pinned as a strict xfail in tests/test_live_preview_route.py. For closeout: CHANGELOG line if tests get one; carry that finding; the board changed (61 and 88 closed). Tip: a strict xfail must check its setup with control() from tests._controls and carry raises=AssertionError, or the gate fails. Refusals: verify-binary-on-path once (free), block-long-bash-command once (use Edit or Write). Whole browser tier not run here. Nothing half-done.",
+      "by": "tests88",
+      "ts": "2026-12-29T13:25:25Z"
+    },
+    {
+      "text": "Item 177 point 12 audited, commit 74f03f91; the item stays open, nothing fixed, no product code or test changed. Fast gate passed on it: 6458 passed, 17 skipped, 4 xfailed in 1302.62s (0:21:42); free memory just before start 2118 MB. The list is docs/dev/diagnosis/context-reads-outside-the-lock.md: 27 of 28 context reads are outside the lock. FOR THE OWNER AND RUN E: six of them answer as if the file were empty when the read is refused; seen with a refusal made on purpose for four (Compose without the saved choices, a preview with a left-out bullet, Resume on an older iteration). It did not happen by itself in 683 requests beside a constant writer. Five places also act on an old copy, first: a typed edit saved while Generate runs stays in the old file (read, not seen). For closeout: carry those two findings to run E; a CHANGELOG line only if audits get one. For guards: nothing here touches your files. Refusal: only the item-87 pause. No browser was driven. Nothing half-done.",
+      "by": "audit177",
+      "ts": "2026-12-29T13:55:36Z"
+    },
+    {
+      "text": "Items 251 and 249 done and closed, commit 90290fdb. Fast gate passed on it: 6491 passed, 17 skipped, 4 xfailed in 1277.20s (0:21:17); free memory at start 2.29 GB. A guard that cannot read the staged files now refuses and says so (block-secrets, route-security-lint, ruff-changed, validate-context); the CI secrets scan refuses a tracked file it cannot read; both dossier guards refuse a TEMPLATE.md that is not UTF-8. WORSE THAN FILED, fixed: a key in a staged file whose name is outside ASCII passed block-secrets and the CI scan with git working normally. Item 249: both verify-binary-on-path shapes were already fixed by item 53's change and are now tested; the merge guard's refusal is the eighth line in tooling.md, no merge-guard code changed. FOR CLOSEOUT: you work under the changed guards; 'the staged files could not be read' means the index, so run git status and git fsck. ci_backstop runs in CI's quality job for the first time with this change on your PR, so read that step. CHANGELOG line, naming the ASCII finding; the wiki names neither changed function; the board says open 10 of 10. Four small notes and one odd run are in the entry (a 3-worker pytest run of test_enforcement_core.py printed every result, then never ended; not looked into). Refusals: block-doubled-backslash once (the Write tool was used). Whole browser tier not run here. Nothing half-done.",
+      "by": "guards",
+      "ts": "2026-12-29T14:38:44Z"
+    }
+  ]
+}

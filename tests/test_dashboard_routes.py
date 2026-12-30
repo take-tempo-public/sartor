@@ -829,6 +829,7 @@ class TestLatestGroundednessDetail:
         out = _latest_groundedness_detail(records)
         assert out["has_data"] is True
         assert out["prompt_version"] == "v2"
+        assert out["run_id"] == "r2"
         assert out["score"] == 3.5
         assert out["flagged_count"] == 2
         assert "$5M" in out["flagged_samples"]

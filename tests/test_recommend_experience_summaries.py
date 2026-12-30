@@ -304,6 +304,59 @@ class TestRoute:
         assert "experience_summary_items" not in ctx  # transient stripped
         assert "jd_text" not in ctx
 
+    def test_only_intros_compose_offers_are_staged(self, recommend_app):
+        """Item 259 point 3: another application's unreviewed intro is not staged, and
+        one kept for THIS application is. The same rule as Compose's own picker."""
+        import json
+
+        from db.models import ExperienceSummaryItem
+        from db.session import get_session
+
+        _app, output_dir = recommend_app
+        _cid, aid, e1id, ctx_path = _seed(output_dir)
+        session = get_session()
+        try:
+            kept_elsewhere, kept_here = (
+                ExperienceSummaryItem(
+                    experience_id=e1id,
+                    text=text,
+                    display_order=order,
+                    is_pending_review=1,
+                    source="llm_proposed",
+                )
+                for order, text in ((2, "Kept elsewhere."), (3, "Kept here."))
+            )
+            session.add_all([kept_elsewhere, kept_here])
+            session.commit()
+            kept_here_id = kept_here.id
+        finally:
+            session.close()
+        path = Path(ctx_path)
+        ctx = json.loads(path.read_text(encoding="utf-8"))
+        ctx["composition_overrides"] = {"accepted_experience_summary_ids": [kept_here_id]}
+        path.write_text(json.dumps(ctx), encoding="utf-8")
+
+        staged: list[str] = []
+
+        def _stub(client, context_set, *, username="", run_id=""):
+            for group in context_set["experience_summary_items"]:
+                staged.extend(i["text"] for i in group["items"])
+            return {"recommendations": []}
+
+        client = _app.app.test_client()
+        with patch("analyzer.recommend_experience_summaries", _stub):
+            r = client.post(
+                f"/api/applications/{aid}/recommend-experience-summaries",
+                json={"context_path": ctx_path},
+            )
+        assert r.status_code == 200, r.get_data(as_text=True)
+        offered = client.get(
+            f"/api/applications/{aid}/composition", query_string={"context_path": ctx_path}
+        ).get_json()
+        picker = [v["text"] for e in offered["experiences"] for v in e["summary"]["variants"]]
+        assert "Kept here." in picker
+        assert sorted(staged) == sorted(picker)
+
     def test_unknown_application_404(self, recommend_app):
         _app, _ = recommend_app
         client = _app.app.test_client()

@@ -48,9 +48,12 @@ _PULL_REQUEST_RULES = (require_evidence_before_fix.decide, require_consumer_enum
 
 
 def _tracked_files() -> list[str]:
-    """Every tracked path; empty, with git's own reason on stderr, when the listing fails."""
+    """Every tracked path; empty, with git's own reason on stderr, when the listing fails.
+
+    `-z` keeps a name outside ASCII as it is; git's quoted form of it opens no file.
+    """
     result = subprocess.run(
-        ["git", "ls-files"],  # noqa: S607 - `git` intentionally resolved from PATH
+        ["git", "ls-files", "-z"],  # noqa: S607 - `git` intentionally resolved from PATH
         cwd=_REPO_ROOT,
         capture_output=True,
         text=True,
@@ -61,7 +64,7 @@ def _tracked_files() -> list[str]:
     if result.returncode != 0:
         print(result.stderr.strip(), file=sys.stderr)
         return []
-    return [line for line in result.stdout.splitlines() if line]
+    return [name for name in result.stdout.split("\0") if name]
 
 
 def _pull_request_files(base: str) -> list[str] | None:
@@ -133,7 +136,8 @@ def check_pull_request(env: Mapping[str, str]) -> int:
 def check_secrets() -> int:
     """Scan every tracked file for secret-shaped content; exit 1 if any is found.
 
-    A listing that failed or came back empty is refused too: no scan happened (item 250).
+    A listing that failed or came back empty is refused too: no scan happened (item 250). So is
+    a listed file that could not be read (item 251): the count it prints is of files it read.
     """
     tracked = _tracked_files()
     if not tracked:
@@ -145,11 +149,13 @@ def check_secrets() -> int:
         return 1
 
     offenders: list[str] = []
+    unread: list[str] = []
     for rel_path in tracked:
         path = _REPO_ROOT / rel_path
         try:
             text = path.read_text(encoding="utf-8", errors="ignore")
-        except OSError:
+        except OSError as exc:
+            unread.append(f"{rel_path} ({type(exc).__name__})")
             continue
         result = block_secrets.decide("Write", {"content": text, "file_path": rel_path})
         if result.blocked:
@@ -159,6 +165,15 @@ def check_secrets() -> int:
         print("BLOCKED (ci_backstop): secret-shaped content committed in:", file=sys.stderr)
         for offender in offenders:
             print(f"  {offender}", file=sys.stderr)
+    if unread:
+        print(
+            f"BLOCKED (ci_backstop): {len(unread)} tracked file(s) could not be read, so they "
+            "were not scanned for secrets:",
+            file=sys.stderr,
+        )
+        for entry in unread:
+            print(f"  {entry}", file=sys.stderr)
+    if offenders or unread:
         return 1
 
     print(f"ci_backstop: {len(tracked)} tracked files scanned, clean.")

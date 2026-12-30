@@ -437,6 +437,23 @@ def _flagged_tile_and_detail(html: str) -> tuple[str, str]:
     return " ".join(_spaced_text(tile).split()), " ".join(_spaced_text(detail).split())
 
 
+class TestGroundednessNamesItsRun:
+    """UX-29: the headline is one run of one fixture, and says which."""
+
+    def test_a_record_without_them_says_so(self, tmp_path, monkeypatch) -> None:
+        records = json.loads(json.dumps(_EVAL_RECORDS[:1]))
+        for key in ("fixture", "run_id"):
+            del records[0][key]
+        root = _parse(_render(tmp_path, monkeypatch, records))
+        named = [
+            " ".join(_spaced_text(n).split())
+            for n in root.iter()
+            if n.attrs.get("data-detail") == "groundedness"
+        ]
+        # Fixture and run, on the score tile and in the panel; the flagged tile between names neither.
+        assert [t.count("not recorded") for t in named] == [2, 0, 2]
+
+
 class TestFlaggedTileProseLines:
     """Item 197: the tile's bullet figures stay bullet-only; prose lines are a separate clause."""
 

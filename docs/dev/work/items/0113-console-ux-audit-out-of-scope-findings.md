@@ -34,3 +34,50 @@ Quoted from `docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`, which qu
 
 - `a1-113` (round 1, "The owner's picks, 2026-12-18"): "All eighteen fixed" (differs). The doc: "Run F grows; it may split in two".
 - **Run:** F1 ("113's six majors"), then F2 ("its twelve minors"), per the revised run sequence ("The program as revised, 2026-12-18 (current)").
+
+### 2026-12-29 -- UX-23 and UX-28 fixed (run `f1-followups`, unit `tuning113`)
+
+Both reproduced in a browser first; the failure lines are in
+`docs/dev/diagnosis/run-f1-followups/tuning113.md`, and the tests in
+`tests/ux/regression/test_20261229_tuning_tab_keeps_place_and_text.py`.
+
+- **UX-23:** the open tab is kept in the address, so the reload after an eval comes back to it, and the
+  Tuning text and its constant survive the reload. The message that told the reader to "reload the
+  Quality tab" now names something they can do.
+- **UX-28:** picking another constant loads its text, asking first when the text was edited; answering
+  no puts the constant back. "Load current text" asks too. No A/B can start with one constant's text
+  under another's name.
+
+The item stays open for the rest.
+
+### 2026-12-29 -- UX-29 fixed; UX-25, UX-26 and UX-27 were already fixed (run `f1-followups`, unit `ground113`)
+
+- **UX-29:** the Groundedness score tile and its panel name the fixture, the run and its time. Test:
+  `tests/ux/regression/test_20261229_groundedness_names_its_run.py`; the failure lines from before are in
+  `docs/dev/diagnosis/run-f1-followups/ground113.md`.
+
+The other three were fixed by other items before this run. At `a565b331` the code is there, and I read each test:
+
+- **UX-25** (no way to discard a draft), by item 257: a "Discard draft" button, and the message names it.
+  `tests/ux/regression/test_20261228_annotate_discard_draft.py`: the saved labels come back and the stored draft is gone.
+- **UX-26** (a restored draft hides new grounding scores), by item 5: the draft takes the server's scores.
+  `tests/ux/regression/test_20261226_grounding_score_persistence.py::test_scores_survive_a_save_after_unsaved_edits`
+  checks the scores on the page and in the saved file.
+- **UX-27** (cost estimates that disagree), by item 134: one table, checked against the eval catalog's prices.
+  `tests/test_dashboard_cost_copy.py` also fails if any place states a figure of its own, or a full run is priced below
+  a smoke run.
+
+So the audit's out-of-scope majors are all fixed, and the twelve minors (UX-30 to UX-41, run F2) are what is left.
+
+**For the owner:** `blocked_on` looks stale. It waits for a triage, and the pick of 2026-12-18 recorded above ("All
+eighteen fixed") reads as that triage. The field is left as it is, because its owner is the user.
+
+### 2026-12-29 -- found beside the majors (run `f1-followups`, unit `closeout`)
+
+All by reading, none run; detail in `docs/dev/diagnosis/run-f1-followups/tuning113.md` and `ground113.md`.
+
+- The reload after an eval still drops job descriptions pasted for a bootstrap, and an A/B's score table. The A/B's two
+  result files stay in `evals/results/`.
+- The Groundedness trend joins runs of different fixtures into one line, and a point's tooltip does not name the fixture.
+- `docs/dev/diagnostics.md` still cites lines of `dashboard.html` that have moved (`:1283-1771`, `:1783`, `:2120`, `:2354`,
+  `:2494`, `:2902`, `:2979`). The close-out of run `d1-correctness` said that all of them named functions; these did not.

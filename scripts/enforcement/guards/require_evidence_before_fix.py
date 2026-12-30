@@ -157,7 +157,12 @@ def decide(file_path: str, env: Mapping[str, str], branch: str | None = None) ->
         return GuardResult.block(*_message(branch, dossier, repo_root, exists=False))
     except UnicodeDecodeError as exc:
         return not_utf8("require-evidence-before-fix", dossier, repo_root, exc)
-    if not has_observed_evidence(text, template_text(repo_root)):
+    try:
+        template = template_text(repo_root)
+    except UnicodeDecodeError as exc:
+        path = dossier.with_name("TEMPLATE.md")
+        return not_utf8("require-evidence-before-fix", path, repo_root, exc)
+    if not has_observed_evidence(text, template):
         return GuardResult.block(*_message(branch, dossier, repo_root, exists=True))
     if not has_observed_citation(text):
         return GuardResult.block(*_message(branch, dossier, repo_root, exists=True, uncited=True))

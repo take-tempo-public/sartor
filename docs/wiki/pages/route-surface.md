@@ -257,8 +257,10 @@ all three now live alongside the composition routes in
 - [`blueprints/applications.py:recommend_application_experience_summaries`](../../../blueprints/applications.py)
   (`POST /api/applications/<id>/recommend-experience-summaries`, B.4) — picks the
   best per-role intro variant, batched; persists
-  `llm_experience_summary_recommendations`. Short-circuits with no LLM call when
-  no role has 2+ active variants. Suggests only — nothing auto-applies.
+  `llm_experience_summary_recommendations`. It stages only the intros Compose offers for this
+  application: active, and either reviewed or kept for this application (item 259).
+  Short-circuits with no LLM call when no role has 2+ of those. Suggests only — nothing
+  auto-applies.
 - [`blueprints/applications.py:recommend_application_skills`](../../../blueprints/applications.py)
   (`POST /api/applications/<id>/recommend-skills`, B.5) — orders/curates the
   candidate's **active, approved** skills (`is_active=1, is_pending_review=0`);

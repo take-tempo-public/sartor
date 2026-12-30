@@ -16,6 +16,7 @@ from typing import Any
 
 from scripts.enforcement import gitutil
 from scripts.enforcement.guards.result import GuardResult
+from scripts.enforcement.path_rules import unread_index
 
 
 def _run_ruff(mode: str, files: list[str]) -> tuple[bool, str]:
@@ -78,7 +79,18 @@ def claude_check(payload: dict[str, Any]) -> GuardResult:
     command = tool_input.get("command", "") or ""
     if not gitutil.GIT_COMMIT_RE.search(command):
         return GuardResult.allow()
-    files = gitutil.staged_files(pathspec="*.py")
+    return _check_staged()
+
+
+def _check_staged() -> GuardResult:
+    """The staged Python files, judged. A failed listing is a refusal (item 251), except in a
+    folder that is in no repository, where there is nothing to commit."""
+    try:
+        files = gitutil.staged_files(pathspec="*.py")
+    except gitutil.StagedReadError as exc:
+        if not gitutil.in_a_repository():
+            return GuardResult.allow()
+        return unread_index("ruff-changed", exc)
     return check_files(files)
 
 
@@ -87,5 +99,4 @@ def git_precommit_check() -> GuardResult:
     commit is actually happening), so no `git commit` substring detection is
     needed at all — one of the cases where the git-native path is simpler than
     the Claude Bash-command-string path it replaces."""
-    files = gitutil.staged_files(pathspec="*.py")
-    return check_files(files)
+    return _check_staged()

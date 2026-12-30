@@ -384,7 +384,8 @@ setters is a client-side guess:
   degraded resume and every pre-freeze-era application stay honest `[synthesis]`.
 
 **Surgical refinement loops back to Compose, not a rewrite.** In corpus mode
-(`_composeApplicationId != null`), `submitRefinement` routes to
+(`_composeApplicationId != null`), `submitRefinement` first asks about unsaved typed edits
+([`app.js:_gateEditsBeforeAction`](../../../static/app.js), on both refine paths), then routes to
 [`app.js:_submitSurgicalRefinement`](../../../static/app.js) instead of the legacy
 full-regenerate path: it runs the same `/api/validate-refinement` scope check,
 then drafts exactly ONE scoped proposal (`POST .../draft-refinement`) — a
@@ -394,6 +395,17 @@ summary — and routes back to Compose with a banner
 proposed change for accept/retire. A note the model can't scope to one item
 ("rewrite everything") falls back to plain "go adjust it yourself" copy. Legacy
 (file-based, non-corpus) applications keep the original LLM full-regenerate.
+The proposal lives only on the page, and Accept applies it to the application on the page, so
+[`app.js:_dropPendingRefinement`](../../../static/app.js) clears it wherever that application
+changes: when a run is reset, when an analysis lands, and on resuming a different application.
+
+**A generate that outlives its run is dropped (item 258).**
+[`app.js:_resetRunState`](../../../static/app.js) raises a counter, `_runGen`, and
+[`app.js:_runGenerationOnce`](../../../static/app.js) compares it before and after the request. If it
+moved (another profile, a new run, going home), the page shows neither the document nor an error;
+a finished document is saved with its application on the server. **Known gap:** analyzing a second
+posting and resuming another application do not call `_resetRunState`, so a late generate still
+lands there.
 
 **Staleness detection on submit.** If Generate is attempted on a stale composition, the
 server refuses before any LLM call: [`app.js:runGeneration`](../../../static/app.js) posts to
@@ -458,6 +470,11 @@ résumé edits, and says typed cover-letter edits are kept (`templates/index.htm
 `#persistFailedNotice` when the response's `persist_failed` is true (the generate succeeded
 but its database record didn't save, so resuming the application later would show an
 earlier version).
+
+**The Edit drawer's keys (item 260).** Escape closes the drawer, Tab stays inside it, and closing
+gives focus back to the button that opened it. The listener sits on the document while the drawer is
+open ([`app.js:_onEditDrawerKey`](../../../static/app.js)), because a click on the drawer's own text
+leaves focus on the page body; an open dialog keeps its own keys.
 
 **Reading editor text reliably across tab visibility (item 170).** [`app.js:_readEditorText`](../../../static/app.js) reads a contenteditable preview's text for consumers [`_detectEdits`](../../../static/app.js), [`downloadResume`](../../../static/app.js), [`downloadCoverLetter`](../../../static/app.js), and the live-preview refresh [`_refreshLiveEditPreview`](../../../static/app.js). When an ancestor is `display:none` (the résumé editor sits in `#tabResume`, which is hidden while the Cover-letter tab is active), `innerText` returns its `textContent`, which drops every `<br>` line break; `_readEditorText` now measures a rendered off-screen copy via [`_renderedInnerText`](../../../static/app.js) in this case, so the text read never depends on which tab is showing `[synthesis]`.
 

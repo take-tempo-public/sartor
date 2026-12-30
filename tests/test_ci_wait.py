@@ -36,10 +36,9 @@ from scripts.ci_wait import (
     EXIT_PENDING,
     Check,
     classify,
-    distinct_run_ids,
+    distinct_job_checks,
     parse_checks,
     parse_job_id,
-    parse_run_id,
     scan_reruns,
 )
 
@@ -77,9 +76,8 @@ def _check(name: str, bucket: str, link: str = _JOB_LINK) -> Check:
 
 
 class TestParseLinks:
-    def test_job_link_yields_both_ids(self) -> None:
+    def test_job_link_yields_the_job_id(self) -> None:
         assert parse_job_id(_JOB_LINK) == "92148736760"
-        assert parse_run_id(_JOB_LINK) == "30955903558"
 
     def test_bare_run_link_has_no_job_id(self) -> None:
         """CodeQL's roll-up check links to /runs/<id> with no /job/ segment.
@@ -88,11 +86,9 @@ class TestParseLinks:
         silently, so `parse_job_id` returning None is the contract, not an oversight.
         """
         assert parse_job_id(_BARE_RUN_LINK) is None
-        assert parse_run_id(_BARE_RUN_LINK) is None
 
     def test_empty_link_is_tolerated(self) -> None:
         assert parse_job_id("") is None
-        assert parse_run_id("") is None
 
 
 class TestParseChecks:
@@ -115,22 +111,19 @@ class TestParseChecks:
             parse_checks('{"name":"X"}')
 
 
-class TestDistinctRunIds:
-    def test_dedupes_by_run_not_job(self) -> None:
-        """Four jobs in one CI run plus two CodeQL runs collapse to three fetches."""
+class TestDistinctJobChecks:
+    def test_dedupes_by_job_not_run(self) -> None:
+        """Two jobs of one run are two logs; one job registered twice is one."""
         base = "https://github.com/take-tempo-public/sartor/actions/runs"
-        checks = [
-            _check("py3.11", "pass", f"{base}/1/job/11"),
-            _check("py3.12", "pass", f"{base}/1/job/12"),
-            _check("py3.13", "pass", f"{base}/1/job/13"),
-            _check("ux", "pass", f"{base}/1/job/14"),
-            _check("codeql-py", "pass", f"{base}/2/job/21"),
-            _check("codeql-js", "pass", f"{base}/3/job/31"),
-        ]
-        assert distinct_run_ids(checks) == ["1", "2", "3"]
+        py311 = _check("py3.11", "pass", f"{base}/1/job/11")
+        ux = _check("ux", "pass", f"{base}/1/job/14")
+        codeql = _check("codeql-py", "pass", f"{base}/2/job/21")
+        assert distinct_job_checks([py311, ux, codeql, codeql]) == [py311, ux, codeql]
 
-    def test_links_without_run_ids_are_dropped(self) -> None:
-        assert distinct_run_ids([_check("bare", "pass", _BARE_RUN_LINK)]) == []
+    def test_checks_without_a_job_id_are_kept(self) -> None:
+        """Dropping one would leave a required check unscanned under a green verdict."""
+        bare = [_check(name, "pass", _BARE_RUN_LINK) for name in ("a", "b")]
+        assert distinct_job_checks(bare) == bare
 
 
 class TestClassify:
@@ -509,10 +502,8 @@ _REAL_PREDRAIN_LOG = (
 )
 
 
-def _scan(log: str) -> ci_wait.RunScan:
-    return ci_wait.RunScan(
-        run_id="1", ok=True, error="", declared=[], tests=[], predrain=ci_wait.scan_predrain(log)
-    )
+def _scan(log: str) -> ci_wait.JobScan:
+    return ci_wait.JobScan(name="ux", ok=True, predrain=ci_wait.scan_predrain(log))
 
 
 class TestPredrainScan:
@@ -753,3 +744,168 @@ class TestNonMainBase:
         )
         triggers = workflow.get("on", workflow.get(True))  # YAML 1.1 reads `on:` as True
         assert triggers["pull_request"]["branches"] == [getattr(ci_wait, "CI_BASE", None)]
+
+
+# --------------------------------------------------------------------------- item 261
+# A cancelled advisory job that never got a runner has no log, and `gh run view <run> --log`
+# refuses the whole run for it, so a pull request with every required check green ended in
+# exit 2 for good.
+
+_RUN_261 = "52340550858"
+# The jobs of CI run 52340550858 (PR #310), read 2026-12-28 with
+# `gh run view 52340550858 --json jobs`: (job id, conclusion, name).
+_JOBS_261 = (
+    ("161882477755", "success", "UX / a11y / PDF (Playwright, py3.12)"),
+    ("161882477921", "success", "Starter: Linux"),
+    ("161882477956", "success", "Container image: build, start, PDF, data"),
+    ("161882478066", "success", "Lint, type-check, test (py3.13)"),
+    ("161882478178", "success", "Wheel build + install smoke"),
+    ("161882478205", "success", "Starter: Windows"),
+    ("161882478221", "failure", "pip-audit (advisory, non-blocking)"),
+    ("161882478540", "success", "Lint, type-check, test (py3.12)"),
+    ("161882478644", "cancelled", "Starter: macOS"),
+    ("161882494119", "success", "Lint, type-check, test (py3.11)"),
+    ("161884883971", "skipped", "Smoke eval (synthetic, label-gated)"),
+)
+_UX_JOB = "161882477755"
+_NO_LOG_JOB = "161882478644"
+_BUCKET = {"success": "pass", "failure": "fail", "cancelled": "cancel", "skipped": "skipping"}
+_PROTECTED_261 = (*_PROTECTED, "Container image: build, start, PDF, data")
+
+
+class _Pr310Gh(_FakeGh):
+    """PR #310's checks, with `gh run view --log` answering as gh 2.96.0 does.
+
+    A whole-run read fails when any job of the run has no log; `--job` reads one job. Both
+    refuse while any job of the run is unfinished (`pkg/cmd/run/view/view.go`, `runView`).
+    """
+
+    def __init__(self) -> None:
+        base = f"https://github.com/take-tempo-public/sartor/actions/runs/{_RUN_261}/job"
+        rows = [
+            {"name": n, "state": c.upper(), "bucket": _BUCKET[c], "link": f"{base}/{j}"}
+            for j, c, n in _JOBS_261
+        ] + _rows(_ANALYZE, "pass", _CODEQL_LINK)
+        super().__init__(
+            registered=rows,
+            required=[r for r in rows if r["name"] in _PROTECTED_261],
+            protection=_protection_payload(_PROTECTED_261),
+        )
+        self.no_log = {_NO_LOG_JOB}
+        self.logs: dict[str, str] = {}
+        self.run_in_progress = False
+
+    def __call__(
+        self, args: list[str], *, timeout: float | None = None
+    ) -> subprocess.CompletedProcess[str]:
+        if args[:2] != ["run", "view"]:
+            return super().__call__(args, timeout=timeout)
+        self.calls.append(args)
+        if self.run_in_progress:
+            reason = (
+                f"run {_RUN_261} is still in progress; logs will be available when it is complete"
+            )
+            return subprocess.CompletedProcess(args, 1, "", reason)
+        wanted = [args[args.index("--job") + 1]] if "--job" in args else [j[0] for j in _JOBS_261]
+        for job in wanted:
+            if job in self.no_log:
+                return subprocess.CompletedProcess(args, 1, "", f"log not found: {job}")
+        log = "".join(self.logs.get(job, _CLEAN_LOG) for job in wanted)
+        return subprocess.CompletedProcess(args, 0, log, "")
+
+    def job_reads(self) -> list[str]:
+        return [c[c.index("--job") + 1] for c in self.calls if "--job" in c]
+
+
+class TestRerunScanReadsJobByJob:
+    """Item 261: only a required job's missing log may stop a green verdict."""
+
+    def test_an_advisory_job_with_no_log_does_not_block_green(
+        self, monkeypatch: pytest.MonkeyPatch, clock: _Clock
+    ) -> None:
+        fake = _Pr310Gh()
+        _install(monkeypatch, fake)
+        assert ci_wait.main(["310"]) == EXIT_GREEN
+        required = {j for j, _, n in _JOBS_261 if n in _PROTECTED_261} | {"222"}
+        # Each required job once (the two Analyze rows share a link here), nothing else.
+        assert sorted(fake.job_reads()) == sorted(required)
+
+    def test_a_required_job_with_no_log_still_refuses(
+        self, monkeypatch: pytest.MonkeyPatch, clock: _Clock, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        fake = _Pr310Gh()
+        fake.no_log = {_UX_JOB}
+        _install(monkeypatch, fake)
+        assert ci_wait.main(["310"]) == EXIT_ERROR
+        out = capsys.readouterr().out
+        assert f"log not found: {_UX_JOB}" in out
+        assert "refusing to report a clean green" in out
+
+    def test_a_required_check_with_no_job_id_refuses_and_is_named(
+        self, monkeypatch: pytest.MonkeyPatch, clock: _Clock, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        fake = _Pr310Gh()
+        fake.no_log = set()
+        for row in fake.registered:
+            if row["name"] == "Analyze (python)":
+                row["link"] = _BARE_RUN_LINK
+        _install(monkeypatch, fake)
+        assert ci_wait.main(["310"]) == EXIT_ERROR
+        assert re.search(r"Analyze \(python\).*no job id", capsys.readouterr().out)
+
+    @pytest.mark.parametrize(
+        ("log", "said"),
+        [
+            (_REAL_RERUN_LOG, "RERUN ALARM"),
+            (
+                _REAL_PREDRAIN_LOG.replace("2 stall(s)", "3 stall(s)")
+                + f"{_JOB}\tUNKNOWN STEP\t2026-12-11T20:30:04.6690000Z   "
+                f"{_REORDER} (call) - stalled 5.0 s\n",
+                "PRE-DRAIN STALL ALARM",
+            ),
+        ],
+        ids=["rerun", "pre-drain-stall"],
+    )
+    def test_the_ux_jobs_own_log_is_still_read(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        clock: _Clock,
+        capsys: pytest.CaptureFixture[str],
+        log: str,
+        said: str,
+    ) -> None:
+        fake = _Pr310Gh()
+        fake.logs = {_UX_JOB: log}
+        _install(monkeypatch, fake)
+        assert ci_wait.main(["310"]) == ci_wait.EXIT_GREEN_WITH_RERUNS
+        assert said in capsys.readouterr().out
+
+
+class TestScanWaitsForAnUnfinishedRun:
+    """Item 261, second half: `gh` serves no job's log until the whole run has finished, so
+    an advisory job still queued is a wait, not a failed read."""
+
+    def test_it_waits_past_the_read_retries_then_reports_green(
+        self, monkeypatch: pytest.MonkeyPatch, clock: _Clock, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        fake = _Pr310Gh()
+        fake.run_in_progress = True
+        _install(monkeypatch, fake)
+
+        def _sleep(seconds: float) -> None:
+            clock.sleep(seconds)
+            fake.run_in_progress = clock.now < 600
+
+        monkeypatch.setattr(ci_wait, "_sleep", _sleep)
+        assert ci_wait.main(["310"]) == EXIT_GREEN
+        assert all(s >= ci_wait._REWATCH_FLOOR_S for s in clock.sleeps)
+        assert "still in progress" in capsys.readouterr().out
+
+    def test_a_run_unfinished_at_the_deadline_is_pending_never_green(
+        self, monkeypatch: pytest.MonkeyPatch, clock: _Clock
+    ) -> None:
+        fake = _Pr310Gh()
+        fake.run_in_progress = True
+        _install(monkeypatch, fake)
+        assert ci_wait.main(["310", "--timeout-minutes", "5"]) == EXIT_PENDING
+        assert clock.sleeps and clock.now < 5 * 60

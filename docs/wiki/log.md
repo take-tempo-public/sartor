@@ -4292,3 +4292,31 @@ unfixed certification-requirement defect (item 194).
 - **Review** (orchestrator): one phrase before the audit. "Each save" leaves an intro was narrowed to a save that changes the text.
 
 **Coverage ledger:** one record, `--tip a9c44cd3`: 16 files behind the edits as edited, the other 11 verified-no-edit. **Checkpoint:** not advanced (scoped pass).
+
+## 2026-12-29 — scoped close-out pass, `chore/run-f1-followups` (eight pages edited)
+
+**Mode:** scoped, the branch's own diff `4170fd63` to `27a13061`. **Wiki-relevant paths** (`is_wiki_relevant()` over the diff, 14 files): `blueprints/applications.py`, `blueprints/users.py`, `dashboard/routes.py`, `dashboard/templates/dashboard.html`, `docs/dev/diagnostics.md`, `docs/dev/tooling.md`, `docs/user/iterating.md`, `evals/seed_import.py`, `scripts/ci_wait.py`, `scripts/enforcement/ci_backstop.py`, `scripts/enforcement/guards/route_security_lint.py`, `scripts/enforcement/path_rules.py`, `static/app.js`, `static/style.css`.
+
+**Edited** (by the orchestrator, no scribe):
+- `pages/code-module-map.md`: `ci_wait.py` reads one log per required job and waits for an unfinished advisory job.
+- `pages/diagnostics-console.md`: the score names its fixture and run; the Tuning text and its constant; the tab in the address.
+- `pages/editing-and-refining.md`: Refine asks about unsaved edits; Escape in the drawer; an undecided suggestion is dropped on moving on.
+- `pages/frontend-wizard.md`: the same for developers, and a generate that outlives its run, with the two paths still open.
+- `pages/recruiter-pipeline-tab.md`: the "N to review" mark.
+- `pages/route-surface.md`: which intros the recommend route stages.
+- `pages/career-corpus.md`: Accept on a pending intro.
+- `pages/eval-harness.md`: a seed skill's review state.
+
+**Verified no-edit** (a grep of `docs/wiki/pages/` for each file's name and subject, not a full read of every page):
+- `scripts/enforcement/ci_backstop.py`, `scripts/enforcement/path_rules.py`: two pages cite `check_pull_request` and `judge_commit`, which did not change; none describes the secrets scan or a failed read.
+- `scripts/enforcement/guards/route_security_lint.py`, `docs/dev/tooling.md`: no page describes the lines that changed.
+- `docs/dev/diagnostics.md`: pages link to it; none quotes the lines that changed. `docs/user/iterating.md`: its new fact is in the pages above.
+- `static/style.css`: styles for the new mark only.
+
+**Catches, kept apart:**
+- **Cite check** (`wiki_cites --base HEAD --strict-removed`): "OK (0 violation(s), 0 removed cite(s) listed)", before the audit and again after the correction.
+- **Auditor** (Sonnet `wiki-grounding-auditor`, fresh context, the added and changed lines of the eight pages): 24 SUPPORTED / 0 DRIFTED / 1 UNSUPPORTED, and right. `diagnostics-console.md` said that picking another constant loads its text; with an empty box it loads nothing. The same sentence stood in `docs/dev/diagnostics.md` and, in short, in the CHANGELOG; all three were corrected. The orchestrator checked the correction against the handler; it was not sent to a second auditor.
+- **Review** (orchestrator): one phrase before the audit. A draft said that the server has saved a dropped document; a failed generate has none, so it now says a finished one.
+- **Gate** (`tests/test_wiki_relevance_classification.py`): a sentence in `eval-harness.md` cited `scripts/export_corpus_seed.py`, which `RELEVANT_OVERRIDES` does not list. The sentence was taken out after the audit; the importer's half stays and cites the importer.
+
+**Coverage ledger:** one record, `--tip 27a13061`: seven files behind the edits as edited, the other seven verified-no-edit. **Checkpoint:** not advanced (scoped pass).

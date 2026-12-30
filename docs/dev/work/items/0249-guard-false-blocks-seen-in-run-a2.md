@@ -3,17 +3,23 @@ schema = 1
 id = 249
 kind = "item"
 title = "Three guard false blocks seen in run a2-guards and not fixed there: two in verify-binary-on-path, one in block-merge-to-main"
-status = "watching"
+status = "closed"
 decision_owner = "agent"
-branches = ["chore/run-a2-guards"]
+branches = ["chore/run-a2-guards", "chore/run-f1-followups"]
 refs = [
   "scripts/enforcement/guards/verify_binary_on_path.py",
   "scripts/enforcement/guards/block_merge_to_main.py",
   "docs/dev/diagnosis/run-a2-guards/quote53.md:105-109",
   "docs/dev/diagnosis/run-a2-guards/record206.md",
   "docs/dev/tooling.md",
+  "docs/dev/diagnosis/run-f1-followups/guards.md",
 ]
 summary = "Two verify-binary-on-path false blocks on grep patterns; the merge guard refuses a read-only merge-base loop."
+resolution = "Both grep-pattern shapes were already fixed by item 53's change and are now tested; the merge guard's refusal is listed in tooling.md with its way round."
+verified_by = [
+  "tests/test_verify_binary_quote53.py::test_quotes_inside_a_substitution_do_not_block",
+  "docs/dev/diagnosis/run-f1-followups/guards.md",
+]
 ```
 
 Each is a guard refusing a harmless command. None was fixed in run `a2-guards`; each is outside the item its unit
@@ -51,3 +57,14 @@ branch head, as unit `quote53` did for item 53.
 `block-merge-to-main` refused a heredoc script that would have added tests: it read the words for a merge inside the
 tests' text. `block-doubled-backslash` refused the same command, rightly. The Edit tool was used, which carries no
 command for either guard to read. Status unchanged.
+
+### 2026-12-29 -- each shape run, and closed (run `f1-followups`, unit `guards`)
+
+- **Both `verify-binary-on-path` shapes no longer reproduce.** The real commands were taken from the two transcripts
+  and run through the guard twice: refused by the version before `c729ad86` (item 53's fix), allowed by today's. Each
+  holds quotes inside a `$(...)`, which is what that fix passes over. No guard code changed; both shapes are now cases
+  in item 53's test.
+- **The merge guard's refusal does reproduce, and what tips it is now known:** a space before the word "merge", not `^1`
+  or `==`. `$(` outside quotes stops the guard from splitting the line, and the word rule then accepts "merge" up to six
+  words after `git`. As expected above, it is a line in `docs/dev/tooling.md` (the eighth), not a code change.
+- **The 2026-12-24 false match** is the seventh on that list: every heredoc body is judged as commands.

@@ -216,7 +216,7 @@ async function loadUsers() {
 // value and fires the SAME onUserSelect() every other selection path uses,
 // so currentUser semantics are unchanged. Backed by the aggregate
 // /api/candidates/roster endpoint (also powers the Pipeline tab below), which
-// stays two DB queries regardless of candidate/application count
+// stays three DB queries regardless of candidate/application count
 // (blueprints/users.py:candidate_roster).
 let _candidateRoster = [];
 
@@ -397,6 +397,14 @@ function _renderPipelineRow(a) {
   if (a.company) {
     row.appendChild(_el('div', { className: 'pipeline-row-company', textContent: a.company }));
   }
+  // Item 72: the badge the removed Applications panel had. Absent when nothing waits.
+  if (a.pending_proposals > 0) {
+    row.appendChild(_el('span', {
+      className: 'pipeline-row-pending',
+      textContent: `${a.pending_proposals} to review`,
+      title: 'AI-proposed bullets or titles from this application, waiting for your review in Career corpus',
+    }));
+  }
   row.appendChild(_el('div', { className: 'pipeline-row-date', textContent: _formatRelativeDate(a.updated_at) }));
 
   const activate = () => {
@@ -567,8 +575,6 @@ async function onUserSelect() {
   // one (docs/dev/diagnosis/profile-delete-uncovered.md, O-1 and O-4).
   if (username !== currentUser) {
     _resetRunState();
-    _composeLoopbackNote = null;
-    _composeRefinementProposal = null;
     _retiredGapFillKeys = [];
     _draftSummaryFiredForApp = null;
     _gapFillFiredForApp = null;
@@ -687,7 +693,14 @@ function startNewTailoring() {
 // What one tailoring run leaves on the page, put back to empty. Shared by "Start new
 // tailoring" and by a change of profile (onUserSelect), so the two can't drift apart.
 // Synchronous, and it navigates nowhere: each caller decides where the wizard goes next.
+//
+// Item 258: raised every time a run ends here, so a generate can tell that the run it was
+// sent for is gone and drop its answer. _statusGen and _navGen don't fit: they move on every
+// status write and every tab click, with the run still on the page.
+let _runGen = 0;
+
 function _resetRunState() {
+  _runGen++;
   // 1. Clear the Step-1 inputs + analysis view.
   const jd = document.getElementById('jdText');
   if (jd) jd.value = '';
@@ -714,10 +727,19 @@ function _resetRunState() {
   _compositionLockReason = null;
   _renderCompositionStaleState();
   _composeAnswersLoopback = false;
+  _dropPendingRefinement();
   // 4. Clear the Step-6 preview editor so no stale document lingers (it is a
   //    contenteditable surface read via innerText — see _readEditorText).
   const preview = document.getElementById('resumePreview');
   if (preview) preview.innerText = '';
+}
+
+// Item 258: an undecided refinement belongs to the application it was drafted for. Accept
+// applies it to whichever application is on the page, so it is dropped wherever that changes:
+// in _resetRunState, when an analysis lands, and on resuming a different application.
+function _dropPendingRefinement() {
+  _composeLoopbackNote = null;
+  _composeRefinementProposal = null;
 }
 
 // Wordmark / logo click → route home: clear the selected user (onUserSelect's
@@ -1295,6 +1317,7 @@ async function runAnalysis() {
     lastContextPath = finalData.context_path;
     lastTemplatePath = finalData.template_path || '';
     _composeApplicationId = finalData.application_id ?? null;
+    _dropPendingRefinement();  // item 258: Step 1 can analyze again without a new run
     _compositionFrozen = false;  // F-09: fresh analysis — nothing frozen yet
     _compositionStale = false;
     _compositionLockReason = finalData.composition_lock_reason ?? null;
@@ -1891,6 +1914,8 @@ async function runGeneration() {
 // else undefined.
 async function _runGenerationOnce(confirmDiscardEdits) {
   setStatus('GENERATING');
+  const runGenAtStart = _runGen;  // item 258: detect a run that ended during the wait below
+  const statusGenAtStart = _statusGen;
   _setBusy(true, 'Generating your tailored résumé');
   document.getElementById('btnGenerate').disabled = true;
 
@@ -2003,6 +2028,11 @@ async function _runGenerationOnce(confirmDiscardEdits) {
       },
     );
 
+    // Item 258: the run this was sent for is gone. A document or an error would land in
+    // whatever is on the page now. The server saved the document with its application, which
+    // Pipeline opens.
+    if (_runGen !== runGenAtStart) return;
+
     if (httpError) {
       // item 170 — the server asked before spending (409 edits_would_be_discarded):
       // hand the question to runGeneration. Not an error, so no error modal.
@@ -2038,8 +2068,12 @@ async function _runGenerationOnce(confirmDiscardEdits) {
     _announce(`Iteration ${currentIteration} ready. Resume and cover letter generated.`);
     _wizardAdvanceTo(6);
   } catch (e) {
-    reportError('Generate', 'Generation request failed', e.message);
+    if (_runGen === runGenAtStart) {
+      reportError('Generate', 'Generation request failed', e.message);
+    }
   } finally {
+    // Item 258: going home writes no status, so a dropped answer would leave "Generating" up.
+    if (_runGen !== runGenAtStart && _statusGen === statusGenAtStart) setStatus('READY');
     _setBusy(false);
     document.getElementById('btnGenerate').disabled = false;
     // Always hide the pending placeholder — leaving the streamed-tokens
@@ -2757,9 +2791,9 @@ const _HELP_REGISTRY = {
       + 'whichever you opened. The preview follows as you type, and the '
       + 'download uses your text. Closing the editor keeps your changes. '
       + 'Editing here uses no AI and doesn’t change your Career corpus. If you '
-      + 'generate again or ask for follow-up questions with changes you '
-      + 'haven’t saved, Sartor asks whether to use them as the new starting '
-      + 'point, discard them or cancel.',
+      + 'refine, generate again or ask for follow-up questions with changes '
+      + 'you haven’t saved, Sartor asks whether to use them as the new '
+      + 'starting point, discard them or cancel.',
     tip: 'Edit before downloading',
   },
 
@@ -3136,6 +3170,12 @@ async function submitRefinement() {
   const note = input.value.trim();
   if (!note || !lastContextPath) return;
 
+  // Edit gate: ask about text typed in the Step 6 editors before either refine path
+  // below. Item 260: it sat after the corpus-mode branch, so refining a composed
+  // application never asked, though the drawer and the user docs say it does.
+  const proceed = await _gateEditsBeforeAction(document.getElementById('btnRefinement'));
+  if (!proceed) return;
+
   // Phase 4 / item (a) — in corpus mode the résumé is a DETERMINISTIC assembly
   // of the Compose-approved composition; there is no résumé-body LLM to re-run
   // wholesale. Instead of a full regenerate, draft ONE scoped item (a sharpened
@@ -3146,12 +3186,6 @@ async function submitRefinement() {
     await _submitSurgicalRefinement(note);
     return;
   }
-
-  // Edit gate: handle in-progress preview edits before the refinement call
-  // so the user's typed changes feed the next generation rather than being
-  // silently discarded by the regenerate-from-context path.
-  const proceed = await _gateEditsBeforeAction(document.getElementById('btnRefinement'));
-  if (!proceed) return;
 
   const entry = { note, status: 'pending' };
   refinementHistory.push(entry);
@@ -3803,17 +3837,48 @@ function showTab(name, clickedBtn) {
 const _EDIT_DRAWER_TARGETS = {
   resume: {
     editorId: 'resumePreview',
+    openerId: 'btnOpenEditDrawer',
     title: 'Edit résumé before downloading',
     hint: 'This is the generated résumé that downloads — the exact content the AI produced for this job. Edit it here, then download. Your edits also become the baseline for the next refine / iterate round.',
   },
   cover: {
     editorId: 'coverLetterPreview',
+    openerId: 'btnOpenCoverEditDrawer',
     title: 'Edit cover letter before downloading',
     hint: 'This is the generated cover letter that downloads — edit it here, then download. Your edits also become the baseline for the next refine / iterate round.',
   },
 };
 const _editDrawerHome = {};        // editorId -> original parent node
 let _editDrawerActiveEditorId = null;
+
+// Item 260: Escape closes the drawer and Tab stays inside it. On the document, not on the
+// drawer as openSettingsDrawer does it: a click on the drawer's own text leaves focus on the
+// page body, and a key pressed then never reaches the drawer. So a dialog opened over the
+// drawer (its help) has to be left alone here: one still open owns the key, and one that has
+// just closed on this same Escape has already called preventDefault.
+function _onEditDrawerKey(e) {
+  if (e.defaultPrevented || e.isComposing) return;
+  if (e.key !== 'Escape' && e.key !== 'Tab') return;
+  if (document.querySelector('.cb-modal:not(.hidden)')) return;
+  if (e.key === 'Escape') { e.preventDefault(); closeEditDrawer(); return; }
+  const drawer = document.getElementById('editDrawer');
+  // Read at the keypress, visible controls only (item 138); the editor is a
+  // contenteditable div, which the usual list of form controls leaves out.
+  const focusable = Array.from(
+    drawer.querySelectorAll('button, input, textarea, select, a[href], [contenteditable="true"]'),
+  ).filter(el => !el.disabled && el.getClientRects().length > 0);
+  if (focusable.length === 0) return;
+  const first = focusable[0];
+  const last = focusable[focusable.length - 1];
+  const outside = !drawer.contains(document.activeElement);
+  if (e.shiftKey && (outside || document.activeElement === first)) {
+    e.preventDefault();
+    last.focus();
+  } else if (!e.shiftKey && (outside || document.activeElement === last)) {
+    e.preventDefault();
+    first.focus();
+  }
+}
 
 function openEditDrawer(target = 'resume') {
   const cfg = _EDIT_DRAWER_TARGETS[target] || _EDIT_DRAWER_TARGETS.resume;
@@ -3839,6 +3904,7 @@ function openEditDrawer(target = 'resume') {
   editor.classList.remove('hidden');
   host.appendChild(editor);
   drawer.classList.remove('hidden');
+  document.addEventListener('keydown', _onEditDrawerKey);  // same function: never added twice
   // Defer focus until after the slide-in animation so screen readers
   // announce the drawer + heading first.
   setTimeout(() => editor.focus(), 220);
@@ -3848,6 +3914,7 @@ function closeEditDrawer() {
   const drawer = document.getElementById('editDrawer');
   if (!drawer) return;
   drawer.classList.add('hidden');
+  document.removeEventListener('keydown', _onEditDrawerKey);
   const editor = _editDrawerActiveEditorId
     ? document.getElementById(_editDrawerActiveEditorId)
     : null;
@@ -3856,6 +3923,10 @@ function closeEditDrawer() {
     home.appendChild(editor);
     editor.classList.add('hidden');
   }
+  // Back to the button that opened it (each editor has exactly one).
+  const target = Object.values(_EDIT_DRAWER_TARGETS)
+    .find(t => t.editorId === _editDrawerActiveEditorId);
+  if (target) document.getElementById(target.openerId)?.focus();
   _editDrawerActiveEditorId = null;
 }
 
@@ -5398,8 +5469,7 @@ function _renderExperienceSummarySection(expId) {
   section.appendChild(_el('div', {
     className: 'exp-summary-variants-list', id: `expSummaryList-${expId}`,
   }));
-  refreshExperienceSummaries(expId);  // async populate
-  return section;
+  return section;  // _loadCorpusDetail fills the list once it is on the page
 }
 
 async function refreshExperienceSummaries(expId) {
@@ -5453,6 +5523,24 @@ function _renderExperienceSummaryRow(expId, v) {
   row.appendChild(ta);
 
   const actions = _el('div', { className: 'summary-variant-actions' });
+  if (v.is_pending_review) {
+    actions.appendChild(_el('span', {
+      className: 'corpus-row-flag pending', textContent: 'Pending',
+      title: 'Waiting for your review. Accept it to use it for any job.',
+    }));
+    const accept = _el('button', { className: 'corpus-action-btn', textContent: 'Accept' });
+    accept.onclick = async () => {
+      try {
+        // The words in the box go with it: leaving the box saves them in a request
+        // of its own, which may land after this one.
+        const updated = await _putJson(`/api/experience-summaries/${v.id}`,
+          { text: ta.value, is_pending_review: false });
+        row.replaceWith(_renderExperienceSummaryRow(expId, updated));
+        _toast('Role intro accepted');
+      } catch (e) { _toast('Could not accept: ' + e.message, true); }
+    };
+    actions.appendChild(accept);
+  }
   const labelBtn = _el('button', {
     className: 'corpus-action-btn', textContent: v.label ? 'Rename' : '+ Label',
   });
@@ -5670,6 +5758,9 @@ async function _loadCorpusDetail(experienceId) {
     return;
   }
   _renderCorpusDetail(body, await res.json());
+  // The intros have their own route. Asked for only now, because the refresh finds
+  // its list by id; before the scroll is restored, because they sit above the bullets.
+  await refreshExperienceSummaries(experienceId);
   _restoreScrollY(_scrollY);
 }
 
@@ -5714,7 +5805,7 @@ function _renderCorpusDetail(body, exp) {
   // it is meant to frame.
   body.appendChild(_renderTitleSection(expId, exp.titles || []));
   // B.4 — per-role intro variants editor (mirrors the candidate summary-variant
-  // editor, scoped to this experience). Loads asynchronously into its list.
+  // editor, scoped to this experience). Its list is filled by _loadCorpusDetail.
   body.appendChild(_renderExperienceSummarySection(expId));
   body.appendChild(_renderBulletSection(expId, exp.bullets || []));
 }
@@ -7305,6 +7396,8 @@ function resumeApplicationIntoWizard(detail) {
   // Bind the compose/preview routes to this application + reselect the persona
   // so preview iframes + downloads honor the template. lastContextPath enables
   // the Step 2/3 reachability gate (_wizardReachable).
+  // Item 258: the same application keeps its undecided refinement, which is only on the page.
+  if (detail.id !== _composeApplicationId) _dropPendingRefinement();
   _composeApplicationId = detail.id;
   // F-09 + item 20: the resume payload NOW says whether this context carries a
   // frozen approved_composition (`has_frozen_composition`, from
@@ -8018,7 +8111,7 @@ let _composeAnswersLoopback = false;
 // Item (a) — the ONE scoped bullet/summary proposal /draft-refinement returned
 // for the pending loop-back note, or null when the model couldn't scope one
 // (the plain loop-back banner renders instead). Cleared together with
-// _composeLoopbackNote on Accept/Retire.
+// _composeLoopbackNote on Accept/Retire, and by _dropPendingRefinement.
 let _composeRefinementProposal = null;
 // Generation-experience re-architecture — which application we've already
 // auto-fired the summary draft for, so a legitimately-empty draft (no JD facts)

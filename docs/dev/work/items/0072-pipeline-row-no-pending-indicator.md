@@ -3,14 +3,22 @@ schema = 1
 id = 72
 kind = "item"
 title = "Pipeline rows have no pending-proposals indicator -- the removed panel's pill has no equivalent"
-status = "watching"
+status = "closed"
 decision_owner = "user"
+branches = ["chore/run-f1-followups"]
 refs = [
   "docs/dev/blast-radius/prior-apps-pipeline.md",
+  "docs/dev/blast-radius/run-f1-followups.md",
+  "docs/dev/diagnosis/run-f1-followups/pipeline72.md",
   "static/app.js",
   "ui_pages/selectors.py",
 ]
 summary = "At-a-glance pending-review discoverability regressed -- count is still reachable in the detail modal, not on the row."
+resolution = "Restored on the owner's pick: a Pipeline row shows 'N to review' when proposals wait; the roster route counts them in one grouped query."
+verified_by = [
+  "tests/test_users_routes.py::TestCandidateRoster::test_applications_carry_their_pending_proposal_count",
+  "tests/ux/regression/test_20261229_pipeline_row_pending_count.py",
+]
 ```
 
 **Filed per the A4 dossier's own `## Deferred` #3, tracked here rather than
@@ -53,3 +61,13 @@ Quoted from `docs/dev/diagnosis/alpha-readiness-program-2026-12-17.md`, which qu
 
 - `a1-72` (round 1, "The owner's picks, 2026-12-18"): "Restore it" (rec.).
 - **Run:** F1/F2, per the revised run sequence ("The program as revised, 2026-12-18 (current)").
+
+### 2026-12-29 -- restored and closed (run `f1-followups`, unit `pipeline72`)
+
+Built on the owner's pick above, "Restore it". A row whose application has pending proposals shows "N to review", the
+text the removed badge had; a row with none shows nothing. The browser test accepts the proposals and sees the badge
+go from 2 to 1 to gone.
+
+**Correction to the filing.** "Still visible once a candidate opens the detail modal" was wrong. The API returns the
+count there, but `git grep pending_proposals -- static` found nothing at `0f7dc092`: since `3cfb98da` the count was
+shown nowhere in the page. The summary above is left as filed. The detail window still doesn't show it.

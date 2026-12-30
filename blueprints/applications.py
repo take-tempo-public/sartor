@@ -3571,6 +3571,8 @@ def recommend_application_experience_summaries(application_id: int) -> ResponseR
     Body: {context_path}. Filesystem + ownership: _safe_username via
     _load_application_owned; _within gates context_path.
     """
+    from sqlalchemy import or_
+
     from analyzer import LLMResponseError, recommend_experience_summaries
     from db.models import Experience, ExperienceSummaryItem
     from db.session import get_session, init_db
@@ -3605,6 +3607,10 @@ def recommend_application_experience_summaries(application_id: int) -> ResponseR
         # Stage active ExperienceSummaryItem variants grouped per role. Roles
         # with no variants are omitted; recommend_experience_summaries
         # auto-picks single-variant roles and batches the rest into one call.
+        # Item 259: stage only what Compose's picker offers for this application (a
+        # reviewed intro, or a pending one kept here), so nothing is recommended that
+        # the person cannot pick.
+        accepted_ids = _read_experience_summary_overrides(ctx)[3]
         experiences = (
             session.query(Experience)
             .filter_by(
@@ -3618,9 +3624,13 @@ def recommend_application_experience_summaries(application_id: int) -> ResponseR
         for exp in experiences:
             rows = (
                 session.query(ExperienceSummaryItem)
-                .filter_by(
-                    experience_id=exp.id,
-                    is_active=1,
+                .filter(
+                    ExperienceSummaryItem.experience_id == exp.id,
+                    ExperienceSummaryItem.is_active == 1,
+                    or_(
+                        ExperienceSummaryItem.is_pending_review == 0,
+                        ExperienceSummaryItem.id.in_(accepted_ids),
+                    ),
                 )
                 .order_by(
                     ExperienceSummaryItem.display_order,

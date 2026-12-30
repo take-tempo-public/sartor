@@ -99,10 +99,11 @@ the allow-lists.
 
 ### What `block-merge-to-main` refuses that is harmless
 
-The guard blocks when it cannot tell where a merge lands. On a feature branch that refuses seven
+The guard blocks when it cannot tell where a merge lands. On a feature branch that refuses eight
 spellings that would have been safe. The owner accepted the first five on 2026-12-11, the sixth
 on 2026-12-18 and the seventh on 2026-12-21: each has a one-step way round, and narrowing the
-guard is how items 210 and 211 opened, and how three rounds of ways past opened in item 229.
+guard is how items 210 and 211 opened, and how three rounds of ways past opened in item 229. The
+eighth is listed on the same reasoning (item 249); it was not put to the owner by itself.
 
 - **A merge after something that can move**, such as `tar -C out -xf a.tar && git merge origin/main`
   (also `cd`, `--git-dir`, `GIT_DIR=`). Anything that can move makes the place unknown for the
@@ -125,11 +126,16 @@ guard is how items 210 and 211 opened, and how three rounds of ways past opened 
   written with `cat > notes.md <<'EOF'` that mention a `cd` and a merge. Every heredoc body is
   judged as commands, whatever reads it (on `main` too). Way round: write the file with the Write
   tool.
+- **A read-only `git` command in `$(…)`, with the separate word "merge" soon after it**, such as
+  `base=$(git merge-base a b); echo "== merge x"`. A `$(` outside quotes stops the guard from
+  splitting the line, and the word rule then takes "merge", up to six words after `git`, for its
+  subcommand. Way round: run the `git` command by itself, or leave the word out of the `echo`.
 
 Measured in [`diagnosis/merge-guard-direction.md`](diagnosis/merge-guard-direction.md) and
 [`diagnosis/merge-guard-heredoc-continuation.md`](diagnosis/merge-guard-heredoc-continuation.md);
 the sixth in [`diagnosis/run-loop-2026-12-19/limits.md`](diagnosis/run-loop-2026-12-19/limits.md);
-the seventh in [`diagnosis/run-a2-guards/heredoc229.md`](diagnosis/run-a2-guards/heredoc229.md).
+the seventh in [`diagnosis/run-a2-guards/heredoc229.md`](diagnosis/run-a2-guards/heredoc229.md);
+the eighth in [`diagnosis/run-f1-followups/guards.md`](diagnosis/run-f1-followups/guards.md).
 
 Plan approval (`check-plan-approved`) runs inside the Edit/Write dispatcher, but it is not a
 `guards/` module ([`plan_gate.py`](../../scripts/enforcement/plan_gate.py) is Claude-only:

@@ -8,7 +8,8 @@
 > `templates/index.html` (`#resumePreview`, `#editDrawer`, `#refinementInput`,
 > `#refinementScopeModal`) driven by `static/app.js` (`openEditDrawer`,
 > `submitRefinement`, `_submitSurgicalRefinement`, `_showRefinementScopeModal`,
-> `_wireLiveEditPreview`, `runIterateClarify`); the routes
+> `_wireLiveEditPreview`, `runIterateClarify`, `_gateEditsBeforeAction`, `_onEditDrawerKey`,
+> `_dropPendingRefinement`); the routes
 > `blueprints/generation.py:save_edits`, `blueprints/generation.py:validate_refinement`,
 > and `blueprints/templates.py:preview_edited_html`; the surgical-refinement routes
 > `blueprints/applications.py:draft_application_refinement`,
@@ -26,7 +27,10 @@ directly. For a résumé built in Compose, the styled page preview alongside it 
 see there tracks what Download would actually produce — it no longer waits for a
 refine or an explicit save to catch up `[synthesis]`. Your edits become the **starting
 point for the next version**, so your changes carry forward when you regenerate or
-refine — and if something you typed would be replaced, sartor asks you first. **Editing here changes the document text only — it does not change your
+refine — and if something you typed would be replaced, sartor asks you first. If you refine,
+generate again or ask for follow-up questions with changes you haven't saved, sartor asks
+whether to use them as the new starting point, discard them or cancel. In the edit drawer,
+**Escape** closes it and your changes stay. **Editing here changes the document text only — it does not change your
 [[career-corpus]].**
 
 ## Asking sartor to refine
@@ -39,7 +43,9 @@ a correction you actually want to make `[synthesis]`.
 
 Once through that check, for an application you're composing, sartor doesn't rewrite the whole résumé — it drafts **one
 targeted change** (a sharpened bullet, or a new positioning summary) grounded in your
-real history, and takes you back to **Compose** to **accept** or **retire** it. Accepting
+real history, and takes you back to **Compose** to **accept** or **retire** it. Decide before
+you move on: starting a new tailoring, analyzing another job or opening another application
+drops a suggestion you haven't accepted. Accepting
 folds the change into your approved content the same way any Compose edit does. Because
 that changes what you approved, Compose asks you to **Save and continue** again before
 you can generate, and generating then rebuilds the document from your approved

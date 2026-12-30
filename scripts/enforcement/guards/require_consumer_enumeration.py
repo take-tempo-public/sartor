@@ -205,7 +205,12 @@ def decide(file_path: str, env: Mapping[str, str], branch: str | None = None) ->
         return GuardResult.block(*_message(surface, dossier, repo_root, exists=False))
     except UnicodeDecodeError as exc:
         return not_utf8("require-consumer-enumeration", dossier, repo_root, exc)
-    if not has_consumer_enumeration(text, surface.path, template_text(repo_root)):
+    try:
+        template = template_text(repo_root)
+    except UnicodeDecodeError as exc:
+        path = dossier.with_name("TEMPLATE.md")
+        return not_utf8("require-consumer-enumeration", path, repo_root, exc)
+    if not has_consumer_enumeration(text, surface.path, template):
         return GuardResult.block(*_message(surface, dossier, repo_root, exists=True))
     return GuardResult.allow()
 

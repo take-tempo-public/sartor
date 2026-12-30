@@ -5,8 +5,8 @@ kind = "item"
 title = "Two gaps beside the Edit drawer (run F1), and app log lines that should stop once a migration disables the loggers (run E)"
 status = "blocked"
 decision_owner = "agent"
-blocked_on = "run F1 (console and wizard UX) for the drawer's two gaps; run E (concurrency and data, a fix/* branch, evidence first) for the loggers; per the revised program"
-branches = ["chore/run-d1-correctness"]
+blocked_on = "run E (concurrency and data, a fix/* branch, evidence first) for the loggers, point 3; per the revised program"
+branches = ["chore/run-d1-correctness", "chore/run-f1-followups"]
 refs = [
   "static/app.js",
   "docs/user/iterating.md",
@@ -15,7 +15,7 @@ refs = [
   "docs/dev/diagnosis/run-d1-correctness/repair201.md",
   "docs/dev/handoffs/run-d1-correctness.md",
 ]
-summary = "Refine does not ask about unsaved edits; the drawer has no Escape or focus trap; a migration disables app loggers."
+summary = "The drawer's two gaps are fixed. Left, for run E: a migration disables the app's loggers."
 ```
 
 Filed on 2026-12-28 on `chore/run-d1-correctness`, at the close-out of run `d1-correctness`, on the owner's pick
@@ -44,3 +44,19 @@ running server seen going quiet (or seen not to), then `disable_existing_loggers
 test that a logger made before the migration still emits after it.
 
 ## Updates
+
+**2026-12-29, run `f1-followups`, unit `drawer260`: points 1 and 2 are done, both seen in a browser first.** Refine on a
+composed application asks about unsaved typed edits, with the dialog Generate already used. In the Edit drawer, Escape
+closes it, Tab stays inside it, and focus returns to the button that opened it. Eight browser tests in
+`tests/ux/regression/test_20261229_edit_drawer_keys_and_refine_gate.py`; the evidence, and what was found beside it, is in
+`docs/dev/diagnosis/run-f1-followups/drawer260.md`. Point 3, the loggers, is run E's, so the item stays open.
+
+### 2026-12-29 -- found beside the drawer (run `f1-followups`, unit `closeout`)
+
+1. **Seen, the owner's call:** "Use edits as baseline" saves the text, but the page still counts it as unsaved, so the next
+   Generate asks again. The likely fix also changes what a later Discard goes back to.
+2. By reading: the Settings drawer listens on itself, so Escape after a click on its plain text should do nothing.
+3. The docstring of `tests/ux/regression/test_20261228_edit_drawer_help_bubble.py` still says that the Edit drawer has no Tab
+   trap and no Escape.
+
+Detail: `docs/dev/diagnosis/run-f1-followups/drawer260.md`. `blocked_on` now names only what is left, the loggers.
